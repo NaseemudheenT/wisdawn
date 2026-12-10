@@ -637,7 +637,7 @@ function Completion({
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col items-center px-5 py-12 text-center sm:py-16">
-      <Trophy size={150} className="animate-pop" />
+      <div className="animate-pop"><Trophy size={150} className="animate-float" /></div>
       <h1 className="mt-4 font-display text-display font-[700] animate-rise">
         <span aria-hidden>🎉 </span>Congratulations!
       </h1>

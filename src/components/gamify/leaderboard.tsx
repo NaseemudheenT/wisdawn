@@ -33,7 +33,7 @@ export function Leaderboard() {
         <ol className="relative mx-auto grid max-w-lg grid-cols-3 items-end gap-3">
           {podium.map(({ r, h, medal }) => (
             <li key={r.rank} className="flex flex-col items-center text-center">
-              {r.rank === 1 ? <Crown size={40} className="mb-1" /> : null}
+              {r.rank === 1 ? <Crown size={40} className="mb-1 animate-float" /> : null}
               <PersonAvatar name={r.name} look={r.you ? learner.look : undefined} size={r.rank === 1 ? 76 : 60} ring={r.rank === 1} />
               <p className="mt-2 max-w-full truncate text-small font-bold">{r.name.split(" ")[0]}{r.you ? " (you)" : ""}</p>
               <p className="text-caption text-fg-2 tabular">{r.xp.toLocaleString("en-GB")} XP</p>

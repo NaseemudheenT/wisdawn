@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { Award, Bell, Download, LogOut, ShieldCheck, Trash2, Trophy } from "lucide-react";
+import { Award, Bell, Download, ShieldCheck, Trash2, Trophy } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { learner, notifications as initial } from "@/data/learner";
 import { Button } from "@/components/ui/button";
@@ -75,39 +75,36 @@ export function DangerZone() {
         >
           Download my data
         </Button>
-        <Button variant="ghost" icon={<LogOut aria-hidden />} onClick={() => toast({ tone: "info", title: "Logged out (preview)", body: "Sessions arrive in Phase 02." })}>
-          Log out
-        </Button>
         <Button variant="ghost" className="text-bad hover:bg-bad-soft hover:text-bad sm:ml-auto" icon={<Trash2 aria-hidden />} onClick={() => setOpen(true)}>
-          Delete account
+          Reset all progress
         </Button>
       </div>
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
-        title="Delete your account?"
-        description="This permanently deletes your progress, recordings, notes and certificates after 14 days. Log in before then to cancel."
+        title="Reset all progress?"
+        description="This permanently clears your progress, recordings, notes and certificates on this device."
         footer={
           <>
             <Button variant="secondary" onClick={() => setOpen(false)}>
-              Keep my account
+              Keep my progress
             </Button>
             <Button
               variant="danger"
-              disabled={confirmText !== "DELETE"}
+              disabled={confirmText !== "RESET"}
               onClick={() => {
                 setOpen(false);
                 setConfirmText("");
-                toast({ tone: "warn", title: "Not deleted", body: "This is a design preview, so no account exists yet." });
+                toast({ tone: "warn", title: "Nothing was reset", body: "Progress isn't saved yet in this preview, so there is nothing to clear." });
               }}
             >
-              Delete account
+              Reset progress
             </Button>
           </>
         }
       >
         <div className="pb-2">
-          <Field label="Type DELETE to confirm">{(p) => <Input {...p} value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" />}</Field>
+          <Field label="Type RESET to confirm">{(p) => <Input {...p} value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" />}</Field>
         </div>
       </Dialog>
     </section>
@@ -215,16 +212,10 @@ export function NotificationInbox() {
 export function AccountFields() {
   const [saved, setSaved] = useState(false);
   return (
-    <SettingsSection title="Account">
+    <SettingsSection title="Your profile" description="No account or password needed. Your name is only shown in leagues.">
       <Field label="Display name">{(p) => <Input {...p} defaultValue={learner.name} onChange={() => setSaved(false)} />}</Field>
-      <Field label="Email" hint="We'll send a code to confirm a new address.">
-        {(p) => <Input {...p} type="email" defaultValue={learner.email} onChange={() => setSaved(false)} />}
-      </Field>
       <div className="flex flex-wrap items-center gap-3">
         <Button onClick={() => setSaved(true)}>Save changes</Button>
-        <Link href="/forgot-password" className="text-small font-bold text-ink hover:underline">
-          Change password
-        </Link>
         {saved ? (
           <span role="status" className="text-small font-semibold text-ok">
             Changes saved on this device (preview)

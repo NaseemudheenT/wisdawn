@@ -41,7 +41,7 @@ export function StoryShelf() {
       <ul role="tabpanel" className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         {list.map((s) => (
           <li key={s.id}>
-            <Link href={`/stories/${s.id}`} className="glass group block overflow-hidden rounded-lg transition-transform hover:-translate-y-0.5">
+            <Link href={`/stories/${s.id}`} data-tilt="7" className="glass group block overflow-hidden rounded-lg transition-transform hover:-translate-y-0.5">
               <div className="relative aspect-[4/3] overflow-hidden">
                 <Scene kind={sceneFor(s.id)} className="transition-transform duration-500 group-hover:scale-105" />
                 <span className="absolute left-3 top-3 rounded-full bg-[rgb(8_8_30/0.65)] px-2.5 py-1 text-caption font-bold text-white backdrop-blur">{s.level}</span>

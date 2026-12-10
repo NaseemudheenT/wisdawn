@@ -61,7 +61,7 @@ export function MissionBoard() {
             {list.filter((m) => m.progress >= m.target).length} of {list.length} done. {resets[tab]}.
           </p>
         </div>
-        <Chest size={150} className="absolute -bottom-2 right-2 sm:right-8" />
+        <Chest size={150} className="absolute -bottom-2 right-2 animate-float sm:right-8" />
       </div>
 
       <ul role="tabpanel" className="glass divide-y divide-line overflow-hidden rounded-lg">

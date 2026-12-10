@@ -17,7 +17,7 @@ export default function SubscriptionPage() {
       <PageHeader back={{ href: "/settings", label: "Settings" }} title="Subscription" description="Learning content is never locked behind a payment. Plus adds more AI practice and extra tools." />
       <ScreenState skeleton="detail">
         <section className="relative mb-8 overflow-hidden rounded-xl border border-line-strong p-8 text-center [background:radial-gradient(ellipse_at_top,rgb(255_200_60/0.25),transparent_55%),linear-gradient(150deg,#3b1d9e,#1b1c6b_60%,#0f1446)] glow">
-          <Crown size={72} className="mx-auto" />
+          <Crown size={72} className="mx-auto animate-float" />
           <h2 className="mt-3 font-display text-display font-[700] text-gold">Unlock Premium</h2>
           <p className="mt-1 text-white/85">Get the full experience, on top of a complete free course.</p>
           <ul className="mx-auto mt-5 grid max-w-sm gap-2 text-left text-small text-white">

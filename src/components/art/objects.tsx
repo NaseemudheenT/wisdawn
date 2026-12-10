@@ -240,16 +240,34 @@ const STARS = (() => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  return Array.from({ length: 140 }, () => ({ x: rand() * 100, y: rand() * 100, r: rand() * 1.1 + 0.25, o: rand() * 0.6 + 0.15 }));
+  const make = (n: number, big: number) =>
+    Array.from({ length: n }, () => ({ x: rand() * 100, y: rand() * 100, r: rand() * big + 0.25, o: rand() * 0.6 + 0.2, d: (rand() * 4).toFixed(2) }));
+  return { far: make(120, 0.9), near: make(45, 1.6) };
 })();
 
-export function Starfield() {
-  const stars = STARS;
+function StarLayer({ stars, className }: { stars: typeof STARS.far; className: string }) {
+  // Two copies side by side so the slow drift loops without a seam.
   return (
-    <svg className="pointer-events-none fixed inset-0 -z-10 hidden h-full w-full dark:block" aria-hidden preserveAspectRatio="none">
-      {stars.map((st, i) => (
-        <circle key={i} cx={`${st.x}%`} cy={`${st.y}%`} r={st.r} fill="#fff" opacity={st.o} />
-      ))}
-    </svg>
+    <div className={className}>
+      <div className="flex h-full w-[200%] animate-drift">
+        {[0, 1].map((copy) => (
+          <svg key={copy} className="h-full w-1/2" aria-hidden preserveAspectRatio="none">
+            {stars.map((st, i) => (
+              <circle key={i} cx={`${st.x}%`} cy={`${st.y}%`} r={st.r} fill="#fff" opacity={st.o} className="animate-twinkle" style={{ animationDelay: `${st.d}s` }} />
+            ))}
+          </svg>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* Live star field behind the app in the dark theme: two layers drift and react to the pointer. */
+export function Starfield() {
+  return (
+    <div className="pointer-events-none fixed inset-0 -z-10 hidden overflow-hidden dark:block" aria-hidden>
+      <StarLayer stars={STARS.far} className="parallax-far absolute -inset-8" />
+      <StarLayer stars={STARS.near} className="parallax-near absolute -inset-8" />
+    </div>
   );
 }

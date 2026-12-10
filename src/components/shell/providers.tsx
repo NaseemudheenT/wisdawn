@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { ToastProvider } from "@/components/ui/overlays";
 import { PreviewBar, PreviewProvider } from "./preview";
+import { MotionLayer } from "./motion";
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
@@ -10,6 +11,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <ToastProvider>
         {children}
         <PreviewBar />
+        <MotionLayer />
       </ToastProvider>
     </PreviewProvider>
   );

@@ -92,7 +92,7 @@ function Sidebar({ onMore }: { onMore: () => void }) {
         </button>
       </nav>
       <Link href="/settings/subscription" className="relative mt-4 overflow-hidden rounded-lg border border-line-strong p-4 [background:linear-gradient(150deg,rgb(124_77_255/0.35),rgb(40_50_160/0.25))]">
-        <Crown size={44} className="absolute -right-1 -top-1 rotate-12" />
+        <Crown size={44} className="absolute -right-1 -top-1 rotate-12 animate-float" />
         <p className="text-small text-fg-2">Upgrade to</p>
         <p className="font-display text-h3 font-[700] text-gold">Premium</p>
         <p className="mt-1 text-caption text-fg-2">More AI practice and offline lessons</p>

@@ -57,7 +57,7 @@ function s(
   };
 }
 
-const A = "A. Authentication";
+const A = "A. Start and setup";
 const B = "B. Onboarding";
 const C = "C. Main dashboard";
 const D = "D. Learning path";
@@ -72,62 +72,26 @@ const K = "K. Design system";
 const LESSON = "/lesson/short-vowels-a-e";
 const LESSON_LAYOUT = "Focus mode: close, progress bar and step count on top; exercise in a centred column; check bar or feedback panel fixed at the bottom";
 const LESSON_RESP = "Same structure on all sizes; content column max 768px; bottom bar respects the phone safe area";
-const AUTH_RESP = "Phone and tablet: form only, logo on top. Desktop: form left, ink panel with a letter and its sounds on the right";
 
 export const screens: ScreenSpec[] = [
   // A
-  s(A, "Welcome", "/", "Explain the product in one screen and send people to sign up or log in.", {
-    layout: "Marketing header; hero with headline and a CEFR ladder of sentences; how it works; eight pillars; skill-report band; closing call to action; footer",
-    components: "Logo, theme toggle, buttons, level ladder, skill bars",
-    actions: "Get started, Log in, I already have an account",
+  s(A, "Start (cinematic)", "/", "First impression: the emblem turns into view, the name rises letter by letter, then one Start button. No sign-in.", {
+    layout: "Full-screen night sky; centred emblem, name, tagline, Start button; night city rising at the bottom",
+    components: "Emblem, letter-by-letter wordmark, gradient Start button, parallax city",
+    actions: "Start",
+    states: { success: "Sequence finishes in about 3 seconds; reduced motion shows everything at once" },
     load: "detail",
-    responsive: "Phone: stacked hero, ladder below. Desktop: two-column hero",
-    navigatesTo: "/signup, /login, /settings/privacy, /design",
+    responsive: "Centred column on every size; the city crops from the centre on phones",
+    navigatesTo: "/setup",
   }),
-  s(A, "Sign up", "/signup", "Create an account with email or a provider.", {
-    layout: "Auth split layout; heading; provider buttons; divider; form",
-    components: "Provider buttons, name, email, password with show/hide, live password checklist, terms checkbox",
-    actions: "Continue with Google, Continue with Apple, Create account, Log in",
-    states: { error: "Field-level errors linked to inputs; provider buttons explain they connect in Phase 02", success: "Moves to email verification" },
+  s(A, "Quick setup", "/setup", "Three questions on one page: level, goals, daily time. No account or password.", {
+    layout: "Logo, title, three numbered glass cards, Let's go button",
+    components: "Level radio cards, goal checkboxes with icon tiles, daily-time options",
+    actions: "Choose level, goals and time; Let's go; Take a short placement test",
+    states: { error: "Let's go stays disabled until a level is chosen", success: "Opens Home" },
     load: "form",
-    responsive: AUTH_RESP,
-    navigatesTo: "/verify-email, /login",
-  }),
-  s(A, "Log in", "/login", "Return to an existing account.", {
-    layout: "Auth split layout; heading; providers; form",
-    components: "Email, password, forgot link",
-    actions: "Log in, Forgot password?, Create an account",
-    states: { error: "Alert above the form without revealing which field was wrong", success: "Opens Home" },
-    load: "form",
-    responsive: AUTH_RESP,
-    navigatesTo: "/home, /forgot-password, /signup",
-  }),
-  s(A, "Password recovery", "/forgot-password", "Send a reset link.", {
-    layout: "Auth split layout; single email field",
-    components: "Email field, confirmation panel",
-    actions: "Send reset link, Use a different email, Back to log in",
-    states: { error: "Invalid email message", success: "Check your inbox panel that never confirms whether an account exists" },
-    load: "form",
-    responsive: AUTH_RESP,
-    navigatesTo: "/login",
-  }),
-  s(A, "Email verification", "/verify-email", "Confirm the email address with a 6-digit code.", {
-    layout: "Auth split layout; six code boxes",
-    components: "One-time-code inputs with paste support, resend with countdown",
-    actions: "Verify email, resend code",
-    states: { error: "Enter all 6 digits", success: "Opens profile creation" },
-    load: "form",
-    responsive: AUTH_RESP,
-    navigatesTo: "/create-profile",
-  }),
-  s(A, "Profile creation", "/create-profile", "Choose display name, username and avatar.", {
-    layout: "Auth split layout; avatar picker; two fields",
-    components: "Avatar radio group, display name, username with rules",
-    actions: "Continue",
-    states: { error: "Username rule shown inline", success: "Starts onboarding" },
-    load: "form",
-    responsive: AUTH_RESP,
-    navigatesTo: "/onboarding/goals",
+    responsive: "Cards stack on phones; two to four columns on wider screens",
+    navigatesTo: "/home, /onboarding/placement",
   }),
   // B
   ...[

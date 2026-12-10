@@ -17,7 +17,7 @@ export default function SpeakPage() {
       <ScreenState skeleton="list">
         <section className="mb-10 overflow-hidden rounded-xl bg-brand text-white glow">
           <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
-            <TutorBot size={84} />
+            <TutorBot size={84} className="animate-float" />
             <div className="flex-1">
               <h2 className="font-display text-h2 font-[700]">Your English tutor</h2>
               <p className="mt-1 max-w-[52ch] text-white/85">

@@ -6,13 +6,10 @@
 journey
   title Someone who can't read the English alphabet yet
   section Arrive
-    Opens Englora: 5: Learner
-    Taps "Find my level first": 4: Learner
-    Chooses "I'm starting from zero": 5: Learner
+    Watches the logo and name arrive, taps Start: 5: Learner
+    Chooses "Starting from zero" on the one-page setup: 5: Learner
   section Reassure
-    Hears letters A–E by tapping them: 5: Learner
-    Picks explanation language (e.g. Hindi): 5: Learner
-    Sets a 5-minute daily goal and a reminder: 4: Learner
+    Picks goals and a 5-minute daily time: 5: Learner
   section First lesson
     Teaching screen with audio for each word: 5: Learner
     Answers listening and choice questions: 4: Learner
@@ -38,8 +35,8 @@ vocabulary review → daily mission → progress summary.
 
 ## 3. Learner who already knows some English
 
-Start page → Find my level first → "I can have simple conversations" → placement test (with "I don't know") →
-suggested start (e.g. A1, Unit 4) → daily goal → reminders → preferences → Home. Earlier units stay open.
+Start → setup → "Simple conversations" → optional placement test (with "I don't know") → suggested start
+(e.g. A1, Unit 4) → Home. Earlier units stay open.
 
 ## 4. Speaking practice
 

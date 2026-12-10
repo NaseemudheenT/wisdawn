@@ -12,6 +12,7 @@ import { ScreenState } from "@/components/shell/preview";
 import { CityNight, Scene, sceneFor } from "@/components/art/scenes";
 import { GlowIcon, type GlowTone } from "@/components/art/objects";
 import { LevelPath } from "@/components/learn/level-path";
+import { Greeting } from "@/components/home/greeting";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -54,7 +55,7 @@ export default function HomePage() {
             <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgb(14_12_52/0.94)_0%,rgb(14_12_52/0.7)_40%,rgb(14_12_52/0.1)_70%,transparent_85%)] light:bg-[linear-gradient(90deg,rgb(255_255_255/0.95)_0%,rgb(255_255_255/0.6)_50%,transparent_85%)]" aria-hidden />
             <div className="relative p-5 sm:p-8">
               <h1 id="hello" className="font-display text-h1 font-[700] sm:text-display">
-                Hello, {learner.firstName}! <span aria-hidden>👋</span>
+                <Greeting />
               </h1>
               <p className="mt-1 text-lead text-fg-2">Your English journey is off to a great start.</p>
 
@@ -79,7 +80,7 @@ export default function HomePage() {
               </div>
 
               <div className="mt-6 flex flex-col gap-4 rounded-lg bg-brand p-4 glow sm:flex-row sm:items-center sm:p-5">
-                <GlowIcon tone="gold" size={52}>
+                <GlowIcon tone="gold" size={52} className="animate-float">
                   <BookOpen className="size-full" aria-hidden />
                 </GlowIcon>
                 <div className="min-w-0 flex-1">
@@ -106,7 +107,7 @@ export default function HomePage() {
               { tone: "orange" as GlowTone, icon: <BookA className="size-full" aria-hidden />, value: learner.wordsLearned, label: "Words" },
               { tone: "cyan" as GlowTone, icon: <Clock className="size-full" aria-hidden />, value: "96 min", label: "This week" },
             ].map((s) => (
-              <div key={s.label} className="glass flex items-center gap-3 rounded-lg p-4">
+              <div key={s.label} data-tilt="10" className="glass flex items-center gap-3 rounded-lg p-4">
                 <GlowIcon tone={s.tone} size={44}>
                   {s.icon}
                 </GlowIcon>
@@ -126,7 +127,7 @@ export default function HomePage() {
             <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
               {dailyMissions.slice(0, 3).map((m, i) => (
                 <li key={m.id}>
-                  <Link href="/quests" className="glass flex h-full items-center gap-3 rounded-lg p-4 transition-colors hover:border-line-strong">
+                  <Link href="/quests" data-tilt="8" className="glass flex h-full items-center gap-3 rounded-lg p-4 transition-colors hover:border-line-strong">
                     <GlowIcon tone={missionStyle[i].tone} size={44}>
                       {missionStyle[i].icon}
                     </GlowIcon>
@@ -191,7 +192,7 @@ export default function HomePage() {
               Recommended for you
             </SectionTitle>
             <div className="grid gap-3 sm:grid-cols-3">
-              <Link href="/stories/bens-first-day" className="glass group overflow-hidden rounded-lg">
+              <Link href="/stories/bens-first-day" data-tilt="7" className="glass group overflow-hidden rounded-lg">
                 <div className="h-28 overflow-hidden">
                   <Scene kind={sceneFor("bens-first-day")} className="transition-transform duration-500 group-hover:scale-105" />
                 </div>
@@ -200,7 +201,7 @@ export default function HomePage() {
                   <p className="text-caption text-fg-3">Story, {stories[0].minutes} min, A1</p>
                 </div>
               </Link>
-              <Link href="/practice/listening" className="glass flex flex-col gap-3 rounded-lg p-4 transition-colors hover:border-line-strong">
+              <Link href="/practice/listening" data-tilt="7" className="glass flex flex-col gap-3 rounded-lg p-4 transition-colors hover:border-line-strong">
                 <GlowIcon tone="pink" size={44}>
                   <Ear className="size-full" aria-hidden />
                 </GlowIcon>
@@ -210,7 +211,7 @@ export default function HomePage() {
                 </span>
                 <span className="mt-auto text-caption text-fg-3">Listening, 4 min</span>
               </Link>
-              <Link href="/speak/conversation/introduce-yourself" className="glass flex flex-col gap-3 rounded-lg p-4 transition-colors hover:border-line-strong">
+              <Link href="/speak/conversation/introduce-yourself" data-tilt="7" className="glass flex flex-col gap-3 rounded-lg p-4 transition-colors hover:border-line-strong">
                 <GlowIcon tone="red" size={44}>
                   <Mic className="size-full" aria-hidden />
                 </GlowIcon>

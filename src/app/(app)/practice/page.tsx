@@ -32,6 +32,7 @@ export default function PracticePage() {
                 <li key={lab.id}>
                   <Link
                     href={`/practice/${lab.id}`}
+                    data-tilt="10"
                     className="glass group relative flex h-full flex-col items-center gap-3 rounded-lg px-2 py-5 text-center transition-all hover:-translate-y-0.5 hover:border-line-strong sm:py-7"
                   >
                     {lab.due > 0 ? (

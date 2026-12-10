@@ -12,3 +12,11 @@
 - Blocked: pushing to `foundernaseem/app` (the GitHub account linked to Claude has no write access yet), therefore Vercel deployment is also waiting.
 
 Next: Phase 11 (visual assets) per the agreed order, once Phase 01 is reviewed.
+
+## 2026-12-10 (late): Englora, no sign-in, cinematic start, live 3D
+
+- Renamed to **Englora**.
+- Product owner removed sign-in entirely: deleted the auth screens; Start now leads to a one-page setup (level, goals, daily time), then Home.
+- Start screen is a timed sequence: emblem turns into view, name rises letter by letter, tagline, then the Start button (about 3 s; instant with Reduce motion).
+- Live 3D across the site: two drifting, twinkling star layers with pointer parallax, cards that tilt toward the pointer, floating illustrations.
+- Desktop focus: lesson outline panel on wide screens, Learn hero with progress ring, laptop-width fixes.

@@ -14,8 +14,14 @@ let bad = 0;
 for (const m of doc.matchAll(/name: "([\w-]+)", light: "(#[0-9a-f]{6})", dark: "(#[0-9a-f]{6})"/gi)) {
   if (!(m[1] in light)) continue;
   const [, name, l, d] = m;
-  if (light[name] !== l.toLowerCase()) (bad++, console.log(`light --${name}: css ${light[name]} vs docs ${l}`));
-  if (dark[name] !== d.toLowerCase()) (bad++, console.log(`dark  --${name}: css ${dark[name]} vs docs ${d}`));
+  if (light[name] !== l.toLowerCase()) {
+    bad++;
+    console.log(`light --${name}: css ${light[name]} vs docs ${l}`);
+  }
+  if (dark[name] !== d.toLowerCase()) {
+    bad++;
+    console.log(`dark  --${name}: css ${dark[name]} vs docs ${d}`);
+  }
 }
 console.log(bad ? `${bad} token(s) out of sync` : "Tokens in sync");
 process.exitCode = bad ? 1 : 0;

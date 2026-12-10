@@ -7,11 +7,9 @@ quills, notifications and the avatar sit in the top bar.
 
 ```mermaid
 flowchart TD
-  Start["/ Start page (no login)"] -->|Start learning| Home
-  Start -->|Find my level first| Onb["/onboarding/level"]
-  Auth["/login · /signup · /forgot-password · /verify-email · /create-profile"] --> Onb
-  Onb --> Beg["/onboarding/beginner"] & Plc["/onboarding/placement"]
-  Beg & Plc --> Goal["/onboarding/daily-goal"] --> Rem["/onboarding/reminders"] --> Pref["/onboarding/preferences"] --> Home
+  Start["/ Cinematic start (no sign-in)"] -->|Start| Setup["/setup: level, goals, daily time"]
+  Setup -->|Let's go| Home
+  Setup -.->|Not sure of level| Plc["/onboarding/placement"] --> Home
 
   subgraph Primary
     Home["/home"]

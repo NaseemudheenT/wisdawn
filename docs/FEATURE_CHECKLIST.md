@@ -10,7 +10,7 @@ is played end to end by an automated browser script.
 | Design tokens, light and dark (dark default) themes, theme switch without flash | ✅ |
 | Component library (buttons, fields, selection, overlays, states, progress, badges, avatars, icon tiles) | ✅ |
 | Logo, wordmark, app icon, original illustrations | ✅ |
-| 83 screens across sections A–K with loading/empty/error/locked previews | ✅ |
+| 80 screens across sections A–K with loading/empty/error/locked previews | ✅ |
 | Responsive layouts (phone, tablet, desktop) | ✅ |
 | Navigation map, user journeys, responsive spec, accessibility checklist, screen inventory | ✅ |
 
@@ -21,7 +21,9 @@ is played end to end by an automated browser script.
 | Listening via browser text-to-speech; speaking via browser speech recognition with fallback | ✅ (browser APIs) |
 | Content model (levels, units, chapters, lessons, exercises) | ✅ (types + sample data) |
 | Persisting progress, XP, streaks | ⏳ Phase 02/08 |
-| Accounts: sign up, log in, verification, recovery, social sign-in | 🎨 (validation works; no backend) |
+| Sign-in | Removed by product decision: no accounts or passwords. Start → one-page setup → app |
+| Cinematic start screen and one-page setup | ✅ |
+| Live 3D motion: drifting star layers, pointer parallax, tilting cards, floating art (off with Reduce motion) | ✅ |
 | Placement test (adaptive) | 🎨 (3-question working sample) |
 | Mastery engine, adaptive recommendations | ⏳ Phase 03 |
 | Full Pre-A1 to C2 curriculum content | ⏳ Phase 04 (Pre-A1 map + 1 full lesson + sample content) |

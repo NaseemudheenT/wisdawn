@@ -47,7 +47,7 @@ See `ARCHITECTURE.md` for detail.
 | Hosting | Vercel | Requested; zero-config for Next.js |
 | Backend | Next.js route handlers and server actions (TypeScript) instead of a separate FastAPI service | One deploy target on Vercel, shared types, less to operate. Revisit if heavy speech processing needs Python workers |
 | Database | PostgreSQL (Neon via the Vercel Marketplace) with Drizzle ORM and migrations | Relational data, branching per preview deployment |
-| Auth | Decided in Phase 02 (Auth.js or Better Auth) | Must support email + code, Google, Apple |
+| Sign-in | None (product decision, 10 Dec 2026). Start → one-page setup → app | Lowest possible barrier; progress will be stored on the device, with optional sync revisited later |
 | AI and speech | Provider-agnostic interface; keys only on the server | Replaceable providers, graceful fallback to text |
 | Mobile | Responsive web + installable PWA first; React Native/Expo shell later if needed | Fastest path to every device |
 
@@ -57,14 +57,14 @@ Real now:
 - Every screen, navigation, responsive layouts, light and dark themes, theme persistence.
 - The lesson player: teaching screens, 9 exercise types with real answer checking, feedback, explanations, retry of missed questions, completion with XP and accuracy calculated from your actual answers.
 - Browser text-to-speech for listening; browser speech recognition for speaking where the browser supports it (with an honest fallback).
-- Form validation on sign-up, login, password reset, verification code and profile.
+- Cinematic start screen and one-page setup; live 3D motion (parallax stars, tilting cards, floating art).
 - Screen-state previews (loading, empty, error, locked) on every screen.
 
 Sample or not connected (labelled in the UI):
 - Learner data, curriculum beyond the demo lesson, admin figures, leaderboards: all sample data in `src/data/`.
 - Nothing is saved to a server. Accounts, persistence and real XP arrive in Phase 02 and 08.
 - The AI tutor and conversation partner don't reply yet (Phase 07). The screens say so.
-- Social sign-in, invitations, payments and data export show a notice instead of acting.
+- Invitations, payments and data export show a notice instead of acting.
 
 ## Educational integrity rules
 

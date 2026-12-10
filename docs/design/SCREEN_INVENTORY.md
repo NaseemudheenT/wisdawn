@@ -2,9 +2,9 @@
 
 Generated from `src/data/screens.ts`. Do not edit by hand; run `npm run docs:inventory`.
 
-**83 screens** in 11 areas. Every screen is implemented in the Phase 01 build with sample data. Append `?state=loading`, `?state=empty`, `?state=error` or `?state=locked` to any route to see that state, or use the Preview control.
+**79 screens** in 11 areas. Every screen is implemented in the Phase 01 build with sample data. Append `?state=loading`, `?state=empty`, `?state=error` or `?state=locked` to any route to see that state, or use the Preview control.
 
-- [A. Authentication](#a-authentication)
+- [A. Start and setup](#a-start-and-setup)
 - [B. Onboarding](#b-onboarding)
 - [C. Main dashboard](#c-main-dashboard)
 - [D. Learning path](#d-learning-path)
@@ -16,109 +16,41 @@ Generated from `src/data/screens.ts`. Do not edit by hand; run `npm run docs:inv
 - [J. Administration](#j-administration)
 - [K. Design system](#k-design-system)
 
-## A. Authentication
+## A. Start and setup
 
-### Welcome
+### Start (cinematic)
 
 | | |
 |---|---|
 | Route | `/` |
-| Purpose | Explain the product in one screen and send people to sign up or log in. |
-| Layout | Marketing header; hero with headline and a CEFR ladder of sentences; how it works; eight pillars; skill-report band; closing call to action; footer |
-| Components | Logo, theme toggle, buttons, level ladder, skill bars |
-| Buttons and actions | Get started, Log in, I already have an account |
+| Purpose | First impression: the emblem turns into view, the name rises letter by letter, then one Start button. No sign-in. |
+| Layout | Full-screen night sky; centred emblem, name, tagline, Start button; night city rising at the bottom |
+| Components | Emblem, letter-by-letter wordmark, gradient Start button, parallax city |
+| Buttons and actions | Start |
 | Empty state | Not applicable |
 | Loading state | Skeleton title, text lines and panel |
 | Error state | Inline error card with plain reason and Try again; cached content stays visible offline |
-| Success state | Not applicable |
+| Success state | Sequence finishes in about 3 seconds; reduced motion shows everything at once |
 | Locked state | Not applicable |
-| Responsive | Phone: stacked hero, ladder below. Desktop: two-column hero |
-| Navigates to | /signup, /login, /settings/privacy, /design |
+| Responsive | Centred column on every size; the city crops from the centre on phones |
+| Navigates to | /setup |
 
-### Sign up
+### Quick setup
 
 | | |
 |---|---|
-| Route | `/signup` |
-| Purpose | Create an account with email or a provider. |
-| Layout | Auth split layout; heading; provider buttons; divider; form |
-| Components | Provider buttons, name, email, password with show/hide, live password checklist, terms checkbox |
-| Buttons and actions | Continue with Google, Continue with Apple, Create account, Log in |
+| Route | `/setup` |
+| Purpose | Three questions on one page: level, goals, daily time. No account or password. |
+| Layout | Logo, title, three numbered glass cards, Let's go button |
+| Components | Level radio cards, goal checkboxes with icon tiles, daily-time options |
+| Buttons and actions | Choose level, goals and time; Let's go; Take a short placement test |
 | Empty state | Not applicable |
 | Loading state | Skeleton fields and button |
-| Error state | Field-level errors linked to inputs; provider buttons explain they connect in Phase 02 |
-| Success state | Moves to email verification |
-| Locked state | Not applicable |
-| Responsive | Phone and tablet: form only, logo on top. Desktop: form left, ink panel with a letter and its sounds on the right |
-| Navigates to | /verify-email, /login |
-
-### Log in
-
-| | |
-|---|---|
-| Route | `/login` |
-| Purpose | Return to an existing account. |
-| Layout | Auth split layout; heading; providers; form |
-| Components | Email, password, forgot link |
-| Buttons and actions | Log in, Forgot password?, Create an account |
-| Empty state | Not applicable |
-| Loading state | Skeleton fields and button |
-| Error state | Alert above the form without revealing which field was wrong |
+| Error state | Let's go stays disabled until a level is chosen |
 | Success state | Opens Home |
 | Locked state | Not applicable |
-| Responsive | Phone and tablet: form only, logo on top. Desktop: form left, ink panel with a letter and its sounds on the right |
-| Navigates to | /home, /forgot-password, /signup |
-
-### Password recovery
-
-| | |
-|---|---|
-| Route | `/forgot-password` |
-| Purpose | Send a reset link. |
-| Layout | Auth split layout; single email field |
-| Components | Email field, confirmation panel |
-| Buttons and actions | Send reset link, Use a different email, Back to log in |
-| Empty state | Not applicable |
-| Loading state | Skeleton fields and button |
-| Error state | Invalid email message |
-| Success state | Check your inbox panel that never confirms whether an account exists |
-| Locked state | Not applicable |
-| Responsive | Phone and tablet: form only, logo on top. Desktop: form left, ink panel with a letter and its sounds on the right |
-| Navigates to | /login |
-
-### Email verification
-
-| | |
-|---|---|
-| Route | `/verify-email` |
-| Purpose | Confirm the email address with a 6-digit code. |
-| Layout | Auth split layout; six code boxes |
-| Components | One-time-code inputs with paste support, resend with countdown |
-| Buttons and actions | Verify email, resend code |
-| Empty state | Not applicable |
-| Loading state | Skeleton fields and button |
-| Error state | Enter all 6 digits |
-| Success state | Opens profile creation |
-| Locked state | Not applicable |
-| Responsive | Phone and tablet: form only, logo on top. Desktop: form left, ink panel with a letter and its sounds on the right |
-| Navigates to | /create-profile |
-
-### Profile creation
-
-| | |
-|---|---|
-| Route | `/create-profile` |
-| Purpose | Choose display name, username and avatar. |
-| Layout | Auth split layout; avatar picker; two fields |
-| Components | Avatar radio group, display name, username with rules |
-| Buttons and actions | Continue |
-| Empty state | Not applicable |
-| Loading state | Skeleton fields and button |
-| Error state | Username rule shown inline |
-| Success state | Starts onboarding |
-| Locked state | Not applicable |
-| Responsive | Phone and tablet: form only, logo on top. Desktop: form left, ink panel with a letter and its sounds on the right |
-| Navigates to | /onboarding/goals |
+| Responsive | Cards stack on phones; two to four columns on wider screens |
+| Navigates to | /home, /onboarding/placement |
 
 ## B. Onboarding
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Award, BarChart3, ChevronRight, History, LifeBuoy, LogOut, Medal, Settings, Users } from "lucide-react";
+import { Award, BarChart3, ChevronRight, History, LifeBuoy, Medal, RotateCcw, Settings, Users } from "lucide-react";
 import { learner } from "@/data/learner";
 import { achievements, friends } from "@/data/gamification";
 import { ScreenState } from "@/components/shell/preview";
@@ -64,8 +64,8 @@ export default function ProfilePage() {
           ))}
         </nav>
 
-        <Link href="/" className="glass flex items-center justify-center gap-2 rounded-xl py-3.5 font-bold text-bad hover:bg-bad-soft">
-          <LogOut className="size-5" aria-hidden /> Log out
+        <Link href="/setup" className="glass flex items-center justify-center gap-2 rounded-xl py-3.5 font-bold text-fg-2 hover:bg-subtle hover:text-fg">
+          <RotateCcw className="size-5" aria-hidden /> Change my setup
         </Link>
       </div>
     </ScreenState>
