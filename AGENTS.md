@@ -16,9 +16,9 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
-<!-- BEGIN:proverba-project-rules -->
+<!-- BEGIN:englora-project-rules -->
 
-## Proverba project rules
+## Englora project rules
 
 - Read `docs/PROJECT_SPEC.md` first. Update it, `docs/FEATURE_CHECKLIST.md`, `docs/DATABASE_SCHEMA.md` and `docs/DEV_LOG.md` at the end of every phase.
 - Never replace working functionality with mockups. If something isn't connected yet, the UI must say so.
@@ -26,4 +26,4 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Cache Components rules: no `Date.now()`/`Math.random()` during render, no `useSearchParams` outside Suspense, no functions passed from server to client components, `generateStaticParams` for dynamic routes.
 - Run `npm run check` and `npm run build` before committing.
 
-<!-- END:proverba-project-rules -->
+<!-- END:englora-project-rules -->

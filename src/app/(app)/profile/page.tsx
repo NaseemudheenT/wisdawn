@@ -15,7 +15,7 @@ const menu: { href: string; label: string; icon: typeof Award; tone: GlowTone }[
   { href: "/profile/history", label: "Course history", icon: History, tone: "blue" },
   { href: "/friends", label: "Friends", icon: Users, tone: "pink" },
   { href: "/settings", label: "Settings", icon: Settings, tone: "teal" },
-  { href: "mailto:support@proverba.app", label: "Help and support", icon: LifeBuoy, tone: "green" },
+  { href: "mailto:support@englora.app", label: "Help and support", icon: LifeBuoy, tone: "green" },
 ];
 
 export default function ProfilePage() {

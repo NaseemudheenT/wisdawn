@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ChevronRight, Lock } from "lucide-react";
 import { levels, units } from "@/data/curriculum";
 import { ButtonLink } from "@/components/ui/button";
-import { Badge, LevelBadge, ProgressBar } from "@/components/ui/primitives";
+import { Badge, LevelBadge, ProgressBar, ProgressRing } from "@/components/ui/primitives";
 import { UnitNumber, UnitSpine } from "@/components/learn/path";
 import { ScreenState } from "@/components/shell/preview";
 
@@ -26,18 +26,28 @@ export default function LearnPage() {
         action: { label: "Choose a starting point", href: "/onboarding/level" },
       }}
     >
-      <header className="mb-8">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <LevelBadge level="pre-a1" />
-          <Link href="/learn/levels" className="inline-flex items-center gap-0.5 text-small font-bold text-ink hover:underline">
-            All levels <ChevronRight className="size-4" aria-hidden />
-          </Link>
-        </div>
-        <h1 className="font-display text-h1 font-[700] sm:text-display">{level.name}</h1>
-        <p className="mt-2 max-w-[60ch] text-lead text-fg-2">{level.summary}</p>
-        <div className="mt-5 flex items-center gap-4">
-          <ProgressBar value={level.progress} label="Pre-A1 progress" color="var(--lv-pre)" className="max-w-sm" />
-          <span className="shrink-0 text-small font-bold tabular">{level.progress}% complete</span>
+      <header className="glass relative mb-8 overflow-hidden rounded-xl p-6 sm:p-8">
+        <div className="pointer-events-none absolute -right-20 -top-24 size-80 rounded-full bg-[radial-gradient(circle,rgb(63_224_197/0.25),transparent_65%)]" aria-hidden />
+        <div className="relative flex flex-col gap-6 md:flex-row md:items-center">
+          <ProgressRing value={level.progress} size={128} stroke={12} color="var(--lv-pre)" label="Pre-A1 progress">
+            <span className="text-center">
+              <span className="block font-display text-h1 font-[700] leading-none tabular">{level.progress}%</span>
+              <span className="text-caption text-fg-2">complete</span>
+            </span>
+          </ProgressRing>
+          <div className="min-w-0 flex-1">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <LevelBadge level="pre-a1" />
+              <Link href="/learn/levels" className="inline-flex items-center gap-0.5 text-small font-bold text-ink hover:underline">
+                All levels <ChevronRight className="size-4" aria-hidden />
+              </Link>
+            </div>
+            <h1 className="font-display text-h1 font-[700] sm:text-display">{level.name}</h1>
+            <p className="mt-1 max-w-[60ch] text-lead text-fg-2">{level.summary}</p>
+          </div>
+          <ButtonLink href="/lesson/short-vowels-a-e" size="lg" className="md:self-center">
+            Continue
+          </ButtonLink>
         </div>
       </header>
 
@@ -46,7 +56,7 @@ export default function LearnPage() {
           <li key={unit.id}>
             <section
               aria-labelledby={`${unit.id}-title`}
-              className={unit.status === "locked" ? "rounded-lg border border-line bg-surface/60" : "rounded-lg border border-line bg-surface"}
+              className={unit.status === "locked" ? "glass rounded-xl opacity-80" : unit.status === "current" ? "glass rounded-xl border-[#8f7bff]/60 shadow-[0_0_40px_-18px_rgb(124_104_255/0.9)]" : "glass rounded-xl"}
             >
               <div className="flex items-center gap-4 p-4 sm:p-5">
                 <UnitNumber unit={unit} size={56} />

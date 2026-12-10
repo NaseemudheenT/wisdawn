@@ -175,7 +175,7 @@ export function LoginForm() {
         </Button>
       </form>
       <p className="mt-6 text-center text-fg-2">
-        New to Proverba?{" "}
+        New to Englora?{" "}
         <Link href="/signup" className="font-bold text-ink hover:underline">
           Create an account
         </Link>

@@ -721,6 +721,57 @@ function Completion({
 /* Player                                                                     */
 /* ------------------------------------------------------------------------- */
 
+const kindName: Record<Exercise["kind"], string> = {
+  teach: "New sound",
+  choice: "Choose",
+  multi: "Select all",
+  spell: "Spelling",
+  blank: "Fill the gap",
+  arrange: "Build a sentence",
+  translate: "Translate",
+  speak: "Speaking",
+  write: "Writing",
+};
+
+function Outline({ lesson, queue, index, missed }: { lesson: LessonContent; queue: Exercise[]; index: number; missed: Set<string> }) {
+  return (
+    <aside className="sticky top-24 hidden h-fit w-72 shrink-0 xl:block" aria-label="Lesson outline">
+      <div className="glass rounded-xl p-5">
+        <p className="text-caption font-bold text-fg-3">Lesson</p>
+        <h2 className="font-display text-h3 font-[700]">{lesson.title}</h2>
+        <p className="mt-1 text-small text-fg-2">{lesson.objective}</p>
+        <ol className="mt-5 space-y-1.5">
+          {queue.map((ex, i) => {
+            const retriedLater = queue.slice(i + 1).some((q) => q.id === ex.id);
+            const state = i < index ? (missed.has(ex.id) && retriedLater ? "missed" : "done") : i === index ? "current" : "next";
+            return (
+              <li key={`${ex.id}-${i}`} className={cn("flex items-center gap-3 rounded-md px-2.5 py-2 text-small", state === "current" && "bg-ink-soft")}>
+                <span
+                  className={cn(
+                    "grid size-6 shrink-0 place-items-center rounded-full text-caption font-bold",
+                    state === "done" && "bg-ok-strong text-[#04231a]",
+                    state === "missed" && "bg-bad-strong text-white",
+                    state === "current" && "bg-brand text-white",
+                    state === "next" && "bg-muted text-fg-3",
+                  )}
+                  aria-hidden
+                >
+                  {state === "done" ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
+                </span>
+                <span className={cn("truncate", state === "next" ? "text-fg-3" : "font-semibold")}>{kindName[ex.kind]}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      <div className="glass mt-4 rounded-xl p-5 text-small text-fg-2">
+        <p className="font-bold text-fg">Keyboard</p>
+        <p className="mt-1">Press 1, 2 or 3 to pick an answer and Enter to check or continue.</p>
+      </div>
+    </aside>
+  );
+}
+
 const praise = ["Correct", "That's right", "Exactly", "Well done", "Nicely done"];
 
 export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
@@ -855,7 +906,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
     <div className="flex min-h-dvh flex-col">
       {/* Top bar */}
       <header className="sticky top-0 z-30 border-b border-line bg-[rgb(7_9_32/0.75)] backdrop-blur-xl light:bg-canvas/90">
-        <div className="mx-auto flex h-16 w-full max-w-3xl items-center gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 w-full max-w-3xl items-center gap-4 px-4 sm:px-6 xl:max-w-6xl">
           <button
             type="button"
             onClick={() => setQuitOpen(true)}
@@ -881,7 +932,8 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
       </header>
 
       {/* Body */}
-      <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-5 pb-56 pt-8 sm:px-6 sm:pt-12">
+      <div className="mx-auto flex w-full max-w-3xl flex-1 gap-10 xl:max-w-6xl">
+      <main id="main" className="w-full min-w-0 max-w-3xl flex-1 px-5 pb-56 pt-8 sm:px-6 sm:pt-12">
         {ex.kind !== "teach" ? (
           <div className="mb-6">
             {isRetry ? (
@@ -909,6 +961,10 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
           onSpeakResult={record}
         />
       </main>
+      <div className="pr-6 pt-12">
+        <Outline lesson={lesson} queue={queue} index={index} missed={missed} />
+      </div>
+      </div>
 
       {/* Footer: check bar or feedback panel */}
       <footer
@@ -919,7 +975,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
           phase === "answering" && "border-line bg-[rgb(9_10_36/0.85)] backdrop-blur-xl light:bg-surface",
         )}
       >
-        <div className="mx-auto w-full max-w-3xl px-5 py-4 sm:px-6 sm:py-5">
+        <div className="mx-auto w-full max-w-3xl px-5 py-4 sm:px-6 sm:py-5 xl:max-w-6xl">
           {phase === "feedback" && result ? (
             <div className="flex flex-col gap-4 animate-rise sm:flex-row sm:items-end sm:justify-between" role="status" aria-live="assertive">
               <div className="flex min-w-0 items-start gap-3">

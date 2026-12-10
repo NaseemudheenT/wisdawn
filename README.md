@@ -1,4 +1,4 @@
-# Proverba
+# Englora
 
 **English, from your first letter to full fluency.** A complete English course from absolute beginner (Pre-A1) to
 proficient (C2): structured lessons, practice labs, stories, speaking with an AI tutor, missions, leagues, and

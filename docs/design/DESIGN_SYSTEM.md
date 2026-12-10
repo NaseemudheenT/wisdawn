@@ -1,4 +1,4 @@
-# Proverba design system
+# Englora design system
 
 The living version is at `/design` (foundations), `/design/components` (every component, live) and `/design/screens`
 (the inventory). This document is the written specification.
@@ -12,7 +12,7 @@ glossy colourful icon tiles; original illustrations (night city with clock tower
 trophy, treasure chest, crown, tutor robot, generated avatars). Premium and international, fun but never childish.
 Dark is the default theme; a light lavender theme is available in Settings.
 
-**Logo:** the emblem is an open book whose pages lift like wings, under a gold guiding star. Wordmark "Proverba" in
+**Logo:** the emblem is an open book whose pages lift like wings, under a gold guiding star. Wordmark "Englora" in
 Poppins 700 with a white-to-lavender gradient. App icon: the emblem on a deep tile with a lit edge.
 
 ## Principles

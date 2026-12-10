@@ -111,7 +111,7 @@ export default function HomePage() {
                   {s.icon}
                 </GlowIcon>
                 <div>
-                  <p className="font-display text-h2 font-[700] leading-none tabular">{s.value}</p>
+                  <p className="whitespace-nowrap font-display text-h3 font-[700] leading-none tabular 2xl:text-h2">{s.value}</p>
                   <p className="mt-1 text-small text-fg-2">{s.label}</p>
                 </div>
               </div>
@@ -123,7 +123,7 @@ export default function HomePage() {
             <SectionTitle id="missions-h" action={<TextLink href="/quests">View all</TextLink>}>
               Today&apos;s missions
             </SectionTitle>
-            <ul className="grid gap-3 md:grid-cols-3">
+            <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
               {dailyMissions.slice(0, 3).map((m, i) => (
                 <li key={m.id}>
                   <Link href="/quests" className="glass flex h-full items-center gap-3 rounded-lg p-4 transition-colors hover:border-line-strong">
@@ -131,7 +131,7 @@ export default function HomePage() {
                       {missionStyle[i].icon}
                     </GlowIcon>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{m.title}</span>
+                      <span className="line-clamp-2 block font-semibold leading-snug">{m.title}</span>
                       <span className="mt-1 flex items-center gap-2">
                         <ProgressBar value={m.progress} max={m.target} size="sm" tone={m.progress >= m.target ? "ok" : "hl"} label={m.title} />
                         <span className="shrink-0 text-caption text-fg-2 tabular">

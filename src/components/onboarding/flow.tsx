@@ -26,7 +26,7 @@ import { Logo } from "@/components/brand/logo";
 import { STEPS, type Step } from "@/data/onboarding";
 
 
-const STORE = "proverba-onboarding";
+const STORE = "englora-onboarding";
 type Answers = { goals: string[]; level: string; dailyGoal: string };
 
 function useAnswers() {

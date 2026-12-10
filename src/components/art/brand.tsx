@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 import { brand } from "@/lib/brand";
 
 /**
- * Proverba emblem: an open book whose pages lift like wings, with a guiding
+ * Englora emblem: an open book whose pages lift like wings, with a guiding
  * star above it. Learning that takes off. Original artwork.
  */
 export function Emblem({ size = 48, className, glow = true }: { size?: number; className?: string; glow?: boolean }) {

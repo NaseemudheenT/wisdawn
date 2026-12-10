@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { DesignNav } from "@/components/design/nav";
 
-export const metadata: Metadata = { title: { default: "Design system", template: "%s · Proverba design system" } };
+export const metadata: Metadata = { title: { default: "Design system", template: "%s · Englora design system" } };
 
 export default function DesignLayout({ children }: { children: ReactNode }) {
   return (

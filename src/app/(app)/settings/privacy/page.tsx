@@ -15,7 +15,7 @@ export default function PrivacyPage() {
           <SettingsSection title="Profile">
             <Field label="Who can see my profile">
                 <Select defaultValue="friends">
-                  <option value="everyone">Everyone on Proverba</option>
+                  <option value="everyone">Everyone on Englora</option>
                   <option value="friends">Friends only</option>
                   <option value="me">Only me</option>
                 </Select>

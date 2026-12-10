@@ -6,7 +6,7 @@
 journey
   title Someone who can't read the English alphabet yet
   section Arrive
-    Opens Proverba: 5: Learner
+    Opens Englora: 5: Learner
     Taps "Find my level first": 4: Learner
     Chooses "I'm starting from zero": 5: Learner
   section Reassure

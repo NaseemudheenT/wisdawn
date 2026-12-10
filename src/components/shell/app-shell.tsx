@@ -33,7 +33,7 @@ export function StatPills({ className }: { className?: string }) {
 
 function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Dialog open={open} onClose={onClose} title="Everything in Proverba" size="lg">
+    <Dialog open={open} onClose={onClose} title="Everything in Englora" size="lg">
       <div className="space-y-5 pb-2">
         {secondaryNav.map((g) => (
           <div key={g.group}>
@@ -64,7 +64,7 @@ function Sidebar({ onMore }: { onMore: () => void }) {
   const pathname = usePathname();
   return (
     <aside className="sticky top-0 hidden h-dvh w-[252px] shrink-0 flex-col border-r border-line bg-[rgb(10_11_40/0.55)] px-4 py-6 backdrop-blur-xl lg:flex light:bg-surface">
-      <Link href="/home" className="mb-8 self-start rounded-md px-2" aria-label="Proverba home">
+      <Link href="/home" className="mb-8 self-start rounded-md px-2" aria-label="Englora home">
         <Logo size={30} />
       </Link>
       <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto scrollbar-none">
@@ -107,7 +107,7 @@ function TopBar({ onMore }: { onMore: () => void }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-[rgb(7_9_32/0.7)] backdrop-blur-xl light:bg-canvas/90">
       <div className="mx-auto flex h-16 w-full max-w-[1240px] items-center gap-3 px-4 sm:px-6 lg:h-[72px] lg:px-10">
-        <Link href="/home" className="rounded-md lg:hidden" aria-label="Proverba home">
+        <Link href="/home" className="rounded-md lg:hidden" aria-label="Englora home">
           <Logo size={26} wordmark={false} />
         </Link>
         <form

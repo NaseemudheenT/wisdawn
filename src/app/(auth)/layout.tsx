@@ -12,7 +12,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <CityNight height="100%" />
       </div>
       <header className="relative z-10 flex justify-center px-5 pt-8">
-        <Link href="/" className="rounded-md" aria-label="Proverba, back to the start">
+        <Link href="/" className="rounded-md" aria-label="Englora, back to the start">
           <BrandLockup size={40} />
         </Link>
       </header>

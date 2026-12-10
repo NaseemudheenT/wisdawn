@@ -44,7 +44,7 @@ export default function CertificatesPage() {
           <p className="mt-10 text-small font-semibold text-fg-2">This certifies that</p>
           <p className="font-display text-display font-[750]">{learner.name}</p>
           <p className="mt-2 max-w-[52ch] text-fg-2">
-            completed the Proverba Pre-A1 Foundations course and passed its final assessment.
+            completed the Englora Pre-A1 Foundations course and passed its final assessment.
           </p>
           <dl className="mt-8 grid max-w-lg grid-cols-2 gap-4 text-small sm:grid-cols-4">
             {[
@@ -60,7 +60,7 @@ export default function CertificatesPage() {
             ))}
           </dl>
           <figcaption className="mt-8 border-t border-line pt-4 text-caption text-fg-3">
-            Verification code and score report link appear here. A Proverba certificate reports results on Proverba assessments
+            Verification code and score report link appear here. A Englora certificate reports results on Englora assessments
             aligned to CEFR levels. It is not an official CEFR certificate or exam result.
           </figcaption>
         </figure>

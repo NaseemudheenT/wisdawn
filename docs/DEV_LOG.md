@@ -2,7 +2,7 @@
 
 ## 2026-12-10: Phase 01 (design), then redesign to the reference image
 
-- Chose the name **Proverba** after checking existing language apps (Lexora, Fluentera, Eloqa and others are taken).
+- Chose the name **Proverba** after checking existing language apps (Lexora, Fluentera, Eloqa and others are taken). Renamed to **Englora** at the product owner's request the same evening (Voxora, Lumora, Linguara are taken; Vocara is too close to Vocera).
 - Scaffolded Next.js 16.5 (App Router, Cache Components, Partial Prefetching), React 19, TypeScript, Tailwind 4.
 - Built tokens, 25+ components, app shell, 83 screens across sections A–K, admin console and a living design system at `/design`.
 - Built a working lesson player: teaching screens, 9 exercise types, feedback, explanations, retry, completion with XP and accuracy from real answers.

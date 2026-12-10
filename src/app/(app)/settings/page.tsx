@@ -80,7 +80,7 @@ export default function SettingsPage() {
           </SettingsSection>
           <div id="appearance" className="scroll-mt-24" />
           <AppearanceSettings />
-          <RowLink href="mailto:support@proverba.app" icon={<LifeBuoy className="size-5 text-ink" aria-hidden />} title="Help and support" description="Questions, problems or a mistake in a lesson" className="border border-line bg-surface" />
+          <RowLink href="mailto:support@englora.app" icon={<LifeBuoy className="size-5 text-ink" aria-hidden />} title="Help and support" description="Questions, problems or a mistake in a lesson" className="border border-line bg-surface" />
           <DangerZone />
         </div>
       </ScreenState>
