@@ -1,5 +1,6 @@
 import {
   Award,
+  BarChart3,
   Bell,
   BookA,
   BookOpenText,
@@ -32,6 +33,20 @@ export const primaryNav: NavItem[] = [
   { href: "/learn", label: "Learn", icon: MapIcon },
   { href: "/practice", label: "Practice", icon: Dumbbell },
   { href: "/speak", label: "Speak", icon: Mic },
+  { href: "/profile", label: "Profile", icon: UserRound },
+];
+
+/** Desktop sidebar: the destinations people use most, as in the reference design. */
+export const sidebarNav: NavItem[] = [
+  { href: "/home", label: "Home", icon: House },
+  { href: "/learn", label: "Learn", icon: MapIcon },
+  { href: "/practice", label: "Practice", icon: Dumbbell },
+  { href: "/speak", label: "Speak", icon: Mic },
+  { href: "/stories", label: "Stories", icon: BookOpenText },
+  { href: "/dictionary", label: "Dictionary", icon: BookA },
+  { href: "/quests", label: "Missions", icon: ListChecks },
+  { href: "/leagues", label: "Leaderboard", icon: Trophy },
+  { href: "/profile/stats", label: "Progress", icon: BarChart3 },
   { href: "/profile", label: "Profile", icon: UserRound },
 ];
 
@@ -78,5 +93,6 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
 
 export function isActive(pathname: string, href: string) {
   if (href === "/home") return pathname === "/home";
+  if (href === "/profile") return pathname === "/profile";
   return pathname === href || pathname.startsWith(`${href}/`);
 }

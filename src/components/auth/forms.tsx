@@ -20,8 +20,8 @@ const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 
 function AuthHeading({ title, body }: { title: string; body?: ReactNode }) {
   return (
-    <div className="mb-8">
-      <h1 className="font-display text-h1 font-[750] sm:text-display">{title}</h1>
+    <div className="mb-6 text-center">
+      <h1 className="font-display text-h1 font-[700]">{title}</h1>
       {body ? <p className="mt-2 text-lead text-fg-2">{body}</p> : null}
     </div>
   );
@@ -32,13 +32,12 @@ function ProviderButtons() {
   const soon = (p: string) =>
     toast({ tone: "info", title: `${p} sign-in isn't connected yet`, body: "It's added with accounts in Phase 02. Use email for now." });
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <Button variant="secondary" onClick={() => soon("Google")}>
-        Continue with Google
-      </Button>
-      <Button variant="secondary" onClick={() => soon("Apple")}>
-        Continue with Apple
-      </Button>
+    <div className="grid grid-cols-3 gap-2">
+      {["Google", "Apple", "Microsoft"].map((p) => (
+        <Button key={p} variant="secondary" size="sm" className="bg-subtle" onClick={() => soon(p)}>
+          {p}
+        </Button>
+      ))}
     </div>
   );
 }
@@ -47,7 +46,7 @@ function OrDivider() {
   return (
     <div className="my-6 flex items-center gap-3 text-small text-fg-3" role="separator">
       <span className="h-px flex-1 bg-line" />
-      or with email
+      or continue with email
       <span className="h-px flex-1 bg-line" />
     </div>
   );
@@ -151,7 +150,7 @@ export function LoginForm() {
 
   return (
     <>
-      <AuthHeading title="Welcome back" body="Log in to continue your course." />
+      <AuthHeading title="Welcome back!" body="Continue your learning journey." />
       <ProviderButtons />
       <OrDivider />
       <form noValidate onSubmit={submit} className="flex flex-col gap-5">

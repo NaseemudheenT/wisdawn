@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { Bell, CreditCard, LifeBuoy, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { Bell, ChevronRight, CreditCard, Globe, LifeBuoy, Palette, ShieldCheck, Target, Volume2 } from "lucide-react";
+import { GlowIcon, type GlowTone } from "@/components/art/objects";
 import { learner } from "@/data/learner";
 import { Field, Select, Switch } from "@/components/ui/fields";
 import { PageHeader, RowLink } from "@/components/ui/primitives";
@@ -14,12 +16,30 @@ export default function SettingsPage() {
       <PageHeader title="Settings" />
       <ScreenState skeleton="form">
         <div className="grid gap-5">
-          <div className="grid gap-2 sm:grid-cols-3">
-            <RowLink href="/settings/notifications" icon={<Bell className="size-5 text-ink" aria-hidden />} title="Notifications" className="border border-line bg-surface" />
-            <RowLink href="/settings/privacy" icon={<ShieldCheck className="size-5 text-ink" aria-hidden />} title="Privacy" className="border border-line bg-surface" />
-            <RowLink href="/settings/subscription" icon={<CreditCard className="size-5 text-ink" aria-hidden />} title="Subscription" className="border border-line bg-surface" />
-          </div>
+          <nav aria-label="Settings" className="glass divide-y divide-line overflow-hidden rounded-xl">
+            {(
+              [
+                { href: "#appearance", label: "Appearance", value: "Dark mode", icon: Palette, tone: "violet" },
+                { href: "/settings/notifications", label: "Notifications", value: "On", icon: Bell, tone: "gold" },
+                { href: "#learning", label: "Explanation language", value: learner.supportLanguage, icon: Globe, tone: "blue" },
+                { href: "#learning", label: "Learning goal", value: learner.goal, icon: Target, tone: "green" },
+                { href: "#learning", label: "Audio", value: "Normal speed", icon: Volume2, tone: "pink" },
+                { href: "/settings/privacy", label: "Privacy", value: "Friends only", icon: ShieldCheck, tone: "teal" },
+                { href: "/settings/subscription", label: "Subscription", value: "Free", icon: CreditCard, tone: "orange" },
+              ] as { href: string; label: string; value: string; icon: typeof Bell; tone: GlowTone }[]
+            ).map((r) => (
+              <Link key={r.label} href={r.href} className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-subtle">
+                <GlowIcon tone={r.tone} size={38}>
+                  <r.icon className="size-full" aria-hidden />
+                </GlowIcon>
+                <span className="flex-1 font-semibold">{r.label}</span>
+                <span className="hidden max-w-[45%] truncate text-small text-fg-2 sm:block">{r.value}</span>
+                <ChevronRight className="size-5 text-fg-3" aria-hidden />
+              </Link>
+            ))}
+          </nav>
           <AccountFields />
+          <div id="learning" className="scroll-mt-24" />
           <SettingsSection title="Learning" description="Changes apply from your next lesson.">
             <Field label="Daily goal">
                 <Select defaultValue="50">
@@ -58,6 +78,7 @@ export default function SettingsPage() {
             <Switch defaultChecked label="Listening exercises" description="Turn off when you can't use sound" />
             <Switch label="Timers in challenges" description="Off by default. You'll never lose points for taking your time in lessons." />
           </SettingsSection>
+          <div id="appearance" className="scroll-mt-24" />
           <AppearanceSettings />
           <RowLink href="mailto:support@proverba.app" icon={<LifeBuoy className="size-5 text-ink" aria-hidden />} title="Help and support" description="Questions, problems or a mistake in a lesson" className="border border-line bg-surface" />
           <DangerZone />

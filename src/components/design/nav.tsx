@@ -29,7 +29,7 @@ export function DesignNav() {
               aria-current={pathname === t.href ? "page" : undefined}
               className={cn(
                 "h-9 rounded-full px-3 text-small font-bold leading-9 transition-colors",
-                pathname === t.href ? "bg-ink text-on-ink" : "text-fg-2 hover:bg-subtle hover:text-fg",
+                pathname === t.href ? "bg-brand text-on-ink" : "text-fg-2 hover:bg-subtle hover:text-fg",
               )}
             >
               {t.label}

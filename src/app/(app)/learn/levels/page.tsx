@@ -4,6 +4,7 @@ import { levelColor, levels } from "@/data/curriculum";
 import { ButtonLink } from "@/components/ui/button";
 import { Badge, PageHeader, ProgressBar } from "@/components/ui/primitives";
 import { ScreenState } from "@/components/shell/preview";
+import { LevelPath } from "@/components/learn/level-path";
 
 export const metadata: Metadata = { title: "All levels" };
 
@@ -16,6 +17,12 @@ export default function LevelsPage() {
         description="Seven levels, mapped to the Common European Framework of Reference (CEFR). Each level ends with an assessment that checks every skill separately."
       />
       <ScreenState skeleton="list">
+        <section aria-label="Your learning path" className="glass mb-8 rounded-xl p-5 sm:p-6">
+          <h2 className="font-display text-h3 font-[700]">Your learning path</h2>
+          <p className="mb-5 text-small text-fg-2">From Pre-A1 to C2, step by step</p>
+          <LevelPath />
+        </section>
+        <h2 className="mb-4 font-display text-h2 font-[700]">What you can do at each level</h2>
         <ol className="relative flex flex-col gap-4">
           {levels.map((lv, i) => (
             <li key={lv.id}>
@@ -23,8 +30,8 @@ export default function LevelsPage() {
                 aria-labelledby={`${lv.id}-h`}
                 className={
                   lv.status === "current"
-                    ? "rounded-lg border-2 bg-surface p-5 sm:p-6"
-                    : "rounded-lg border border-line bg-surface p-5 sm:p-6"
+                    ? "glass rounded-lg border-2 p-5 sm:p-6"
+                    : "glass rounded-lg p-5 sm:p-6"
                 }
                 style={lv.status === "current" ? { borderColor: levelColor[lv.id] } : undefined}
               >

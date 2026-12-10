@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bot, ChevronRight, Mic, ShieldCheck, Volume2 } from "lucide-react";
+import { ChevronRight, Mic, ShieldCheck, Volume2 } from "lucide-react";
+import { GlowIcon, TutorBot } from "@/components/art/objects";
 import { scenarios } from "@/data/library";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, LevelBadge, levelIdFromCode, PageHeader, SectionTitle, Stat } from "@/components/ui/primitives";
@@ -14,14 +15,12 @@ export default function SpeakPage() {
     <>
       <PageHeader title="Speak" description="Talk through real situations, ask your tutor anything, and train the sounds that are hardest for you." />
       <ScreenState skeleton="list">
-        <section className="mb-10 overflow-hidden rounded-xl bg-ink text-on-ink">
+        <section className="mb-10 overflow-hidden rounded-xl bg-brand text-white glow">
           <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
-            <span className="grid size-16 shrink-0 place-items-center rounded-lg bg-on-ink/15">
-              <Bot className="size-8" aria-hidden />
-            </span>
+            <TutorBot size={84} />
             <div className="flex-1">
               <h2 className="font-display text-h2 font-[700]">Your English tutor</h2>
-              <p className="mt-1 max-w-[52ch] opacity-85">
+              <p className="mt-1 max-w-[52ch] text-white/85">
                 Ask why a sentence is wrong, get simpler explanations, or request extra practice. It explains at your level and says when something is a matter of style.
               </p>
             </div>
@@ -37,13 +36,15 @@ export default function SpeakPage() {
             {bands.map((band) => (
               <div key={band}>
                 <h3 className="mb-2 text-small font-bold text-fg-3">{band}</h3>
-                <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+                <ul className="glass divide-y divide-line overflow-hidden rounded-lg">
                   {scenarios
                     .filter((s) => s.band === band)
                     .map((s) => (
                       <li key={s.id}>
                         <Link href={`/speak/conversation/${s.id}`} className="flex items-center gap-4 px-5 py-4 hover:bg-subtle/70">
-                          <Mic className="size-5 shrink-0" style={{ color: "var(--sk-speaking)" }} aria-hidden />
+                          <GlowIcon tone={band === "Beginner" ? "green" : band === "Intermediate" ? "blue" : "violet"} size={40}>
+                            <Mic className="size-full" aria-hidden />
+                          </GlowIcon>
                           <span className="min-w-0 flex-1">
                             <span className="block font-bold">{s.title}</span>
                             <span className="block truncate text-small text-fg-2">{s.setting}</span>

@@ -85,7 +85,7 @@ function StepFrame({
           </button>
           <div className="flex flex-1 gap-1.5" role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={i + 1}>
             {STEPS.map((s, j) => (
-              <span key={s} className={cn("h-1.5 flex-1 rounded-full transition-colors", j <= i ? "bg-ink" : "bg-muted")} />
+              <span key={s} className={cn("h-1.5 flex-1 rounded-full transition-colors", j <= i ? "bg-brand" : "bg-muted")} />
             ))}
           </div>
           <span className="text-small font-bold text-fg-2 tabular">
@@ -394,7 +394,7 @@ export function OnboardingStep({ step }: { step: Step }) {
                   onClick={() => setDays((d) => d.map((v, j) => (j === i ? !v : v)))}
                   className={cn(
                     "h-11 w-14 rounded-full border-2 text-small font-bold transition-colors",
-                    days[i] ? "border-ink bg-ink text-on-ink" : "border-line text-fg-2 hover:border-line-strong",
+                    days[i] ? "border-ink bg-brand text-on-ink" : "border-line text-fg-2 hover:border-line-strong",
                   )}
                 >
                   {n}

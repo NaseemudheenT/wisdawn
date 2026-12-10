@@ -1,66 +1,73 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookA, CalendarDays, Flame, Highlighter, Medal, Settings, Trophy } from "lucide-react";
+import { Award, BarChart3, ChevronRight, History, LifeBuoy, LogOut, Medal, Settings, Users } from "lucide-react";
 import { learner } from "@/data/learner";
 import { achievements, friends } from "@/data/gamification";
-import { ButtonLink } from "@/components/ui/button";
-import { Avatar, Card, LevelBadge, RowLink, SectionTitle, Stat, TextLink } from "@/components/ui/primitives";
 import { ScreenState } from "@/components/shell/preview";
+import { GlowIcon, PersonAvatar, type GlowTone } from "@/components/art/objects";
 
 export const metadata: Metadata = { title: "Profile" };
 
+const menu: { href: string; label: string; icon: typeof Award; tone: GlowTone }[] = [
+  { href: "/achievements", label: "My achievements", icon: Medal, tone: "gold" },
+  { href: "/certificates", label: "My certificates", icon: Award, tone: "violet" },
+  { href: "/profile/stats", label: "Progress analytics", icon: BarChart3, tone: "cyan" },
+  { href: "/profile/history", label: "Course history", icon: History, tone: "blue" },
+  { href: "/friends", label: "Friends", icon: Users, tone: "pink" },
+  { href: "/settings", label: "Settings", icon: Settings, tone: "teal" },
+  { href: "mailto:support@proverba.app", label: "Help and support", icon: LifeBuoy, tone: "green" },
+];
+
 export default function ProfilePage() {
-  const earned = achievements.filter((a) => a.earned);
+  const earned = achievements.filter((a) => a.earned).length;
   return (
     <ScreenState skeleton="dashboard">
-      <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-center">
-        <Avatar initials={learner.initials} name={learner.name} size={88} />
-        <div className="flex-1">
-          <h1 className="font-display text-h1 font-[750] sm:text-display">{learner.name}</h1>
-          <p className="text-fg-2">
-            @{learner.handle}, learning since {learner.joined}
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <LevelBadge level="pre-a1" />
-            <span className="text-small text-fg-2">{friends.length} friends</span>
+      <div className="mx-auto grid max-w-3xl gap-6">
+        <section className="glass relative overflow-hidden rounded-xl px-6 pb-6 pt-8 text-center">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[radial-gradient(ellipse_at_top,rgb(124_77_255/0.45),transparent_70%)]" aria-hidden />
+          <div className="relative mx-auto w-fit">
+            <PersonAvatar look={learner.look} name={learner.name} size={112} ring />
+            <span className="bg-gold absolute -right-10 top-2 rounded-full px-3 py-1 text-caption font-bold shadow-[0_6px_18px_-6px_rgb(255_180_40/0.9)]">
+              Pre-A1 learner
+            </span>
           </div>
-        </div>
-        <ButtonLink href="/settings" variant="secondary" icon={<Settings aria-hidden />}>
-          Edit profile
-        </ButtonLink>
-      </header>
+          <h1 className="mt-4 font-display text-h1 font-[700]">{learner.name}</h1>
+          <p className="text-fg-2">
+            @{learner.handle}, {learner.totalXp.toLocaleString("en-GB")} XP, {friends.length} friends
+          </p>
+          <dl className="mt-6 grid grid-cols-3 divide-x divide-line">
+            {[
+              [learner.streak, "Day streak"],
+              [learner.totalXp.toLocaleString("en-GB"), "Total XP"],
+              [earned, "Achievements"],
+            ].map(([v, k]) => (
+              <div key={String(k)}>
+                <dt className="sr-only">{k}</dt>
+                <dd className="font-display text-h1 font-[700] tabular">{v}</dd>
+                <dd className="text-small text-fg-2" aria-hidden>
+                  {k}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-      <section aria-label="Statistics" className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card className="p-4"><Stat tone="flame" icon={<Flame aria-hidden />} value={learner.streak} label="Day streak" /></Card>
-        <Card className="p-4"><Stat tone="hl" icon={<Highlighter aria-hidden />} value={learner.totalXp.toLocaleString("en-GB")} label="Total XP" /></Card>
-        <Card className="p-4"><Stat tone="ink" icon={<BookA aria-hidden />} value={learner.wordsLearned} label="Words learned" /></Card>
-        <Card className="p-4"><Stat tone="quill" icon={<Trophy aria-hidden />} value={learner.leagueTier} label="Current league" /></Card>
-      </section>
-
-      <section aria-labelledby="ach-h" className="mb-8">
-        <SectionTitle id="ach-h" action={<TextLink href="/achievements">See all</TextLink>}>
-          Achievements
-        </SectionTitle>
-        <ul className="grid grid-cols-3 gap-3">
-          {earned.map((a) => (
-            <li key={a.id} className="flex flex-col items-center rounded-lg border border-line bg-surface p-4 text-center">
-              <span className="grid size-12 place-items-center rounded-[30%] bg-hl text-on-hl">
-                <Medal className="size-6" aria-hidden />
-              </span>
-              <span className="mt-2 text-small font-bold">{a.name}</span>
-            </li>
+        <nav aria-label="Profile" className="glass divide-y divide-line overflow-hidden rounded-xl">
+          {menu.map((m) => (
+            <Link key={m.href} href={m.href} className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-subtle">
+              <GlowIcon tone={m.tone} size={38}>
+                <m.icon className="size-full" aria-hidden />
+              </GlowIcon>
+              <span className="flex-1 font-semibold">{m.label}</span>
+              <ChevronRight className="size-5 text-fg-3" aria-hidden />
+            </Link>
           ))}
-        </ul>
-      </section>
+        </nav>
 
-      <div className="grid gap-2">
-        <RowLink href="/profile/stats" icon={<CalendarDays className="size-5 text-ink" aria-hidden />} title="Learning statistics" description="Skills, accuracy, time and streak calendar" className="border border-line bg-surface" />
-        <RowLink href="/profile/history" icon={<BookA className="size-5 text-ink" aria-hidden />} title="Course history" description={`${learner.lessonsDone} lessons completed`} className="border border-line bg-surface" />
-        <RowLink href="/certificates" icon={<Medal className="size-5 text-ink" aria-hidden />} title="Certificates" description="Pre-A1 in progress" className="border border-line bg-surface" />
+        <Link href="/" className="glass flex items-center justify-center gap-2 rounded-xl py-3.5 font-bold text-bad hover:bg-bad-soft">
+          <LogOut className="size-5" aria-hidden /> Log out
+        </Link>
       </div>
-      <p className="mt-6 text-small text-fg-3">
-        Others see your name, level and achievements. Change this in <Link href="/settings/privacy" className="font-bold text-ink hover:underline">Privacy</Link>.
-      </p>
     </ScreenState>
   );
 }

@@ -66,7 +66,7 @@ export function StoryReader({ storyId }: { storyId: string }) {
                 }}
                 className={cn(
                   "mt-1.5 grid size-8 shrink-0 place-items-center rounded-full transition-colors",
-                  playing === i ? "bg-ink text-on-ink" : "bg-subtle text-fg-2 hover:text-fg",
+                  playing === i ? "bg-brand text-on-ink" : "bg-subtle text-fg-2 hover:text-fg",
                 )}
                 aria-label={`Play paragraph ${i + 1}`}
               >

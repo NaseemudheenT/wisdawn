@@ -17,10 +17,10 @@ function applyTheme(choice: ThemeChoice) {
 }
 
 export function useTheme() {
-  const [theme, setThemeState] = useState<ThemeChoice>("system");
+  const [theme, setThemeState] = useState<ThemeChoice>("dark");
   useEffect(() => {
     try {
-      const stored = (localStorage.getItem(THEME_KEY) as ThemeChoice) || "system";
+      const stored = (localStorage.getItem(THEME_KEY) as ThemeChoice) || "dark";
       // Reading a browser-only value after mount; this cannot happen during render.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setThemeState(stored);
@@ -127,7 +127,7 @@ export function PreviewBar() {
   return (
     <div className="fixed bottom-[5.25rem] left-3 z-50 print:hidden lg:bottom-4 lg:left-auto lg:right-4">
       {open ? (
-        <div className="w-64 rounded-md border border-line bg-surface p-3 shadow-float animate-pop">
+        <div className="w-64 rounded-md border border-line-strong bg-elevated p-3 shadow-float animate-pop">
           <div className="mb-2 flex items-center justify-between">
             <p className="text-small font-bold">Design preview</p>
             <button
@@ -152,7 +152,7 @@ export function PreviewBar() {
                 onClick={() => setState(s)}
                 className={cn(
                   "h-9 rounded-full text-small font-bold capitalize transition-colors",
-                  state === s ? "bg-ink text-on-ink" : "bg-subtle text-fg-2 hover:text-fg",
+                  state === s ? "bg-brand text-on-ink" : "bg-subtle text-fg-2 hover:text-fg",
                 )}
               >
                 {s}
@@ -164,7 +164,7 @@ export function PreviewBar() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex h-9 items-center gap-2 rounded-full border border-line bg-surface/95 px-3.5 text-caption font-bold text-fg-2 shadow-float backdrop-blur hover:text-fg"
+          className="flex h-9 items-center gap-2 rounded-full border border-line-strong bg-elevated/90 px-3.5 text-caption font-bold text-fg-2 shadow-float backdrop-blur hover:text-fg"
         >
           <Eye className="size-4" aria-hidden />
           Preview{state !== "default" ? `: ${state}` : ""}

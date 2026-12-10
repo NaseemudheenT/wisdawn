@@ -16,7 +16,7 @@ export function Card({
   return (
     <Tag
       className={cn(
-        "rounded-lg border border-line bg-surface",
+        "glass rounded-lg",
         interactive && "transition-colors hover:border-line-strong",
         className,
       )}
@@ -195,7 +195,7 @@ export function SkillTag({ skill, className }: { skill: Skill; className?: strin
 /* Progress ----------------------------------------------------------------- */
 
 const barTones = {
-  ink: "bg-ink",
+  ink: "bg-brand",
   ok: "bg-ok-strong",
   hl: "bg-hl-strong",
   flame: "bg-flame",

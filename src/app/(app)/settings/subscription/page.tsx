@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Check } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
+import { Crown } from "@/components/art/objects";
 import { Badge, Card, PageHeader } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
@@ -15,7 +16,20 @@ export default function SubscriptionPage() {
     <>
       <PageHeader back={{ href: "/settings", label: "Settings" }} title="Subscription" description="Learning content is never locked behind a payment. Plus adds more AI practice and extra tools." />
       <ScreenState skeleton="detail">
-        <div className="mb-8 grid gap-4 md:grid-cols-2">
+        <section className="relative mb-8 overflow-hidden rounded-xl border border-line-strong p-8 text-center [background:radial-gradient(ellipse_at_top,rgb(255_200_60/0.25),transparent_55%),linear-gradient(150deg,#3b1d9e,#1b1c6b_60%,#0f1446)] glow">
+          <Crown size={72} className="mx-auto" />
+          <h2 className="mt-3 font-display text-display font-[700] text-gold">Unlock Premium</h2>
+          <p className="mt-1 text-white/85">Get the full experience, on top of a complete free course.</p>
+          <ul className="mx-auto mt-5 grid max-w-sm gap-2 text-left text-small text-white">
+            {plus.slice(0, 4).map((f) => (
+              <li key={f} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden />{f}</li>
+            ))}
+          </ul>
+          <a href="#plans" className="bg-brand glow mt-6 inline-flex h-12 items-center gap-2 rounded-full px-7 font-bold">
+            Compare plans <ArrowRight className="size-4" aria-hidden />
+          </a>
+        </section>
+        <div id="plans" className="mb-8 grid scroll-mt-24 gap-4 md:grid-cols-2">
           <Card className="border-2 border-ink p-6">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-h2 font-[700]">Free</h2>

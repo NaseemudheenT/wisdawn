@@ -25,7 +25,7 @@ export default function AdminDashboard() {
               <ol className="grid h-48 grid-cols-14 items-end gap-1.5" style={{ gridTemplateColumns: "repeat(14, minmax(0, 1fr))" }} aria-label="Daily active learners">
                 {dau14.map((v, i) => (
                   <li key={i} className="flex h-full flex-col justify-end" title={`${v.toLocaleString("en-GB")} learners`}>
-                    <span className={i === dau14.length - 1 ? "rounded-t-xs bg-ink" : "rounded-t-xs bg-ink/45"} style={{ height: `${(v / max) * 100}%` }} />
+                    <span className={i === dau14.length - 1 ? "rounded-t-xs bg-brand" : "rounded-t-xs bg-ink/45"} style={{ height: `${(v / max) * 100}%` }} />
                     <span className="sr-only">{v} learners</span>
                   </li>
                 ))}

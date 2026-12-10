@@ -6,6 +6,7 @@ export const learner = {
   firstName: "Sara",
   handle: "sara.learns",
   initials: "SA",
+  look: { style: 1, skin: 1, hair: 1, shirt: 0 },
   email: "sara@example.com",
   joined: "October 2026",
   goal: "Speak confidently at work",

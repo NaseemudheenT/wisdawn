@@ -8,7 +8,6 @@ import {
   CircleAlert,
   Clock,
   Flame,
-  Highlighter,
   Lightbulb,
   Mic,
   RotateCcw,
@@ -24,7 +23,8 @@ import type { Exercise, LessonContent } from "@/data/types";
 import { learner } from "@/data/learner";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/overlays";
-import { Mark, MarkedWord, ProgressRing } from "@/components/ui/primitives";
+import { MarkedWord, ProgressRing } from "@/components/ui/primitives";
+import { Trophy, TutorBot } from "@/components/art/objects";
 import { Input, Textarea } from "@/components/ui/fields";
 
 /* ------------------------------------------------------------------------- */
@@ -118,7 +118,7 @@ function SpeakButton({ text, size = "md", label }: { text: string; size?: "sm" |
       onClick={() => speak(text)}
       disabled={!supported}
       className={cn(
-        "grid shrink-0 place-items-center rounded-full bg-ink text-on-ink transition-transform hover:bg-ink-hover active:scale-95 disabled:opacity-40",
+        "grid shrink-0 place-items-center rounded-full bg-brand text-on-ink glow transition-transform hover:brightness-110 active:scale-95 disabled:opacity-40",
         dim,
       )}
       aria-label={label ?? `Play audio: ${text}`}
@@ -158,6 +158,7 @@ function AnswerTile({
   role?: "radio" | "checkbox";
   className?: string;
 }) {
+  const letter = hotkey ? String.fromCharCode(64 + hotkey) : null;
   return (
     <button
       type="button"
@@ -165,26 +166,27 @@ function AnswerTile({
       aria-checked={selected}
       onClick={onClick}
       className={cn(
-        "flex min-h-16 w-full items-center gap-4 rounded-md border-2 bg-surface px-5 py-3 text-left text-lead font-bold transition-[border-color,background-color,transform] duration-150 active:scale-[0.99]",
-        selected && !state && "border-ink bg-ink-soft/60",
-        !selected && !state && "border-line hover:border-line-strong",
-        state === "correct" && "border-ok-strong bg-ok-soft",
+        "flex min-h-16 w-full items-center gap-4 rounded-md border-2 bg-surface px-4 py-3 text-left text-lead font-semibold backdrop-blur transition-[border-color,background-color,transform,box-shadow] duration-150 active:scale-[0.99]",
+        selected && !state && "border-ink bg-ink-soft shadow-[0_0_0_4px_rgb(124_104_255/0.15)]",
+        !selected && !state && "border-line hover:border-line-strong hover:bg-subtle",
+        state === "correct" && "border-ok-strong bg-ok-soft shadow-[0_0_24px_-6px_rgb(47_208_142/0.6)]",
         state === "wrong" && "border-bad-strong bg-bad-soft animate-shake",
         className,
       )}
     >
-      {hotkey ? (
+      {letter ? (
         <span
           className={cn(
-            "grid size-7 shrink-0 place-items-center rounded-xs border text-caption font-bold",
-            selected ? "border-ink text-ink" : "border-line-strong text-fg-3",
+            "grid size-8 shrink-0 place-items-center rounded-full text-small font-bold",
+            state === "correct" ? "bg-ok-strong text-[#04231a]" : state === "wrong" ? "bg-bad-strong text-white" : selected ? "bg-brand text-white" : "bg-muted text-fg-2",
           )}
           aria-hidden
         >
-          {hotkey}
+          {letter}
         </span>
       ) : null}
       <span className="flex-1">{children}</span>
+      {state === "correct" ? <Check className="size-5 shrink-0 text-ok" strokeWidth={3} aria-hidden /> : null}
     </button>
   );
 }
@@ -198,7 +200,7 @@ function TeachView({ ex }: { ex: Extract<Exercise, { kind: "teach" }> }) {
     <div className="flex flex-col gap-6">
       <div className="flex items-start gap-5">
         {ex.sound ? (
-          <div className="grid shrink-0 place-items-center rounded-lg bg-hl px-5 py-4 text-on-hl">
+          <div className="bg-gold grid shrink-0 place-items-center rounded-lg px-5 py-4 shadow-[0_10px_30px_-10px_rgb(255_190_60/0.8)]">
             <span className="ipa font-display text-[2.75rem] font-[750] leading-none">{ex.sound.symbol}</span>
             <span className="mt-1 text-caption font-bold">{ex.sound.label}</span>
           </div>
@@ -208,7 +210,7 @@ function TeachView({ ex }: { ex: Extract<Exercise, { kind: "teach" }> }) {
           <p className="mt-2 max-w-[56ch] text-lead text-fg-2">{ex.body}</p>
         </div>
       </div>
-      <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+      <ul className="glass divide-y divide-line rounded-lg">
         {ex.examples.map((e) => (
           <li key={e.text} className="flex items-center gap-4 px-5 py-4">
             <SpeakButton text={e.text} size="sm" />
@@ -226,6 +228,22 @@ function TeachView({ ex }: { ex: Extract<Exercise, { kind: "teach" }> }) {
         </p>
       ) : null}
     </div>
+  );
+}
+
+function Wave({ active, flip }: { active: boolean; flip?: boolean }) {
+  const bars = [10, 18, 28, 16, 34, 22, 12, 26, 14];
+  const list = flip ? [...bars].reverse() : bars;
+  return (
+    <span className="flex h-12 items-center gap-1" aria-hidden>
+      {list.map((h, i) => (
+        <span
+          key={i}
+          className={cn("w-1 rounded-full bg-gradient-to-b from-[#8f7bff] to-[#36c6ff]", active && "animate-pulse")}
+          style={{ height: active ? h + 8 : h, animationDelay: `${i * 90}ms`, opacity: active ? 1 : 0.55 }}
+        />
+      ))}
+    </span>
   );
 }
 
@@ -280,10 +298,14 @@ function SpeakView({
 
   return (
     <div className="flex flex-col items-center gap-6 text-center">
-      <div className="flex items-center gap-3">
+      <div className="flex w-full max-w-lg items-start gap-3 text-left">
+        <TutorBot size={56} />
+        <p className="glass rounded-lg rounded-tl-xs px-4 py-3 font-semibold">Great! Now say this phrase:</p>
+      </div>
+      <div className="glass flex w-full max-w-lg items-center gap-4 rounded-xl px-5 py-5">
         <SpeakButton text={ex.target} size="md" label="Hear it first" />
         <div className="text-left">
-          <p className="font-display text-display font-[750] tracking-[-0.02em]">{ex.target}</p>
+          <p className="font-display text-display font-[700] tracking-[-0.02em]">“{ex.target}”</p>
           {ex.ipa ? <p className="ipa text-lead text-fg-2">{ex.ipa}</p> : null}
         </div>
       </div>
@@ -305,13 +327,15 @@ function SpeakView({
         </div>
       ) : (
         <>
+          <div className="flex items-center gap-4" >
+          <Wave active={listening} />
           <button
             type="button"
             disabled={disabled}
             onClick={() => (listening ? recRef.current?.stop() : start())}
             className={cn(
-              "relative grid size-28 place-items-center rounded-full text-white transition-transform active:scale-95 disabled:opacity-50",
-              listening ? "bg-bad-strong" : "bg-ink",
+              "relative grid size-28 place-items-center rounded-full text-white ring-8 transition-transform active:scale-95 disabled:opacity-50",
+              listening ? "bg-bad-strong ring-bad-strong/25" : "bg-brand glow ring-[rgb(124_104_255/0.25)]",
             )}
             aria-label={listening ? "Stop recording" : "Start recording"}
             aria-pressed={listening}
@@ -325,6 +349,8 @@ function SpeakView({
               <Mic className="size-11" aria-hidden />
             )}
           </button>
+          <Wave active={listening} flip />
+          </div>
           <p className="text-small font-semibold text-fg-2" aria-live="polite">
             {listening ? "Listening… say the phrase, then pause." : heard ? `We heard: “${heard}”` : "Tap the microphone and say the phrase."}
           </p>
@@ -611,32 +637,35 @@ function Completion({
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col items-center px-5 py-12 text-center sm:py-16">
-      <p
-        className="font-display text-[clamp(3.5rem,14vw,7rem)] font-[800] leading-[0.95] tracking-[-0.045em]"
-        aria-hidden
-      >
-        c<Mark animate>a</Mark>t <span className="text-fg-3">/</span> b<Mark animate>e</Mark>d
+      <Trophy size={150} className="animate-pop" />
+      <h1 className="mt-4 font-display text-display font-[700] animate-rise">
+        <span aria-hidden>🎉 </span>Congratulations!
+      </h1>
+      <p className="mt-1 text-lead font-semibold text-fg">You completed the lesson</p>
+      <p className="mt-3 bg-[linear-gradient(135deg,#ffe27a,#ffa62b)] bg-clip-text font-display text-[3.5rem] font-[800] leading-none text-transparent tabular">
+        +{xp} <span className="text-h2">XP</span>
       </p>
-      <h1 className="mt-6 font-display text-display font-[750] animate-rise">Lesson complete</h1>
       <p className="mt-2 max-w-[48ch] text-lead text-fg-2">
         You can now hear, say and spell short <span className="ipa font-bold text-fg">/æ/</span> and short{" "}
         <span className="ipa font-bold text-fg">/e/</span>.
       </p>
 
-      <dl className="mt-10 grid w-full grid-cols-3 gap-3">
-        <div className="rounded-lg border border-line bg-surface p-4">
+      <dl className="mt-8 grid w-full grid-cols-3 gap-3">
+        <div className="glass rounded-lg p-4">
           <dt className="flex items-center justify-center gap-1.5 text-small font-semibold text-fg-2">
-            <Highlighter className="size-4" aria-hidden /> XP earned
+            <Check className="size-4" aria-hidden /> Correct
           </dt>
-          <dd className="mt-1 font-display text-h1 font-[750] tabular">+{xp}</dd>
+          <dd className="mt-1 font-display text-h1 font-[750] tabular">
+            {firstTry}/{questions}
+          </dd>
         </div>
-        <div className="rounded-lg border border-line bg-surface p-4">
+        <div className="glass rounded-lg p-4">
           <dt className="flex items-center justify-center gap-1.5 text-small font-semibold text-fg-2">
             <Target className="size-4" aria-hidden /> Accuracy
           </dt>
           <dd className="mt-1 font-display text-h1 font-[750] tabular">{accuracy}%</dd>
         </div>
-        <div className="rounded-lg border border-line bg-surface p-4">
+        <div className="glass rounded-lg p-4">
           <dt className="flex items-center justify-center gap-1.5 text-small font-semibold text-fg-2">
             <Clock className="size-4" aria-hidden /> Time
           </dt>
@@ -646,7 +675,7 @@ function Completion({
         </div>
       </dl>
 
-      <div className="mt-4 flex w-full items-center gap-4 rounded-lg bg-subtle p-4 text-left">
+      <div className="glass mt-4 flex w-full items-center gap-4 rounded-lg p-4 text-left">
         <ProgressRing value={Math.min(newToday, learner.dailyGoalXp)} max={learner.dailyGoalXp} size={52} stroke={6} label="Daily goal" color="var(--hl-strong)">
           {goalMet ? <Check className="size-5 text-ok" strokeWidth={3} aria-hidden /> : null}
         </ProgressRing>
@@ -825,7 +854,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
   return (
     <div className="flex min-h-dvh flex-col">
       {/* Top bar */}
-      <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-line bg-[rgb(7_9_32/0.75)] backdrop-blur-xl light:bg-canvas/90">
         <div className="mx-auto flex h-16 w-full max-w-3xl items-center gap-4 px-4 sm:px-6">
           <button
             type="button"
@@ -843,7 +872,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
             aria-valuemax={100}
             aria-valuenow={progress}
           >
-            <div className="h-full rounded-full bg-ok-strong transition-[width] duration-500 ease-[var(--ease-standard)]" style={{ width: `${Math.max(progress, 3)}%` }} />
+            <div className="h-full rounded-full bg-[linear-gradient(90deg,#7a4bff,#36c6ff)] shadow-[0_0_12px_rgb(110_120_255/0.8)] transition-[width] duration-500 ease-[var(--ease-standard)]" style={{ width: `${Math.max(progress, 3)}%` }} />
           </div>
           <span className="shrink-0 text-small font-bold text-fg-2 tabular">
             {index + 1}/{queue.length}
@@ -860,15 +889,15 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
                 <RotateCcw className="size-4" aria-hidden /> Let&apos;s try this one again
               </p>
             ) : null}
-            <p className="text-small font-bold text-ink">{ex.instruction}</p>
+            <p className="inline-flex rounded-full bg-brand px-3 py-1 text-caption font-bold text-white">{ex.instruction}</p>
             {"prompt" in ex && ex.kind !== "write" ? (
-              <h1 className="mt-1 font-display text-h1 font-[700]">{ex.prompt}</h1>
+              <h1 className="mt-3 font-display text-h1 font-[700]">{ex.prompt}</h1>
             ) : ex.kind === "write" ? (
-              <h1 className="mt-1 font-display text-h1 font-[700]">Use a short a or short e word</h1>
+              <h1 className="mt-3 font-display text-h1 font-[700]">Use a short a or short e word</h1>
             ) : null}
           </div>
         ) : (
-          <p className="mb-4 text-small font-bold text-ink">New sound</p>
+          <p className="mb-4 inline-flex rounded-full bg-gold px-3 py-1 text-caption font-bold">New sound</p>
         )}
         <ExerciseView
           key={`${ex.id}-${index}`}
@@ -885,9 +914,9 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
       <footer
         className={cn(
           "fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] transition-colors",
-          phase === "feedback" && result?.correct && "border-ok-strong/30 bg-ok-soft",
-          phase === "feedback" && result && !result.correct && "border-bad-strong/30 bg-bad-soft",
-          phase === "answering" && "border-line bg-surface",
+          phase === "feedback" && result?.correct && "border-ok-strong/40 bg-[rgb(10_40_40/0.92)] backdrop-blur-xl light:bg-ok-soft",
+          phase === "feedback" && result && !result.correct && "border-bad-strong/40 bg-[rgb(50_14_38/0.92)] backdrop-blur-xl light:bg-bad-soft",
+          phase === "answering" && "border-line bg-[rgb(9_10_36/0.85)] backdrop-blur-xl light:bg-surface",
         )}
       >
         <div className="mx-auto w-full max-w-3xl px-5 py-4 sm:px-6 sm:py-5">
@@ -896,7 +925,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
               <div className="flex min-w-0 items-start gap-3">
                 <span
                   className={cn(
-                    "grid size-10 shrink-0 place-items-center rounded-full text-white dark:text-canvas",
+                    "grid size-10 shrink-0 place-items-center rounded-full text-white",
                     result.correct ? "bg-ok-strong" : "bg-bad-strong",
                   )}
                 >

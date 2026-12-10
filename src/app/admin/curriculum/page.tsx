@@ -19,7 +19,7 @@ export default function CurriculumAdmin() {
       <ScreenState skeleton="table">
         <div className="mb-6 flex flex-wrap gap-2">
           {levels.map((l) => (
-            <span key={l.id} className={l.id === "pre-a1" ? "rounded-full bg-ink px-3 py-1.5 text-small font-bold text-on-ink" : "rounded-full bg-subtle px-3 py-1.5 text-small font-bold text-fg-2"}>
+            <span key={l.id} className={l.id === "pre-a1" ? "rounded-full bg-brand px-3 py-1.5 text-small font-bold text-on-ink" : "rounded-full bg-subtle px-3 py-1.5 text-small font-bold text-fg-2"}>
               {l.code} <span className="font-normal opacity-80">{l.id === "pre-a1" ? `${units.length} units` : `${l.plannedUnits} planned`}</span>
             </span>
           ))}

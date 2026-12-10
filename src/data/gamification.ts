@@ -23,6 +23,13 @@ export const weeklyMissions: Mission[] = [
   { id: "w4", title: "Study on 5 days this week", progress: 4, target: 5, reward: 50, unit: "days" },
 ];
 
+export const monthlyMissions: Mission[] = [
+  { id: "m1", title: "Finish Pre-A1 Units 2 and 3", progress: 6, target: 29, reward: 150, unit: "lessons" },
+  { id: "m2", title: "Learn 200 new words", progress: 86, target: 200, reward: 120 },
+  { id: "m3", title: "Study on 20 days", progress: 10, target: 20, reward: 120, unit: "days" },
+  { id: "m4", title: "Pass 2 unit exams", progress: 1, target: 2, reward: 100 },
+];
+
 export const leagueTiers = ["Pencil", "Pen", "Marker", "Ink", "Quill", "Press", "Laureate"] as const;
 
 export const league = {

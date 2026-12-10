@@ -202,7 +202,7 @@ export function NotificationInbox() {
                   <span className="block text-small text-fg-2">{n.body}</span>
                   <span className="mt-1 block text-caption text-fg-3">{n.when}</span>
                 </span>
-                {n.unread ? <span className="mt-2 size-2.5 shrink-0 rounded-full bg-ink" aria-label="Unread" /> : null}
+                {n.unread ? <span className="mt-2 size-2.5 shrink-0 rounded-full bg-brand" aria-label="Unread" /> : null}
               </button>
             </li>
           );

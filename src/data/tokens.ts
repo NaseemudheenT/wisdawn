@@ -1,51 +1,45 @@
 /**
  * Token reference for documentation. The source of truth is src/app/globals.css;
- * scripts/check-tokens.mjs fails the build if these values drift from it.
+ * scripts/check-tokens.mjs checks the solid hex values here against it.
  */
 export const colorTokens: { group: string; tokens: { name: string; light: string; dark: string; use: string }[] }[] = [
   {
     group: "Surfaces",
     tokens: [
-      { name: "canvas", light: "#f5f6fb", dark: "#0b1030", use: "Page background" },
-      { name: "surface", light: "#ffffff", dark: "#131a40", use: "Cards, sheets, inputs" },
-      { name: "subtle", light: "#eef0f8", dark: "#1a2250", use: "Quiet fills, hovers, table heads" },
-      { name: "muted", light: "#e3e6f2", dark: "#232c60", use: "Progress tracks, locked tiles" },
-      { name: "line", light: "#dadeec", dark: "#29336a", use: "Borders and dividers" },
-      { name: "line-strong", light: "#b9c0da", dark: "#3b4689", use: "Input borders, emphasis borders" },
+      { name: "canvas", light: "#f3f2fb", dark: "#070920", use: "Page background, under the nebula glow and stars" },
+      { name: "surface", light: "rgb(255 255 255 / 0.82)", dark: "rgb(26 27 78 / 0.5)", use: "Glass cards and panels" },
+      { name: "elevated", light: "#ffffff", dark: "#15173f", use: "Dialogs, toasts, popovers (solid)" },
+      { name: "subtle", light: "#ecebf8", dark: "rgb(255 255 255 / 0.05)", use: "Quiet fills, hovers, inputs" },
+      { name: "line", light: "#dcdaf0", dark: "rgb(150 134 255 / 0.2)", use: "Glowing glass borders" },
+      { name: "line-strong", light: "#bcb8e0", dark: "rgb(170 156 255 / 0.38)", use: "Emphasis borders" },
     ],
   },
   {
     group: "Text",
     tokens: [
-      { name: "fg", light: "#10163f", dark: "#eef0ff", use: "Primary text: blue-black ink" },
-      { name: "fg-2", light: "#454d78", dark: "#b8bee4", use: "Secondary text" },
-      { name: "fg-3", light: "#5f6790", dark: "#959cc9", use: "Tertiary text, meta, placeholders" },
+      { name: "fg", light: "#14123d", dark: "#f5f4ff", use: "Primary text" },
+      { name: "fg-2", light: "#48457a", dark: "#c3bfee", use: "Secondary text" },
+      { name: "fg-3", light: "#5f5c90", dark: "#9c98d2", use: "Tertiary text, meta" },
     ],
   },
   {
     group: "Brand",
     tokens: [
-      { name: "ink", light: "#2f3bd6", dark: "#8792ff", use: "Primary actions, links, focus" },
-      { name: "ink-soft", light: "#e7e9ff", dark: "#222b6e", use: "Selected and active fills" },
-      { name: "hl", light: "#ffe14d", dark: "#ffe14d", use: "Highlighter: the thing being learned, XP" },
-      { name: "hl-soft", light: "#fff7c7", dark: "#3a3418", use: "Reminders, review prompts" },
+      { name: "brand", light: "#7146ff → #3b6df0", dark: "#7a4bff → #3c6cf2", use: "Gradient for primary buttons, active nav, key banners" },
+      { name: "ink", light: "#4b3ae0", dark: "#a99bff", use: "Links, icons, focus ring (text-safe violet)" },
+      { name: "cyan", light: "#3cc8ff → #5a8bff", dark: "#36c6ff → #5b86ff", use: "Resume and secondary highlights" },
+      { name: "gold", light: "#ffd65a → #ffad2f", dark: "#ffd65a → #ffa62b", use: "XP, rewards, crowns, current level" },
     ],
   },
   {
-    group: "Feedback",
+    group: "Feedback and engagement",
     tokens: [
-      { name: "ok", light: "#087a4e", dark: "#43d99b", use: "Correct, complete (text)" },
-      { name: "ok-strong", light: "#14b075", dark: "#43d99b", use: "Correct, complete (fills)" },
-      { name: "bad", light: "#c02a3a", dark: "#ff7a85", use: "Incorrect, errors: the red pen" },
+      { name: "ok", light: "#087a4e", dark: "#45e3a2", use: "Correct, complete" },
+      { name: "bad", light: "#c02a3a", dark: "#ff7d93", use: "Incorrect, errors" },
       { name: "warn", light: "#9a5b00", dark: "#ffc15a", use: "Warnings, retries" },
-      { name: "info", light: "#1769b0", dark: "#6cb8ff", use: "Tips, neutral notices" },
-    ],
-  },
-  {
-    group: "Engagement",
-    tokens: [
-      { name: "flame", light: "#c94f08", dark: "#ff8c3b", use: "Streaks" },
-      { name: "quill", light: "#6a47f0", dark: "#a690ff", use: "Quills (reward currency)" },
+      { name: "info", light: "#1769b0", dark: "#6cc8ff", use: "Tips" },
+      { name: "flame", light: "#c94f08", dark: "#ff9a4a", use: "Streaks" },
+      { name: "quill", light: "#6a47f0", dark: "#c4a8ff", use: "Quills, the reward currency" },
     ],
   },
 ];

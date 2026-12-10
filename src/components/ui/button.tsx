@@ -11,7 +11,7 @@ export type ButtonVariant = "primary" | "secondary" | "soft" | "ghost" | "highli
 export type ButtonSize = "sm" | "md" | "lg";
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-ink text-on-ink hover:bg-ink-hover active:bg-ink-press",
+  primary: "bg-brand text-on-ink glow hover:brightness-110 active:brightness-95",
   secondary: "bg-surface text-fg border border-line-strong hover:bg-subtle hover:border-fg-3",
   soft: "bg-ink-soft text-ink-soft-fg hover:bg-ink-soft/70",
   ghost: "text-fg-2 hover:bg-subtle hover:text-fg",

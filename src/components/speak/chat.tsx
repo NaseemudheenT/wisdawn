@@ -30,14 +30,14 @@ function Bubble({ m }: { m: Msg }) {
       {you ? (
         <Avatar initials={learner.initials} name={learner.name} size={32} />
       ) : (
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-on-ink">
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-on-ink">
           <Bot className="size-4" aria-hidden />
         </span>
       )}
       <div
         className={cn(
           "max-w-[min(34rem,85%)] rounded-lg px-4 py-3",
-          you ? "rounded-br-xs bg-ink text-on-ink" : "rounded-bl-xs border border-line bg-surface",
+          you ? "rounded-br-xs bg-brand text-on-ink" : "rounded-bl-xs border border-line bg-surface",
         )}
       >
         <p>{m.text}</p>
@@ -133,7 +133,7 @@ export function TutorChat() {
           <button type="button" className="grid size-12 shrink-0 place-items-center rounded-full border border-line-strong text-fg-2 hover:bg-subtle" aria-label="Speak your message">
             <Mic className="size-5" aria-hidden />
           </button>
-          <button type="submit" disabled={!text.trim()} className="grid size-12 shrink-0 place-items-center rounded-full bg-ink text-on-ink disabled:opacity-40" aria-label="Send">
+          <button type="submit" disabled={!text.trim()} className="grid size-12 shrink-0 place-items-center rounded-full bg-brand text-on-ink disabled:opacity-40" aria-label="Send">
             <ArrowUp className="size-5" aria-hidden />
           </button>
         </form>
@@ -181,7 +181,7 @@ export function ScenarioChat({ opening, goals, hints }: { opening: string; goals
               type="button"
               onClick={() => setListening((l) => !l)}
               aria-pressed={listening}
-              className={cn("grid size-14 shrink-0 place-items-center rounded-full text-white", listening ? "bg-bad-strong" : "bg-ink")}
+              className={cn("grid size-14 shrink-0 place-items-center rounded-full text-white", listening ? "bg-bad-strong" : "bg-brand")}
               aria-label={listening ? "Stop speaking" : "Speak your reply"}
             >
               <Mic className="size-6" aria-hidden />

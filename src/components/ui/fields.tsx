@@ -123,7 +123,7 @@ export function Checkbox({
       <span className="relative mt-0.5 grid size-5 shrink-0 place-items-center">
         <input
           type="checkbox"
-          className="peer absolute inset-0 cursor-pointer appearance-none rounded-xs border-2 border-line-strong bg-surface transition-colors checked:border-ink checked:bg-ink focus-visible:outline-3 focus-visible:outline-ink focus-visible:outline-offset-2"
+          className="peer absolute inset-0 cursor-pointer appearance-none rounded-xs border-2 border-line-strong bg-surface transition-colors checked:border-ink checked:bg-brand focus-visible:outline-3 focus-visible:outline-ink focus-visible:outline-offset-2"
           {...rest}
         />
         <Check className="pointer-events-none relative size-3.5 text-on-ink opacity-0 peer-checked:opacity-100" strokeWidth={3.5} aria-hidden />
@@ -177,7 +177,7 @@ export function Switch({
         }}
         className={cn(
           "relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60",
-          on ? "bg-ink" : "bg-muted ring-1 ring-inset ring-line-strong",
+          on ? "bg-brand" : "bg-muted ring-1 ring-inset ring-line-strong",
         )}
       >
         <span
@@ -227,7 +227,7 @@ export function ChoiceCard({
         <span
           className={cn(
             "grid size-11 shrink-0 place-items-center rounded-sm [&_svg]:size-5",
-            selected ? "bg-ink text-on-ink" : "bg-subtle text-fg-2",
+            selected ? "bg-brand text-on-ink" : "bg-subtle text-fg-2",
           )}
         >
           {icon}
@@ -242,7 +242,7 @@ export function ChoiceCard({
         className={cn(
           "grid size-6 shrink-0 place-items-center border-2 transition-colors",
           multiple ? "rounded-xs" : "rounded-full",
-          selected ? "border-ink bg-ink text-on-ink" : "border-line-strong",
+          selected ? "border-ink bg-brand text-on-ink" : "border-line-strong",
         )}
         aria-hidden
       >
@@ -329,7 +329,7 @@ export function Tabs<T extends string>({
           >
             {t.label}
             {typeof t.count === "number" ? (
-              <span className={cn("rounded-full px-1.5 text-caption tabular", active ? "bg-ink text-on-ink" : "bg-subtle")}>
+              <span className={cn("rounded-full px-1.5 text-caption tabular", active ? "bg-brand text-on-ink" : "bg-subtle")}>
                 {t.count}
               </span>
             ) : null}

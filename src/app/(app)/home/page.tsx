@@ -1,225 +1,237 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
-import {
-  BookOpenText,
-  Check,
-  Ear,
-  Flame,
-  Highlighter,
-  Mic,
-  RotateCcw,
-  Sparkles,
-} from "lucide-react";
-import { learner, skillScores } from "@/data/learner";
-import { currentUnit, DEMO_LESSON_ID, levels, skillMeta } from "@/data/curriculum";
+import { ArrowRight, BookA, BookOpen, Check, Clock, Ear, Flame, Highlighter, ListChecks, Mic, RotateCcw, Target } from "lucide-react";
+import { learner } from "@/data/learner";
+import { currentUnit, DEMO_LESSON_ID, levels } from "@/data/curriculum";
 import { dailyMissions } from "@/data/gamification";
+import { stories } from "@/data/library";
 import { ButtonLink } from "@/components/ui/button";
-import { Badge, Card, LevelBadge, Mark, ProgressBar, ProgressRing, SectionTitle, TextLink } from "@/components/ui/primitives";
+import { ProgressBar, SectionTitle, TextLink } from "@/components/ui/primitives";
 import { ScreenState } from "@/components/shell/preview";
-import type { Skill } from "@/data/types";
+import { CityNight, Scene, sceneFor } from "@/components/art/scenes";
+import { GlowIcon, type GlowTone } from "@/components/art/objects";
+import { LevelPath } from "@/components/learn/level-path";
 
 export const metadata: Metadata = { title: "Home" };
 
 const plan = [
-  { label: "New lesson: Short vowels a and e", done: false, href: `/lesson/${DEMO_LESSON_ID}`, minutes: 8 },
+  { label: "New lesson: short vowels a and e", done: false, href: `/lesson/${DEMO_LESSON_ID}`, minutes: 8 },
   { label: "Small test: letter sounds so far", done: false, href: "/challenges", minutes: 3 },
   { label: "Listening: hear the first sound", done: true, href: "/practice/listening", minutes: 4 },
   { label: "Review 12 words that are due", done: false, href: "/review", minutes: 3 },
-  { label: "Daily quest: correct 5 earlier mistakes", done: false, href: "/mistakes", minutes: 4 },
+  { label: "Daily mission: fix 5 earlier mistakes", done: false, href: "/mistakes", minutes: 4 },
+];
+
+const missionStyle: { tone: GlowTone; icon: ReactNode }[] = [
+  { tone: "blue", icon: <BookOpen className="size-full" aria-hidden /> },
+  { tone: "violet", icon: <BookA className="size-full" aria-hidden /> },
+  { tone: "pink", icon: <Ear className="size-full" aria-hidden /> },
+  { tone: "gold", icon: <ListChecks className="size-full" aria-hidden /> },
 ];
 
 export default function HomePage() {
   const level = levels[0];
-  const lessonsInUnit = currentUnit.chapters.flatMap((c) => c.lessons);
-  const lessonIndex = lessonsInUnit.findIndex((l) => l.status === "current") + 1;
-  const goalPct = Math.round((learner.xpToday / learner.dailyGoalXp) * 100);
+  const lessons = currentUnit.chapters.flatMap((c) => c.lessons);
+  const lessonIndex = lessons.findIndex((l) => l.status === "current") + 1;
 
   return (
     <ScreenState
       skeleton="dashboard"
       empty={{
         title: "Your course starts here",
-        body: "Pick up where every English speaker started: the alphabet. Your first lesson takes about four minutes.",
+        body: "Begin where every English speaker began: the alphabet. Your first lesson takes about four minutes.",
         action: { label: "Start lesson 1", href: `/lesson/${DEMO_LESSON_ID}` },
       }}
     >
-      <div className="flex flex-col gap-8">
-        <header>
-          <p className="text-fg-2">Welcome back, {learner.firstName}</p>
-          <h1 className="font-display text-h1 font-[700] sm:text-display">Pick up where you left off</h1>
-        </header>
-
-        {/* Continue learning: the one bold moment on this screen */}
-        <section aria-labelledby="continue-title" className="overflow-hidden rounded-xl border border-line bg-surface">
-          <div className="grid gap-6 p-6 sm:grid-cols-[1fr_auto] sm:items-end sm:p-8">
-            <div className="min-w-0">
-              <div className="mb-4 flex flex-wrap items-center gap-2">
-                <LevelBadge level="pre-a1" />
-                <span className="text-small font-semibold text-fg-2">
-                  Unit {currentUnit.number}, lesson {lessonIndex} of {lessonsInUnit.length}
-                </span>
-              </div>
-              <p
-                className="font-display text-[clamp(3.25rem,11vw,6rem)] font-[800] leading-[0.95] tracking-[-0.04em]"
-                aria-hidden
-              >
-                c<Mark>a</Mark>t <span className="text-fg-3">/</span> b<Mark>e</Mark>d
-              </p>
-              <h2 id="continue-title" className="mt-4 font-display text-h2 font-[700]">
-                Short vowels: a and e
-              </h2>
-              <p className="mt-1 max-w-[52ch] text-fg-2">
-                Hear, say and spell the quick vowel sounds in cat and bed. Eight minutes, nine questions.
-              </p>
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-8">
+          {/* Hero */}
+          <section aria-labelledby="hello" className="glass relative overflow-hidden rounded-xl">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 sm:left-[30%]" aria-hidden>
+              <CityNight height={360} />
             </div>
-            <ButtonLink href={`/lesson/${DEMO_LESSON_ID}`} size="lg" className="sm:mb-1">
-              Continue lesson
-            </ButtonLink>
-          </div>
-          <div className="flex items-center gap-4 border-t border-line bg-subtle/60 px-6 py-3 sm:px-8">
-            <span className="shrink-0 text-small font-semibold text-fg-2">{currentUnit.title}</span>
-            <ProgressBar value={currentUnit.progress} label={`${currentUnit.title} progress`} size="sm" />
-            <span className="shrink-0 text-small font-bold tabular">{currentUnit.progress}%</span>
-          </div>
-        </section>
+            <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgb(14_12_52/0.94)_0%,rgb(14_12_52/0.7)_40%,rgb(14_12_52/0.1)_70%,transparent_85%)] light:bg-[linear-gradient(90deg,rgb(255_255_255/0.95)_0%,rgb(255_255_255/0.6)_50%,transparent_85%)]" aria-hidden />
+            <div className="relative p-5 sm:p-8">
+              <h1 id="hello" className="font-display text-h1 font-[700] sm:text-display">
+                Hello, {learner.firstName}! <span aria-hidden>👋</span>
+              </h1>
+              <p className="mt-1 text-lead text-fg-2">Your English journey is off to a great start.</p>
 
-        {/* Today strip: visible where the right rail is hidden */}
-        <section aria-label="Today" className="grid grid-cols-3 gap-3 xl:hidden">
-          <Link href="/quests" className="flex flex-col items-center gap-2 rounded-lg border border-line bg-surface p-4 text-center">
-            <ProgressRing value={learner.xpToday} max={learner.dailyGoalXp} size={52} stroke={6} label="Daily goal" color="var(--hl-strong)">
-              <Highlighter className="size-5" aria-hidden />
-            </ProgressRing>
-            <span className="text-small font-bold tabular">{goalPct}% goal</span>
-          </Link>
-          <Link href="/profile/stats" className="flex flex-col items-center gap-2 rounded-lg border border-line bg-surface p-4 text-center">
-            <span className="grid size-[52px] place-items-center rounded-full bg-flame-soft text-flame">
-              <Flame className="size-6" fill="currentColor" aria-hidden />
-            </span>
-            <span className="text-small font-bold tabular">{learner.streak}-day streak</span>
-          </Link>
-          <Link href="/quests" className="flex flex-col items-center gap-2 rounded-lg border border-line bg-surface p-4 text-center">
-            <span className="grid size-[52px] place-items-center rounded-full bg-ink-soft font-display text-h3 font-[750] text-ink-soft-fg tabular">
-              {dailyMissions.filter((m) => m.progress >= m.target).length}/{dailyMissions.length}
-            </span>
-            <span className="text-small font-bold">Quests done</span>
-          </Link>
-        </section>
+              <div className="mt-6 grid max-w-xl grid-cols-2 gap-3">
+                <div className="glass flex items-center gap-3 rounded-lg p-3.5">
+                  <GlowIcon tone="orange" size={44}>
+                    <Flame className="size-full" fill="currentColor" aria-hidden />
+                  </GlowIcon>
+                  <div>
+                    <p className="font-display text-h2 font-[700] leading-none tabular">{learner.streak} days</p>
+                    <p className="text-small text-fg-2">Streak</p>
+                  </div>
+                </div>
+                <Link href="/learn/levels" className="glass rounded-lg p-3.5 transition-colors hover:border-line-strong">
+                  <p className="text-caption font-semibold text-fg-2">Current level</p>
+                  <p className="font-display text-h2 font-[800] leading-tight" style={{ color: "var(--lv-pre)" }}>
+                    Pre-A1
+                  </p>
+                  <p className="text-small text-fg-2">{level.name}</p>
+                  <ProgressBar value={level.progress} size="sm" color="var(--lv-pre)" className="mt-2" label="Level progress" />
+                </Link>
+              </div>
 
-        {/* Today's plan: the daily learning cycle */}
-        <section aria-labelledby="plan-title">
-          <SectionTitle id="plan-title" action={<span className="text-small text-fg-3">About 22 minutes</span>}>
-            Today&apos;s plan
-          </SectionTitle>
-          <Card as="div" className="divide-y divide-line">
-            <ol>
+              <div className="mt-6 flex flex-col gap-4 rounded-lg bg-brand p-4 glow sm:flex-row sm:items-center sm:p-5">
+                <GlowIcon tone="gold" size={52}>
+                  <BookOpen className="size-full" aria-hidden />
+                </GlowIcon>
+                <div className="min-w-0 flex-1">
+                  <p className="font-display text-h3 font-[700] text-white">Continue learning</p>
+                  <p className="truncate text-small text-white/85">
+                    Unit {currentUnit.number}: {currentUnit.title}, lesson {lessonIndex} of {lessons.length}
+                  </p>
+                </div>
+                <Link
+                  href={`/lesson/${DEMO_LESSON_ID}`}
+                  className="bg-cyan inline-flex h-11 items-center justify-center gap-2 rounded-full px-6 font-bold shadow-[0_8px_24px_-8px_rgb(54_198_255/0.8)] transition-[filter] hover:brightness-110"
+                >
+                  Resume <ArrowRight className="size-4" aria-hidden />
+                </Link>
+              </div>
+            </div>
+          </section>
+
+          {/* Stats */}
+          <section aria-label="Your numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[
+              { tone: "gold" as GlowTone, icon: <Highlighter className="size-full" aria-hidden />, value: learner.totalXp.toLocaleString("en-GB"), label: "XP" },
+              { tone: "green" as GlowTone, icon: <Target className="size-full" aria-hidden />, value: `${learner.accuracy}%`, label: "Accuracy" },
+              { tone: "orange" as GlowTone, icon: <BookA className="size-full" aria-hidden />, value: learner.wordsLearned, label: "Words" },
+              { tone: "cyan" as GlowTone, icon: <Clock className="size-full" aria-hidden />, value: "96 min", label: "This week" },
+            ].map((s) => (
+              <div key={s.label} className="glass flex items-center gap-3 rounded-lg p-4">
+                <GlowIcon tone={s.tone} size={44}>
+                  {s.icon}
+                </GlowIcon>
+                <div>
+                  <p className="font-display text-h2 font-[700] leading-none tabular">{s.value}</p>
+                  <p className="mt-1 text-small text-fg-2">{s.label}</p>
+                </div>
+              </div>
+            ))}
+          </section>
+
+          {/* Missions */}
+          <section aria-labelledby="missions-h">
+            <SectionTitle id="missions-h" action={<TextLink href="/quests">View all</TextLink>}>
+              Today&apos;s missions
+            </SectionTitle>
+            <ul className="grid gap-3 md:grid-cols-3">
+              {dailyMissions.slice(0, 3).map((m, i) => (
+                <li key={m.id}>
+                  <Link href="/quests" className="glass flex h-full items-center gap-3 rounded-lg p-4 transition-colors hover:border-line-strong">
+                    <GlowIcon tone={missionStyle[i].tone} size={44}>
+                      {missionStyle[i].icon}
+                    </GlowIcon>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{m.title}</span>
+                      <span className="mt-1 flex items-center gap-2">
+                        <ProgressBar value={m.progress} max={m.target} size="sm" tone={m.progress >= m.target ? "ok" : "hl"} label={m.title} />
+                        <span className="shrink-0 text-caption text-fg-2 tabular">
+                          {m.progress}/{m.target}
+                        </span>
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* Plan */}
+          <section aria-labelledby="plan-h">
+            <SectionTitle id="plan-h" action={<span className="text-small text-fg-3">About 22 minutes</span>}>
+              Your plan for today
+            </SectionTitle>
+            <ol className="glass divide-y divide-line overflow-hidden rounded-lg">
               {plan.map((step, i) => (
                 <li key={step.label}>
-                  <Link href={step.href} className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-subtle/70">
+                  <Link href={step.href} className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-subtle">
                     <span
                       className={
                         step.done
-                          ? "grid size-8 shrink-0 place-items-center rounded-full bg-ok-strong text-white dark:text-canvas"
-                          : "grid size-8 shrink-0 place-items-center rounded-full border-2 border-line-strong font-display text-small font-[750] text-fg-2"
+                          ? "grid size-8 shrink-0 place-items-center rounded-full bg-ok-strong text-[#04231a]"
+                          : "grid size-8 shrink-0 place-items-center rounded-full border border-line-strong font-display text-small font-[700] text-fg-2"
                       }
                     >
                       {step.done ? <Check className="size-4" strokeWidth={3} aria-label="Done" /> : i + 1}
                     </span>
-                    <span className={step.done ? "flex-1 text-fg-3 line-through decoration-fg-3/50" : "flex-1 font-semibold"}>
-                      {step.label}
-                    </span>
+                    <span className={step.done ? "flex-1 text-fg-3 line-through" : "flex-1 font-semibold"}>{step.label}</span>
                     <span className="text-small text-fg-3 tabular">{step.minutes} min</span>
                   </Link>
                 </li>
               ))}
             </ol>
-          </Card>
-        </section>
+          </section>
 
-        {/* Revision reminder */}
-        <section
-          aria-labelledby="review-title"
-          className="flex flex-col gap-4 rounded-lg bg-hl-soft p-5 sm:flex-row sm:items-center sm:p-6"
-        >
-          <span className="grid size-12 shrink-0 place-items-center rounded-md bg-hl text-on-hl">
-            <RotateCcw className="size-6" aria-hidden />
-          </span>
-          <div className="flex-1">
-            <h2 id="review-title" className="font-display text-h3 font-[700]">
-              12 words are ready to review
-            </h2>
-            <p className="text-small text-fg-2">
-              Reviewing just before you forget is what makes words stay. It takes about three minutes.
-            </p>
-          </div>
-          <ButtonLink href="/review" variant="primary">
-            Review now
-          </ButtonLink>
-        </section>
-
-        {/* Level and skills overview */}
-        <section aria-labelledby="level-title">
-          <SectionTitle id="level-title" action={<TextLink href="/profile/stats">Full report</TextLink>}>
-            Your level
-          </SectionTitle>
-          <Card className="p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <LevelBadge level="pre-a1" />
-                <span className="font-display text-h3 font-[700]">{level.name}</span>
-              </div>
-              <Badge tone="ink">{level.progress}% of the level</Badge>
+          {/* Review */}
+          <section aria-labelledby="review-h" className="flex flex-col gap-4 rounded-lg border border-[rgb(255_200_60/0.35)] bg-[linear-gradient(120deg,rgb(255_190_60/0.18),rgb(255_120_60/0.08))] p-5 sm:flex-row sm:items-center">
+            <GlowIcon tone="gold" size={48}>
+              <RotateCcw className="size-full" aria-hidden />
+            </GlowIcon>
+            <div className="flex-1">
+              <h2 id="review-h" className="font-display text-h3 font-[700]">
+                12 words are ready to review
+              </h2>
+              <p className="text-small text-fg-2">Reviewing just before you forget is what makes words stay. About three minutes.</p>
             </div>
-            <ProgressBar className="mt-4" value={level.progress} label="Level progress" color="var(--lv-pre)" />
-            <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-              {(Object.keys(skillScores) as Skill[]).map((skill) => (
-                <div key={skill}>
-                  <dt className="mb-1.5 flex items-center justify-between text-small">
-                    <span className="font-semibold">{skillMeta[skill].label}</span>
-                    <span className="text-fg-3 tabular">{skillScores[skill].score}</span>
-                  </dt>
-                  <dd>
-                    <ProgressBar value={skillScores[skill].score} size="sm" color={skillMeta[skill].color} label={`${skillMeta[skill].label} mastery`} />
-                  </dd>
+            <ButtonLink href="/review">Review now</ButtonLink>
+          </section>
+
+          {/* Recommended */}
+          <section aria-labelledby="rec-h">
+            <SectionTitle id="rec-h" action={<TextLink href="/stories">All stories</TextLink>}>
+              Recommended for you
+            </SectionTitle>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Link href="/stories/bens-first-day" className="glass group overflow-hidden rounded-lg">
+                <div className="h-28 overflow-hidden">
+                  <Scene kind={sceneFor("bens-first-day")} className="transition-transform duration-500 group-hover:scale-105" />
                 </div>
-              ))}
-            </dl>
-            <p className="mt-5 text-small text-fg-2">
-              Speaking is your newest skill. A five-minute speaking session today would help it catch up.
-            </p>
-          </Card>
-        </section>
-
-        {/* Recommended */}
-        <section aria-labelledby="rec-title">
-          <SectionTitle id="rec-title">Recommended for you</SectionTitle>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {[
-              { href: "/practice/listening", icon: <Ear aria-hidden />, title: "Hear the difference", body: "bat, bet, bit: short vowel pairs", tag: "Listening, 4 min", tone: "var(--sk-listening)" },
-              { href: "/stories/rainy-market", icon: <BookOpenText aria-hidden />, title: "A rainy market", body: "A 60-word story with audio", tag: "Reading, 2 min", tone: "var(--sk-reading)" },
-              { href: "/speak/conversation/introduce-yourself", icon: <Mic aria-hidden />, title: "Introduce yourself", body: "Say your name and where you're from", tag: "Speaking, 5 min", tone: "var(--sk-speaking)" },
-            ].map((r) => (
-              <Link
-                key={r.href}
-                href={r.href}
-                className="group flex flex-col gap-3 rounded-lg border border-line bg-surface p-5 transition-colors hover:border-line-strong"
-              >
-                <span className="grid size-10 place-items-center rounded-md text-white [&_svg]:size-5" style={{ background: r.tone }}>
-                  {r.icon}
-                </span>
-                <span>
-                  <span className="block font-bold">{r.title}</span>
-                  <span className="block text-small text-fg-2">{r.body}</span>
-                </span>
-                <span className="mt-auto text-caption font-semibold text-fg-3">{r.tag}</span>
+                <div className="p-4">
+                  <p className="font-semibold">{stories[0].title}</p>
+                  <p className="text-caption text-fg-3">Story, {stories[0].minutes} min, A1</p>
+                </div>
               </Link>
-            ))}
-          </div>
-        </section>
+              <Link href="/practice/listening" className="glass flex flex-col gap-3 rounded-lg p-4 transition-colors hover:border-line-strong">
+                <GlowIcon tone="pink" size={44}>
+                  <Ear className="size-full" aria-hidden />
+                </GlowIcon>
+                <span>
+                  <span className="block font-semibold">Hear the difference</span>
+                  <span className="block text-small text-fg-2">bat, bet, bit: short vowel pairs</span>
+                </span>
+                <span className="mt-auto text-caption text-fg-3">Listening, 4 min</span>
+              </Link>
+              <Link href="/speak/conversation/introduce-yourself" className="glass flex flex-col gap-3 rounded-lg p-4 transition-colors hover:border-line-strong">
+                <GlowIcon tone="red" size={44}>
+                  <Mic className="size-full" aria-hidden />
+                </GlowIcon>
+                <span>
+                  <span className="block font-semibold">Introduce yourself</span>
+                  <span className="block text-small text-fg-2">Say your name and where you&apos;re from</span>
+                </span>
+                <span className="mt-auto text-caption text-fg-3">Speaking, 5 min</span>
+              </Link>
+            </div>
+          </section>
+        </div>
 
-        <p className="flex items-center gap-2 text-small text-fg-3">
-          <Sparkles className="size-4" aria-hidden />
-          Recommendations come from your weakest skills and the words you&apos;re about to forget.
-        </p>
+        {/* Learning path panel */}
+        <aside aria-labelledby="path-h" className="glass h-fit rounded-xl p-5 xl:sticky xl:top-24">
+          <h2 id="path-h" className="font-display text-h3 font-[700]">
+            Your learning path
+          </h2>
+          <p className="mb-5 text-small text-fg-2">From Pre-A1 to C2, step by step</p>
+          <LevelPath compact />
+        </aside>
       </div>
     </ScreenState>
   );

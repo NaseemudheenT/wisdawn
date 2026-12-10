@@ -66,7 +66,7 @@ export function Dialog({
     >
       <div
         className={cn(
-          "flex max-h-[90dvh] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-modal animate-rise",
+          "flex max-h-[90dvh] flex-col overflow-hidden rounded-xl border border-line-strong bg-elevated shadow-modal animate-rise",
           sheetOnMobile && "max-sm:rounded-b-none",
         )}
       >
@@ -129,7 +129,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             role="status"
-            className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-md border border-line bg-surface p-4 shadow-float animate-rise"
+            className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-md border border-line-strong bg-elevated p-4 shadow-float animate-rise"
           >
             {t.tone === "ok" ? (
               <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-ok" aria-hidden />
@@ -174,7 +174,7 @@ export function Tip({ label, children }: { label: ReactNode; children: ReactNode
       {open ? (
         <span
           role="tooltip"
-          className="absolute left-1/2 top-full z-30 mt-2 w-60 -translate-x-1/2 rounded-md border border-line bg-surface p-3 text-small text-fg shadow-float animate-pop"
+          className="absolute left-1/2 top-full z-30 mt-2 w-60 -translate-x-1/2 rounded-md border border-line-strong bg-elevated p-3 text-small text-fg shadow-float animate-pop"
         >
           {children}
         </span>

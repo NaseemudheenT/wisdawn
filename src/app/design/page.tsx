@@ -28,20 +28,21 @@ export default function DesignFoundations() {
     <>
       <h1 className="font-display text-display font-[750]">Foundations</h1>
       <p className="mt-2 max-w-[64ch] text-lead text-fg-2">
-        Proverba looks like a learner&apos;s desk: blue-black ink for words and actions, a highlighter for whatever you&apos;re learning
-        right now, mint for “got it”, and a teacher&apos;s red pen for corrections. Professional enough for work, lively enough to come back to every day.
+        Proverba is a night sky over a city of words: deep-space navy, glowing glass panels, violet-to-blue gradients for action,
+        gold for rewards and the thing you&apos;re learning right now, mint for “got it”, and coral for corrections. Premium enough for work,
+        lively enough to come back to every day.
       </p>
 
       <section aria-labelledby="principles">
         <H2 id="principles">Principles</H2>
         <ol className="grid gap-4 md:grid-cols-2">
           {[
-            ["The highlighter means “learn this”.", "Yellow marks the letter, sound or word being taught, and XP. It is never used as decoration, so learners learn to trust it."],
+            ["Gold means “learn this” or “you earned this”.", "Gold marks the sound being taught, XP, crowns and the current level. It is never decoration, so learners learn to trust it."],
             ["Shape tells you what you can press.", "Pills are buttons. Rounded rectangles are containers. Squircles are lessons and units. Nothing else is round."],
             ["One bold moment per screen.", "Home has the big word, the lesson has the sound tile, completion has the highlighter sweep. Everything around it stays quiet."],
             ["Readable for someone who can't read English yet.", "Atkinson Hyperlegible Next keeps I, l and 1 distinct; audio sits next to every new word; nothing relies on colour alone."],
             ["Encourage, never shame.", "No lives, no countdowns for beginners, no guilt notifications. Wrong answers explain and come back later."],
-            ["Shadows only for things that float.", "Cards sit on borders. Dialogs, toasts and sheets get elevation, so depth always means “on top”."],
+            ["Glass for content, glow for action.", "Panels are translucent glass with a lit edge. Only buttons, the active tab and key banners glow, so light always means “press here”."],
           ].map(([t, b], i) => (
             <li key={t} className="flex gap-4 rounded-lg border border-line bg-surface p-5">
               <span className="font-display text-h2 font-[800] text-ink tabular">{i + 1}</span>
@@ -64,8 +65,8 @@ export default function DesignFoundations() {
                 {g.tokens.map((t) => (
                   <li key={t.name} className="overflow-hidden rounded-md border border-line bg-surface">
                     <div className="flex h-16">
-                      <span className="flex-1" style={{ background: t.light }} title={`Light ${t.light}`} />
-                      <span className="flex-1" style={{ background: t.dark }} title={`Dark ${t.dark}`} />
+                      <span className="flex-1" style={{ background: t.light.includes("→") ? `linear-gradient(90deg, ${t.light.replace("→", ",")})` : t.light }} title={`Light ${t.light}`} />
+                      <span className="flex-1" style={{ background: t.dark.includes("→") ? `linear-gradient(90deg, ${t.dark.replace("→", ",")})` : t.dark }} title={`Dark ${t.dark}`} />
                     </div>
                     <div className="p-3">
                       <p className="font-bold">{t.name}</p>
@@ -108,9 +109,9 @@ export default function DesignFoundations() {
         <H2 id="type">Typography</H2>
         <div className="grid gap-4 md:grid-cols-2">
           <div className="rounded-lg border border-line bg-surface p-6">
-            <p className="font-display text-[3.5rem] font-[800] leading-none tracking-[-0.03em]">Aa</p>
-            <p className="mt-3 font-bold">Bricolage Grotesque</p>
-            <p className="text-small text-fg-2">Display and headings, 600–800. Characterful at large sizes; the voice of the brand. Big numbers and taught words use it.</p>
+            <p className="font-display text-[3.5rem] font-[700] leading-none tracking-[-0.03em]">Aa</p>
+            <p className="mt-3 font-bold">Poppins</p>
+            <p className="text-small text-fg-2">Display and headings, 500–800. Geometric and international; big numbers and taught words use it.</p>
           </div>
           <div className="rounded-lg border border-line bg-surface p-6">
             <p className="font-sans text-[3.5rem] font-[700] leading-none">Il1 O0 a</p>

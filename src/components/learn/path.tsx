@@ -34,7 +34,7 @@ export function LessonTile({ lesson, size = 56 }: { lesson: LessonRef; size?: nu
     <span
       className={cn(
         "relative grid shrink-0 place-items-center rounded-[34%] [&_svg]:size-[42%]",
-        lesson.status === "done" && "bg-ink text-on-ink",
+        lesson.status === "done" && "bg-brand text-on-ink",
         lesson.status === "current" && "bg-hl text-on-hl ring-4 ring-hl/40 ring-offset-2 ring-offset-canvas",
         lesson.status === "open" && "border-2 border-ink bg-surface text-ink",
         lesson.status === "locked" && "bg-muted text-fg-3",
@@ -134,7 +134,7 @@ export function UnitNumber({ unit, size = 64 }: { unit: Unit; size?: number }) {
     <span
       className={cn(
         "grid shrink-0 place-items-center rounded-[30%] font-display font-[800] tabular",
-        unit.status === "done" && "bg-ink text-on-ink",
+        unit.status === "done" && "bg-brand text-on-ink",
         unit.status === "current" && "bg-hl text-on-hl",
         unit.status === "locked" && "bg-muted text-fg-3",
       )}
