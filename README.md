@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Proverba
 
-## Getting Started
+**English, from your first letter to full fluency.** A complete English course from absolute beginner (Pre-A1) to
+proficient (C2): structured lessons, practice labs, stories, speaking with an AI tutor, missions, leagues, and
+progress measured skill by skill.
 
-First, run the development server:
+Current phase: **01, product design** (complete, awaiting review), with the deep-space neon redesign from the
+reference image. See `docs/PROJECT_SPEC.md` for the 12-phase plan and status.
+
+## Run it locally
+
+Requirements: Node.js 22 or newer.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Production build: `npm run build && npm start`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Useful scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+|---|---|
+| `npm run check` | TypeScript, ESLint, token drift and colour-contrast checks |
+| `npm run smoke` | With the app running, requests every page and expects HTTP 200 |
+| `npm run docs:inventory` | Regenerates `docs/design/SCREEN_INVENTORY.md` from `src/data/screens.ts` |
 
-## Learn More
+## Where to look
 
-To learn more about Next.js, take a look at the following resources:
+- `/` start page (no login) → **Start learning** goes straight into the app.
+- `/home`, `/learn`, `/lesson/short-vowels-a-e` (the working lesson), `/practice`, `/speak`, `/quests`, `/leagues`, `/profile`.
+- `/design` foundations, `/design/components` live components, `/design/screens` every screen with state previews.
+- `/admin` the admin console (sample figures).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploy to Vercel
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Import the GitHub repository in Vercel. It's detected as Next.js with no settings to change. Optionally set
+`NEXT_PUBLIC_DESIGN_PREVIEW=false` to hide the Preview control.
 
-## Deploy on Vercel
+## Docs
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`docs/PROJECT_SPEC.md` · `docs/ARCHITECTURE.md` · `docs/FEATURE_CHECKLIST.md` · `docs/DATABASE_SCHEMA.md` ·
+`docs/DEV_LOG.md` · `docs/design/` (design system, screen inventory, navigation map, journeys, responsive, accessibility, Phase 01 report)

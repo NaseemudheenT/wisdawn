@@ -5,70 +5,70 @@ The living version is at `/design` (foundations), `/design/components` (every co
 
 ## Identity
 
-Proverba looks like a learner's desk. Blue-black **ink** for words and actions, a yellow **highlighter** for whatever
-you are learning right now, **mint** for "got it", and a teacher's **red pen** for corrections. It should feel like a
-premium international product: professional enough for work, lively enough to open every day, never childish.
+Visual direction set by the product owner's reference image (December 2026): a **deep-space night** over a city of
+words. Navy-black canvas with violet and blue nebula glow and a star field; translucent **glass panels** with a softly
+lit edge; **violet-to-blue gradients** for every action; **gold** for rewards, crowns, XP and the thing being learned;
+glossy colourful icon tiles; original illustrations (night city with clock tower and Ferris wheel, story scenes,
+trophy, treasure chest, crown, tutor robot, generated avatars). Premium and international, fun but never childish.
+Dark is the default theme; a light lavender theme is available in Settings.
 
-**Logo:** a lowercase *p* whose bowl is a speech bubble, on an ink tile, underlined by a highlighter stroke (speaking,
-writing and learning in one mark). Wordmark: "proverba", lowercase, Bricolage Grotesque 750.
+**Logo:** the emblem is an open book whose pages lift like wings, under a gold guiding star. Wordmark "Proverba" in
+Poppins 700 with a white-to-lavender gradient. App icon: the emblem on a deep tile with a lit edge.
 
 ## Principles
 
-1. **The highlighter means "learn this".** Yellow marks the letter, sound or word being taught, and XP. It is never decoration.
-2. **Shape tells you what you can press.** Pills are buttons. Rounded rectangles are containers. Squircles are lessons and units.
-3. **One bold moment per screen.** Home has the big word; the lesson has the sound tile; completion has the highlighter sweep.
-4. **Readable before you can read English.** Hyperlegible text, audio next to every new word, nothing conveyed by colour alone.
-5. **Encourage, never shame.** No lives, no forced timers for beginners, no guilt notifications. Wrong answers explain and come back.
-6. **Shadows only for things that float.** Cards sit on borders; dialogs, toasts and sheets get elevation.
+1. **Gold means "learn this" or "you earned this".** Sound being taught, XP, crowns, current level. Never decoration.
+2. **Glass for content, glow for action.** Panels are translucent; only buttons, the active tab and key banners glow.
+3. **Shape tells you what you can press.** Pills are buttons and tabs. Rounded rectangles are containers. Squircles are icon tiles and lessons.
+4. **One hero moment per screen.** Home has the city hero and Continue banner; the lesson has the answer; completion has the trophy.
+5. **Readable before you can read English.** Hyperlegible body text, audio next to every new word, nothing conveyed by colour alone.
+6. **Encourage, never shame.** No lives, no forced timers for beginners, no guilt notifications.
 
 ## Colour
 
-All values live in `src/app/globals.css`; `npm run check` verifies the docs and contrast.
+All values live in `src/app/globals.css`; `npm run check` verifies docs and contrast.
 
-| Token | Light | Dark | Use |
+| Token | Dark (default) | Light | Use |
 |---|---|---|---|
-| canvas | #f5f6fb | #0b1030 | Page background |
-| surface | #ffffff | #131a40 | Cards, sheets, inputs |
-| subtle | #eef0f8 | #1a2250 | Quiet fills, hovers |
-| muted | #e3e6f2 | #232c60 | Progress tracks, locked tiles |
-| line / line-strong | #dadeec / #b9c0da | #29336a / #3b4689 | Borders |
-| fg / fg-2 / fg-3 | #10163f / #454d78 / #5f6790 | #eef0ff / #b8bee4 / #959cc9 | Text, all AA on canvas and surface |
-| ink | #2f3bd6 | #8792ff | Primary actions, links, focus ring |
-| hl (highlighter) | #ffe14d | #ffe14d | The thing being learned; always dark text on top |
-| ok | #087a4e | #43d99b | Correct and complete |
-| bad | #c02a3a | #ff7a85 | Incorrect and errors |
-| warn / info | #9a5b00 / #1769b0 | #ffc15a / #6cb8ff | Warnings / tips |
-| flame | #c94f08 | #ff8c3b | Streaks |
-| quill | #6a47f0 | #a690ff | Quills, the reward currency |
+| canvas | #070920 + nebula gradients + stars | #f3f2fb + soft glow | Page background |
+| surface (glass) | rgb(26 27 78 / 0.5) + blur | rgb(255 255 255 / 0.82) | Cards and panels (`glass` utility) |
+| elevated | #15173f | #ffffff | Dialogs, toasts, popovers |
+| line | rgb(150 134 255 / 0.2) | #dcdaf0 | Glowing glass borders |
+| fg / fg-2 / fg-3 | #f5f4ff / #c3bfee / #9c98d2 | #14123d / #48457a / #5f5c90 | Text |
+| brand (gradient) | #7a4bff → #5f4ff4 → #3c6cf2 | #7146ff → #3b6df0 | Primary buttons, active nav, banners (`bg-brand`) |
+| ink | #a99bff | #4b3ae0 | Links, icons, focus ring |
+| cyan (gradient) | #36c6ff → #5b86ff | same | Resume and secondary highlights (`bg-cyan`) |
+| gold (gradient) | #ffd65a → #ffa62b | same | XP, rewards, crowns, current level (`bg-gold`) |
+| ok / bad / warn / info | #45e3a2 / #ff7d93 / #ffc15a / #6cc8ff | #087a4e / #c02a3a / #9a5b00 / #1769b0 | Feedback |
+| flame / quill | #ff9a4a / #c4a8ff | #c94f08 / #6a47f0 | Streaks / quills |
 
-**CEFR levels** run teal → blue → violet → magenta (Pre-A1 #0f9f8c to C2 #ad2a7c), so colour hints at progress.
-**Skills** each have a categorical colour, always shown with the skill's name.
-
-Contrast (checked by `scripts/check-contrast.mjs`): every text pair meets WCAG 2.2 AA (4.5:1) in both themes; large
-text and UI parts meet 3:1.
+CEFR levels run teal → blue → violet → pink (Pre-A1 #3fe0c5 to C2 #ff7fc8 in dark). Skills each have a categorical
+colour, always shown with the skill's name. Contrast: every solid text pair meets WCAG 2.2 AA in both themes, including
+white on both ends of the brand gradient.
 
 ## Typography
 
-| Role | Typeface | Weights | Notes |
-|---|---|---|---|
-| Display, headings, big numbers, taught words | Bricolage Grotesque | 600–800 | Characterful; tight tracking at large sizes |
-| Text and interface | Atkinson Hyperlegible Next | 400–700 | Distinct I, l, 1, O, 0 for alphabet learners |
-| IPA | Atkinson, then Noto Sans / system fallbacks | — | `.ipa` class |
+| Role | Typeface | Weights |
+|---|---|---|
+| Display, headings, numbers | Poppins | 500–800 |
+| Text and interface | Atkinson Hyperlegible Next | 400–700 |
+| IPA | Atkinson, then Noto Sans / system fallbacks | — |
 
 Scale (major third, 16px base): hero 61, display 39, h1 31, h2 25, h3 20, lead 18, body 16, small 14, caption 12.
-Sentence case everywhere. Body lines under 80 characters. No all-caps labels.
+Sentence case. Body lines under 80 characters.
 
 ## Spacing, radius, elevation, motion
 
 - **Spacing:** 4px base: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80.
 - **Radius:** xs 6 (keys, checkboxes), sm 10 (word tiles), md 14 (inputs, answer tiles), lg 20 (cards), xl 28 (hero cards, dialogs), full (buttons, pills). Lesson tiles use a 34% squircle.
-- **Elevation:** hair (pressed controls), float (toasts, popovers, sticky bars), modal (dialogs). Cards have none.
+- **Elevation:** glass panels carry a soft drop shadow and an inner top highlight; `glow` (violet light) marks actions; dialogs use the modal shadow.
 - **Motion:** 120ms hover/press, 200ms toggles, 360ms sheets and feedback; standard ease `cubic-bezier(.2,.8,.2,1)`, pop ease for small celebrations. One orchestrated moment: the completion highlighter sweep. Everything respects Reduce motion.
 
 ## Icons
 
-Lucide, 2px stroke (2.4 when active), at 16, 20 or 24px. Every icon has a text label or an accessible name. Streak =
-filled flame, XP = highlighter, quills = feather.
+Lucide line icons (2px stroke) inside **GlowIcon** tiles: a squircle with a two-stop gradient, top gloss and coloured
+glow, as in the reference's colourful icon grid. Plain line icons appear in navigation and inline. Every icon has a text
+label or an accessible name. Streak = flame, XP = highlighter, quills = feather.
 
 ## Components
 
