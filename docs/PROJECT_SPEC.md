@@ -1,0 +1,74 @@
+# Proverba: central project specification
+
+This is the single source of truth for the product. Update it at the end of every phase, together with
+`FEATURE_CHECKLIST.md`, `DATABASE_SCHEMA.md` and `DEV_LOG.md`. Never discard completed work when a new phase starts.
+
+## Product
+
+- **Name:** Proverba (from *pro* + Latin *verba*, "words"). Working name; run a formal trademark and domain check before launch.
+- **Tagline:** English, from your first letter to full fluency.
+- **Mission:** Teach English from absolute zero (Pre-A1) to proficient (C2) through a complete, interactive, personalised course.
+- **Audience:** College students, adults, working professionals and absolute beginners, including people who cannot yet read the English alphabet. Not a children's app.
+- **Benchmark:** Duolingo's functional quality (lessons, missions, streaks, stories, practice). Proverba has its own identity, interface, assets and content.
+- **Principle:** Enjoyable enough to come back every day, educationally strong enough that learners become genuinely proficient. Proficiency is proven by assessment evidence per skill, never by XP.
+
+## The 12 phases
+
+The execution order follows the master plan: 01 → 11 → 02 → 03 → 04 → 05/06 → 07 → 08/09 → 10/12.
+
+| Order | Phase | Scope | Status |
+|---|---|---|---|
+| 1 | 01 Product design | Design system, every screen, navigation, journeys, responsive and accessibility specs | **Complete, awaiting your review** |
+| 2 | 11 Visual assets | Illustrations, icon set, avatar system, animation specs, sound library, media pipeline | Not started |
+| 3 | 02 Functionality | Accounts, persistence, lesson engine, exercise engine, progress, revision, notifications | Not started |
+| 4 | 03 Operating logic | Learner lifecycle, progression, mastery engine, adaptive learning, reward rules, edge cases | Not started |
+| 5 | 04 Curriculum | Full Pre-A1 to C2 syllabus and lesson content as structured data | Not started (sample content only) |
+| 6 | 05 Activities | Every activity type, 14 games, test system, content-driven generation | Not started (9 exercise types already working) |
+| 6 | 06 Gamification | XP, streaks, missions, achievements, leagues, economy, social, server validation | Not started (screens only) |
+| 7 | 07 AI and speech | AI tutor, speech recognition, pronunciation feedback, conversation simulator, TTS | Not started (screens only) |
+| 8 | 08 Backend | Database, APIs, security, offline sync, tests, deployment | Not started |
+| 8 | 09 Admin | Real admin control centre and analytics | Not started (screens only) |
+| 9 | 10 Quality and launch | Full QA, security, accessibility, performance, release | Not started |
+| 9 | 12 Integration | End-to-end verification of the whole product | Not started |
+
+Rule from the plan: complete each phase, inspect it, test it, and only then move on. Never replace unfinished
+functionality with decorative mockups. In Phase 01 every screen is real code with sample data, and any action that
+isn't connected yet says so on screen instead of pretending.
+
+## Technology decisions
+
+See `ARCHITECTURE.md` for detail.
+
+| Area | Decision | Why |
+|---|---|---|
+| Web app | Next.js 16 (App Router, Cache Components), React 19, TypeScript | One codebase for UI and server; first-class on Vercel |
+| Styling | Tailwind CSS 4 with CSS-variable design tokens | Light and dark themes from one token set |
+| Fonts | Bricolage Grotesque (display), Atkinson Hyperlegible Next (text), self-hosted via Fontsource | No runtime font requests; legibility for beginners |
+| Hosting | Vercel | Requested; zero-config for Next.js |
+| Backend | Next.js route handlers and server actions (TypeScript) instead of a separate FastAPI service | One deploy target on Vercel, shared types, less to operate. Revisit if heavy speech processing needs Python workers |
+| Database | PostgreSQL (Neon via the Vercel Marketplace) with Drizzle ORM and migrations | Relational data, branching per preview deployment |
+| Auth | Decided in Phase 02 (Auth.js or Better Auth) | Must support email + code, Google, Apple |
+| AI and speech | Provider-agnostic interface; keys only on the server | Replaceable providers, graceful fallback to text |
+| Mobile | Responsive web + installable PWA first; React Native/Expo shell later if needed | Fastest path to every device |
+
+## What is real in Phase 01, and what is sample
+
+Real now:
+- Every screen, navigation, responsive layouts, light and dark themes, theme persistence.
+- The lesson player: teaching screens, 9 exercise types with real answer checking, feedback, explanations, retry of missed questions, completion with XP and accuracy calculated from your actual answers.
+- Browser text-to-speech for listening; browser speech recognition for speaking where the browser supports it (with an honest fallback).
+- Form validation on sign-up, login, password reset, verification code and profile.
+- Screen-state previews (loading, empty, error, locked) on every screen.
+
+Sample or not connected (labelled in the UI):
+- Learner data, curriculum beyond the demo lesson, admin figures, leaderboards: all sample data in `src/data/`.
+- Nothing is saved to a server. Accounts, persistence and real XP arrive in Phase 02 and 08.
+- The AI tutor and conversation partner don't reply yet (Phase 07). The screens say so.
+- Social sign-in, invitations, payments and data export show a notice instead of acting.
+
+## Educational integrity rules
+
+- No invented grammar rules or meanings. British and American spelling and pronunciation are both shown where they differ.
+- Pronunciation feedback describes what was heard; it is never presented as an objective score of speaking ability.
+- Certificates report results on Proverba assessments aligned to CEFR. They are not official CEFR certification.
+- Qualified English educators must review the curriculum before strong proficiency claims are made (Phase 10).

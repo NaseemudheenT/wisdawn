@@ -1,0 +1,184 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { CheckCircle2, Info, TriangleAlert, X } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+/**
+ * Dialog built on the native <dialog> element: focus is trapped, Escape
+ * closes it, and the page behind is inert. On phones it becomes a bottom sheet.
+ */
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  size = "md",
+  sheetOnMobile = true,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: ReactNode;
+  description?: ReactNode;
+  children?: ReactNode;
+  footer?: ReactNode;
+  size?: "sm" | "md" | "lg";
+  sheetOnMobile?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (open && !el.open) el.showModal();
+    if (!open && el.open) el.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) onClose();
+      }}
+      aria-labelledby="dialog-title"
+      className={cn(
+        "m-auto max-h-[90dvh] w-[calc(100%-2rem)] overflow-visible bg-transparent p-0 text-fg backdrop:bg-overlay",
+        size === "sm" && "max-w-sm",
+        size === "md" && "max-w-lg",
+        size === "lg" && "max-w-2xl",
+        sheetOnMobile && "max-sm:mb-0 max-sm:w-full max-sm:max-w-none",
+      )}
+    >
+      <div
+        className={cn(
+          "flex max-h-[90dvh] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-modal animate-rise",
+          sheetOnMobile && "max-sm:rounded-b-none",
+        )}
+      >
+        <div className="flex items-start justify-between gap-4 px-6 pb-2 pt-6">
+          <div>
+            <h2 id="dialog-title" className="font-display text-h2 font-[700]">
+              {title}
+            </h2>
+            {description ? <p className="mt-1 text-fg-2">{description}</p> : null}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="-mr-2 -mt-1 grid size-10 shrink-0 place-items-center rounded-full text-fg-2 hover:bg-subtle hover:text-fg"
+            aria-label="Close"
+          >
+            <X className="size-5" aria-hidden />
+          </button>
+        </div>
+        {children ? <div className="overflow-y-auto px-6 py-3">{children}</div> : null}
+        {footer ? (
+          <div className="flex flex-col-reverse gap-2 border-t border-line px-6 py-4 sm:flex-row sm:justify-end">{footer}</div>
+        ) : null}
+      </div>
+    </dialog>
+  );
+}
+
+/* Toasts ------------------------------------------------------------------ */
+
+type ToastTone = "ok" | "info" | "warn";
+type ToastItem = { id: number; title: string; body?: string; tone: ToastTone };
+
+const ToastContext = createContext<{ toast: (t: Omit<ToastItem, "id">) => void }>({ toast: () => {} });
+
+export function useToast() {
+  return useContext(ToastContext);
+}
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [items, setItems] = useState<ToastItem[]>([]);
+  const seq = useRef(0);
+
+  const toast = useCallback((t: Omit<ToastItem, "id">) => {
+    seq.current += 1;
+    const id = seq.current;
+    setItems((list) => [...list.slice(-2), { ...t, id }]);
+    window.setTimeout(() => setItems((list) => list.filter((x) => x.id !== id)), 4200);
+  }, []);
+
+  return (
+    <ToastContext.Provider value={{ toast }}>
+      {children}
+      <div
+        aria-live="polite"
+        aria-atomic="false"
+        className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex flex-col items-center gap-2 px-4 lg:bottom-6"
+      >
+        {items.map((t) => (
+          <div
+            key={t.id}
+            role="status"
+            className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-md border border-line bg-surface p-4 shadow-float animate-rise"
+          >
+            {t.tone === "ok" ? (
+              <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-ok" aria-hidden />
+            ) : t.tone === "warn" ? (
+              <TriangleAlert className="mt-0.5 size-5 shrink-0 text-warn" aria-hidden />
+            ) : (
+              <Info className="mt-0.5 size-5 shrink-0 text-info" aria-hidden />
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="font-bold">{t.title}</p>
+              {t.body ? <p className="text-small text-fg-2">{t.body}</p> : null}
+            </div>
+            <button
+              type="button"
+              className="-m-1 grid size-8 place-items-center rounded-full text-fg-3 hover:bg-subtle hover:text-fg"
+              aria-label="Dismiss"
+              onClick={() => setItems((list) => list.filter((x) => x.id !== t.id))}
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+/** Small inline popover-style tip, opened by click or focus. */
+export function Tip({ label, children }: { label: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative inline-flex">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        onBlur={() => setOpen(false)}
+        className="rounded-sm underline decoration-dotted decoration-2 underline-offset-4 hover:decoration-ink"
+      >
+        {label}
+      </button>
+      {open ? (
+        <span
+          role="tooltip"
+          className="absolute left-1/2 top-full z-30 mt-2 w-60 -translate-x-1/2 rounded-md border border-line bg-surface p-3 text-small text-fg shadow-float animate-pop"
+        >
+          {children}
+        </span>
+      ) : null}
+    </span>
+  );
+}

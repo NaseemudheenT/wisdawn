@@ -1,0 +1,335 @@
+@import "tailwindcss";
+
+/*
+ * Proverba design tokens
+ * ----------------------------------------------------------------------------
+ * The palette comes from a learner's desk: blue-black ink for text and
+ * primary actions, highlighter yellow for the thing you are learning right
+ * now, mint for "got it", and a teacher's red pen for corrections.
+ * Every colour is a CSS variable so light and dark themes swap in one place.
+ * Documentation: docs/design/DESIGN_SYSTEM.md
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --canvas: #f5f6fb;
+  --surface: #ffffff;
+  --subtle: #eef0f8;
+  --muted: #e3e6f2;
+  --line: #dadeec;
+  --line-strong: #b9c0da;
+  --overlay: rgb(12 17 48 / 0.48);
+
+  /* Text: blue-black ink, never pure grey */
+  --fg: #10163f;
+  --fg-2: #454d78;
+  --fg-3: #5f6790;
+
+  /* Primary: fountain-pen ink */
+  --ink: #2f3bd6;
+  --ink-hover: #2430b8;
+  --ink-press: #1d279c;
+  --ink-soft: #e7e9ff;
+  --ink-soft-fg: #2430b8;
+  --on-ink: #ffffff;
+
+  /* Accent: highlighter (always with dark text on top) */
+  --hl: #ffe14d;
+  --hl-strong: #f5cf1a;
+  --hl-soft: #fff7c7;
+  --on-hl: #10163f;
+
+  /* Feedback */
+  --ok: #087a4e;
+  --ok-strong: #14b075;
+  --ok-soft: #dcf6ea;
+  --bad: #c02a3a;
+  --bad-strong: #e04452;
+  --bad-soft: #fde7e9;
+  --warn: #9a5b00;
+  --warn-soft: #fff0d4;
+  --info: #1769b0;
+  --info-soft: #e0eefa;
+
+  /* Engagement */
+  --flame: #c94f08;
+  --flame-soft: #ffeadb;
+  --quill: #6a47f0;
+  --quill-soft: #eee9ff;
+
+  /* CEFR levels: a teal → blue → violet → magenta progression */
+  --lv-pre: #0f9f8c;
+  --lv-a1: #1683c9;
+  --lv-a2: #2f62e0;
+  --lv-b1: #4a45d6;
+  --lv-b2: #6a3cc9;
+  --lv-c1: #8b31b3;
+  --lv-c2: #ad2a7c;
+
+  /* Skills (categorical) */
+  --sk-vocabulary: #2f62e0;
+  --sk-grammar: #6a3cc9;
+  --sk-spelling: #d0620f;
+  --sk-reading: #0f9483;
+  --sk-listening: #c93b80;
+  --sk-pronunciation: #a17400;
+  --sk-speaking: #d13a3a;
+  --sk-writing: #3b8a29;
+
+  /* Elevation: only floating things get shadows */
+  --shadow-1: 0 1px 2px rgb(16 22 63 / 0.06);
+  --shadow-2: 0 6px 20px -6px rgb(16 22 63 / 0.18);
+  --shadow-3: 0 24px 60px -16px rgb(16 22 63 / 0.35);
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-pop: cubic-bezier(0.3, 1.45, 0.45, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 360ms;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --canvas: #0b1030;
+  --surface: #131a40;
+  --subtle: #1a2250;
+  --muted: #232c60;
+  --line: #29336a;
+  --line-strong: #3b4689;
+  --overlay: rgb(3 5 20 / 0.66);
+
+  --fg: #eef0ff;
+  --fg-2: #b8bee4;
+  --fg-3: #959cc9;
+
+  --ink: #8792ff;
+  --ink-hover: #a0a9ff;
+  --ink-press: #b6bdff;
+  --ink-soft: #222b6e;
+  --ink-soft-fg: #c3c9ff;
+  --on-ink: #0b1030;
+
+  --hl: #ffe14d;
+  --hl-strong: #ffe97a;
+  --hl-soft: #3a3418;
+  --on-hl: #10163f;
+
+  --ok: #43d99b;
+  --ok-strong: #43d99b;
+  --ok-soft: #10392d;
+  --bad: #ff7a85;
+  --bad-strong: #ff7a85;
+  --bad-soft: #401a28;
+  --warn: #ffc15a;
+  --warn-soft: #3b2d12;
+  --info: #6cb8ff;
+  --info-soft: #132f4f;
+
+  --flame: #ff8c3b;
+  --flame-soft: #3d2414;
+  --quill: #a690ff;
+  --quill-soft: #2b2363;
+
+  --lv-pre: #35c9b4;
+  --lv-a1: #4cb0f0;
+  --lv-a2: #6b93ff;
+  --lv-b1: #8a86ff;
+  --lv-b2: #a98bff;
+  --lv-c1: #cf7ef0;
+  --lv-c2: #f07ab9;
+
+  --sk-vocabulary: #6b93ff;
+  --sk-grammar: #a98bff;
+  --sk-spelling: #ff9b4f;
+  --sk-reading: #35c9b4;
+  --sk-listening: #f07ab9;
+  --sk-pronunciation: #e8bf3a;
+  --sk-speaking: #ff7a7a;
+  --sk-writing: #7bd364;
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-2: 0 8px 24px -8px rgb(0 0 0 / 0.55);
+  --shadow-3: 0 28px 70px -18px rgb(0 0 0 / 0.7);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-overlay: var(--overlay);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-ink: var(--ink);
+  --color-ink-hover: var(--ink-hover);
+  --color-ink-press: var(--ink-press);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-soft-fg: var(--ink-soft-fg);
+  --color-on-ink: var(--on-ink);
+  --color-hl: var(--hl);
+  --color-hl-strong: var(--hl-strong);
+  --color-hl-soft: var(--hl-soft);
+  --color-on-hl: var(--on-hl);
+  --color-ok: var(--ok);
+  --color-ok-strong: var(--ok-strong);
+  --color-ok-soft: var(--ok-soft);
+  --color-bad: var(--bad);
+  --color-bad-strong: var(--bad-strong);
+  --color-bad-soft: var(--bad-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-flame: var(--flame);
+  --color-flame-soft: var(--flame-soft);
+  --color-quill: var(--quill);
+  --color-quill-soft: var(--quill-soft);
+
+  --font-display: "Bricolage Grotesque Variable", "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-ipa: "Atkinson Hyperlegible Next Variable", "Noto Sans", "Segoe UI", "Lucida Grande", "Arial Unicode MS", system-ui, sans-serif;
+
+  /* Type scale: major third (1.25) on a 16px base */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.25rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.75rem;
+  --text-h3: 1.25rem;
+  --text-h3--line-height: 1.625rem;
+  --text-h2: 1.5625rem;
+  --text-h2--line-height: 1.95rem;
+  --text-h1: 1.953rem;
+  --text-h1--line-height: 2.3rem;
+  --text-display: 2.441rem;
+  --text-display--line-height: 2.7rem;
+  --text-hero: 3.815rem;
+  --text-hero--line-height: 3.9rem;
+
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+
+  --shadow-float: var(--shadow-2);
+  --shadow-modal: var(--shadow-3);
+  --shadow-hair: var(--shadow-1);
+
+  --ease-standard: var(--ease-standard);
+  --ease-pop: var(--ease-pop);
+
+  --animate-pop: pop 320ms var(--ease-pop) both;
+  --animate-rise: rise 360ms var(--ease-standard) both;
+  --animate-shake: shake 360ms var(--ease-standard) both;
+  --animate-sweep: sweep 700ms var(--ease-standard) both;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+
+  @keyframes pop {
+    0% { transform: scale(0.85); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes rise {
+    0% { transform: translateY(16px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(3px); }
+  }
+  @keyframes sweep {
+    0% { background-size: 0% 100%; }
+    100% { background-size: 100% 100%; }
+  }
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--canvas);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--hl); color: var(--on-hl); }
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  [hidden] { display: none !important; }
+}
+
+@layer components {
+  /* The highlighter stroke: marks the word or sound being taught. */
+  .hl-mark {
+    background-color: transparent;
+    background-image: linear-gradient(transparent 52%, var(--hl) 52%, var(--hl) 92%, transparent 92%);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    color: inherit;
+    padding: 0 0.12em;
+    margin: 0 -0.04em;
+    border-radius: 2px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .dark .hl-mark {
+    background-image: linear-gradient(transparent 52%, color-mix(in oklab, var(--hl) 55%, transparent) 52%, color-mix(in oklab, var(--hl) 55%, transparent) 92%, transparent 92%);
+  }
+  .hl-mark-animate { animation: var(--animate-sweep); }
+
+  .ipa { font-family: var(--font-ipa); letter-spacing: 0.01em; }
+
+  .skeleton {
+    background: linear-gradient(90deg, var(--subtle) 0%, var(--muted) 50%, var(--subtle) 100%);
+    background-size: 200% 100%;
+    animation: var(--animate-shimmer);
+    border-radius: var(--radius-sm);
+  }
+
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+
+  .tabular { font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

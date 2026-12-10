@@ -1,0 +1,984 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Check,
+  CircleAlert,
+  Clock,
+  Flame,
+  Highlighter,
+  Lightbulb,
+  Mic,
+  RotateCcw,
+  Square,
+  Target,
+  Turtle,
+  Volume2,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/cn";
+import { canSpeak, getRecognition, normalize, speak } from "@/lib/speech";
+import type { Exercise, LessonContent } from "@/data/types";
+import { learner } from "@/data/learner";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/overlays";
+import { Mark, MarkedWord, ProgressRing } from "@/components/ui/primitives";
+import { Input, Textarea } from "@/components/ui/fields";
+
+/* ------------------------------------------------------------------------- */
+/* Types                                                                      */
+/* ------------------------------------------------------------------------- */
+
+type Answer = number | number[] | string | string[] | null;
+type Result = { correct: boolean; practised?: boolean; heard?: string; checks?: { label: string; ok: boolean }[] };
+type Phase = "answering" | "feedback" | "done";
+
+/** Reward rule shown in Phase 01. Formal, server-validated rules arrive in Phases 03 and 06. */
+const XP = { completion: 10, perFirstTry: 1, perfectBonus: 5 };
+
+function correctAnswerText(ex: Exercise): string {
+  switch (ex.kind) {
+    case "choice":
+      return ex.options[ex.answer];
+    case "multi":
+      return ex.answers.map((i) => ex.options[i]).join(", ");
+    case "spell":
+      return ex.answer;
+    case "blank":
+      return `${ex.before} ${ex.answer}${ex.after}`;
+    case "arrange":
+      return ex.answer.join(" ");
+    case "translate":
+      return ex.accepted[0].charAt(0).toUpperCase() + ex.accepted[0].slice(1) + ".";
+    case "speak":
+      return ex.target;
+    case "write":
+      return ex.model;
+    default:
+      return "";
+  }
+}
+
+function isAnswered(ex: Exercise, a: Answer) {
+  if (ex.kind === "teach") return true;
+  if (a === null) return false;
+  if (Array.isArray(a)) return a.length > 0;
+  if (typeof a === "string") return a.trim().length > 0;
+  return true;
+}
+
+function evaluate(ex: Exercise, a: Answer): Result {
+  switch (ex.kind) {
+    case "choice":
+      return { correct: a === ex.answer };
+    case "multi": {
+      const set = new Set(a as number[]);
+      return { correct: set.size === ex.answers.length && ex.answers.every((i) => set.has(i)) };
+    }
+    case "spell":
+      return { correct: normalize(String(a)) === normalize(ex.answer) };
+    case "blank":
+      return { correct: a === ex.answer };
+    case "arrange":
+      return { correct: (a as string[]).join(" ") === ex.answer.join(" ") };
+    case "translate":
+      return { correct: ex.accepted.includes(normalize(String(a))) };
+    case "write": {
+      const text = String(a).trim();
+      const words = normalize(text).split(" ").filter(Boolean);
+      const checks = [
+        { label: `At least ${ex.minWords} words`, ok: words.length >= ex.minWords },
+        { label: "Uses one of the target words", ok: words.some((w) => ex.targets.includes(w)) },
+        { label: "Starts with a capital letter", ok: /^[A-Z]/.test(text) },
+        { label: "Ends with . ! or ?", ok: /[.!?]$/.test(text) },
+      ];
+      return { correct: checks.every((c) => c.ok), checks };
+    }
+    default:
+      return { correct: true };
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* Small pieces                                                               */
+/* ------------------------------------------------------------------------- */
+
+function SpeakButton({ text, size = "md", label }: { text: string; size?: "sm" | "md" | "lg"; label?: string }) {
+  const [supported, setSupported] = useState(true);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSupported(canSpeak());
+  }, []);
+  const dim = size === "lg" ? "size-24 [&_svg]:size-10" : size === "sm" ? "size-10 [&_svg]:size-5" : "size-14 [&_svg]:size-6";
+  return (
+    <button
+      type="button"
+      onClick={() => speak(text)}
+      disabled={!supported}
+      className={cn(
+        "grid shrink-0 place-items-center rounded-full bg-ink text-on-ink transition-transform hover:bg-ink-hover active:scale-95 disabled:opacity-40",
+        dim,
+      )}
+      aria-label={label ?? `Play audio: ${text}`}
+    >
+      <Volume2 aria-hidden />
+    </button>
+  );
+}
+
+function SlowButton({ text }: { text: string }) {
+  return (
+    <button
+      type="button"
+      onClick={() => speak(text, { rate: 0.55 })}
+      className="grid size-12 place-items-center rounded-full border border-line-strong bg-surface text-fg-2 hover:bg-subtle hover:text-fg"
+      aria-label={`Play slowly: ${text}`}
+    >
+      <Turtle className="size-5" aria-hidden />
+    </button>
+  );
+}
+
+function AnswerTile({
+  selected,
+  onClick,
+  children,
+  hotkey,
+  state,
+  role = "radio",
+  className,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  hotkey?: number;
+  state?: "correct" | "wrong" | null;
+  role?: "radio" | "checkbox";
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role={role}
+      aria-checked={selected}
+      onClick={onClick}
+      className={cn(
+        "flex min-h-16 w-full items-center gap-4 rounded-md border-2 bg-surface px-5 py-3 text-left text-lead font-bold transition-[border-color,background-color,transform] duration-150 active:scale-[0.99]",
+        selected && !state && "border-ink bg-ink-soft/60",
+        !selected && !state && "border-line hover:border-line-strong",
+        state === "correct" && "border-ok-strong bg-ok-soft",
+        state === "wrong" && "border-bad-strong bg-bad-soft animate-shake",
+        className,
+      )}
+    >
+      {hotkey ? (
+        <span
+          className={cn(
+            "grid size-7 shrink-0 place-items-center rounded-xs border text-caption font-bold",
+            selected ? "border-ink text-ink" : "border-line-strong text-fg-3",
+          )}
+          aria-hidden
+        >
+          {hotkey}
+        </span>
+      ) : null}
+      <span className="flex-1">{children}</span>
+    </button>
+  );
+}
+
+/* ------------------------------------------------------------------------- */
+/* Exercise views                                                             */
+/* ------------------------------------------------------------------------- */
+
+function TeachView({ ex }: { ex: Extract<Exercise, { kind: "teach" }> }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-start gap-5">
+        {ex.sound ? (
+          <div className="grid shrink-0 place-items-center rounded-lg bg-hl px-5 py-4 text-on-hl">
+            <span className="ipa font-display text-[2.75rem] font-[750] leading-none">{ex.sound.symbol}</span>
+            <span className="mt-1 text-caption font-bold">{ex.sound.label}</span>
+          </div>
+        ) : null}
+        <div>
+          <h2 className="font-display text-h1 font-[700]">{ex.title}</h2>
+          <p className="mt-2 max-w-[56ch] text-lead text-fg-2">{ex.body}</p>
+        </div>
+      </div>
+      <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+        {ex.examples.map((e) => (
+          <li key={e.text} className="flex items-center gap-4 px-5 py-4">
+            <SpeakButton text={e.text} size="sm" />
+            <span className="font-display text-display font-[750] tracking-[-0.02em]">
+              <MarkedWord text={e.text} mark={e.mark} />
+            </span>
+            {e.ipa ? <span className="ipa ml-auto text-lead text-fg-2">{e.ipa}</span> : null}
+          </li>
+        ))}
+      </ul>
+      {ex.tip ? (
+        <p className="flex items-start gap-3 rounded-md bg-info-soft px-4 py-3 text-info">
+          <Lightbulb className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <span className="font-semibold">{ex.tip}</span>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function SpeakView({
+  ex,
+  onResult,
+  disabled,
+}: {
+  ex: Extract<Exercise, { kind: "speak" }>;
+  onResult: (r: Result) => void;
+  disabled: boolean;
+}) {
+  const [supported, setSupported] = useState<boolean | null>(null);
+  const [listening, setListening] = useState(false);
+  const [heard, setHeard] = useState("");
+  const [err, setErr] = useState("");
+  const recRef = useRef<ReturnType<typeof getRecognition>>(null);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSupported(getRecognition() !== null);
+  }, []);
+
+  const start = () => {
+    const rec = getRecognition();
+    if (!rec) return;
+    recRef.current = rec;
+    rec.lang = "en-GB";
+    rec.interimResults = false;
+    rec.maxAlternatives = 3;
+    setErr("");
+    setHeard("");
+    rec.onresult = (e) => {
+      const alts = Array.from(e.results[0]).map((r) => r.transcript);
+      const target = normalize(ex.target);
+      const match = alts.find((t) => normalize(t) === target);
+      const best = match ?? alts[0] ?? "";
+      setHeard(best);
+      onResult({ correct: Boolean(match), heard: best });
+    };
+    rec.onerror = (e) => {
+      setErr(
+        e.error === "not-allowed"
+          ? "Microphone access is blocked. Allow it in your browser settings, or tap “Can't speak now”."
+          : "We couldn't hear that. Move somewhere quieter and try again.",
+      );
+    };
+    rec.onend = () => setListening(false);
+    setListening(true);
+    rec.start();
+  };
+
+  return (
+    <div className="flex flex-col items-center gap-6 text-center">
+      <div className="flex items-center gap-3">
+        <SpeakButton text={ex.target} size="md" label="Hear it first" />
+        <div className="text-left">
+          <p className="font-display text-display font-[750] tracking-[-0.02em]">{ex.target}</p>
+          {ex.ipa ? <p className="ipa text-lead text-fg-2">{ex.ipa}</p> : null}
+        </div>
+      </div>
+      {supported === false ? (
+        <div className="w-full max-w-md rounded-md border border-line bg-subtle p-4 text-left">
+          <p className="font-bold">Speech checking isn&apos;t available in this browser</p>
+          <p className="mt-1 text-small text-fg-2">
+            Say the phrase out loud a few times, then mark it as practised. It won&apos;t be scored.
+          </p>
+          <Button
+            className="mt-3"
+            variant="secondary"
+            size="sm"
+            disabled={disabled}
+            onClick={() => onResult({ correct: true, practised: true })}
+          >
+            I said it out loud
+          </Button>
+        </div>
+      ) : (
+        <>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => (listening ? recRef.current?.stop() : start())}
+            className={cn(
+              "relative grid size-28 place-items-center rounded-full text-white transition-transform active:scale-95 disabled:opacity-50",
+              listening ? "bg-bad-strong" : "bg-ink",
+            )}
+            aria-label={listening ? "Stop recording" : "Start recording"}
+            aria-pressed={listening}
+          >
+            {listening ? (
+              <>
+                <span className="absolute inset-0 animate-ping rounded-full bg-bad-strong/40 motion-reduce:hidden" aria-hidden />
+                <Square className="relative size-9" fill="currentColor" aria-hidden />
+              </>
+            ) : (
+              <Mic className="size-11" aria-hidden />
+            )}
+          </button>
+          <p className="text-small font-semibold text-fg-2" aria-live="polite">
+            {listening ? "Listening… say the phrase, then pause." : heard ? `We heard: “${heard}”` : "Tap the microphone and say the phrase."}
+          </p>
+          {err ? (
+            <p role="alert" className="text-small font-semibold text-bad">
+              {err}
+            </p>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}
+
+function ExerciseView({
+  ex,
+  answer,
+  setAnswer,
+  locked,
+  result,
+  onSpeakResult,
+}: {
+  ex: Exercise;
+  answer: Answer;
+  setAnswer: (a: Answer) => void;
+  locked: boolean;
+  result: Result | null;
+  onSpeakResult: (r: Result) => void;
+}) {
+  switch (ex.kind) {
+    case "teach":
+      return <TeachView ex={ex} />;
+
+    case "choice":
+      return (
+        <div className="flex flex-col gap-6">
+          {ex.audio ? (
+            <div className="flex items-center gap-3">
+              <SpeakButton text={ex.audio} size="lg" label="Play the word" />
+              <SlowButton text={ex.audio} />
+            </div>
+          ) : null}
+          <div role="radiogroup" aria-label={ex.prompt} className="grid gap-3">
+            {ex.options.map((o, i) => (
+              <AnswerTile
+                key={o}
+                hotkey={i + 1}
+                selected={answer === i}
+                onClick={() => !locked && setAnswer(i)}
+                state={result ? (i === ex.answer ? "correct" : answer === i ? "wrong" : null) : null}
+              >
+                {o}
+              </AnswerTile>
+            ))}
+          </div>
+        </div>
+      );
+
+    case "multi": {
+      const sel = (answer as number[]) ?? [];
+      return (
+        <div role="group" aria-label={ex.prompt} className="flex flex-wrap gap-3">
+          {ex.options.map((o, i) => {
+            const on = sel.includes(i);
+            const state = result ? (ex.answers.includes(i) ? "correct" : on ? "wrong" : null) : null;
+            return (
+              <AnswerTile
+                key={o}
+                role="checkbox"
+                selected={on}
+                onClick={() => !locked && setAnswer(on ? sel.filter((x) => x !== i) : [...sel, i])}
+                state={state}
+                className="w-auto min-w-28 justify-center font-display text-h2"
+              >
+                {o}
+              </AnswerTile>
+            );
+          })}
+        </div>
+      );
+    }
+
+    case "spell":
+      return (
+        <div className="flex flex-col gap-6">
+          <div className="flex items-center gap-3">
+            <SpeakButton text={ex.audio} size="lg" label="Play the word" />
+            <SlowButton text={ex.audio} />
+          </div>
+          <label className="sr-only" htmlFor="spell-input">
+            Type the word you hear
+          </label>
+          <Input
+            id="spell-input"
+            value={(answer as string) ?? ""}
+            onChange={(e) => setAnswer(e.target.value)}
+            disabled={locked}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="Type what you hear"
+            className="h-16 max-w-sm font-display text-h2 tracking-[0.12em]"
+          />
+        </div>
+      );
+
+    case "blank": {
+      const chosen = answer as string | null;
+      return (
+        <div className="flex flex-col gap-8">
+          <p className="font-display text-h1 font-[650] leading-relaxed">
+            {ex.before}{" "}
+            <span
+              className={cn(
+                "inline-flex min-w-28 justify-center rounded-sm border-b-4 px-3 align-baseline",
+                chosen ? "border-ink bg-ink-soft/60" : "border-dashed border-line-strong",
+                result && (result.correct ? "border-ok-strong bg-ok-soft" : "border-bad-strong bg-bad-soft"),
+              )}
+            >
+              {chosen ?? " "}
+            </span>
+            {ex.after}
+          </p>
+          <div role="radiogroup" aria-label="Choose the missing word" className="flex flex-wrap gap-3">
+            {ex.options.map((o, i) => (
+              <AnswerTile
+                key={o}
+                hotkey={i + 1}
+                selected={chosen === o}
+                onClick={() => !locked && setAnswer(o)}
+                className="w-auto"
+              >
+                {o}
+              </AnswerTile>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    case "arrange": {
+      const built = (answer as string[]) ?? [];
+      // Track which bank tiles are used by position so repeated words work.
+      const bankUsed = ex.tokens.map((t, i) => {
+        const countInBuilt = built.filter((b) => b === t).length;
+        const before = ex.tokens.slice(0, i).filter((x) => x === t).length;
+        return before < countInBuilt;
+      });
+      return (
+        <div className="flex flex-col gap-6">
+          <div
+            className={cn(
+              "flex min-h-20 flex-wrap content-start gap-2 rounded-md border-2 border-dashed p-3",
+              result ? (result.correct ? "border-ok-strong bg-ok-soft/60" : "border-bad-strong bg-bad-soft/60") : "border-line-strong",
+            )}
+            aria-label="Your sentence"
+          >
+            {built.length === 0 ? <span className="self-center px-2 text-fg-3">Tap the words below to build the sentence</span> : null}
+            {built.map((w, i) => (
+              <button
+                key={`${w}-${i}`}
+                type="button"
+                disabled={locked}
+                onClick={() => setAnswer(built.filter((_, j) => j !== i))}
+                className="h-12 rounded-sm border border-line-strong bg-surface px-4 text-lead font-bold shadow-[0_2px_0_var(--line-strong)] animate-pop"
+                aria-label={`Remove ${w}`}
+              >
+                {w}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2" aria-label="Word bank">
+            {ex.tokens.map((t, i) => (
+              <button
+                key={`${t}-${i}`}
+                type="button"
+                disabled={locked || bankUsed[i]}
+                onClick={() => setAnswer([...built, t])}
+                className={cn(
+                  "h-12 rounded-sm border px-4 text-lead font-bold transition-all",
+                  bankUsed[i]
+                    ? "border-transparent bg-muted text-transparent"
+                    : "border-line-strong bg-surface shadow-[0_2px_0_var(--line-strong)] hover:-translate-y-0.5",
+                )}
+                aria-label={bankUsed[i] ? `${t} (used)` : `Add ${t}`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    case "translate":
+      return (
+        <div className="flex flex-col gap-5">
+          <div className="rounded-lg bg-subtle p-5">
+            <p className="text-caption font-bold text-fg-3">{ex.sourceLanguage}</p>
+            <p lang="hi" className="mt-1 text-h2 font-semibold">
+              {ex.source}
+            </p>
+          </div>
+          <label className="sr-only" htmlFor="translate-input">
+            Your English sentence
+          </label>
+          <Textarea
+            id="translate-input"
+            value={(answer as string) ?? ""}
+            onChange={(e) => setAnswer(e.target.value)}
+            disabled={locked}
+            placeholder="Type in English"
+            className="text-lead"
+          />
+        </div>
+      );
+
+    case "speak":
+      return <SpeakView ex={ex} onResult={onSpeakResult} disabled={locked} />;
+
+    case "write":
+      return (
+        <div className="flex flex-col gap-4">
+          <p className="text-fg-2">{ex.prompt}</p>
+          <ul className="flex flex-wrap gap-2" aria-label="Target words">
+            {ex.targets.map((t) => (
+              <li key={t} className="rounded-full bg-hl-soft px-3 py-1 font-bold">
+                {t}
+              </li>
+            ))}
+          </ul>
+          <label className="sr-only" htmlFor="write-input">
+            Your sentence
+          </label>
+          <Textarea
+            id="write-input"
+            value={(answer as string) ?? ""}
+            onChange={(e) => setAnswer(e.target.value)}
+            disabled={locked}
+            placeholder="Write your sentence here"
+            className="text-lead"
+          />
+          {result?.checks ? (
+            <ul className="grid gap-1.5 sm:grid-cols-2">
+              {result.checks.map((c) => (
+                <li key={c.label} className={cn("flex items-center gap-2 text-small font-semibold", c.ok ? "text-ok" : "text-bad")}>
+                  {c.ok ? <Check className="size-4" aria-hidden /> : <X className="size-4" aria-hidden />}
+                  {c.label}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      );
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* Completion                                                                 */
+/* ------------------------------------------------------------------------- */
+
+function Completion({
+  lesson,
+  firstTry,
+  questions,
+  seconds,
+  missed,
+  onRestart,
+}: {
+  lesson: LessonContent;
+  firstTry: number;
+  questions: number;
+  seconds: number;
+  missed: number;
+  onRestart: () => void;
+}) {
+  const perfect = firstTry === questions;
+  const xp = XP.completion + firstTry * XP.perFirstTry + (perfect ? XP.perfectBonus : 0);
+  const accuracy = questions ? Math.round((firstTry / questions) * 100) : 100;
+  const newToday = learner.xpToday + xp;
+  const goalMet = newToday >= learner.dailyGoalXp;
+  const mm = Math.floor(seconds / 60);
+  const ss = String(seconds % 60).padStart(2, "0");
+
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col items-center px-5 py-12 text-center sm:py-16">
+      <p
+        className="font-display text-[clamp(3.5rem,14vw,7rem)] font-[800] leading-[0.95] tracking-[-0.045em]"
+        aria-hidden
+      >
+        c<Mark animate>a</Mark>t <span className="text-fg-3">/</span> b<Mark animate>e</Mark>d
+      </p>
+      <h1 className="mt-6 font-display text-display font-[750] animate-rise">Lesson complete</h1>
+      <p className="mt-2 max-w-[48ch] text-lead text-fg-2">
+        You can now hear, say and spell short <span className="ipa font-bold text-fg">/æ/</span> and short{" "}
+        <span className="ipa font-bold text-fg">/e/</span>.
+      </p>
+
+      <dl className="mt-10 grid w-full grid-cols-3 gap-3">
+        <div className="rounded-lg border border-line bg-surface p-4">
+          <dt className="flex items-center justify-center gap-1.5 text-small font-semibold text-fg-2">
+            <Highlighter className="size-4" aria-hidden /> XP earned
+          </dt>
+          <dd className="mt-1 font-display text-h1 font-[750] tabular">+{xp}</dd>
+        </div>
+        <div className="rounded-lg border border-line bg-surface p-4">
+          <dt className="flex items-center justify-center gap-1.5 text-small font-semibold text-fg-2">
+            <Target className="size-4" aria-hidden /> Accuracy
+          </dt>
+          <dd className="mt-1 font-display text-h1 font-[750] tabular">{accuracy}%</dd>
+        </div>
+        <div className="rounded-lg border border-line bg-surface p-4">
+          <dt className="flex items-center justify-center gap-1.5 text-small font-semibold text-fg-2">
+            <Clock className="size-4" aria-hidden /> Time
+          </dt>
+          <dd className="mt-1 font-display text-h1 font-[750] tabular">
+            {mm}:{ss}
+          </dd>
+        </div>
+      </dl>
+
+      <div className="mt-4 flex w-full items-center gap-4 rounded-lg bg-subtle p-4 text-left">
+        <ProgressRing value={Math.min(newToday, learner.dailyGoalXp)} max={learner.dailyGoalXp} size={52} stroke={6} label="Daily goal" color="var(--hl-strong)">
+          {goalMet ? <Check className="size-5 text-ok" strokeWidth={3} aria-hidden /> : null}
+        </ProgressRing>
+        <div className="min-w-0 flex-1">
+          <p className="font-bold">
+            {goalMet ? "Daily goal met" : `${learner.dailyGoalXp - newToday} XP to your daily goal`}
+          </p>
+          <p className="text-small text-fg-2">
+            {goalMet
+              ? `Your streak is now ${learner.streak + 1} days.`
+              : "One more short lesson or a review session will do it."}
+          </p>
+        </div>
+        {goalMet ? <Flame className="size-7 text-flame" fill="currentColor" aria-hidden /> : null}
+      </div>
+
+      <p className="mt-3 text-caption text-fg-3">
+        XP: {XP.completion} for finishing, {XP.perFirstTry} for each first-try answer
+        {perfect ? `, ${XP.perfectBonus} perfect-lesson bonus` : ""}. Saved once accounts are connected.
+      </p>
+
+      <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
+        <ButtonLink href="/learn" size="lg">
+          Continue
+        </ButtonLink>
+        {missed > 0 ? (
+          <ButtonLink href="/mistakes" size="lg" variant="secondary">
+            Review {missed} {missed === 1 ? "mistake" : "mistakes"}
+          </ButtonLink>
+        ) : null}
+        <Button size="lg" variant="ghost" icon={<RotateCcw aria-hidden />} onClick={onRestart}>
+          Practise again
+        </Button>
+      </div>
+      <p className="sr-only" aria-live="polite">
+        {lesson.title} complete. {xp} XP earned, {accuracy}% accuracy.
+      </p>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------------- */
+/* Player                                                                     */
+/* ------------------------------------------------------------------------- */
+
+const praise = ["Correct", "That's right", "Exactly", "Well done", "Nicely done"];
+
+export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
+  const router = useRouter();
+  const [queue, setQueue] = useState<Exercise[]>(lesson.exercises);
+  const [index, setIndex] = useState(0);
+  const [answer, setAnswer] = useState<Answer>(null);
+  const [phase, setPhase] = useState<Phase>("answering");
+  const [result, setResult] = useState<Result | null>(null);
+  const [showWhy, setShowWhy] = useState(false);
+  const [firstTry, setFirstTry] = useState<Set<string>>(new Set());
+  const [missed, setMissed] = useState<Set<string>>(new Set());
+  const [attempted, setAttempted] = useState<Set<string>>(new Set());
+  const [skipped, setSkipped] = useState<Set<string>>(new Set());
+  const [quitOpen, setQuitOpen] = useState(false);
+  const [started, setStarted] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    // Timing starts on the client; never during prerender.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setStarted(Date.now());
+  }, []);
+
+  const ex = queue[index];
+  const questions = useMemo(() => lesson.exercises.filter((e) => e.kind !== "teach").length, [lesson.exercises]);
+  const isRetry = ex ? attempted.has(ex.id) && phase === "answering" && ex.kind !== "teach" : false;
+
+  const record = useCallback(
+    (r: Result) => {
+      if (!ex) return;
+      setResult(r);
+      setPhase("feedback");
+      setShowWhy(false);
+      const firstAttempt = !attempted.has(ex.id);
+      setAttempted((s) => new Set(s).add(ex.id));
+      if (r.correct && firstAttempt && !r.practised) setFirstTry((s) => new Set(s).add(ex.id));
+      if (!r.correct) {
+        setMissed((s) => new Set(s).add(ex.id));
+        // Missed questions come back once at the end of the lesson.
+        if (firstAttempt) setQueue((q) => [...q, ex]);
+      }
+    },
+    [ex, attempted],
+  );
+
+  const check = useCallback(() => {
+    if (!ex || ex.kind === "teach" || ex.kind === "speak") return;
+    if (!isAnswered(ex, answer)) return;
+    record(evaluate(ex, answer));
+  }, [ex, answer, record]);
+
+  const next = useCallback(() => {
+    if (index + 1 >= queue.length) {
+      setElapsed(started ? Math.round((Date.now() - started) / 1000) : 0);
+      setPhase("done");
+      return;
+    }
+    setIndex((i) => i + 1);
+    setAnswer(null);
+    setResult(null);
+    setShowWhy(false);
+    setPhase("answering");
+  }, [index, queue.length, started]);
+
+  const skip = useCallback(() => {
+    // Skipping audio or speaking costs nothing; the question isn't scored.
+    if (ex) setSkipped((s) => new Set(s).add(ex.id));
+    setAnswer(null);
+    next();
+  }, [next, ex]);
+
+  const restart = () => {
+    setQueue(lesson.exercises);
+    setIndex(0);
+    setAnswer(null);
+    setResult(null);
+    setFirstTry(new Set());
+    setMissed(new Set());
+    setAttempted(new Set());
+    setSkipped(new Set());
+    setPhase("answering");
+    setStarted(Date.now());
+  };
+
+  // Keyboard: Enter checks or continues; number keys pick options.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      const typing = target.tagName === "TEXTAREA" || target.tagName === "INPUT";
+      if (e.key === "Enter" && !e.shiftKey) {
+        if (target.tagName === "BUTTON" && !typing) return;
+        if (phase === "feedback" || (ex?.kind === "teach" && phase === "answering")) {
+          e.preventDefault();
+          next();
+        } else if (phase === "answering") {
+          e.preventDefault();
+          check();
+        }
+        return;
+      }
+      if (typing || phase !== "answering" || !ex) return;
+      const n = Number(e.key);
+      if (!Number.isInteger(n) || n < 1) return;
+      if (ex.kind === "choice" && n <= ex.options.length) setAnswer(n - 1);
+      if (ex.kind === "blank" && n <= ex.options.length) setAnswer(ex.options[n - 1]);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [phase, ex, next, check]);
+
+  if (phase === "done") {
+    return (
+      <Completion
+        lesson={lesson}
+        firstTry={firstTry.size}
+        questions={questions - skipped.size}
+        seconds={elapsed}
+        missed={missed.size}
+        onRestart={restart}
+      />
+    );
+  }
+
+  if (!ex) return null;
+
+  const progress = Math.round((index / queue.length) * 100);
+  const answered = isAnswered(ex, answer);
+  const canSkip = ex.kind === "speak" || (ex.kind === "choice" && Boolean(ex.audio)) || ex.kind === "spell";
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      {/* Top bar */}
+      <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur">
+        <div className="mx-auto flex h-16 w-full max-w-3xl items-center gap-4 px-4 sm:px-6">
+          <button
+            type="button"
+            onClick={() => setQuitOpen(true)}
+            className="grid size-10 shrink-0 place-items-center rounded-full text-fg-2 hover:bg-subtle hover:text-fg"
+            aria-label="Leave lesson"
+          >
+            <X className="size-6" aria-hidden />
+          </button>
+          <div
+            className="h-3 flex-1 overflow-hidden rounded-full bg-muted"
+            role="progressbar"
+            aria-label="Lesson progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
+          >
+            <div className="h-full rounded-full bg-ok-strong transition-[width] duration-500 ease-[var(--ease-standard)]" style={{ width: `${Math.max(progress, 3)}%` }} />
+          </div>
+          <span className="shrink-0 text-small font-bold text-fg-2 tabular">
+            {index + 1}/{queue.length}
+          </span>
+        </div>
+      </header>
+
+      {/* Body */}
+      <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-5 pb-56 pt-8 sm:px-6 sm:pt-12">
+        {ex.kind !== "teach" ? (
+          <div className="mb-6">
+            {isRetry ? (
+              <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-3 py-1 text-small font-bold text-warn">
+                <RotateCcw className="size-4" aria-hidden /> Let&apos;s try this one again
+              </p>
+            ) : null}
+            <p className="text-small font-bold text-ink">{ex.instruction}</p>
+            {"prompt" in ex && ex.kind !== "write" ? (
+              <h1 className="mt-1 font-display text-h1 font-[700]">{ex.prompt}</h1>
+            ) : ex.kind === "write" ? (
+              <h1 className="mt-1 font-display text-h1 font-[700]">Use a short a or short e word</h1>
+            ) : null}
+          </div>
+        ) : (
+          <p className="mb-4 text-small font-bold text-ink">New sound</p>
+        )}
+        <ExerciseView
+          key={`${ex.id}-${index}`}
+          ex={ex}
+          answer={answer}
+          setAnswer={setAnswer}
+          locked={phase !== "answering"}
+          result={result}
+          onSpeakResult={record}
+        />
+      </main>
+
+      {/* Footer: check bar or feedback panel */}
+      <footer
+        className={cn(
+          "fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] transition-colors",
+          phase === "feedback" && result?.correct && "border-ok-strong/30 bg-ok-soft",
+          phase === "feedback" && result && !result.correct && "border-bad-strong/30 bg-bad-soft",
+          phase === "answering" && "border-line bg-surface",
+        )}
+      >
+        <div className="mx-auto w-full max-w-3xl px-5 py-4 sm:px-6 sm:py-5">
+          {phase === "feedback" && result ? (
+            <div className="flex flex-col gap-4 animate-rise sm:flex-row sm:items-end sm:justify-between" role="status" aria-live="assertive">
+              <div className="flex min-w-0 items-start gap-3">
+                <span
+                  className={cn(
+                    "grid size-10 shrink-0 place-items-center rounded-full text-white dark:text-canvas",
+                    result.correct ? "bg-ok-strong" : "bg-bad-strong",
+                  )}
+                >
+                  {result.correct ? <Check className="size-6" strokeWidth={3} aria-hidden /> : <CircleAlert className="size-6" aria-hidden />}
+                </span>
+                <div className="min-w-0">
+                  <p className={cn("font-display text-h2 font-[750]", result.correct ? "text-ok" : "text-bad")}>
+                    {result.practised ? "Practised" : result.correct ? praise[index % praise.length] : "Not quite"}
+                  </p>
+                  {!result.correct ? (
+                    <p className="mt-0.5 text-fg">
+                      <span className="font-semibold">Correct answer: </span>
+                      <span className="font-bold">{correctAnswerText(ex)}</span>
+                    </p>
+                  ) : null}
+                  {result.heard && !result.correct ? (
+                    <p className="text-small text-fg-2">We heard: “{result.heard}”</p>
+                  ) : null}
+                  {"explanation" in ex && (showWhy || !result.correct) ? (
+                    <p className="mt-2 max-w-[60ch] text-small text-fg-2">{ex.explanation}</p>
+                  ) : null}
+                  {!result.correct ? (
+                    <p className="mt-2 text-caption font-semibold text-fg-2">Added to your review list. You&apos;ll see it again before the lesson ends.</p>
+                  ) : null}
+                  {result.correct && !showWhy && "explanation" in ex ? (
+                    <button type="button" onClick={() => setShowWhy(true)} className="mt-1 text-small font-bold text-ok underline-offset-4 hover:underline">
+                      Why is this right?
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+              <Button size="lg" variant={result.correct ? "success" : "danger"} onClick={next} className="sm:min-w-44" autoFocus>
+                Continue
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-3">
+              {canSkip ? (
+                <Button variant="ghost" onClick={skip}>
+                  {ex.kind === "speak" ? "Can't speak now" : "Can't listen now"}
+                </Button>
+              ) : (
+                <span />
+              )}
+              {ex.kind === "teach" ? (
+                <Button size="lg" onClick={next} className="min-w-44">
+                  Got it
+                </Button>
+              ) : ex.kind === "speak" ? (
+                <span className="text-small text-fg-3">Checked automatically when you stop speaking</span>
+              ) : (
+                <Button size="lg" onClick={check} disabled={!answered} className="min-w-44">
+                  Check
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      </footer>
+
+      <Dialog
+        open={quitOpen}
+        onClose={() => setQuitOpen(false)}
+        title="Leave this lesson?"
+        description="You'll start this lesson from the beginning next time. Finished lessons are never lost."
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => router.push("/learn")}>
+              Leave lesson
+            </Button>
+            <Button onClick={() => setQuitOpen(false)} autoFocus>
+              Keep learning
+            </Button>
+          </>
+        }
+      />
+      <noscript>
+        <p className="p-6 text-center">
+          Lessons need JavaScript turned on. <Link href="/learn">Go back to your course</Link>.
+        </p>
+      </noscript>
+    </div>
+  );
+}
