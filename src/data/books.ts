@@ -12,7 +12,7 @@ export type Book = {
   year: number;
   level: "A1" | "A2" | "B1" | "Mine";
   blurb: string;
-  cover: { from: string; to: string; ink: string; motif: "rose" | "rabbit" | "lion" | "pipe" | "lantern" | "ship" | "tiger" | "teacup" | "road" };
+  cover: { from: string; to: string; ink: string; motif: "rose" | "rabbit" | "lion" | "pipe" | "lantern" | "ship" | "tiger" | "teacup" | "road" | "swan" | "arrow" | "comb" | "ghost" };
   chapters: BookChapter[];
 };
 
@@ -404,6 +404,154 @@ export const books: Book[] = [
           "Elizabeth read the letter many times. “Till this moment,” she thought, “I never knew myself.” She had judged too quickly, and her pride had been hurt.",
           "When her youngest sister ran away with Wickham, Darcy quietly found the couple and paid for their wedding to save the Bennet family’s good name. He did not want Elizabeth to know.",
           "But she found out. When Darcy asked her a second time, her answer was very different. Jane married Bingley, Elizabeth married Darcy, and Mrs Bennet was the happiest mother in England.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "the-ugly-duckling",
+    title: "The Ugly Duckling",
+    author: "Hans Christian Andersen",
+    year: 1843,
+    level: "A1",
+    blurb: "A little bird who looks different finds out who he really is.",
+    cover: { from: "#2f7fa8", to: "#123d5c", ink: "#fff6dc", motif: "swan" },
+    chapters: [
+      {
+        title: "A Different Egg",
+        paragraphs: [
+          "It is summer. A mother duck sits on her eggs by the river. She waits and waits.",
+          "Crack! Crack! The little ducklings come out. They are small and yellow. They are very pretty.",
+          "But one egg is big. It does not open. Then, at last, crack! Out comes a big grey duckling.",
+          "“Oh dear,” says the mother duck. “You are not like the others.”",
+        ],
+      },
+      {
+        title: "Alone",
+        paragraphs: [
+          "The other ducks laugh at the grey duckling. “You are ugly!” they say. The hens chase him. The cat looks at him and walks away.",
+          "The duckling is very sad. One morning he runs away. He swims on a big lake. He is alone.",
+          "Autumn comes, and then winter. The lake is cold. The duckling is hungry and tired, but he does not stop.",
+        ],
+      },
+      {
+        title: "The Beautiful Birds",
+        paragraphs: [
+          "One day in spring, the duckling sees three beautiful white birds on the water. They have long, elegant necks.",
+          "“They are so beautiful,” he thinks. “They will not like me.” He swims to them slowly.",
+          "He looks down into the water. He sees a bird with white feathers and a long neck. It is not a grey duckling. It is a swan. It is him!",
+          "The swans say, “Welcome, brother.” The children by the lake shout, “Look at the new swan! He is the most beautiful of all.”",
+          "The swan is very happy, but he is not proud. He remembers how it feels to be different, and he is kind to everyone.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "robin-hood",
+    title: "Robin Hood",
+    author: "English legend",
+    year: 1450,
+    level: "A2",
+    blurb: "An outlaw in Sherwood Forest takes from the rich and gives to the poor.",
+    cover: { from: "#2e6b2f", to: "#122e14", ink: "#f2e3a8", motif: "arrow" },
+    chapters: [
+      {
+        title: "The Outlaw of Sherwood",
+        paragraphs: [
+          "Long ago, the Sheriff of Nottingham was a cruel man. He took money from poor families, and they were often hungry.",
+          "Robin Hood lived in Sherwood Forest with his friends, the Merry Men. They wore green clothes, and they were the best archers in England.",
+          "Robin had one rule: take from the rich, and give to the poor. Rich travellers were afraid of the forest. Poor people were happy to see him.",
+        ],
+      },
+      {
+        title: "Little John",
+        paragraphs: [
+          "One day Robin came to a narrow bridge over a river. A very tall man stood on the other side. Neither of them wanted to wait.",
+          "“Let me pass,” said Robin. “No, you let me pass,” said the tall man. So they fought with long wooden sticks.",
+          "Splash! Robin fell into the river. He came up laughing. “You are strong and brave,” he said. “Will you join us?”",
+          "The tall man’s name was John Little. The Merry Men laughed and called him Little John, and he became Robin’s best friend.",
+        ],
+      },
+      {
+        title: "The Golden Arrow",
+        paragraphs: [
+          "The Sheriff wanted to catch Robin. He had an idea. “There will be an archery contest,” he said. “The prize is a golden arrow.”",
+          "Robin knew it was a trap, but he could not say no. He went to Nottingham in an old brown coat, with a hood over his face.",
+          "Every archer shot at the target. Then the stranger in the brown coat stood up. His first arrow hit the centre. His second arrow split the first one in two.",
+          "The Sheriff gave him the golden arrow. The stranger smiled, pulled back his hood and ran. “That was Robin Hood!” shouted the Sheriff, but Robin was already back in the green forest.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "the-gift-of-the-magi",
+    title: "The Gift of the Magi",
+    author: "O. Henry",
+    year: 1905,
+    level: "B1",
+    blurb: "A young couple with very little money each give up their greatest treasure.",
+    cover: { from: "#6b2f6f", to: "#2a1035", ink: "#ffe3a3", motif: "comb" },
+    chapters: [
+      {
+        title: "One Dollar and Eighty-Seven Cents",
+        paragraphs: [
+          "One dollar and eighty-seven cents. That was all the money Della had, and tomorrow was Christmas Day. She had saved it slowly, a few cents at a time, from the shopping.",
+          "Della and her husband, Jim, lived in a small, cheap flat in New York. They did not have much, but they had two treasures.",
+          "One was Jim’s gold watch, which had belonged to his father and his grandfather. The other was Della’s hair. It was long, brown and shining, and it fell below her knees like a waterfall.",
+        ],
+      },
+      {
+        title: "Della’s Decision",
+        paragraphs: [
+          "Della looked in the mirror for a long time. Then she put on her old brown coat and hurried out into the street.",
+          "She stopped at a shop with a sign: “Madame Sofronie. Hair of all kinds.” “Will you buy my hair?” Della asked. The woman lifted it in her hands. “Twenty dollars,” she said.",
+          "For the next two hours Della searched every shop for Jim’s present. At last she found it: a simple, elegant chain for his gold watch. It cost twenty-one dollars. She went home with eighty-seven cents.",
+        ],
+      },
+      {
+        title: "The Presents",
+        paragraphs: [
+          "At seven o’clock Jim came home. He stopped at the door and stared at Della’s short hair. He did not look angry. He looked strange, as if he could not understand.",
+          "“Don’t look at me like that, Jim,” said Della. “I sold my hair because I wanted to give you a present. It will grow again.”",
+          "Jim took a small package from his coat and gave it to her. Inside were the beautiful combs that Della had wanted for months, with jewels on the edges, perfect for her long hair.",
+          "Della held them close. Then she gave Jim the watch chain. Jim smiled. “Della,” he said softly, “I sold my watch to buy your combs.”",
+          "They were foolish, perhaps. But of all the people who give presents, they were the wisest, because each of them gave the most precious thing they had, with love.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "the-canterville-ghost",
+    title: "The Canterville Ghost",
+    author: "Oscar Wilde",
+    year: 1887,
+    level: "B1",
+    blurb: "An American family buys an English house, and its ghost cannot frighten them.",
+    cover: { from: "#334063", to: "#121729", ink: "#d9e4ff", motif: "ghost" },
+    chapters: [
+      {
+        title: "The House with a Ghost",
+        paragraphs: [
+          "Mr Otis, an American diplomat, bought Canterville Chase, an old house in the English countryside. “There is a ghost,” Lord Canterville warned him. “It has lived here for three hundred years.”",
+          "“There is no such thing as a ghost,” laughed Mr Otis. He moved in with his wife, their son Washington, their daughter Virginia and two noisy little twins.",
+          "On the first evening they noticed a dark red stain on the floor of the library. “It never disappears,” said the old housekeeper, Mrs Umney. Washington cleaned it in a second with a modern stain remover.",
+        ],
+      },
+      {
+        title: "A Very Unhappy Ghost",
+        paragraphs: [
+          "That night, at one o’clock, Mr Otis heard the sound of heavy chains in the corridor. He opened the door and saw a terrible old man with burning red eyes.",
+          "“My dear sir,” said Mr Otis politely, “please oil those chains. Here is a bottle of the best American oil.” Then he went back to bed.",
+          "The ghost was furious. For three hundred years he had frightened lords, ladies and servants. Now nobody was afraid of him, and the twins threw pillows at him every night.",
+        ],
+      },
+      {
+        title: "Virginia",
+        paragraphs: [
+          "One afternoon Virginia found the ghost sitting sadly by a window. “I am so tired,” he said. “I have not slept for three hundred years. I want to rest in the quiet garden, but I cannot go alone.”",
+          "“What can I do?” asked Virginia. “You can be kind to me, and you can wish me peace,” said the ghost. “That is all I need.”",
+          "Virginia was brave and kind. She followed the ghost through the wall, and the family searched for her all night. At midnight she came back, holding a little box of beautiful jewels.",
+          "“He is at peace now,” she said softly. In the garden, a dry old almond tree suddenly came into flower, and the ghost of Canterville Chase was never seen again.",
         ],
       },
     ],

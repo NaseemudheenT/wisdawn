@@ -31,7 +31,7 @@ export const PLACE_ORDER: Place[] = ["london"];
 export const weatherNames: Record<Weather, string> = { clear: "Clear skies", cloudy: "Cloudy", rain: "Rain", snow: "Snow", fog: "Fog", storm: "Thunderstorm" };
 export const phaseNames: Record<Phase, string> = { morning: "Morning", day: "Day", evening: "Evening", night: "Night" };
 export const placeNames: Record<Place, { city: string; water: string; landmarks: string }> = {
-  london: { city: "London", water: "the River Thames", landmarks: "the Elizabeth Tower, the London Eye, St Paul's, the Shard and Tower Bridge" },
+  london: { city: "London", water: "the River Thames", landmarks: "the Elizabeth Tower, the London Eye, St Paul's, the Tower of London, the Shard and Tower Bridge" },
 };
 
 export function phaseAt(hour: number): Phase {

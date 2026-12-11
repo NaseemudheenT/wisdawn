@@ -77,6 +77,14 @@ function London({ id }: { id: string }) {
         <path d="M1720 96 L1743 72 L1766 96 Z" />
         <rect x="1776" y="140" width="40" height="160" />
         <rect x="1680" y="150" width="34" height="150" />
+        {/* The Royal Albert Hall, far to the west */}
+        <path d="M-260 300 V262 A58 26 0 0 1 -144 262 V300 Z" />
+        <path d="M-252 262 A50 30 0 0 1 -152 262 Z" />
+        {/* The O2, far to the east, with its masts */}
+        <path d="M1520 300 A80 40 0 0 1 1680 300 Z" />
+        {[1536, 1562, 1588, 1612, 1638, 1664].map((mx) => (
+          <rect key={mx} x={mx} y={mx < 1600 ? 244 - (mx - 1536) / 6 : 244 - (1664 - mx) / 6} width="2" height="56" />
+        ))}
         {/* The BT Tower */}
         <rect x="684" y="120" width="12" height="180" />
         <rect x="680" y="128" width="20" height="26" rx="4" />
@@ -89,6 +97,19 @@ function London({ id }: { id: string }) {
         <path d="M748 238 A22 24 0 0 1 792 238 Z" />
         <rect x="767" y="202" width="6" height="14" />
         <path d="M770 190 v14 M764 196 h12" className="w-trim-stroke" strokeWidth="2" />
+        {/* Nelson's Column in Trafalgar Square */}
+        <rect x="428" y="196" width="7" height="104" />
+        <rect x="424" y="192" width="15" height="6" />
+        <path d="M429 192 v-9 a2.5 3 0 0 1 5 0 v9 Z" />
+        <rect x="418" y="286" width="27" height="14" />
+        {/* The Tower of London: the White Tower and its four corner turrets */}
+        <rect x="814" y="248" width="54" height="52" />
+        {[812, 830, 848, 862].map((tx, i) => (
+          <g key={tx}>
+            <rect x={tx} y={i === 1 || i === 2 ? 244 : 234} width="8" height="18" />
+            {i === 0 || i === 3 ? <path d={`M${tx - 1} 234 q5 -10 10 0 Z`} /> : null}
+          </g>
+        ))}
         {/* Westminster Abbey, its two west towers */}
         <rect x="8" y="214" width="16" height="86" />
         <rect x="34" y="214" width="16" height="86" />
@@ -129,6 +150,9 @@ function London({ id }: { id: string }) {
         <rect x="1232" y="174" width="118" height="7" />
         <rect x="1232" y="186" width="118" height="5" />
         <rect x="1232" y="268" width="118" height="8" />
+        {/* Cleopatra's Needle on the Embankment */}
+        <path d="M712 300 L714 252 L717 246 L720 252 L722 300 Z" />
+        <rect x="708" y="292" width="18" height="8" />
         {/* Westminster Bridge */}
         <rect x="336" y="280" width="230" height="8" />
         {[352, 404, 456, 508].map((ax) => (

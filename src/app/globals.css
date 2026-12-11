@@ -889,3 +889,21 @@ html.calm-motion .finish-rays { animation: none; }
 .royal-hero { background: radial-gradient(120% 90% at 50% 0%, #3552f0 0%, #1b2590 45%, #0b1046 100%); box-shadow: 0 30px 80px -30px rgb(11 16 70 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.2); }
 .royal-hero::before { content: ""; position: absolute; inset: 0; background: repeating-conic-gradient(from 0deg at 50% 120%, rgb(255 210 80 / 0.12) 0deg 6deg, transparent 6deg 14deg); }
 .royal-hero > * { position: relative; }
+
+/* A real sky has no camera lens flare: the sun shines, without rings across the sky */
+.sun-flare { display: none !important; }
+
+/* Sing-along rhymes: calm motion that speeds up a little while singing */
+.rh-twinkle { animation: rh-twinkle 2.4s ease-in-out infinite; }
+@keyframes rh-twinkle { 50% { opacity: 0.25; } }
+.rh-bigstar { animation: rh-breathe 3.2s ease-in-out infinite; }
+.is-playing .rh-bigstar { animation-duration: 1.3s; }
+@keyframes rh-breathe { 50% { transform: scale(1.06) rotate(2deg); } }
+.rh-bob { animation: rh-bob 3s ease-in-out infinite; }
+.is-playing .rh-bob { animation-duration: 1.6s; }
+@keyframes rh-bob { 50% { transform: translateY(3px) rotate(-1.5deg); } }
+.rh-wave { animation: rh-wave 2.6s ease-in-out infinite; }
+@keyframes rh-wave { 50% { transform: translateX(6px); opacity: 0.5; } }
+.is-playing .rh-stone { animation: rh-fall 2.2s ease-in infinite; }
+@keyframes rh-fall { 0%, 40% { transform: none; } 80% { transform: translateY(24px) rotate(30deg); opacity: 1; } 100% { transform: translateY(28px) rotate(40deg); opacity: 0; } }
+html.calm-motion :is(.rh-twinkle, .rh-bigstar, .rh-bob, .rh-wave, .rh-stone) { animation: none; }

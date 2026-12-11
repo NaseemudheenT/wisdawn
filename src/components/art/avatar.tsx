@@ -26,16 +26,77 @@ export type AvatarLook = {
   bg?: number;
 };
 
-export const skins = ["#ffe0c8", "#f6cba4", "#e8b28a", "#d19a6e", "#b07a52", "#8d5a3b", "#6b4129", "#4a2c1c"];
-export const hairs = ["#1f1a17", "#3d2817", "#6b4428", "#8a3b1d", "#c4622d", "#e0b45c", "#f0e2b6", "#9aa0a8", "#3b6cff", "#19b39b"];
-export const shirts = ["#4f5bff", "#1fa8e0", "#14a38b", "#2fb86a", "#e0962b", "#e14b3b", "#3f5a8f", "#2b3140", "#eef0f6", "#ffcf3f"];
-export const backgrounds = ["#cfe0ff", "#d3f2e8", "#fff0c2", "#e2ddff", "#ffe3cf", "#d6f1ff", "#e9edf5", "#1c2668", "#0f4c5c", "#2b3140"];
+export const skins = [
+  "#ffe0c8",
+  "#f6cba4",
+  "#e8b28a",
+  "#d19a6e",
+  "#b07a52",
+  "#8d5a3b",
+  "#6b4129",
+  "#4a2c1c",
+];
+export const hairs = [
+  "#1f1a17",
+  "#3d2817",
+  "#6b4428",
+  "#8a3b1d",
+  "#c4622d",
+  "#e0b45c",
+  "#f0e2b6",
+  "#9aa0a8",
+  "#3b6cff",
+  "#19b39b",
+];
+export const shirts = [
+  "#4f5bff",
+  "#1fa8e0",
+  "#14a38b",
+  "#2fb86a",
+  "#e0962b",
+  "#e14b3b",
+  "#3f5a8f",
+  "#2b3140",
+  "#eef0f6",
+  "#ffcf3f",
+];
+export const backgrounds = [
+  "#cfe0ff",
+  "#d3f2e8",
+  "#fff0c2",
+  "#e2ddff",
+  "#ffe3cf",
+  "#d6f1ff",
+  "#e9edf5",
+  "#1c2668",
+  "#0f4c5c",
+  "#2b3140",
+];
 
-export const styleNames = ["Short", "Long", "Bun", "Curly", "Bald", "Buzz", "Quiff", "Side part", "Ponytail", "Bob", "Afro", "Headscarf"];
+export const styleNames = [
+  "Short",
+  "Long",
+  "Bun",
+  "Curly",
+  "Bald",
+  "Buzz",
+  "Quiff",
+  "Side part",
+  "Ponytail",
+  "Bob",
+  "Afro",
+  "Headscarf",
+];
 export const eyeNames = ["Bright", "Happy", "Sparkle", "Calm", "Wink"];
 export const browNames = ["Natural", "Raised", "Bold", "Fine"];
 export const mouthNames = ["Big smile", "Smile", "Grin", "Laugh", "Smirk"];
-export const facialNames = ["None", "Stubble", "Moustache", "Short beard", "Full beard"];
+export const facialNames = [
+  "None",
+  "Stubble",
+  "Moustache",
+  "Short beard",
+  "Full beard",
+];
 export const glassesNames = ["None", "Round", "Square", "Sunglasses"];
 export const hatNames = ["None", "Beanie", "Cap", "Headphones", "Earrings"];
 export const topNames = ["T-shirt", "Hoodie", "Shirt", "Jumper", "Blazer"];
@@ -45,15 +106,30 @@ const INK = "#1f1a2e";
 function shade(hex: string, t: number) {
   const to = t < 0 ? 0 : 255;
   const k = Math.abs(t);
-  return `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + to * k).toString(16).padStart(2, "0")).join("")}`;
+  return `#${[1, 3, 5]
+    .map((i) =>
+      Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + to * k)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
 }
 
 /** Fill every part of a look, using the name for anything not chosen yet. */
 export function resolveLook(name: string, look?: AvatarLook) {
   let h = 0;
-  for (let i = 0; i < name.length; i += 1) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  for (let i = 0; i < name.length; i += 1)
+    h = (h * 31 + name.charCodeAt(i)) >>> 0;
   // A chosen part is kept as chosen; an unchosen one is picked from the name among the common options.
-  const pick = (v: number | undefined, common: number, max: number, shift: number) => (v === undefined ? (h >>> shift) % common : Math.min(Math.max(Math.round(v), 0), max - 1));
+  const pick = (
+    v: number | undefined,
+    common: number,
+    max: number,
+    shift: number,
+  ) =>
+    v === undefined
+      ? (h >>> shift) % common
+      : Math.min(Math.max(Math.round(v), 0), max - 1);
   return {
     style: pick(look?.style, 4, styleNames.length, 9),
     skin: pick(look?.skin, skins.length, skins.length, 0),
@@ -96,7 +172,12 @@ export function PersonAvatar({
 
   /* Hair behind the head */
   const back: Record<number, ReactNode> = {
-    1: <path d="M26 44 C24 28 36 17 50 17 C64 17 76 28 74 44 L76 78 C70 82 62 82 58 78 L58 62 L42 62 L42 78 C38 82 30 82 24 78 Z" fill={hair} />,
+    1: (
+      <path
+        d="M26 44 C24 28 36 17 50 17 C64 17 76 28 74 44 L76 78 C70 82 62 82 58 78 L58 62 L42 62 L42 78 C38 82 30 82 24 78 Z"
+        fill={hair}
+      />
+    ),
     3: (
       <g fill={hair}>
         {[
@@ -112,18 +193,36 @@ export function PersonAvatar({
       </g>
     ),
     8: <path d="M66 30 C82 33 84 52 77 67 C74 57 72 47 64 40 Z" fill={hair} />,
-    9: <path d="M26 46 C24 30 36 18 50 18 C64 18 76 30 74 46 L75 63 C70 67 64 67 62 63 L62 52 L38 52 L38 63 C36 67 30 67 25 63 Z" fill={hair} />,
+    9: (
+      <path
+        d="M26 46 C24 30 36 18 50 18 C64 18 76 30 74 46 L75 63 C70 67 64 67 62 63 L62 52 L38 52 L38 63 C36 67 30 67 25 63 Z"
+        fill={hair}
+      />
+    ),
     10: <circle cx="50" cy="38" r="28" fill={hair} />,
   };
 
   /* Hair in front of the head */
   const front: Record<number, ReactNode> = {
-    0: <path d="M28 46 C27 30 37 19 51 19 C64 19 73 29 72 45 C70 37 66 32 59 30 C52 28 44 30 38 33 C33 36 30 40 28 46 Z" fill={hair} />,
-    1: <path d="M28 45 C28 30 38 20 50 20 C62 20 72 30 72 45 C66 34 58 30 50 31 C42 30 34 34 28 45 Z" fill={hair} />,
+    0: (
+      <path
+        d="M28 46 C27 30 37 19 51 19 C64 19 73 29 72 45 C70 37 66 32 59 30 C52 28 44 30 38 33 C33 36 30 40 28 46 Z"
+        fill={hair}
+      />
+    ),
+    1: (
+      <path
+        d="M28 45 C28 30 38 20 50 20 C62 20 72 30 72 45 C66 34 58 30 50 31 C42 30 34 34 28 45 Z"
+        fill={hair}
+      />
+    ),
     2: (
       <>
         <circle cx="50" cy="15" r="8" fill={hair} />
-        <path d="M28.5 44 C28.5 30 38 21 50 21 C62 21 71.5 30 71.5 44 C66 33 34 33 28.5 44 Z" fill={hair} />
+        <path
+          d="M28.5 44 C28.5 30 38 21 50 21 C62 21 71.5 30 71.5 44 C66 33 34 33 28.5 44 Z"
+          fill={hair}
+        />
       </>
     ),
     3: (
@@ -141,22 +240,70 @@ export function PersonAvatar({
         ))}
       </g>
     ),
-    5: <path d="M29.5 42 C29.5 29 38.5 21.5 50 21.5 C61.5 21.5 70.5 29 70.5 42 C64 35 36 35 29.5 42 Z" fill={hair} opacity="0.88" />,
+    5: (
+      <path
+        d="M29.5 42 C29.5 29 38.5 21.5 50 21.5 C61.5 21.5 70.5 29 70.5 42 C64 35 36 35 29.5 42 Z"
+        fill={hair}
+        opacity="0.88"
+      />
+    ),
     6: (
       <>
-        <path d="M28 46 C27 32 35 21 47 18 C56 15 66 17 70 23 C74 29 73 37 72 45 C70 38 65 33 58 31 C50 29 41 31 35 35 C31 38 29 42 28 46 Z" fill={hair} />
+        <path
+          d="M28 46 C27 32 35 21 47 18 C56 15 66 17 70 23 C74 29 73 37 72 45 C70 38 65 33 58 31 C50 29 41 31 35 35 C31 38 29 42 28 46 Z"
+          fill={hair}
+        />
         <path d="M42 20 C48 9 63 9 70 17 C61 14 51 15 42 20 Z" fill={hair} />
       </>
     ),
-    7: <path d="M28 47 C26 31 36 19 50 19 C63 19 73 28 72 44 C66 33 58 28 46 29 C40 30 36 34 34 40 C32 37 30 41 28 47 Z" fill={hair} />,
-    8: <path d="M28.5 44 C28.5 30 38 21 50 21 C62 21 71.5 30 71.5 44 C66 33 34 33 28.5 44 Z" fill={hair} />,
-    9: <path d="M29 41 C30 28 39 21 50 21 C61 21 70 28 71 41 C64 37 36 37 29 41 Z" fill={hair} />,
-    10: <path d="M30 40 C32 30 40 25 50 25 C60 25 68 30 70 40 C64 35 36 35 30 40 Z" fill={hairDark} opacity="0.5" />,
+    7: (
+      <path
+        d="M28 47 C26 31 36 19 50 19 C63 19 73 28 72 44 C66 33 58 28 46 29 C40 30 36 34 34 40 C32 37 30 41 28 47 Z"
+        fill={hair}
+      />
+    ),
+    8: (
+      <path
+        d="M28.5 44 C28.5 30 38 21 50 21 C62 21 71.5 30 71.5 44 C66 33 34 33 28.5 44 Z"
+        fill={hair}
+      />
+    ),
+    9: (
+      <path
+        d="M29 41 C30 28 39 21 50 21 C61 21 70 28 71 41 C64 37 36 37 29 41 Z"
+        fill={hair}
+      />
+    ),
+    10: (
+      <path
+        d="M30 40 C32 30 40 25 50 25 C60 25 68 30 70 40 C64 35 36 35 30 40 Z"
+        fill={hairDark}
+        opacity="0.5"
+      />
+    ),
   };
 
   const eye = (cx: number, kind: number, side: "l" | "r") => {
-    if (kind === 1 || (kind === 4 && side === "r")) return <path d={`M${cx - 3.3} 49.2 Q${cx} 45.4 ${cx + 3.3} 49.2`} stroke={INK} strokeWidth="2.4" fill="none" strokeLinecap="round" />;
-    if (kind === 3) return <path d={`M${cx - 3.1} 47.6 Q${cx} 50.6 ${cx + 3.1} 47.6`} stroke={INK} strokeWidth="2.2" fill="none" strokeLinecap="round" />;
+    if (kind === 1 || (kind === 4 && side === "r"))
+      return (
+        <path
+          d={`M${cx - 3.3} 49.2 Q${cx} 45.4 ${cx + 3.3} 49.2`}
+          stroke={INK}
+          strokeWidth="2.4"
+          fill="none"
+          strokeLinecap="round"
+        />
+      );
+    if (kind === 3)
+      return (
+        <path
+          d={`M${cx - 3.1} 47.6 Q${cx} 50.6 ${cx + 3.1} 47.6`}
+          stroke={INK}
+          strokeWidth="2.2"
+          fill="none"
+          strokeLinecap="round"
+        />
+      );
     if (kind === 2)
       return (
         <g>
@@ -177,20 +324,44 @@ export function PersonAvatar({
     const raised = L.brows === 1;
     const y0 = raised ? 39.4 : 41;
     const y1 = raised ? 37 : 39.2;
-    const d = mirror ? `M${cx - 4} ${y0 - 0.4} Q${cx} ${y1} ${cx + 4} ${y0}` : `M${cx - 4} ${y0} Q${cx} ${y1} ${cx + 4} ${y0 - 0.4}`;
+    const d = mirror
+      ? `M${cx - 4} ${y0 - 0.4} Q${cx} ${y1} ${cx + 4} ${y0}`
+      : `M${cx - 4} ${y0} Q${cx} ${y1} ${cx + 4} ${y0 - 0.4}`;
     const width = L.brows === 2 ? 2.8 : L.brows === 3 ? 1.3 : 1.9;
-    return <path d={d} stroke={L.style === 4 || L.style === 11 ? shade(skin, -0.5) : hairDark} strokeWidth={width} fill="none" strokeLinecap="round" />;
+    return (
+      <path
+        d={d}
+        stroke={L.style === 4 || L.style === 11 ? shade(skin, -0.5) : hairDark}
+        strokeWidth={width}
+        fill="none"
+        strokeLinecap="round"
+      />
+    );
   };
 
   const mouth = () => {
     switch (L.mouth) {
       case 1:
-        return <path d="M44 58 Q50 63.4 56 58" stroke="#6b1f2a" strokeWidth="2.3" fill="none" strokeLinecap="round" />;
+        return (
+          <path
+            d="M44 58 Q50 63.4 56 58"
+            stroke="#6b1f2a"
+            strokeWidth="2.3"
+            fill="none"
+            strokeLinecap="round"
+          />
+        );
       case 2:
         return (
           <g>
-            <path d="M41.8 57 Q50 59 58.2 57 Q57 64 50 64.4 Q43 64 41.8 57 Z" fill="#6b1f2a" />
-            <path d="M43 57.5 Q50 59.2 57 57.5 L56.6 60 Q50 61.4 43.4 60 Z" fill="#fff" />
+            <path
+              d="M41.8 57 Q50 59 58.2 57 Q57 64 50 64.4 Q43 64 41.8 57 Z"
+              fill="#6b1f2a"
+            />
+            <path
+              d="M43 57.5 Q50 59.2 57 57.5 L56.6 60 Q50 61.4 43.4 60 Z"
+              fill="#fff"
+            />
           </g>
         );
       case 3:
@@ -201,12 +372,26 @@ export function PersonAvatar({
           </g>
         );
       case 4:
-        return <path d="M44.5 60 Q52 61.8 56.4 57.4" stroke="#6b1f2a" strokeWidth="2.2" fill="none" strokeLinecap="round" />;
+        return (
+          <path
+            d="M44.5 60 Q52 61.8 56.4 57.4"
+            stroke="#6b1f2a"
+            strokeWidth="2.2"
+            fill="none"
+            strokeLinecap="round"
+          />
+        );
       default:
         return (
           <g>
-            <path d="M42.6 56.6 Q50 58 57.4 56.6 Q56.8 64.6 50 64.9 Q43.2 64.6 42.6 56.6 Z" fill="#6b1f2a" />
-            <path d="M43.7 57.1 Q50 58.4 56.3 57.1 L56 58.9 Q50 60 44 58.9 Z" fill="#fff" />
+            <path
+              d="M42.6 56.6 Q50 58 57.4 56.6 Q56.8 64.6 50 64.9 Q43.2 64.6 42.6 56.6 Z"
+              fill="#6b1f2a"
+            />
+            <path
+              d="M43.7 57.1 Q50 58.4 56.3 57.1 L56 58.9 Q50 60 44 58.9 Z"
+              fill="#fff"
+            />
             <ellipse cx="50" cy="62.8" rx="3.6" ry="1.9" fill="#ff7a6b" />
           </g>
         );
@@ -216,9 +401,20 @@ export function PersonAvatar({
   const facial = () => {
     switch (L.facial) {
       case 1:
-        return <path d="M32 52 C33 64 41 71 50 71 C59 71 67 64 68 52 C64 60 58 64 50 64 C42 64 36 60 32 52 Z" fill={hair} opacity="0.3" />;
+        return (
+          <path
+            d="M32 52 C33 64 41 71 50 71 C59 71 67 64 68 52 C64 60 58 64 50 64 C42 64 36 60 32 52 Z"
+            fill={hair}
+            opacity="0.3"
+          />
+        );
       case 2:
-        return <path d="M42 57.6 C45 55 48 55.4 50 57 C52 55.4 55 55 58 57.6 C55 58.9 52 58.6 50 58 C48 58.6 45 58.9 42 57.6 Z" fill={hair} />;
+        return (
+          <path
+            d="M42 57.6 C45 55 48 55.4 50 57 C52 55.4 55 55 58 57.6 C55 58.9 52 58.6 50 58 C48 58.6 45 58.9 42 57.6 Z"
+            fill={hair}
+          />
+        );
       case 3:
         return (
           <g fill={hair}>
@@ -251,8 +447,24 @@ export function PersonAvatar({
     if (L.glasses === 2)
       return (
         <g fill="none" stroke={INK} strokeWidth="1.9">
-          <rect x="35.5" y="44" width="13" height="10" rx="3" fill="#ffffff" fillOpacity="0.12" />
-          <rect x="51.5" y="44" width="13" height="10" rx="3" fill="#ffffff" fillOpacity="0.12" />
+          <rect
+            x="35.5"
+            y="44"
+            width="13"
+            height="10"
+            rx="3"
+            fill="#ffffff"
+            fillOpacity="0.12"
+          />
+          <rect
+            x="51.5"
+            y="44"
+            width="13"
+            height="10"
+            rx="3"
+            fill="#ffffff"
+            fillOpacity="0.12"
+          />
           <path d="M48.5 48 H51.5 M35.5 47.5 L30 46.5 M64.5 47.5 L70 46.5" />
         </g>
       );
@@ -260,8 +472,18 @@ export function PersonAvatar({
       <g>
         <rect x="35" y="44.2" width="13.6" height="10" rx="4" fill={INK} />
         <rect x="51.4" y="44.2" width="13.6" height="10" rx="4" fill={INK} />
-        <path d="M48.6 47.6 H51.4 M35 47.5 L30 46.5 M65 47.5 L70 46.5" stroke={INK} strokeWidth="1.9" />
-        <path d="M37.5 46.4 L41 46.4 M53.9 46.4 L57.4 46.4" stroke="#fff" strokeOpacity="0.55" strokeWidth="1.3" strokeLinecap="round" />
+        <path
+          d="M48.6 47.6 H51.4 M35 47.5 L30 46.5 M65 47.5 L70 46.5"
+          stroke={INK}
+          strokeWidth="1.9"
+        />
+        <path
+          d="M37.5 46.4 L41 46.4 M53.9 46.4 L57.4 46.4"
+          stroke="#fff"
+          strokeOpacity="0.55"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+        />
       </g>
     );
   };
@@ -272,23 +494,45 @@ export function PersonAvatar({
       case 1:
         return (
           <g>
-            <path d="M27 40 C27 23 37 14 50 14 C63 14 73 23 73 40 Z" fill={hatColor} />
-            <rect x="26" y="35" width="48" height="8" rx="4" fill={shade(top, -0.18)} />
+            <path
+              d="M27 40 C27 23 37 14 50 14 C63 14 73 23 73 40 Z"
+              fill={hatColor}
+            />
+            <rect
+              x="26"
+              y="35"
+              width="48"
+              height="8"
+              rx="4"
+              fill={shade(top, -0.18)}
+            />
             <circle cx="50" cy="12" r="4.5" fill={shade(top, 0.25)} />
           </g>
         );
       case 2:
         return (
           <g>
-            <path d="M28 38 C28 24 38 16 50 16 C62 16 72 24 72 38 Z" fill={hatColor} />
-            <path d="M48 35 C60 33.5 75 35 82 39.5 C75 42 61 41.5 48 40 Z" fill={shade(top, -0.18)} />
+            <path
+              d="M28 38 C28 24 38 16 50 16 C62 16 72 24 72 38 Z"
+              fill={hatColor}
+            />
+            <path
+              d="M48 35 C60 33.5 75 35 82 39.5 C75 42 61 41.5 48 40 Z"
+              fill={shade(top, -0.18)}
+            />
             <circle cx="50" cy="16.5" r="1.8" fill={shade(top, -0.25)} />
           </g>
         );
       case 3:
         return (
           <g>
-            <path d="M27 47 C27 21 73 21 73 47" stroke="#2b3140" strokeWidth="4" fill="none" strokeLinecap="round" />
+            <path
+              d="M27 47 C27 21 73 21 73 47"
+              stroke="#2b3140"
+              strokeWidth="4"
+              fill="none"
+              strokeLinecap="round"
+            />
             <rect x="21" y="40" width="10" height="16" rx="5" fill="#2b3140" />
             <rect x="69" y="40" width="10" height="16" rx="5" fill="#2b3140" />
             <rect x="23.5" y="43" width="5" height="10" rx="2.5" fill={top} />
@@ -312,29 +556,56 @@ export function PersonAvatar({
       case 1:
         return (
           <>
-            <path d="M35 77 C37 70 63 70 65 77 C60 82 40 82 35 77 Z" fill={topDark} />
-            <path d="M46 80 V90 M54 80 V90" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
+            <path
+              d="M35 77 C37 70 63 70 65 77 C60 82 40 82 35 77 Z"
+              fill={topDark}
+            />
+            <path
+              d="M46 80 V90 M54 80 V90"
+              stroke="#fff"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
           </>
         );
       case 2:
         return (
           <>
-            <path d="M41 76 L50 84.5 L45.5 75.5 Z M59 76 L50 84.5 L54.5 75.5 Z" fill="#fff" />
+            <path
+              d="M41 76 L50 84.5 L45.5 75.5 Z M59 76 L50 84.5 L54.5 75.5 Z"
+              fill="#fff"
+            />
             <circle cx="50" cy="89" r="1.1" fill={topDark} />
             <circle cx="50" cy="95" r="1.1" fill={topDark} />
           </>
         );
       case 3:
-        return <path d="M41 76 Q50 82.5 59 76 L59.5 79.5 Q50 86 40.5 79.5 Z" fill={topDark} />;
+        return (
+          <path
+            d="M41 76 Q50 82.5 59 76 L59.5 79.5 Q50 86 40.5 79.5 Z"
+            fill={topDark}
+          />
+        );
       case 4:
         return (
           <>
             <path d="M44 76.5 L50 92 L56 76.5 Z" fill="#fff" />
-            <path d="M44 76.5 L50 92 L39 82 Z M56 76.5 L50 92 L61 82 Z" fill={topDark} />
+            <path
+              d="M44 76.5 L50 92 L39 82 Z M56 76.5 L50 92 L61 82 Z"
+              fill={topDark}
+            />
           </>
         );
       default:
-        return <path d="M42 77 Q50 83 58 77" stroke={topDark} strokeWidth="2.2" fill="none" strokeLinecap="round" />;
+        return (
+          <path
+            d="M42 77 Q50 83 58 77"
+            stroke={topDark}
+            strokeWidth="2.2"
+            fill="none"
+            strokeLinecap="round"
+          />
+        );
     }
   };
 
@@ -342,7 +613,11 @@ export function PersonAvatar({
     <span
       role="img"
       aria-label={name}
-      className={cn("relative inline-grid shrink-0 place-items-center rounded-full", ring && "p-[3px] [background:var(--grad-brand)] glow", className)}
+      className={cn(
+        "relative inline-grid shrink-0 place-items-center rounded-full",
+        ring && "p-[3px] [background:var(--grad-brand)] glow",
+        className,
+      )}
       style={{ width: size, height: size }}
     >
       <svg viewBox="0 0 100 100" className="size-full rounded-full" aria-hidden>
@@ -353,48 +628,105 @@ export function PersonAvatar({
         </defs>
         <g clipPath={`url(#${id}c)`}>
           <rect width="100" height="100" fill={bg} />
-          <circle cx="50" cy="40" r="34" fill="#fff" opacity={L.bg >= 7 ? 0.06 : 0.35} />
+          <circle
+            cx="50"
+            cy="40"
+            r="34"
+            fill="#fff"
+            opacity={L.bg >= 7 ? 0.06 : 0.35}
+          />
           <g transform="translate(50 60) scale(1.08) translate(-50 -58)">
-          {scarf ? null : back[L.style]}
-          {/* top and neck */}
-          <path d="M16 100 C16 86 30 77 50 77 C70 77 84 86 84 100 Z" fill={top} />
-          <path d="M70 82 C78 86 84 93 84 100 H70 Z" fill={topDark} opacity="0.35" />
-          {clothes()}
-          <path d="M43 61 H57 V76.5 C57 80 53.5 82 50 82 C46.5 82 43 80 43 76.5 Z" fill={skin} />
-          <path d="M43 61 H57 V66 C53 68.5 47 68.5 43 66 Z" fill={skinDark} />
-          {scarf ? <path d="M24 50 C22 28 35 15 50 15 C65 15 78 28 76 50 L80 84 C70 90 30 90 20 84 Z" fill={hair} /> : null}
-          {/* head */}
-          {scarf ? null : (
-            <>
-              <ellipse cx="29.5" cy="50" rx="4.6" ry="6" fill={skin} />
-              <ellipse cx="70.5" cy="50" rx="4.6" ry="6" fill={skin} />
-              <ellipse cx="29.8" cy="50.4" rx="2" ry="3" fill={skinDark} />
-              <ellipse cx="70.2" cy="50.4" rx="2" ry="3" fill={skinDark} />
-            </>
-          )}
-          <path d="M29 46 C29 31 38 22 50 22 C62 22 71 31 71 46 C71 60 62 70 50 70 C38 70 29 60 29 46 Z" fill={skin} />
-          <path d="M60 66 C66 62 70 55 71 46 C71 55 68 62 62 67 Z" fill={skinDark} opacity="0.6" />
-          <ellipse cx="37" cy="55" rx="3.4" ry="2.4" fill="#ff8a5c" opacity="0.14" />
-          <ellipse cx="63" cy="55" rx="3.4" ry="2.4" fill="#ff8a5c" opacity="0.14" />
-          {L.style === 4 ? <path d="M38 27 C42 24.5 47 24 50 24.2" stroke="#fff" strokeOpacity="0.35" strokeWidth="2.2" strokeLinecap="round" fill="none" /> : null}
-          {brow(42, false)}
-          {brow(58, true)}
-          {eye(42, L.eyes, "l")}
-          {eye(58, L.eyes, "r")}
-          <path d="M48.4 53.4 Q50 55 51.6 53.4" stroke={shade(skin, -0.28)} strokeWidth="1.6" fill="none" strokeLinecap="round" />
-          {facial()}
-          {mouth()}
-          {scarf ? (
+            {scarf ? null : back[L.style]}
+            {/* top and neck */}
             <path
-              fillRule="evenodd"
-              d="M26 50 C26 30 37 19 50 19 C63 19 74 30 74 50 C74 64 65 75 50 75 C35 75 26 64 26 50 Z M50 26 C39 26 32.5 34 32.5 46 C32.5 58 40 67.5 50 67.5 C60 67.5 67.5 58 67.5 46 C67.5 34 61 26 50 26 Z"
-              fill={hair}
+              d="M16 100 C16 86 30 77 50 77 C70 77 84 86 84 100 Z"
+              fill={top}
             />
-          ) : (
-            front[L.style]
-          )}
-          {glasses()}
-          {hat()}
+            <path
+              d="M70 82 C78 86 84 93 84 100 H70 Z"
+              fill={topDark}
+              opacity="0.35"
+            />
+            {clothes()}
+            <path
+              d="M43 61 H57 V76.5 C57 80 53.5 82 50 82 C46.5 82 43 80 43 76.5 Z"
+              fill={skin}
+            />
+            <path d="M43 61 H57 V66 C53 68.5 47 68.5 43 66 Z" fill={skinDark} />
+            {scarf ? (
+              <path
+                d="M24 50 C22 28 35 15 50 15 C65 15 78 28 76 50 L80 84 C70 90 30 90 20 84 Z"
+                fill={hair}
+              />
+            ) : null}
+            {/* head */}
+            {scarf ? null : (
+              <>
+                <ellipse cx="29.5" cy="50" rx="4.6" ry="6" fill={skin} />
+                <ellipse cx="70.5" cy="50" rx="4.6" ry="6" fill={skin} />
+                <ellipse cx="29.8" cy="50.4" rx="2" ry="3" fill={skinDark} />
+                <ellipse cx="70.2" cy="50.4" rx="2" ry="3" fill={skinDark} />
+              </>
+            )}
+            <path
+              d="M29 46 C29 31 38 22 50 22 C62 22 71 31 71 46 C71 60 62 70 50 70 C38 70 29 60 29 46 Z"
+              fill={skin}
+            />
+            <path
+              d="M60 66 C66 62 70 55 71 46 C71 55 68 62 62 67 Z"
+              fill={skinDark}
+              opacity="0.6"
+            />
+            <ellipse
+              cx="37"
+              cy="55"
+              rx="3.4"
+              ry="2.4"
+              fill="#ff8a5c"
+              opacity="0.14"
+            />
+            <ellipse
+              cx="63"
+              cy="55"
+              rx="3.4"
+              ry="2.4"
+              fill="#ff8a5c"
+              opacity="0.14"
+            />
+            {L.style === 4 ? (
+              <path
+                d="M38 27 C42 24.5 47 24 50 24.2"
+                stroke="#fff"
+                strokeOpacity="0.35"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                fill="none"
+              />
+            ) : null}
+            {brow(42, false)}
+            {brow(58, true)}
+            {eye(42, L.eyes, "l")}
+            {eye(58, L.eyes, "r")}
+            <path
+              d="M48.4 53.4 Q50 55 51.6 53.4"
+              stroke={shade(skin, -0.28)}
+              strokeWidth="1.6"
+              fill="none"
+              strokeLinecap="round"
+            />
+            {facial()}
+            {mouth()}
+            {scarf ? (
+              <path
+                fillRule="evenodd"
+                d="M26 50 C26 30 37 19 50 19 C63 19 74 30 74 50 C74 64 65 75 50 75 C35 75 26 64 26 50 Z M50 26 C39 26 32.5 34 32.5 46 C32.5 58 40 67.5 50 67.5 C60 67.5 67.5 58 67.5 46 C67.5 34 61 26 50 26 Z"
+                fill={hair}
+              />
+            ) : (
+              front[L.style]
+            )}
+            {glasses()}
+            {hat()}
           </g>
         </g>
       </svg>
@@ -405,20 +737,214 @@ export function PersonAvatar({
 /* Editor ------------------------------------------------------------------ */
 
 type Part = keyof AvatarLook;
-type Tab = { id: string; label: string; rows: { part: Part; label: string; names?: string[]; colors?: string[] }[] };
+type Tab = {
+  id: string;
+  label: string;
+  rows: { part: Part; label: string; names?: string[]; colors?: string[] }[];
+};
 
 const TABS: Tab[] = [
-  { id: "face", label: "Face", rows: [{ part: "skin", label: "Skin", colors: skins }, { part: "eyes", label: "Eyes", names: eyeNames }, { part: "brows", label: "Eyebrows", names: browNames }, { part: "mouth", label: "Mouth", names: mouthNames }] },
-  { id: "hair", label: "Hair", rows: [{ part: "style", label: "Style", names: styleNames }, { part: "hair", label: "Colour", colors: hairs }, { part: "facial", label: "Facial hair", names: facialNames }] },
-  { id: "extras", label: "Extras", rows: [{ part: "glasses", label: "Glasses", names: glassesNames }, { part: "hat", label: "Headwear", names: hatNames }] },
-  { id: "clothes", label: "Clothes", rows: [{ part: "top", label: "Top", names: topNames }, { part: "shirt", label: "Colour", colors: shirts }] },
-  { id: "bg", label: "Background", rows: [{ part: "bg", label: "Background", colors: backgrounds }] },
+  {
+    id: "face",
+    label: "Face",
+    rows: [
+      { part: "skin", label: "Skin", colors: skins },
+      { part: "eyes", label: "Eyes", names: eyeNames },
+      { part: "brows", label: "Eyebrows", names: browNames },
+      { part: "mouth", label: "Mouth", names: mouthNames },
+    ],
+  },
+  {
+    id: "hair",
+    label: "Hair",
+    rows: [
+      { part: "style", label: "Style", names: styleNames },
+      { part: "hair", label: "Colour", colors: hairs },
+      { part: "facial", label: "Facial hair", names: facialNames },
+    ],
+  },
+  {
+    id: "extras",
+    label: "Extras",
+    rows: [
+      { part: "glasses", label: "Glasses", names: glassesNames },
+      { part: "hat", label: "Headwear", names: hatNames },
+    ],
+  },
+  {
+    id: "clothes",
+    label: "Clothes",
+    rows: [
+      { part: "top", label: "Top", names: topNames },
+      { part: "shirt", label: "Colour", colors: shirts },
+    ],
+  },
+  {
+    id: "bg",
+    label: "Background",
+    rows: [{ part: "bg", label: "Background", colors: backgrounds }],
+  },
 ];
 
-/** Full avatar builder: a big live preview and every part as a picture to tap. */
-export function AvatarEditor({ name, value, onChange }: { name: string; value: AvatarLook; onChange: (look: AvatarLook) => void }) {
-  const [tab, setTab] = useState(TABS[0].id);
-  const current = TABS.find((t) => t.id === tab)!;
+/** Ready-made looks: one tap gives a complete avatar, which the tabs can then fine-tune. */
+const QUICK: AvatarLook[] = [
+  {
+    style: 0,
+    skin: 1,
+    hair: 1,
+    shirt: 0,
+    top: 1,
+    eyes: 0,
+    brows: 0,
+    mouth: 0,
+    bg: 0,
+  },
+  {
+    style: 1,
+    skin: 3,
+    hair: 0,
+    shirt: 4,
+    top: 0,
+    eyes: 2,
+    brows: 1,
+    mouth: 1,
+    hat: 4,
+    bg: 2,
+  },
+  {
+    style: 10,
+    skin: 6,
+    hair: 0,
+    shirt: 2,
+    top: 3,
+    eyes: 1,
+    brows: 0,
+    mouth: 2,
+    bg: 4,
+  },
+  {
+    style: 7,
+    skin: 2,
+    hair: 2,
+    shirt: 1,
+    top: 4,
+    eyes: 3,
+    brows: 2,
+    mouth: 1,
+    glasses: 2,
+    facial: 3,
+    bg: 1,
+  },
+  {
+    style: 9,
+    skin: 0,
+    hair: 5,
+    shirt: 3,
+    top: 2,
+    eyes: 0,
+    brows: 1,
+    mouth: 0,
+    glasses: 1,
+    bg: 3,
+  },
+  {
+    style: 4,
+    skin: 5,
+    hair: 0,
+    shirt: 5,
+    top: 4,
+    eyes: 3,
+    brows: 0,
+    mouth: 1,
+    facial: 4,
+    glasses: 2,
+    bg: 5,
+  },
+  {
+    style: 11,
+    skin: 4,
+    hair: 0,
+    shirt: 6,
+    top: 1,
+    eyes: 1,
+    brows: 1,
+    mouth: 0,
+    bg: 6,
+  },
+  {
+    style: 2,
+    skin: 1,
+    hair: 7,
+    shirt: 2,
+    top: 3,
+    eyes: 0,
+    brows: 2,
+    mouth: 3,
+    glasses: 1,
+    bg: 7,
+  },
+  {
+    style: 3,
+    skin: 7,
+    hair: 0,
+    shirt: 0,
+    top: 0,
+    eyes: 2,
+    brows: 0,
+    mouth: 0,
+    hat: 3,
+    bg: 0,
+  },
+  {
+    style: 6,
+    skin: 3,
+    hair: 3,
+    shirt: 4,
+    top: 2,
+    eyes: 0,
+    brows: 1,
+    mouth: 1,
+    facial: 1,
+    bg: 2,
+  },
+  {
+    style: 8,
+    skin: 2,
+    hair: 4,
+    shirt: 1,
+    top: 1,
+    eyes: 1,
+    brows: 0,
+    mouth: 0,
+    hat: 4,
+    bg: 4,
+  },
+  {
+    style: 5,
+    skin: 6,
+    hair: 0,
+    shirt: 3,
+    top: 2,
+    eyes: 3,
+    brows: 2,
+    mouth: 2,
+    facial: 2,
+    bg: 1,
+  },
+];
+
+/** Avatar builder: pick a ready-made look in one tap, then fine-tune any part. */
+export function AvatarEditor({
+  name,
+  value,
+  onChange,
+}: {
+  name: string;
+  value: AvatarLook;
+  onChange: (look: AvatarLook) => void;
+}) {
+  const [tab, setTab] = useState<string>("quick");
+  const current = TABS.find((t) => t.id === tab) ?? TABS[0];
   const L = resolveLook(name || "You", value);
   const set = (part: Part, i: number) => onChange({ ...L, [part]: i });
   const shuffle = () => {
@@ -442,60 +968,132 @@ export function AvatarEditor({ name, value, onChange }: { name: string; value: A
     <div className="grid gap-5 lg:grid-cols-[220px_1fr]">
       <div className="flex flex-col items-center gap-3">
         <PersonAvatar name={name || "You"} look={L} size={180} ring />
-        <button type="button" onClick={shuffle} className="inline-flex h-10 items-center gap-2 rounded-xl border-2 border-line px-4 text-small font-bold transition-colors hover:border-line-strong">
+        <button
+          type="button"
+          onClick={shuffle}
+          className="inline-flex h-10 items-center gap-2 rounded-xl border-2 border-line px-4 text-small font-bold transition-colors hover:border-line-strong"
+        >
           <Shuffle className="size-4" aria-hidden /> Surprise me
         </button>
       </div>
       <div className="min-w-0">
-        <div role="tablist" aria-label="Avatar parts" className="mb-4 flex flex-wrap gap-1.5">
-          {TABS.map((t) => (
+        <div
+          role="tablist"
+          aria-label="Avatar parts"
+          className="mb-4 flex flex-wrap gap-1.5"
+        >
+          {[{ id: "quick", label: "Quick looks" }, ...TABS].map((t) => (
             <button
               key={t.id}
               type="button"
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={cn("h-9 rounded-full px-4 text-small font-bold transition-colors", tab === t.id ? "bg-brand text-white" : "bg-subtle text-fg-2 hover:text-fg")}
+              className={cn(
+                "h-9 rounded-full px-4 text-small font-bold transition-colors",
+                tab === t.id
+                  ? "bg-brand text-white"
+                  : "bg-subtle text-fg-2 hover:text-fg",
+              )}
             >
               {t.label}
             </button>
           ))}
         </div>
-        <div role="tabpanel" className="grid gap-4">
-          {current.rows.map((row) => (
-            <div key={row.part} className="grid gap-2">
-              <p className="text-small font-bold text-fg-2">{row.label}</p>
-              <div role="radiogroup" aria-label={row.label} className="flex flex-wrap gap-2">
-                {row.colors
-                  ? row.colors.map((c, i) => (
-                      <button
-                        key={c}
-                        type="button"
-                        role="radio"
-                        aria-checked={L[row.part] === i}
-                        aria-label={`${row.label} ${i + 1}`}
-                        onClick={() => set(row.part, i)}
-                        className={cn("size-9 rounded-full border-2 transition-transform hover:scale-110", L[row.part] === i ? "border-fg ring-2 ring-ink ring-offset-2 ring-offset-canvas" : "border-line")}
-                        style={{ background: c }}
-                      />
-                    ))
-                  : row.names!.map((n, i) => (
-                      <button
-                        key={n}
-                        type="button"
-                        role="radio"
-                        aria-checked={L[row.part] === i}
-                        onClick={() => set(row.part, i)}
-                        className={cn("flex w-[76px] flex-col items-center gap-1 rounded-xl border-2 p-1.5 text-caption font-bold transition-colors", L[row.part] === i ? "border-ink bg-ink-soft" : "border-line hover:border-line-strong")}
-                      >
-                        <PersonAvatar name={name || "You"} look={{ ...L, [row.part]: i }} size={52} />
-                        <span className="truncate">{n}</span>
-                      </button>
-                    ))}
-              </div>
+        {tab === "quick" ? (
+          <div role="tabpanel" className="grid gap-3">
+            <p className="text-small font-bold text-fg-2">
+              Tap a look. You can change any part afterwards.
+            </p>
+            <div
+              role="radiogroup"
+              aria-label="Quick looks"
+              className="grid grid-cols-4 gap-3 sm:grid-cols-6"
+            >
+              {QUICK.map((q, i) => {
+                const on = (Object.keys(q) as (keyof AvatarLook)[]).every(
+                  (k) => L[k] === q[k],
+                );
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    aria-label={`Look ${i + 1}`}
+                    onClick={() =>
+                      onChange({ facial: 0, glasses: 0, hat: 0, ...q })
+                    }
+                    className={cn(
+                      "grid place-items-center rounded-2xl p-1.5 transition-transform hover:scale-105",
+                      on ? "bg-ink-soft ring-2 ring-ink" : "bg-subtle",
+                    )}
+                  >
+                    <PersonAvatar
+                      name={name || "You"}
+                      look={{ facial: 0, glasses: 0, hat: 0, ...q }}
+                      size={64}
+                    />
+                  </button>
+                );
+              })}
             </div>
-          ))}
-        </div>
+          </div>
+        ) : (
+          <div role="tabpanel" className="grid gap-4">
+            {current.rows.map((row) => (
+              <div key={row.part} className="grid gap-2">
+                <p className="text-small font-bold text-fg-2">{row.label}</p>
+                <div
+                  role="radiogroup"
+                  aria-label={row.label}
+                  className="flex flex-wrap gap-2"
+                >
+                  {row.colors
+                    ? row.colors.map((c, i) => (
+                        <button
+                          key={c}
+                          type="button"
+                          role="radio"
+                          aria-checked={L[row.part] === i}
+                          aria-label={`${row.label} ${i + 1}`}
+                          onClick={() => set(row.part, i)}
+                          className={cn(
+                            "size-9 rounded-full border-2 transition-transform hover:scale-110",
+                            L[row.part] === i
+                              ? "border-fg ring-2 ring-ink ring-offset-2 ring-offset-canvas"
+                              : "border-line",
+                          )}
+                          style={{ background: c }}
+                        />
+                      ))
+                    : row.names!.map((n, i) => (
+                        <button
+                          key={n}
+                          type="button"
+                          role="radio"
+                          aria-checked={L[row.part] === i}
+                          onClick={() => set(row.part, i)}
+                          className={cn(
+                            "flex w-[76px] flex-col items-center gap-1 rounded-xl border-2 p-1.5 text-caption font-bold transition-colors",
+                            L[row.part] === i
+                              ? "border-ink bg-ink-soft"
+                              : "border-line hover:border-line-strong",
+                          )}
+                        >
+                          <PersonAvatar
+                            name={name || "You"}
+                            look={{ ...L, [row.part]: i }}
+                            size={52}
+                          />
+                          <span className="truncate">{n}</span>
+                        </button>
+                      ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

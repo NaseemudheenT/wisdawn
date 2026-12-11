@@ -9,6 +9,7 @@ import {
   Gauge,
   Library,
   Mic,
+  Music2,
   NotebookPen,
   PenLine,
   RotateCcw,
@@ -51,6 +52,7 @@ export const toolGroups: { title: string; tools: Tool[] }[] = [
     tools: [
       { href: "/books", title: "Books", body: "Classic books for your level, and your own.", icon: Library, tone: "#a16207" },
       { href: "/studio", title: "Studio", body: "A calm writing desk with music.", icon: Feather, tone: "#0891b2" },
+      { href: "/rhymes", title: "Rhymes", body: "Sing along as the words light up.", icon: Music2, tone: "#f97316" },
     ],
   },
   {

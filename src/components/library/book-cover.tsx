@@ -84,6 +84,48 @@ function Motif({ kind, color }: { kind: Book["cover"]["motif"]; color: string })
           <circle cx="34" cy="30" r="4" />
         </g>
       );
+    case "swan":
+      return (
+        <g {...p}>
+          <path d="M62 30 C54 26 50 34 54 40 C58 46 58 54 50 58 C42 62 34 60 30 56 C34 70 50 74 64 68 C74 64 72 56 64 54 C58 52 60 44 62 40 C64 36 66 34 70 34" />
+          <path d="M70 34 L76 33 L70 31" />
+          <circle cx="64" cy="31" r="0.9" fill={color} />
+          <path d="M26 78 C34 74 42 82 50 78 C58 74 66 82 74 78" strokeOpacity="0.7" />
+        </g>
+      );
+    case "arrow":
+      return (
+        <g {...p}>
+          <path d="M30 76 L70 28" />
+          <path d="M70 28 L62 29 M70 28 L69 36" />
+          <path d="M30 76 L34 70 M33 79 L37 73 M30 76 L36 76 M27 73 L33 73" />
+          <path d="M40 30 C30 40 30 60 40 70" strokeOpacity="0.8" />
+          <path d="M40 30 L40 70" strokeOpacity="0.5" />
+        </g>
+      );
+    case "comb":
+      return (
+        <g {...p}>
+          <path d="M32 46 C40 36 60 36 68 46 L66 50 C58 44 42 44 34 50 Z" />
+          {[38, 43, 48, 53, 58, 63].map((x) => (
+            <path key={x} d={`M${x} 48 L${x} 64`} />
+          ))}
+          <circle cx="40" cy="42" r="1.6" fill={color} />
+          <circle cx="50" cy="40" r="2" fill={color} />
+          <circle cx="60" cy="42" r="1.6" fill={color} />
+          <path d="M44 74 C48 70 52 70 56 74 C52 78 48 78 44 74 Z M50 70 V66" />
+        </g>
+      );
+    case "ghost":
+      return (
+        <g {...p}>
+          <path d="M38 78 V48 C38 36 62 36 62 48 V78 L58 74 L54 78 L50 74 L46 78 L42 74 Z" />
+          <circle cx="45.5" cy="50" r="1.6" fill={color} />
+          <circle cx="54.5" cy="50" r="1.6" fill={color} />
+          <path d="M46 60 C48 58 52 58 54 60" />
+          <path d="M30 30 L34 28 L36 32 M68 26 C66 22 72 20 72 24" strokeOpacity="0.7" />
+        </g>
+      );
     default:
       return (
         <g {...p}>

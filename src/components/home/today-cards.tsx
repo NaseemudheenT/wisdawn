@@ -17,7 +17,7 @@ export function TodayCards({ s }: { s: LearnerState }) {
   const challengeDone = s.claimed.includes(`daily:${day}`);
   // The third card fits the learner's age.
   const pick = {
-    child: { href: "/studio", title: "Sing a rhyme", body: "Rhymes and songs to sing along", icon: Music2, bg: "linear-gradient(160deg,#ffb347,#ff7a2e)" },
+    child: { href: "/rhymes", title: "Sing a rhyme", body: "Sing along as the words light up", icon: Music2, bg: "linear-gradient(160deg,#ffb347,#ff7a2e)" },
     teen: { href: "/tools/lightning", title: "Lightning round", body: "How many in 60 seconds?", icon: Zap, bg: "linear-gradient(160deg,#ffd86b,#e89a0c)" },
     adult: { href: "/situations", title: "Real-life English", body: "Work, travel and everyday talk", icon: Briefcase, bg: "linear-gradient(160deg,#22d3ee,#0284c7)" },
     senior: { href: "/books", title: "Read a classic", body: "Books read aloud, at your pace", icon: Library, bg: "linear-gradient(160deg,#a78bfa,#5b3fd6)" },
