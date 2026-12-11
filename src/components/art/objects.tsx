@@ -3,127 +3,216 @@ import { cn } from "@/lib/cn";
 
 /* Small original illustrations used across the app. */
 
+/** Polished gold cup on a dark stone plinth with a brass plate. */
 export function Trophy({ size = 120, className }: { size?: number; className?: string }) {
   const id = useId().replace(/:/g, "");
   return (
     <svg width={size} height={size} viewBox="0 0 120 120" className={cn("overflow-visible", className)} aria-hidden>
       <defs>
-        <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff0a8" />
-          <stop offset="0.45" stopColor="#ffc93c" />
-          <stop offset="1" stopColor="#e38a00" />
+        <linearGradient id={`${id}m`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#6e4604" />
+          <stop offset="0.16" stopColor="#d9a520" />
+          <stop offset="0.3" stopColor="#fff4bf" />
+          <stop offset="0.42" stopColor="#f2c230" />
+          <stop offset="0.68" stopColor="#a8740a" />
+          <stop offset="0.86" stopColor="#e3ad24" />
+          <stop offset="1" stopColor="#5f3c03" />
+        </linearGradient>
+        <linearGradient id={`${id}in`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#5f3c03" />
+          <stop offset="0.5" stopColor="#9b6a09" />
+          <stop offset="1" stopColor="#4a2e02" />
+        </linearGradient>
+        <linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#3a3456" />
+          <stop offset="0.12" stopColor="#2a2542" />
+          <stop offset="1" stopColor="#14111f" />
         </linearGradient>
         <radialGradient id={`${id}h`} cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#ffd65a" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#ffd65a" stopOpacity="0" />
+          <stop offset="0" stopColor="#ffcf4a" stopOpacity="0.4" />
+          <stop offset="1" stopColor="#ffcf4a" stopOpacity="0" />
         </radialGradient>
+        <filter id={`${id}b`} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="1.6" />
+        </filter>
       </defs>
-      <circle cx="60" cy="52" r="58" fill={`url(#${id}h)`} />
-      <path d="M30 22 H18 C14 22 12 26 13 30 C15 42 24 50 36 52" fill="none" stroke={`url(#${id}g)`} strokeWidth="6" strokeLinecap="round" />
-      <path d="M90 22 H102 C106 22 108 26 107 30 C105 42 96 50 84 52" fill="none" stroke={`url(#${id}g)`} strokeWidth="6" strokeLinecap="round" />
-      <path d="M30 16 H90 V36 C90 56 77 70 60 70 C43 70 30 56 30 36 Z" fill={`url(#${id}g)`} />
-      <path d="M38 22 V36 C38 48 45 58 54 62" stroke="#fff" strokeOpacity="0.55" strokeWidth="4" strokeLinecap="round" fill="none" />
-      <path d="M60 28 L63.5 36.5 L72 37.5 L65.5 43 L67.5 51.5 L60 47 L52.5 51.5 L54.5 43 L48 37.5 L56.5 36.5 Z" fill="#fff8d6" />
-      <rect x="54" y="70" width="12" height="14" fill="#e9a20e" />
-      <rect x="40" y="84" width="40" height="10" rx="3" fill={`url(#${id}g)`} />
-      <rect x="34" y="94" width="52" height="12" rx="3" fill="#6a3fd0" />
-      <rect x="34" y="94" width="52" height="4" rx="2" fill="#8f6cff" />
-      {[
-        [14, 10, 4],
-        [104, 8, 3],
-        [8, 70, 3],
-        [112, 64, 4],
-      ].map(([x, y, s], i) => (
-        <path key={i} d={`M${x} ${y - s * 2} L${x + s * 0.6} ${y - s * 0.6} L${x + s * 2} ${y} L${x + s * 0.6} ${y + s * 0.6} L${x} ${y + s * 2} L${x - s * 0.6} ${y + s * 0.6} L${x - s * 2} ${y} L${x - s * 0.6} ${y - s * 0.6} Z`} fill="#ffe9a0" />
-      ))}
+      <circle cx="60" cy="46" r="56" fill={`url(#${id}h)`} />
+      <ellipse cx="60" cy="112" rx="40" ry="5" fill="#000" opacity="0.28" filter={`url(#${id}b)`} />
+      {/* handles */}
+      <path d="M31 24 H21 C15 24 13 29 14 34 C16 45 25 52 37 54" fill="none" stroke={`url(#${id}m)`} strokeWidth="5.5" strokeLinecap="round" />
+      <path d="M89 24 H99 C105 24 107 29 106 34 C104 45 95 52 83 54" fill="none" stroke={`url(#${id}m)`} strokeWidth="5.5" strokeLinecap="round" />
+      {/* cup */}
+      <path d="M29 16 H91 V36 C91 57 77 72 60 72 C43 72 29 57 29 36 Z" fill={`url(#${id}m)`} />
+      <ellipse cx="60" cy="16" rx="31" ry="4.5" fill={`url(#${id}in)`} />
+      <ellipse cx="60" cy="16" rx="31" ry="4.5" fill="none" stroke="#fff3bf" strokeOpacity="0.7" strokeWidth="1" />
+      <path d="M38 24 V37 C38 50 45 60 53 64" stroke="#fff" strokeOpacity="0.55" strokeWidth="3.5" strokeLinecap="round" fill="none" filter={`url(#${id}b)`} />
+      {/* embossed star */}
+      <path d="M60 29 L63.4 37 L71.8 37.8 L65.4 43.3 L67.4 51.6 L60 47.2 L52.6 51.6 L54.6 43.3 L48.2 37.8 L56.6 37 Z" fill="#f7cf45" stroke="#8a5c06" strokeOpacity="0.55" strokeWidth="1" />
+      <path d="M60 29 L63.4 37 L71.8 37.8 L65.4 43.3" fill="none" stroke="#fff6cc" strokeOpacity="0.8" strokeWidth="0.8" />
+      {/* stem and knot */}
+      <rect x="55" y="71" width="10" height="12" fill={`url(#${id}m)`} />
+      <ellipse cx="60" cy="76" rx="8" ry="3" fill={`url(#${id}m)`} />
+      <path d="M44 88 C44 84 50 82 60 82 C70 82 76 84 76 88 Z" fill={`url(#${id}m)`} />
+      {/* plinth */}
+      <rect x="32" y="88" width="56" height="20" rx="2.5" fill={`url(#${id}s)`} />
+      <rect x="32" y="88" width="56" height="2" rx="1" fill="#6a6290" opacity="0.7" />
+      <rect x="45" y="94" width="30" height="8" rx="1.2" fill={`url(#${id}m)`} />
+      <rect x="49" y="97.4" width="22" height="1.2" rx="0.6" fill="#7a5005" opacity="0.6" />
     </svg>
   );
 }
 
+/** Oak chest with iron bands, rivets and a brass lock. */
 export function Chest({ size = 110, className }: { size?: number; className?: string }) {
   const id = useId().replace(/:/g, "");
+  const rivets = [
+    [21, 52], [21, 66], [21, 80], [99, 52], [99, 66], [99, 80], [21, 30], [99, 30],
+  ];
   return (
     <svg width={size} height={size * 0.82} viewBox="0 0 120 98" className={cn("overflow-visible", className)} aria-hidden>
       <defs>
         <linearGradient id={`${id}w`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#b5652f" />
-          <stop offset="1" stopColor="#6e3515" />
+          <stop offset="0" stopColor="#9a5a2c" />
+          <stop offset="0.5" stopColor="#7a4120" />
+          <stop offset="1" stopColor="#4e260f" />
+        </linearGradient>
+        <linearGradient id={`${id}lid`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#b06d38" />
+          <stop offset="1" stopColor="#6a3517" />
+        </linearGradient>
+        <linearGradient id={`${id}i`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#23262e" />
+          <stop offset="0.35" stopColor="#5d6372" />
+          <stop offset="0.55" stopColor="#3b3f4a" />
+          <stop offset="1" stopColor="#1a1c22" />
         </linearGradient>
         <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff0a8" />
-          <stop offset="1" stopColor="#f0a400" />
+          <stop offset="0" stopColor="#fff1b0" />
+          <stop offset="0.35" stopColor="#e7b632" />
+          <stop offset="0.7" stopColor="#a8740a" />
+          <stop offset="1" stopColor="#e3ad24" />
         </linearGradient>
+        <radialGradient id={`${id}r`} cx="0.35" cy="0.3" r="0.7">
+          <stop offset="0" stopColor="#c9ced9" />
+          <stop offset="0.6" stopColor="#5d6372" />
+          <stop offset="1" stopColor="#23262e" />
+        </radialGradient>
         <radialGradient id={`${id}l`} cx="0.5" cy="0.6" r="0.6">
-          <stop offset="0" stopColor="#ffe17a" stopOpacity="0.95" />
+          <stop offset="0" stopColor="#ffd56a" stopOpacity="0.55" />
           <stop offset="1" stopColor="#ffb02e" stopOpacity="0" />
         </radialGradient>
+        <filter id={`${id}b`} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="1.8" />
+        </filter>
       </defs>
-      <ellipse cx="60" cy="44" rx="56" ry="34" fill={`url(#${id}l)`} />
-      <path d="M14 38 L22 8 C24 3 28 2 32 2 H88 C92 2 96 3 98 8 L106 38 Z" fill={`url(#${id}w)`} transform="rotate(-10 60 38)" />
-      <path d="M14 38 L22 8 C24 3 28 2 32 2 H88 C92 2 96 3 98 8 L106 38" fill="none" stroke={`url(#${id}g)`} strokeWidth="4" transform="rotate(-10 60 38)" />
-      {[36, 48, 60, 72, 84].map((cx, i) => (
-        <circle key={cx} cx={cx} cy={40 - (i % 2) * 6} r="7" fill={`url(#${id}g)`} stroke="#c47c00" strokeWidth="1" />
+      <ellipse cx="60" cy="46" rx="58" ry="40" fill={`url(#${id}l)`} />
+      <ellipse cx="60" cy="94" rx="50" ry="4.5" fill="#000" opacity="0.32" filter={`url(#${id}b)`} />
+      {/* body */}
+      <rect x="12" y="42" width="96" height="50" rx="3" fill={`url(#${id}w)`} />
+      {[56, 70, 84].map((y) => (
+        <path key={y} d={`M12 ${y} H108`} stroke="#3a1c09" strokeOpacity="0.55" strokeWidth="1" />
       ))}
-      <rect x="12" y="42" width="96" height="50" rx="6" fill={`url(#${id}w)`} />
-      <rect x="12" y="42" width="96" height="9" fill={`url(#${id}g)`} />
-      <rect x="20" y="42" width="8" height="50" fill={`url(#${id}g)`} opacity="0.85" />
-      <rect x="92" y="42" width="8" height="50" fill={`url(#${id}g)`} opacity="0.85" />
-      <rect x="51" y="52" width="18" height="22" rx="4" fill={`url(#${id}g)`} />
-      <circle cx="60" cy="61" r="3" fill="#6e3515" />
-      <rect x="58.5" y="62" width="3" height="7" fill="#6e3515" />
-      <path d="M10 18 l3 6 l6 3 l-6 3 l-3 6 l-3 -6 l-6 -3 l6 -3 z M112 12 l2 4 l4 2 l-4 2 l-2 4 l-2 -4 l-4 -2 l4 -2 z" fill="#fff4c2" />
+      {[48, 62, 77].map((y, i) => (
+        <path key={y} d={`M28 ${y} C44 ${y - 2} 58 ${y + 2} 74 ${y - 1} S96 ${y + 1} 92 ${y}`} stroke="#c88a54" strokeOpacity={0.22 - i * 0.04} strokeWidth="0.8" fill="none" />
+      ))}
+      {/* lid */}
+      <path d="M12 44 V28 C12 12 30 6 60 6 C90 6 108 12 108 28 V44 Z" fill={`url(#${id}lid)`} />
+      <path d="M16 20 C26 11 44 9 60 9 C76 9 94 11 104 20" stroke="#e0a06a" strokeOpacity="0.35" strokeWidth="1.2" fill="none" />
+      <path d="M12 44 H108" stroke="#2a1205" strokeWidth="2" />
+      {/* iron bands */}
+      <path d="M17 28 C17 15 20 9 25 8 V92 H17 Z" fill={`url(#${id}i)`} />
+      <path d="M103 28 C103 15 100 9 95 8 V92 H103 Z" fill={`url(#${id}i)`} />
+      <rect x="12" y="40" width="96" height="6" fill={`url(#${id}i)`} />
+      {rivets.map(([cx, cy]) => (
+        <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.9" fill={`url(#${id}r)`} />
+      ))}
+      {/* brass lock */}
+      <rect x="50" y="38" width="20" height="24" rx="3" fill={`url(#${id}g)`} stroke="#7a5005" strokeOpacity="0.6" />
+      <circle cx="60" cy="48" r="3.2" fill="#2a1a04" />
+      <path d="M58.6 49 H61.4 L62.2 56 H57.8 Z" fill="#2a1a04" />
+      <path d="M52 40 H68" stroke="#fff6cc" strokeOpacity="0.7" strokeWidth="1" />
     </svg>
   );
 }
 
+/** Gold crown with cut gems. */
 export function Crown({ size = 56, className }: { size?: number; className?: string }) {
   const id = useId().replace(/:/g, "");
+  const gem = (cx: number, cy: number, r: number, c1: string, c2: string, key: string) => (
+    <g key={key}>
+      <radialGradient id={`${id}${key}`} cx="0.35" cy="0.3" r="0.75">
+        <stop offset="0" stopColor="#ffffff" />
+        <stop offset="0.25" stopColor={c1} />
+        <stop offset="1" stopColor={c2} />
+      </radialGradient>
+      <circle cx={cx} cy={cy} r={r} fill={`url(#${id}${key})`} stroke="#7a5005" strokeOpacity="0.5" strokeWidth="0.8" />
+    </g>
+  );
   return (
     <svg width={size} height={size * 0.8} viewBox="0 0 64 52" className={cn("overflow-visible", className)} aria-hidden>
       <defs>
-        <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff2a8" />
-          <stop offset="0.5" stopColor="#ffc93c" />
-          <stop offset="1" stopColor="#e08800" />
+        <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#7a4f05" />
+          <stop offset="0.25" stopColor="#f2c230" />
+          <stop offset="0.4" stopColor="#fff3b0" />
+          <stop offset="0.6" stopColor="#d9a520" />
+          <stop offset="1" stopColor="#6e4604" />
         </linearGradient>
       </defs>
-      <path d="M6 16 L18 30 L32 6 L46 30 L58 16 L54 42 H10 Z" fill={`url(#${id}g)`} stroke="#b86e00" strokeWidth="1.2" strokeLinejoin="round" />
-      <rect x="9" y="42" width="46" height="8" rx="2" fill={`url(#${id}g)`} stroke="#b86e00" strokeWidth="1.2" />
-      <circle cx="32" cy="6" r="4" fill="#ff5c9a" />
-      <circle cx="6" cy="16" r="3.4" fill="#7c6bff" />
-      <circle cx="58" cy="16" r="3.4" fill="#36c6ff" />
-      <circle cx="32" cy="33" r="4.5" fill="#7c6bff" stroke="#fff" strokeOpacity="0.6" />
-      <path d="M14 22 L18 30" stroke="#fff" strokeOpacity="0.6" strokeWidth="2" strokeLinecap="round" />
+      <path d="M6 16 L18 30 L32 6 L46 30 L58 16 L54 42 H10 Z" fill={`url(#${id}g)`} stroke="#8a5c06" strokeWidth="1" strokeLinejoin="round" />
+      <rect x="9" y="42" width="46" height="8" rx="1.5" fill={`url(#${id}g)`} stroke="#8a5c06" strokeWidth="1" />
+      {gem(32, 6, 3.6, "#ff6b8b", "#8a0f2e", "a")}
+      {gem(6, 16, 3.2, "#8f7cff", "#2a1680", "b")}
+      {gem(58, 16, 3.2, "#5fd0ff", "#0b4f7a", "c")}
+      {gem(32, 33, 4.2, "#38d39a", "#065c3c", "d")}
+      {gem(18, 46, 1.8, "#ffffff", "#9aa1b4", "e")}
+      {gem(46, 46, 1.8, "#ffffff", "#9aa1b4", "f")}
     </svg>
   );
 }
 
-/** Friendly tutor robot. */
+/** The tutor: a glass orb holding the Wisdawn sunrise. */
 export function TutorBot({ size = 64, className }: { size?: number; className?: string }) {
   const id = useId().replace(/:/g, "");
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" className={cn("shrink-0 overflow-visible", className)} aria-hidden>
       <defs>
-        <linearGradient id={`${id}h`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="1" stopColor="#cfd6ff" />
+        <radialGradient id={`${id}glow`} cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0.55" stopColor="#7a5cff" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#7a5cff" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${id}orb`} cx="0.36" cy="0.3" r="0.8">
+          <stop offset="0" stopColor="#efe9ff" />
+          <stop offset="0.22" stopColor="#a68bff" />
+          <stop offset="0.6" stopColor="#4b2bd0" />
+          <stop offset="1" stopColor="#170c55" />
+        </radialGradient>
+        <linearGradient id={`${id}sun`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffe8a3" />
+          <stop offset="1" stopColor="#ff9a5a" />
         </linearGradient>
-        <linearGradient id={`${id}v`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#2a2370" />
-          <stop offset="1" stopColor="#0f1240" />
+        <linearGradient id={`${id}sea`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#3b22b8" stopOpacity="0.9" />
+          <stop offset="1" stopColor="#120a3d" stopOpacity="0.95" />
         </linearGradient>
+        <clipPath id={`${id}c`}>
+          <circle cx="32" cy="32" r="22" />
+        </clipPath>
+        <filter id={`${id}b`} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="1.4" />
+        </filter>
       </defs>
-      <line x1="32" y1="6" x2="32" y2="14" stroke="#a99bff" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="32" cy="5" r="4" fill="#36c6ff" />
-      <rect x="8" y="14" width="48" height="40" rx="16" fill={`url(#${id}h)`} />
-      <rect x="4" y="28" width="6" height="14" rx="3" fill="#7c6bff" />
-      <rect x="54" y="28" width="6" height="14" rx="3" fill="#7c6bff" />
-      <rect x="14" y="22" width="36" height="24" rx="11" fill={`url(#${id}v)`} />
-      <circle cx="24" cy="33" r="4.2" fill="#5fe0ff" />
-      <circle cx="40" cy="33" r="4.2" fill="#5fe0ff" />
-      <path d="M27 40 Q32 43 37 40" stroke="#5fe0ff" strokeWidth="2" fill="none" strokeLinecap="round" />
-      <circle cx="22.5" cy="31.5" r="1.3" fill="#fff" />
-      <circle cx="38.5" cy="31.5" r="1.3" fill="#fff" />
+      <circle cx="32" cy="32" r="32" fill={`url(#${id}glow)`} />
+      <circle cx="32" cy="32" r="22" fill={`url(#${id}orb)`} />
+      <g clipPath={`url(#${id}c)`}>
+        <circle cx="32" cy="41" r="9" fill={`url(#${id}sun)`} opacity="0.95" />
+        <rect x="8" y="41" width="48" height="16" fill={`url(#${id}sea)`} />
+        <path d="M24 45 H40 M27 48.5 H37 M29.5 52 H34.5" stroke="#ffd27a" strokeOpacity="0.7" strokeWidth="1.2" strokeLinecap="round" />
+      </g>
+      <ellipse cx="25" cy="22" rx="8" ry="5" fill="#fff" opacity="0.55" filter={`url(#${id}b)`} transform="rotate(-28 25 22)" />
+      <path d="M44 44 A16 16 0 0 1 30 53" stroke="#9fe6ff" strokeOpacity="0.55" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+      <circle cx="32" cy="32" r="21.6" fill="none" stroke="#fff" strokeOpacity="0.28" strokeWidth="0.8" />
+      <path d="M50 12 L51 15 L54 16 L51 17 L50 20 L49 17 L46 16 L49 15 Z" fill="#fff" opacity="0.9" />
     </svg>
   );
 }

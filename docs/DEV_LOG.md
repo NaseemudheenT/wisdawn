@@ -53,3 +53,9 @@ Next: Phase 11 (visual assets) per the agreed order, once Phase 01 is reviewed.
 - The night sky shows the moon in its real phase for the date, lit on the correct side, with earthshine.
 - Learn page groups units by level; levels still being written show their syllabus as an outline.
 - Content check now validates every answer key, duplicate options, word banks and that every model answer passes its own criteria: 141 playable lessons, 1,311 exercises, 0 problems.
+
+## 2026-12-11 (night): A professional finish
+
+- Objects redrawn to look real: a polished gold cup on a stone plinth with a brass plate, an oak chest with iron bands, rivets and a brass lock, a gold crown with cut gems, and the tutor as a glass orb holding the Wisdawn sunrise (replacing the cartoon robot).
+- Learn path: lessons are glossy medallions with depth and a soft shadow; unit banners use deep, rich tones with a sunrise motif; an "Up next" card replaces the mascot.
+- Leaderboard podium in real gold, silver and bronze. The moon's unlit side now blends into the night sky, leaving a clean crescent.

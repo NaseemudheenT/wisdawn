@@ -568,7 +568,14 @@ export function LeagueView() {
               <p className="mt-2 w-full truncate text-center text-small font-bold">{r.you ? "You" : r.name.split(" ")[0]}</p>
               <p className="text-caption font-bold text-fg-2 tabular">{r.xp} XP</p>
               <div
-                className={cn("mt-2 grid w-full place-items-center rounded-t-xl font-display text-h1 font-[700] text-white", i === 1 ? "h-28 bg-[linear-gradient(180deg,#ffd25e,#ffa31a)]" : i === 0 ? "h-20 bg-[linear-gradient(180deg,#c9d3e6,#9aa6c2)]" : "h-14 bg-[linear-gradient(180deg,#f0a36b,#c96f3b)]")}
+                className={cn(
+                  "mt-2 grid w-full place-items-center rounded-t-lg font-display text-h1 font-[600] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.55),inset_0_-10px_18px_rgb(0_0_0/0.18)] [text-shadow:0_2px_3px_rgb(0_0_0/0.35)]",
+                  i === 1
+                    ? "h-28 bg-[linear-gradient(90deg,#8a5c06_0%,#e3ad24_18%,#fff1b0_34%,#f2c230_48%,#b07a0b_72%,#e3ad24_88%,#7a5005_100%)]"
+                    : i === 0
+                      ? "h-20 bg-[linear-gradient(90deg,#6b7385_0%,#c3cad8_20%,#f4f6fb_36%,#c9cfdb_52%,#8a92a5_76%,#b9c0ce_90%,#5f6676_100%)]"
+                      : "h-14 bg-[linear-gradient(90deg,#6e3a17_0%,#c27a45_20%,#f2c19a_36%,#cf8a55_52%,#8f4f25_76%,#bb7444_90%,#5c2f12_100%)]",
+                )}
               >
                 {r.rank}
               </div>

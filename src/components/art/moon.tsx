@@ -60,7 +60,7 @@ export function Moon() {
               <feGaussianBlur stdDeviation="1.6" />
             </filter>
           </defs>
-          <path d={shadowPath(p)} fill="rgb(16 17 54 / 0.86)" filter="url(#terminator)" />
+          <path d={shadowPath(p)} fill="rgb(15 14 44 / 0.965)" filter="url(#terminator)" />
         </svg>
       )}
     </span>

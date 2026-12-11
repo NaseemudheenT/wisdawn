@@ -13,16 +13,16 @@ import { levelProgress, levelStatus, liveUnits } from "@/lib/progress";
 import { TutorBot } from "@/components/art/objects";
 import { GoalRing, LeagueCard, MissionsCard, StreakCard, UnitChest } from "@/components/home/rail";
 
-/* Each unit has its own colour, like chapters in a guidebook. */
+/* Each unit has its own colour, like the cloth bindings of a guidebook series: deep, rich tones. */
 const palette = [
-  { from: "#7c4dff", to: "#5b6cff", edge: "#4a2fc7" },
-  { from: "#18b67e", to: "#2fcf9a", edge: "#0f8a5e" },
-  { from: "#1f9cf0", to: "#45b8ff", edge: "#1272b8" },
-  { from: "#ef5da8", to: "#ff7fbf", edge: "#b83a7d" },
-  { from: "#ff8a1f", to: "#ffab4a", edge: "#c4620a" },
-  { from: "#13b5c9", to: "#3fd3e0", edge: "#0b8594" },
-  { from: "#e8434f", to: "#ff6b72", edge: "#b02a34" },
-  { from: "#8b5cf6", to: "#b07cff", edge: "#6438c9" },
+  { from: "#4b36d6", to: "#6a55ee", edge: "#2c1f8f", hi: "#b8acff" },
+  { from: "#0f8a66", to: "#1bae83", edge: "#09583f", hi: "#8fe6c8" },
+  { from: "#1668b3", to: "#2589dc", edge: "#0d4579", hi: "#9fd0ff" },
+  { from: "#9c2a62", to: "#c13c7c", edge: "#661840", hi: "#ffb1d2" },
+  { from: "#b9661c", to: "#dc8a34", edge: "#7c410f", hi: "#ffd5a1" },
+  { from: "#0f7884", to: "#1a9ea9", edge: "#09505a", hi: "#98e7ee" },
+  { from: "#b4232f", to: "#d63b46", edge: "#7a141c", hi: "#ffadb2" },
+  { from: "#6232b4", to: "#8252dc", edge: "#3f1d7a", hi: "#d4baff" },
 ];
 
 const offsets = [0, 52, 84, 52, 0, -52, -84, -52];
@@ -43,7 +43,9 @@ function PathNode({ lesson, colour, offset, open, onOpen }: { lesson: LessonRef;
   const current = lesson.status === "current";
   const big = lesson.kind === "exam" || lesson.kind === "mastery";
   const size = big ? 84 : 72;
-  const bg = locked ? undefined : `linear-gradient(160deg, ${colour.from}, ${colour.to})`;
+  const bg = locked
+    ? "radial-gradient(circle at 32% 26%, var(--elevated) 0%, var(--muted) 55%, var(--line-strong) 100%)"
+    : `radial-gradient(circle at 32% 26%, ${colour.hi} 0%, ${colour.to} 30%, ${colour.from} 66%, ${colour.edge} 100%)`;
 
   useEffect(() => {
     if (current) ref.current?.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
@@ -52,9 +54,9 @@ function PathNode({ lesson, colour, offset, open, onOpen }: { lesson: LessonRef;
   return (
     <div ref={ref} className="relative flex justify-center" style={{ transform: `translateX(${offset}px)` }}>
       {current ? (
-        <span className="absolute -top-11 z-10 animate-[bounce_1.6s_ease-in-out_infinite] rounded-xl border-2 border-line-strong bg-elevated px-3.5 py-1.5 font-display text-body font-[700] text-ink shadow-[0_4px_0_var(--line-strong)]">
+        <span className="absolute -top-11 z-10 animate-float rounded-xl border border-line-strong bg-elevated px-3.5 py-1.5 text-small font-bold tracking-wide text-fg shadow-[0_10px_24px_-10px_rgb(0_0_0/0.55)]">
           Start
-          <span className="absolute -bottom-[7px] left-1/2 size-3 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-line-strong bg-elevated" />
+          <span className="absolute -bottom-[6px] left-1/2 size-3 -translate-x-1/2 rotate-45 border-b border-r border-line-strong bg-elevated" />
         </span>
       ) : null}
       <button
@@ -63,19 +65,24 @@ function PathNode({ lesson, colour, offset, open, onOpen }: { lesson: LessonRef;
         aria-expanded={open}
         aria-label={`${lesson.title}, ${kindLabel[lesson.kind]}${locked ? ", locked" : lesson.status === "done" ? ", completed" : ""}`}
         className={cn(
-          "relative grid place-items-center rounded-full text-white transition-transform duration-100 active:translate-y-[6px]",
-          locked && "bg-muted text-fg-3",
-          current && "ring-[6px] ring-ink/25",
+          "relative grid place-items-center rounded-full text-white transition-transform duration-100 hover:-translate-y-0.5 active:translate-y-[4px]",
+          locked && "text-fg-3",
+          current && "ring-[5px] ring-offset-4 ring-offset-transparent",
         )}
         style={{
           width: size,
           height: size,
           background: bg,
-          boxShadow: locked ? "0 7px 0 var(--line-strong)" : `0 7px 0 ${colour.edge}, inset 0 3px 0 rgb(255 255 255 / 0.35)`,
+          ["--tw-ring-color" as string]: current ? `color-mix(in srgb, ${colour.to} 45%, transparent)` : undefined,
+          boxShadow: locked
+            ? "inset 0 -5px 10px rgb(0 0 0 / 0.12), inset 0 2px 3px rgb(255 255 255 / 0.5), 0 5px 0 var(--line-strong), 0 14px 22px -10px rgb(0 0 0 / 0.35)"
+            : `inset 0 0 0 2px rgb(255 255 255 / 0.16), inset 0 -7px 12px rgb(0 0 0 / 0.28), inset 0 3px 6px rgb(255 255 255 / 0.35), 0 5px 0 ${colour.edge}, 0 16px 26px -10px rgb(0 0 0 / 0.55)`,
         }}
       >
-        {locked ? null : <span className="pointer-events-none absolute inset-x-3 top-2 h-1/3 rounded-full bg-white/25" aria-hidden />}
-        <NodeIcon lesson={lesson} />
+        {locked ? null : <span className="pointer-events-none absolute left-[18%] top-[10%] h-[34%] w-[52%] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgb(255_255_255/0.45),transparent_70%)]" aria-hidden />}
+        <span className="drop-shadow-[0_2px_2px_rgb(0_0_0/0.35)]">
+          <NodeIcon lesson={lesson} />
+        </span>
       </button>
 
       {open ? (
@@ -111,19 +118,29 @@ function UnitBlock({ unit, index, s, open, setOpen }: { unit: Unit; index: numbe
   const currentIdx = lessons.findIndex((l) => l.status === "current");
   return (
     <section aria-labelledby={`${unit.id}-h`} className="mb-16">
-      <div className="sticky top-[76px] z-20 mb-20 flex items-center gap-4 rounded-2xl px-5 py-4 text-white shadow-[0_6px_0_var(--edge)]" style={{ background: `linear-gradient(120deg, ${colour.from}, ${colour.to})`, ["--edge" as string]: colour.edge }}>
-        <div className="min-w-0 flex-1">
+      <div
+        className="sticky top-[76px] z-20 mb-20 flex items-center gap-4 overflow-hidden rounded-2xl px-5 py-4 text-white shadow-[0_4px_0_var(--edge),0_18px_36px_-16px_rgb(0_0_0/0.6)]"
+        style={{ background: `linear-gradient(115deg, ${colour.edge} 0%, ${colour.from} 38%, ${colour.to} 100%)`, ["--edge" as string]: colour.edge }}
+      >
+        <svg className="pointer-events-none absolute -right-6 -top-10 h-44 w-56 opacity-[0.16]" viewBox="0 0 200 160" aria-hidden>
+          {[30, 52, 74, 96].map((r) => (
+            <circle key={r} cx="150" cy="120" r={r} fill="none" stroke="#fff" strokeWidth="1.5" />
+          ))}
+          <circle cx="150" cy="120" r="16" fill="#fff" />
+        </svg>
+        <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/30" aria-hidden />
+        <div className="relative min-w-0 flex-1">
           <p className="flex items-center gap-2 text-small font-bold text-white/85">
             Unit {unit.number}
             <span className="rounded-full bg-white/20 px-2 py-0.5 text-caption tabular">
               {done}/{lessons.length}
             </span>
           </p>
-          <h2 id={`${unit.id}-h`} className="truncate font-display text-h2 font-[700]">
+          <h2 id={`${unit.id}-h`} className="truncate font-display text-h2 font-[600] tracking-[-0.01em]">
             {unit.title}
           </h2>
         </div>
-        <Link href={`/learn/unit/${unit.id}`} className="flex h-11 shrink-0 items-center gap-2 rounded-xl border-2 border-white/40 px-4 font-bold transition-colors hover:bg-white/15">
+        <Link href={`/learn/unit/${unit.id}`} className="relative flex h-11 shrink-0 items-center gap-2 rounded-xl border border-white/35 bg-white/10 px-4 font-bold backdrop-blur-sm transition-colors hover:bg-white/20">
           <BookOpen className="size-5" aria-hidden />
           <span className="hidden sm:inline">Guide</span>
         </Link>
@@ -133,8 +150,14 @@ function UnitBlock({ unit, index, s, open, setOpen }: { unit: Unit; index: numbe
           <div key={l.id} className="relative">
             <PathNode lesson={l} colour={colour} offset={offsets[i % offsets.length]} open={open === l.id} onOpen={() => setOpen(open === l.id ? null : l.id)} />
             {i === currentIdx ? (
-              <div className="pointer-events-none absolute top-0 hidden md:block" style={{ left: offsets[i % offsets.length] > 0 ? -170 : 120 }} aria-hidden>
-                <TutorBot size={92} className="animate-float" />
+              <div className="pointer-events-none absolute -top-1 hidden w-52 md:block" style={{ left: offsets[i % offsets.length] > 0 ? -236 : 132 }} aria-hidden>
+                <div className="glass flex items-center gap-3 rounded-2xl p-3 shadow-[0_16px_32px_-16px_rgb(0_0_0/0.5)]">
+                  <TutorBot size={44} />
+                  <div className="min-w-0">
+                    <p className="text-caption font-bold text-fg-2">Up next · {l.minutes} min</p>
+                    <p className="line-clamp-2 text-small font-bold leading-snug">{l.title}</p>
+                  </div>
+                </div>
               </div>
             ) : null}
           </div>
