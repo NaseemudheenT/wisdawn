@@ -5,7 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 export default function NotFound() {
   return (
     <main id="main" className="mx-auto flex min-h-dvh max-w-xl flex-col items-start justify-center gap-6 px-6">
-      <Link href="/" aria-label="Englora home">
+      <Link href="/" aria-label="Wisdawn home">
         <Logo size={32} />
       </Link>
       <p className="font-display text-[5rem] font-[800] leading-none tracking-[-0.04em]">

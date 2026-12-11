@@ -10,6 +10,8 @@ import { ProgressBar } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/overlays";
 import { Chest } from "@/components/art/objects";
 import { playSfx } from "@/lib/sfx";
+import { burstFrom } from "@/lib/confetti";
+import { Flame as LiveFlame } from "@/components/art/flame";
 
 export function RailCard({ title, action, children, className }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
@@ -43,8 +45,10 @@ export function MissionRow({ m }: { m: LiveMission }) {
       {m.done && !m.claimed ? (
         <button
           type="button"
-          onClick={() => {
+          onClick={(e) => {
+            const el = e.currentTarget;
             if (claim(m.key, m.reward)) {
+              burstFrom(el, { shape: "gem", colors: ["#36c6ff", "#1fa8f0", "#7fe0ff", "#5b8bff"] });
               playSfx("complete");
               toast({ title: `+${m.reward} gems`, body: m.title, tone: "ok" });
             }
@@ -83,8 +87,8 @@ export function StreakCard({ s }: { s: LearnerState }) {
   return (
     <RailCard title="Streak" action={s.freezes ? <span className="flex items-center gap-1 text-caption font-bold text-info"><Shield className="size-4" aria-hidden />{s.freezes} freeze{s.freezes > 1 ? "s" : ""}</span> : undefined}>
       <div className="flex items-center gap-4">
-        <span className={cn("grid size-16 place-items-center rounded-2xl", lit ? "bg-[linear-gradient(160deg,#ffb84d,#ff6a2b)] text-white shadow-[0_8px_24px_-8px_rgb(255_120_40/0.8)]" : "bg-muted text-fg-3")}>
-          <Flame className="size-9" fill="currentColor" aria-hidden />
+        <span className={cn("grid size-16 place-items-center rounded-2xl", lit ? "bg-[radial-gradient(circle_at_50%_80%,rgb(255_150_60/0.35),transparent_70%)]" : "bg-muted")}>
+          <LiveFlame size={52} lit={lit} />
         </span>
         <div>
           <p className="font-display text-h1 font-[700] leading-none tabular">{streak}</p>
@@ -163,8 +167,10 @@ export function UnitChest({ unitId, ready, s }: { unitId: string; ready: boolean
     <button
       type="button"
       disabled={!ready || opened}
-      onClick={() => {
+      onClick={(e) => {
+        const el = e.currentTarget;
         if (claim(key, 25)) {
+          burstFrom(el, { shape: "gem", count: 60, colors: ["#36c6ff", "#1fa8f0", "#7fe0ff", "#ffd34d"] });
           playSfx("complete");
           toast({ title: "+25 gems", body: "Unit chest opened", tone: "ok" });
         }

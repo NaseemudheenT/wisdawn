@@ -43,10 +43,13 @@ import {
   useLearner,
   type LearnerState,
 } from "@/lib/learner-store";
+import { addDays, dayKey } from "@/lib/dates";
 import {
   accuracy,
   achievements,
   course,
+  dailyXpGoal,
+  weekStart,
   dailyGoals,
   lastDays,
   league,
@@ -195,6 +198,96 @@ export function ProfileView() {
 
 /* Progress ------------------------------------------------------------------ */
 
+function ActivityMap({ s }: { s: LearnerState }) {
+  const today = dayKey();
+  const weeks = 20;
+  const start = addDays(weekStart(today), -(weeks - 1) * 7);
+  const goal = dailyXpGoal(s.profile);
+  const level = (xp: number) => (xp === 0 ? 0 : xp < goal / 2 ? 1 : xp < goal ? 2 : xp < goal * 2 ? 3 : 4);
+  const shades = ["bg-muted", "bg-[#c9b8ff] dark:bg-[#3d2f8f]", "bg-[#9d82ff] dark:bg-[#5b44d1]", "bg-[#6f4dff] dark:bg-[#7c5cff]", "bg-[#4326d9] dark:bg-[#b09aff]"];
+  const months: { col: number; label: string }[] = [];
+  for (let w = 0; w < weeks; w++) {
+    const k = addDays(start, w * 7);
+    const [y, m, d] = k.split("-").map(Number);
+    if (d <= 7) months.push({ col: w, label: new Date(y, m - 1, d).toLocaleDateString("en-GB", { month: "short" }) });
+  }
+  return (
+    <div className="overflow-x-auto">
+      <div className="inline-grid gap-1" style={{ gridTemplateColumns: `28px repeat(${weeks}, 16px)` }}>
+        <span />
+        {Array.from({ length: weeks }, (_, w) => (
+          <span key={w} className="h-4 text-caption font-bold text-fg-3">
+            {months.find((m) => m.col === w)?.label ?? ""}
+          </span>
+        ))}
+        {["Mon", "", "Wed", "", "Fri", "", "Sun"].map((label, d) => (
+          <div key={d} className="contents">
+            <span className="text-caption font-bold leading-4 text-fg-3">{label}</span>
+            {Array.from({ length: weeks }, (_, w) => {
+              const k = addDays(start, w * 7 + d);
+              if (k > today) return <span key={w} className="size-4" />;
+              const xp = s.days[k]?.xp ?? 0;
+              return <span key={w} title={`${k}: ${xp} XP`} className={cn("size-4 rounded-[4px]", shades[level(xp)], k === today && "ring-2 ring-ink ring-offset-1 ring-offset-canvas")} />;
+            })}
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 flex items-center gap-1.5 text-caption font-semibold text-fg-2">
+        Less
+        {shades.map((c) => (
+          <span key={c} className={cn("size-3.5 rounded-[3px]", c)} />
+        ))}
+        More
+      </p>
+    </div>
+  );
+}
+
+function MonthCalendar({ s }: { s: LearnerState }) {
+  const today = dayKey();
+  const [y, m] = today.split("-").map(Number);
+  const first = new Date(y, m - 1, 1);
+  const lead = (first.getDay() + 6) % 7;
+  const days = new Date(y, m, 0).getDate();
+  const studied = Array.from({ length: days }, (_, i) => `${today.slice(0, 8)}${String(i + 1).padStart(2, "0")}`).filter((k) => (s.days[k]?.xp ?? 0) > 0).length;
+  return (
+    <div>
+      <p className="mb-3 flex items-center justify-between font-bold">
+        {first.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
+        <span className="flex items-center gap-1 text-small text-flame">
+          <Flame className="size-4" fill="currentColor" aria-hidden /> {studied} {studied === 1 ? "day" : "days"}
+        </span>
+      </p>
+      <div className="grid grid-cols-7 gap-1.5 text-center">
+        {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
+          <span key={i} className="text-caption font-bold text-fg-3">
+            {d}
+          </span>
+        ))}
+        {Array.from({ length: lead }, (_, i) => (
+          <span key={`l${i}`} />
+        ))}
+        {Array.from({ length: days }, (_, i) => {
+          const k = `${today.slice(0, 8)}${String(i + 1).padStart(2, "0")}`;
+          const on = (s.days[k]?.xp ?? 0) > 0;
+          return (
+            <span
+              key={k}
+              className={cn(
+                "grid aspect-square place-items-center rounded-full text-small font-bold tabular",
+                on ? "bg-[linear-gradient(160deg,#ffb84d,#ff6a2b)] text-white" : k > today ? "text-fg-3/50" : "text-fg-2",
+                k === today && !on && "ring-2 ring-flame",
+              )}
+            >
+              {i + 1}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function StatsView() {
   const s = useLearner();
   const [range, setRange] = useState<"7" | "30">("7");
@@ -215,6 +308,27 @@ export function StatsView() {
         <BigStat tone="cyan" icon={<Clock className="size-full" aria-hidden />} value={`${totalMinutes(s)} min`} label="Time learning" />
         <BigStat tone="violet" icon={<Star className="size-full" fill="currentColor" aria-hidden />} value={`${lessonsDone(s)}/${course.length}`} label="Lessons done" />
       </section>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <Panel title="Activity">
+          <ActivityMap s={s} />
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              { label: "Days studied", value: Object.values(s.days).filter((d) => d.xp > 0).length },
+              { label: "Best day", value: `${Math.max(0, ...Object.values(s.days).map((d) => d.xp))} XP` },
+              { label: "Perfect lessons", value: s.perfect },
+              { label: "Current streak", value: liveStreak(s) },
+            ].map((b) => (
+              <div key={b.label} className="rounded-xl bg-subtle p-3">
+                <p className="font-display text-h3 font-[700] tabular">{b.value}</p>
+                <p className="text-caption font-bold text-fg-2">{b.label}</p>
+              </div>
+            ))}
+          </div>
+        </Panel>
+        <Panel title="Streak calendar">
+          <MonthCalendar s={s} />
+        </Panel>
+      </div>
       <Panel title="XP earned" action={<Segmented label="Range" value={range} onChange={setRange} options={[{ value: "7", label: "7 days" }, { value: "30", label: "30 days" }]} />}>
         <div className="flex h-56 items-end gap-1.5" role="img" aria-label={`XP per day over the last ${range} days`}>
           {days.map((d) => (
@@ -498,7 +612,7 @@ export function NotificationsView() {
   if (liveStreak(s) > 0 && !studiedToday(s)) items.push({ icon: <Flame className="size-full" fill="currentColor" aria-hidden />, tone: "orange", title: `Keep your ${liveStreak(s)}-day streak`, body: "One lesson today keeps it alive.", href: "/learn" });
   if (s.mistakes.length) items.push({ icon: <RotateCcw className="size-full" aria-hidden />, tone: "gold", title: `${s.mistakes.length} ${s.mistakes.length === 1 ? "mistake" : "mistakes"} to review`, body: "Fix them now while they are fresh.", href: "/mistakes" });
   for (const a of achievements(s).filter((x) => x.earned)) items.push({ icon: <Medal className="size-full" aria-hidden />, tone: a.tone, title: `Achievement: ${a.name}`, body: a.description, href: "/achievements" });
-  items.push({ icon: <Emblem size={30} glow={false} />, tone: "violet", title: `Welcome to Englora, ${s.profile.name}!`, body: "Your course starts with the path on the Learn page.", href: "/learn" });
+  items.push({ icon: <Emblem size={30} glow={false} />, tone: "violet", title: `Welcome to Wisdawn, ${s.profile.name}!`, body: "Your course starts with the path on the Learn page.", href: "/learn" });
   return (
     <ul className="glass divide-y divide-line overflow-hidden rounded-xl">
       {items.map((n) => (
@@ -583,7 +697,7 @@ export function CertificatesView() {
       {passed ? (
         <section className="certificate relative overflow-hidden rounded-xl border-4 border-[#ffcf4d] bg-[#fffdf5] p-8 text-center text-[#1b1740] shadow-[0_20px_60px_-20px_rgb(0_0_0/0.5)] sm:p-12">
           <Emblem size={64} className="mx-auto" />
-          <p className="mt-4 text-small font-bold tracking-wide text-[#6a5fa8]">Englora certificate of achievement</p>
+          <p className="mt-4 text-small font-bold tracking-wide text-[#6a5fa8]">Wisdawn certificate of achievement</p>
           <p className="mt-6 font-display text-h1 font-[700]">{s.profile.name}</p>
           <p className="mt-2 font-semibold">has completed</p>
           <p className="mt-2 font-display text-h2 font-[700] text-[#4b2fe0]">Pre-A1 Foundations</p>
@@ -683,7 +797,7 @@ export function SettingsView() {
       <Panel title="Your data">
         <p className="text-small font-semibold text-fg-2">Your progress is saved in this browser on this device. Download a copy to keep it safe.</p>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-          <a href={exportHref} download="englora-progress.json" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border-2 border-line px-5 font-bold hover:border-line-strong">
+          <a href={exportHref} download="wisdawn-progress.json" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border-2 border-line px-5 font-bold hover:border-line-strong">
             <Download className="size-4" aria-hidden /> Download my progress
           </a>
           <Button variant="ghost" className="text-bad hover:bg-bad-soft hover:text-bad sm:ml-auto" icon={<RotateCcw aria-hidden />} onClick={() => setResetOpen(true)}>
@@ -694,7 +808,7 @@ export function SettingsView() {
           </Button>
         </div>
       </Panel>
-      <a href="mailto:support@englora.app" className="glass flex items-center gap-4 rounded-xl px-5 py-4 font-bold hover:border-line-strong">
+      <a href="mailto:support@wisdawn.app" className="glass flex items-center gap-4 rounded-xl px-5 py-4 font-bold hover:border-line-strong">
         <Bell className="size-5 text-ink" aria-hidden /> Help and feedback
         <ChevronRight className="ml-auto size-5 text-fg-3" aria-hidden />
       </a>

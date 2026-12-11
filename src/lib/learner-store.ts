@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
  * One JSON record in localStorage; every screen reads it through useLearner().
  */
 
-export const STORE_KEY = "englora-learner";
+export const STORE_KEY = "wisdawn-learner";
 
 export type Look = { style: number; skin: number; hair: number; shirt: number };
 export type StartLevel = "zero" | "few" | "simple" | "confident";

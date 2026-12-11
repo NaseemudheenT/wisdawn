@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- BEGIN:englora-project-rules -->
 
-## Englora project rules
+## Wisdawn project rules
 
 - Read `docs/PROJECT_SPEC.md` first. Update it, `docs/FEATURE_CHECKLIST.md`, `docs/DATABASE_SCHEMA.md` and `docs/DEV_LOG.md` at the end of every phase.
 - Never replace working functionality with mockups. If something isn't connected yet, the UI must say so.

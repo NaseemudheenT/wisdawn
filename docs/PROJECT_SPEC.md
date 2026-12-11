@@ -1,15 +1,15 @@
-# Englora: central project specification
+# Wisdawn: central project specification
 
 This is the single source of truth for the product. Update it at the end of every phase, together with
 `FEATURE_CHECKLIST.md`, `DATABASE_SCHEMA.md` and `DEV_LOG.md`. Never discard completed work when a new phase starts.
 
 ## Product
 
-- **Name:** Englora (English + the glow of *aura* and *gloria*). Working name; run a formal trademark and domain check before launch.
+- **Name:** Wisdawn (English + the glow of *aura* and *gloria*). Working name; run a formal trademark and domain check before launch.
 - **Tagline:** English, from your first letter to full fluency.
 - **Mission:** Teach English from absolute zero (Pre-A1) to proficient (C2) through a complete, interactive, personalised course.
 - **Audience:** College students, adults, working professionals and absolute beginners, including people who cannot yet read the English alphabet. Not a children's app.
-- **Benchmark:** Duolingo's functional quality (lessons, missions, streaks, stories, practice). Englora has its own identity, interface, assets and content.
+- **Benchmark:** Duolingo's functional quality (lessons, missions, streaks, stories, practice). Wisdawn has its own identity, interface, assets and content.
 - **Principle:** Enjoyable enough to come back every day, educationally strong enough that learners become genuinely proficient. Proficiency is proven by assessment evidence per skill, never by XP.
 
 ## The 12 phases
@@ -70,5 +70,5 @@ Sample or not connected (labelled in the UI):
 
 - No invented grammar rules or meanings. British and American spelling and pronunciation are both shown where they differ.
 - Pronunciation feedback describes what was heard; it is never presented as an objective score of speaking ability.
-- Certificates report results on Englora assessments aligned to CEFR. They are not official CEFR certification.
+- Certificates report results on Wisdawn assessments aligned to CEFR. They are not official CEFR certification.
 - Qualified English educators must review the curriculum before strong proficiency claims are made (Phase 10).

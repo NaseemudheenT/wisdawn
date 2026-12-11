@@ -62,7 +62,7 @@ const palettes: Record<"night" | "day", Palette> = {
  * Tower Bridge over the Thames. Night has stars and a moon; morning has a low
  * sun, clouds and birds. Original artwork.
  */
-export function London({ time, className, height = 320 }: { time: "night" | "day"; className?: string; height?: number | string }) {
+export function London({ time, className, height = 320, celestial = true }: { time: "night" | "day"; className?: string; height?: number | string; celestial?: boolean }) {
   const id = useId().replace(/:/g, "") + time;
   const p = palettes[time];
   const night = time === "night";
@@ -113,13 +113,13 @@ export function London({ time, className, height = 320 }: { time: "night" | "day
           {stars.map((s, i) => (
             <circle key={i} cx={s.x} cy={s.y} r={s.s} fill="#fff" opacity={s.o} />
           ))}
-          <circle cx="1010" cy="96" r="92" fill={`url(#${id}glow)`} />
-          <circle cx="1010" cy="96" r="25" fill="#fff4d6" opacity="0.95" />
+          {celestial ? <circle cx="1010" cy="96" r="92" fill={`url(#${id}glow)`} /> : null}
+          {celestial ? <circle cx="1010" cy="96" r="25" fill="#fff4d6" opacity="0.95" /> : null}
         </g>
       ) : (
         <g>
-          <circle cx="1010" cy="120" r="120" fill={`url(#${id}glow)`} />
-          <circle cx="1010" cy="120" r="32" fill="#ffe08a" />
+          {celestial ? <circle cx="1010" cy="120" r="120" fill={`url(#${id}glow)`} /> : null}
+          {celestial ? <circle cx="1010" cy="120" r="32" fill="#ffe08a" /> : null}
           <g fill="#fff" className="cloud-drift">
             <g opacity="0.95">
               <ellipse cx="230" cy="78" rx="58" ry="17" />
@@ -270,11 +270,11 @@ export function London({ time, className, height = 320 }: { time: "night" | "day
 }
 
 /** The London skyline that follows the theme: night in dark mode, morning in light mode. */
-export function CityNight({ className, height = 320 }: { className?: string; height?: number | string }) {
+export function CityNight({ className, height = 320, celestial = true }: { className?: string; height?: number | string; celestial?: boolean }) {
   return (
     <>
-      <London time="night" height={height} className={cn("hidden dark:block", className)} />
-      <London time="day" height={height} className={cn("dark:hidden", className)} />
+      <London time="night" height={height} celestial={celestial} className={cn("hidden dark:block", className)} />
+      <London time="day" height={height} celestial={celestial} className={cn("dark:hidden", className)} />
     </>
   );
 }

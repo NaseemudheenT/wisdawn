@@ -10,7 +10,7 @@ export default function SetupPage() {
   return (
     <div className="min-h-dvh px-4 pb-16 pt-6">
       <header className="mx-auto flex max-w-4xl items-center justify-between">
-        <Link href="/" className="rounded-md" aria-label="Englora, back to the start">
+        <Link href="/" className="rounded-md" aria-label="Wisdawn, back to the start">
           <BrandLockup size={38} />
         </Link>
         <ThemeToggle />

@@ -3,50 +3,55 @@ import { cn } from "@/lib/cn";
 import { brand } from "@/lib/brand";
 
 /**
- * The Englora mark: a speech bubble with a bold rounded E inside and a gold
- * spark at its corner. Speaking English, lit up. Chunky base edge gives it a
- * tactile, pressable look in the same family as the app's buttons.
+ * The Wisdawn mark: a sun rising behind a W-shaped horizon, on a dawn-sky tile.
+ * Wisdom + dawn: learning that rises with you every day.
  */
 export function Emblem({ size = 48, className, glow = true }: { size?: number; className?: string; glow?: boolean }) {
   const id = useId().replace(/:/g, "");
-  const bubble =
-    "M22 5 H42 A17 17 0 0 1 59 22 V33 A17 17 0 0 1 42 50 H28 L15.5 59 V49 A17 17 0 0 1 5 33 V22 A17 17 0 0 1 22 5 Z";
+  const horizon = "M7 37 L19.5 50.5 L32 37 L44.5 50.5 L57 37";
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" className={cn("shrink-0 overflow-visible", className)} aria-hidden focusable="false">
       <defs>
-        <linearGradient id={`${id}f`} x1="6" y1="4" x2="58" y2="56" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#9a6bff" />
-          <stop offset="0.55" stopColor="#6a4dff" />
-          <stop offset="1" stopColor="#3f7bff" />
+        <linearGradient id={`${id}sky`} x1="0" y1="2" x2="0" y2="62" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#4326d9" />
+          <stop offset="0.5" stopColor="#8a3ff5" />
+          <stop offset="0.78" stopColor="#f0679a" />
+          <stop offset="1" stopColor="#ff9f4a" />
         </linearGradient>
-        <linearGradient id={`${id}s`} x1="52" y1="0" x2="60" y2="16" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#fff2a8" />
-          <stop offset="1" stopColor="#ffb21f" />
+        <radialGradient id={`${id}sun`} cx="32" cy="31" r="13" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#fffbe0" />
+          <stop offset="0.55" stopColor="#ffd34d" />
+          <stop offset="1" stopColor="#ffa41f" />
+        </radialGradient>
+        <linearGradient id={`${id}land`} x1="0" y1="37" x2="0" y2="62" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#2c1896" />
+          <stop offset="1" stopColor="#1a0f5e" />
         </linearGradient>
-        <linearGradient id={`${id}h`} x1="32" y1="5" x2="32" y2="30" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.35" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
+        <clipPath id={`${id}tile`}>
+          <rect x="2" y="2" width="60" height="60" rx="18" />
+        </clipPath>
         {glow ? (
-          <filter id={`${id}g`} x="-40%" y="-40%" width="180%" height="180%">
-            <feDropShadow dx="0" dy="3" stdDeviation="3.5" floodColor="#6a4dff" floodOpacity="0.55" />
+          <filter id={`${id}g`} x="-30%" y="-30%" width="160%" height="160%">
+            <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#7b3ff2" floodOpacity="0.5" />
           </filter>
         ) : null}
       </defs>
       <g filter={glow ? `url(#${id}g)` : undefined}>
-        {/* base edge for depth */}
-        <path d={bubble} fill="#3523b8" transform="translate(0 3.2)" />
-        <path d={bubble} fill={`url(#${id}f)`} />
-        <path d="M22 5 H42 A17 17 0 0 1 58.6 18.5 C46 23 22 24 5.4 18.5 A17 17 0 0 1 22 5 Z" fill={`url(#${id}h)`} />
-        {/* the E */}
-        <g fill="#fff">
-          <rect x="21" y="15.5" width="7" height="25" rx="3.5" />
-          <rect x="21" y="15.5" width="22" height="7" rx="3.5" />
-          <rect x="21" y="24.5" width="17" height="7" rx="3.5" />
-          <rect x="21" y="33.5" width="22" height="7" rx="3.5" />
+        <g clipPath={`url(#${id}tile)`}>
+          <rect x="2" y="2" width="60" height="60" fill={`url(#${id}sky)`} />
+          <circle cx="32" cy="31" r="20" fill="#ffd34d" opacity="0.22" />
+          <g stroke="#ffe27a" strokeWidth="2.6" strokeLinecap="round" opacity="0.95">
+            {[-150, -120, -90, -60, -30].map((a) => {
+              const r = (a * Math.PI) / 180;
+              return <line key={a} x1={32 + Math.cos(r) * 16.5} y1={31 + Math.sin(r) * 16.5} x2={32 + Math.cos(r) * 21.5} y2={31 + Math.sin(r) * 21.5} />;
+            })}
+          </g>
+          <circle cx="32" cy="31" r="12" fill={`url(#${id}sun)`} />
+          <path d={`${horizon} L57 64 L7 64 Z`} fill={`url(#${id}land)`} />
+          <path d="M2 37 H7 M57 37 H62" stroke="#fff" strokeWidth="6.5" strokeLinecap="round" opacity="0.0" />
         </g>
-        {/* spark */}
-        <path d="M54 -1 L56.3 5.7 L63 8 L56.3 10.3 L54 17 L51.7 10.3 L45 8 L51.7 5.7 Z" fill={`url(#${id}s)`} stroke="#fff" strokeOpacity="0.6" strokeWidth="0.8" />
+        <path d={horizon} fill="none" stroke="#fff" strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="2.5" y="2.5" width="59" height="59" rx="17.5" fill="none" stroke="#fff" strokeOpacity="0.25" />
       </g>
     </svg>
   );
@@ -65,7 +70,7 @@ export function AppIcon({ size = 64, className }: { size?: number; className?: s
 export function Wordmark({ size = 28, className }: { size?: number; className?: string }) {
   return (
     <span
-      className={cn("font-display font-[700] lowercase leading-none tracking-[-0.03em] text-[#4b2fe0] dark:text-white", className)}
+      className={cn("font-display font-[700] lowercase leading-none tracking-[-0.03em] text-[#3b22c9] dark:text-white", className)}
       style={{ fontSize: size }}
     >
       {brand.name}

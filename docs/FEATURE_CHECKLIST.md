@@ -8,11 +8,14 @@ missions, practice, every account page, theme switch).
 ## Brand, design and shell
 | Feature | Status |
 |---|---|
-| Englora brand: speech-bubble E mark, lowercase rounded wordmark, favicon | ✅ |
+| Wisdawn brand: sunrise-behind-a-W mark, lowercase rounded wordmark, favicon and touch icon | ✅ |
+| Course switcher (English live; more languages, chess and coding announced) | ✅ |
 | Rounded type system (Fredoka display, Nunito text, Atkinson for IPA) | ✅ |
 | Night theme (default) and London-morning day theme; animated sun/moon switch; circular theme reveal | ✅ |
 | London skyline art in night and morning versions (Elizabeth Tower, London Eye, Tower Bridge, the Shard, red bus) | ✅ |
-| Live 3D: drifting stars or clouds, pointer parallax, tilting cards, floating art (off with Reduce motion) | ✅ |
+| Live sky: sunrise with volumetric clouds and birds by day; moonrise, stars and shooting stars by night | ✅ |
+| Live 3D: pointer parallax, tilting cards, floating art (all motion off with Reduce motion) | ✅ |
+| Living streak flame, streak celebration, confetti, counting-up results, gem bursts | ✅ |
 | Cinematic start screen: emblem, then name letter by letter, then Start | ✅ |
 | Desktop-first layout with sidebar, top bar and right panel; phone layout with bottom bar | ✅ |
 
@@ -23,6 +26,7 @@ missions, practice, every account page, theme switch).
 | Returning learners: Start becomes Continue and goes straight to Home; /setup redirects to Home | ✅ |
 | Edit profile, change daily goal, sound effects, theme, download progress, reset, delete everything | ✅ |
 | XP, daily goal, streak (with streak freezes), gems, words learned, accuracy, minutes, history | ✅ |
+| Activity map (20 weeks), monthly streak calendar, personal bests | ✅ |
 | Lessons unlock in order from the chosen starting level; earlier units stay open | ✅ |
 | Mistakes saved with the learner's answer, correct answer and explanation; mark as fixed | ✅ |
 | Daily, weekly and monthly missions with gem rewards; unit chests | ✅ |
@@ -48,4 +52,4 @@ missions, practice, every account page, theme switch).
 ## Internal tools
 | Feature | Status |
 |---|---|
-| Admin panel and design-system gallery | 🟡 built; hidden from the public site unless `ENGLORA_INTERNAL=true` |
+| Admin panel and design-system gallery | 🟡 built; hidden from the public site unless `WISDAWN_INTERNAL=true` |

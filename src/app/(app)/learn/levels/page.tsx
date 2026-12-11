@@ -79,7 +79,7 @@ export default function LevelsPage() {
           ))}
         </ol>
         <p className="mt-6 text-small text-fg-3">
-          Level outcomes are our summary of the CEFR global scale. Englora certificates show your results on our
+          Level outcomes are our summary of the CEFR global scale. Wisdawn certificates show your results on our
           assessments; they are not official CEFR certification.
         </p>
       </ScreenState>

@@ -3,11 +3,11 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { DesignNav } from "@/components/design/nav";
 
-export const metadata: Metadata = { title: { default: "Design system", template: "%s · Englora design system" } };
+export const metadata: Metadata = { title: { default: "Design system", template: "%s · Wisdawn design system" } };
 
 export default function DesignLayout({ children }: { children: ReactNode }) {
   // Internal tools stay off the public site until accounts and roles exist (Phase 08).
-  if (process.env.ENGLORA_INTERNAL !== "true") notFound();
+  if (process.env.WISDAWN_INTERNAL !== "true") notFound();
   return (
     <div className="min-h-dvh">
       <DesignNav />

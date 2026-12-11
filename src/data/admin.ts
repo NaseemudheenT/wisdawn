@@ -40,7 +40,7 @@ export const usersAdmin = [
   { name: "Lucía Ortega", email: "l***@example.es", level: "B1", streak: 0, lastActive: "9 days ago", status: "Dormant" },
   { name: "Amara Okafor", email: "a***@example.ng", level: "B2", streak: 31, lastActive: "Yesterday", status: "Active" },
   { name: "Jonas Becker", email: "j***@example.de", level: "B1", streak: 9, lastActive: "Today", status: "Active" },
-  { name: "Test account", email: "q***@englora.app", level: "C1", streak: 0, lastActive: "Today", status: "Internal" },
+  { name: "Test account", email: "q***@wisdawn.app", level: "C1", streak: 0, lastActive: "Today", status: "Internal" },
 ];
 
 export const hardestTopics = [

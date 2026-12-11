@@ -7,7 +7,6 @@ import {
   Check,
   CircleAlert,
   Clock,
-  Flame,
   Lightbulb,
   Mic,
   RotateCcw,
@@ -25,6 +24,11 @@ import type { Exercise, LessonContent } from "@/data/types";
 import { dailyXpGoal } from "@/lib/progress";
 import { readLearner, recordLesson, type LessonSummary } from "@/lib/learner-store";
 import { playSfx } from "@/lib/sfx";
+import { confetti } from "@/lib/confetti";
+import { useCountUp } from "@/lib/use-count-up";
+import { lastDays } from "@/lib/progress";
+import { Flame as LiveFlame } from "@/components/art/flame";
+import { StreakCelebration } from "./streak-celebration";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/overlays";
 import { MarkedWord, ProgressRing } from "@/components/ui/primitives";
@@ -656,6 +660,13 @@ function Completion({
 }) {
   const accuracy = questions ? Math.round((firstTry / questions) * 100) : 100;
   const xpToday = summary?.xpToday ?? xp;
+  const xpShown = useCountUp(xp, { duration: 900, delay: 300 });
+  const accShown = useCountUp(accuracy, { duration: 900, delay: 450 });
+  const gemsShown = useCountUp(summary?.quillsEarned ?? 0, { duration: 700, delay: 600 });
+  useEffect(() => {
+    const t = window.setTimeout(() => confetti({ y: 0.3 }), 250);
+    return () => window.clearTimeout(t);
+  }, []);
   const goalMet = xpToday >= goal;
   const mm = Math.floor(seconds / 60);
   const ss = String(seconds % 60).padStart(2, "0");
@@ -672,14 +683,14 @@ function Completion({
           <dt className="text-caption font-bold uppercase text-[#e0a000] dark:text-[#ffd25e]">Total XP</dt>
           <dd className="mt-1 flex items-center justify-center gap-1 font-display text-h1 font-[700] tabular">
             <Zap className="size-6 text-[#ffbf2e]" fill="currentColor" aria-hidden />
-            {xp}
+            {xpShown}
           </dd>
         </div>
         <div className="rounded-lg border-2 border-ok-strong bg-ok-soft p-3">
           <dt className="text-caption font-bold uppercase text-ok">Accuracy</dt>
           <dd className="mt-1 flex items-center justify-center gap-1 font-display text-h1 font-[700] tabular">
             <Target className="size-6 text-ok" aria-hidden />
-            {accuracy}%
+            {accShown}%
           </dd>
         </div>
         <div className="rounded-lg border-2 border-[#3fa9ff] bg-[#3fa9ff]/10 p-3">
@@ -692,7 +703,7 @@ function Completion({
         <div className="rounded-lg border-2 border-quill bg-quill-soft p-3">
           <dt className="text-caption font-bold uppercase text-quill">Gems</dt>
           <dd className="mt-1 flex items-center justify-center gap-1 font-display text-h1 font-[700] tabular">
-            <Gem className="size-6 text-quill" aria-hidden />+{summary?.quillsEarned ?? 0}
+            <Gem className="size-6 text-quill" aria-hidden />+{gemsShown}
           </dd>
         </div>
       </dl>
@@ -711,7 +722,7 @@ function Completion({
         </div>
         {summary?.streakExtended ? (
           <span className="flex items-center gap-1 font-display text-h2 font-[700] text-flame tabular">
-            <Flame className="size-7" fill="currentColor" aria-hidden />
+            <LiveFlame size={34} />
             {summary.streakAfter}
           </span>
         ) : null}
@@ -810,6 +821,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
   const [started, setStarted] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [summary, setSummary] = useState<LessonSummary | null>(null);
+  const [celebrated, setCelebrated] = useState(false);
   const [earned, setEarned] = useState(0);
   const mistakes = useRef<{ lessonId: string; prompt: string; yours: string; correct: string; why: string }[]>([]);
   const goal = dailyXpGoal(readLearner().profile);
@@ -894,6 +906,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
   const restart = () => {
     mistakes.current = [];
     setSummary(null);
+    setCelebrated(false);
     setQueue(lesson.exercises);
     setIndex(0);
     setAnswer(null);
@@ -931,6 +944,10 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [phase, ex, next, check]);
+
+  if (phase === "done" && summary?.streakExtended && !celebrated) {
+    return <StreakCelebration from={summary.streakBefore} to={summary.streakAfter} week={lastDays(readLearner(), 7)} onDone={() => setCelebrated(true)} />;
+  }
 
   if (phase === "done") {
     return (

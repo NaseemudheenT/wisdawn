@@ -15,7 +15,7 @@ export default function StartPage() {
   const letters = brand.name.split("");
   return (
     <main id="main" className="relative flex min-h-dvh flex-col overflow-hidden">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[85%] animate-halo bg-[radial-gradient(ellipse_45%_50%_at_50%_42%,rgb(124_77_255/0.42),rgb(60_108_242/0.14)_55%,transparent_100%)]" aria-hidden />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[85%] animate-halo light:opacity-30 bg-[radial-gradient(ellipse_45%_50%_at_50%_42%,rgb(124_77_255/0.42),rgb(60_108_242/0.14)_55%,transparent_100%)]" aria-hidden />
 
       <div className="absolute right-5 top-5 z-30 animate-cine-up" style={{ animationDelay: "0.4s" }}>
         <ThemeToggle />
@@ -41,7 +41,7 @@ export default function StartPage() {
         </h1>
 
         <p className="mt-5 max-w-[30ch] animate-cine-up text-[1.3rem] font-semibold leading-relaxed text-fg-2" style={{ animationDelay: "2.4s" }}>
-          English, from your first letter to full fluency.
+          {brand.tagline}
         </p>
 
         <div className="mt-10 w-full max-w-xs animate-cine-up" style={{ animationDelay: "2.8s" }}>
@@ -51,7 +51,7 @@ export default function StartPage() {
 
       <div className="pointer-events-none relative h-[220px] animate-cine-city md:-mt-20 md:h-[min(32vw,420px)]" aria-hidden>
         <div className="parallax-near absolute -inset-x-10 inset-y-0 [mask-image:linear-gradient(to_bottom,transparent,black_35%)]">
-          <CityNight height="100%" />
+          <CityNight height="100%" celestial={false} />
         </div>
       </div>
     </main>

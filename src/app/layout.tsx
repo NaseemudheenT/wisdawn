@@ -6,7 +6,7 @@ import "./globals.css";
 import { brand } from "@/lib/brand";
 import { Providers } from "@/components/shell/providers";
 import { themeScript } from "@/lib/theme";
-import { Starfield } from "@/components/art/objects";
+import { Sky } from "@/components/art/sky";
 
 export const metadata: Metadata = {
   title: {
@@ -39,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <Starfield />
+        <Sky />
         <Providers>{children}</Providers>
       </body>
     </html>

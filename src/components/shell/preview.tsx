@@ -82,17 +82,17 @@ export function ThemeToggle({ className }: { className?: string }) {
       )}
     >
       {/* skies */}
-      <span className={cn("absolute inset-0 bg-[linear-gradient(180deg,#4fb2ff,#a8dcff)] transition-opacity duration-500", dark ? "opacity-0" : "opacity-100")} aria-hidden />
-      <span className={cn("absolute inset-0 bg-[linear-gradient(180deg,#0a0d33,#2b2373)] transition-opacity duration-500", dark ? "opacity-100" : "opacity-0")} aria-hidden />
+      <span className={cn("absolute inset-0 bg-[linear-gradient(180deg,#4fb2ff,#a8dcff)] opacity-100 transition-opacity duration-500 dark:opacity-0")} aria-hidden />
+      <span className={cn("absolute inset-0 bg-[linear-gradient(180deg,#0a0d33,#2b2373)] opacity-0 transition-opacity duration-500 dark:opacity-100")} aria-hidden />
       {/* clouds */}
-      <span className={cn("absolute inset-0 transition-all duration-500", dark ? "translate-y-6 opacity-0" : "translate-y-0 opacity-100")} aria-hidden>
+      <span className={cn("absolute inset-0 translate-y-0 opacity-100 transition-all duration-500 dark:translate-y-6 dark:opacity-0")} aria-hidden>
         <span className="absolute -bottom-2 right-1 size-6 rounded-full bg-white" />
         <span className="absolute -bottom-3 right-5 size-6 rounded-full bg-white/95" />
         <span className="absolute bottom-0 right-8 size-4 rounded-full bg-white/90" />
         <span className="absolute right-3 top-1.5 h-1.5 w-4 rounded-full bg-white/80" />
       </span>
       {/* stars */}
-      <span className={cn("absolute inset-0 transition-all duration-500", dark ? "translate-y-0 opacity-100" : "-translate-y-5 opacity-0")} aria-hidden>
+      <span className={cn("absolute inset-0 -translate-y-5 opacity-0 transition-all duration-500 dark:translate-y-0 dark:opacity-100")} aria-hidden>
         <span className="absolute left-3 top-2 size-[3px] rounded-full bg-white" />
         <span className="absolute left-7 top-5 size-[2px] rounded-full bg-white/80" />
         <span className="absolute left-5 top-[26px] size-[3px] rounded-full bg-white/90" />
@@ -103,12 +103,12 @@ export function ThemeToggle({ className }: { className?: string }) {
       <span
         className={cn(
           "absolute left-1 top-1 size-7 rounded-full transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
-          dark ? "translate-x-[38px] rotate-[360deg]" : "translate-x-0",
+          "translate-x-0 dark:translate-x-[38px] dark:rotate-[360deg]",
         )}
         aria-hidden
       >
-        <span className={cn("absolute inset-0 rounded-full bg-[radial-gradient(circle_at_35%_35%,#fff7b0,#ffc531_60%,#ff9f1a)] shadow-[0_0_14px_4px_rgb(255_200_60/0.65)] transition-opacity duration-500", dark ? "opacity-0" : "opacity-100")} />
-        <span className={cn("absolute inset-0 rounded-full bg-[radial-gradient(circle_at_35%_35%,#ffffff,#dfe3f5_60%,#b9bfdc)] shadow-[0_0_12px_3px_rgb(200_210_255/0.45)] transition-opacity duration-500", dark ? "opacity-100" : "opacity-0")}>
+        <span className={cn("absolute inset-0 rounded-full bg-[radial-gradient(circle_at_35%_35%,#fff7b0,#ffc531_60%,#ff9f1a)] shadow-[0_0_14px_4px_rgb(255_200_60/0.65)] opacity-100 transition-opacity duration-500 dark:opacity-0")} />
+        <span className={cn("absolute inset-0 rounded-full bg-[radial-gradient(circle_at_35%_35%,#ffffff,#dfe3f5_60%,#b9bfdc)] shadow-[0_0_12px_3px_rgb(200_210_255/0.45)] opacity-0 transition-opacity duration-500 dark:opacity-100")}>
           <span className="absolute left-[7px] top-[6px] size-2 rounded-full bg-[#c3c8e2]" />
           <span className="absolute bottom-[6px] right-[6px] size-1.5 rounded-full bg-[#c3c8e2]" />
           <span className="absolute bottom-[9px] left-[6px] size-1 rounded-full bg-[#c3c8e2]" />

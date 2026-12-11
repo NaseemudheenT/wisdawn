@@ -7,7 +7,7 @@ export const colorTokens: { group: string; tokens: { name: string; light: string
     group: "Surfaces",
     tokens: [
       { name: "canvas", light: "#eef3ff", dark: "#070920", use: "Page background, under the nebula glow and stars" },
-      { name: "surface", light: "rgb(255 255 255 / 0.82)", dark: "rgb(26 27 78 / 0.5)", use: "Glass cards and panels" },
+      { name: "surface", light: "rgb(255 255 255 / 0.84)", dark: "rgb(24 24 74 / 0.7)", use: "Glass cards and panels" },
       { name: "elevated", light: "#ffffff", dark: "#15173f", use: "Dialogs, toasts, popovers (solid)" },
       { name: "subtle", light: "#e8eefb", dark: "rgb(255 255 255 / 0.05)", use: "Quiet fills, hovers, inputs" },
       { name: "line", light: "#d6def1", dark: "rgb(150 134 255 / 0.2)", use: "Glowing glass borders" },

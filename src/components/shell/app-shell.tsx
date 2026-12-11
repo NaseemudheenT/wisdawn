@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
-import { Bell, Flame, Gem, LayoutGrid, MoreHorizontal, Search, Zap } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Bell, Check, ChevronDown, Flame, Gem, LayoutGrid, MoreHorizontal, Search, Zap } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { isActive, primaryNav, secondaryNav, sidebarNav } from "@/lib/nav";
 import { useLearner } from "@/lib/learner-store";
@@ -41,6 +41,69 @@ export function StatPills({ className }: { className?: string }) {
   );
 }
 
+const courses = [
+  { id: "english", flag: "🇬🇧", name: "English", note: "Your course", live: true },
+  { id: "spanish", flag: "🇪🇸", name: "Spanish", note: "Coming soon", live: false },
+  { id: "french", flag: "🇫🇷", name: "French", note: "Coming soon", live: false },
+  { id: "chess", flag: "♟️", name: "Chess", note: "Coming soon", live: false },
+  { id: "coding", flag: "💻", name: "Coding", note: "Coming soon", live: false },
+];
+
+/** Wisdawn grows course by course: English first, then more languages, chess and coding. */
+function CourseSwitcher() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", esc);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative mb-5">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        className="flex h-12 w-full items-center gap-3 rounded-xl border-2 border-line bg-subtle px-3 text-left transition-colors hover:border-line-strong"
+      >
+        <span className="text-xl" aria-hidden>
+          🇬🇧
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-caption font-bold text-fg-3">Course</span>
+          <span className="block truncate font-display font-[600] leading-tight">English</span>
+        </span>
+        <ChevronDown className={cn("size-4 text-fg-3 transition-transform", open && "rotate-180")} aria-hidden />
+      </button>
+      {open ? (
+        <ul role="menu" className="absolute inset-x-0 top-[calc(100%+6px)] z-50 animate-rise overflow-hidden rounded-xl border border-line-strong bg-elevated p-1.5 shadow-float">
+          {courses.map((c) => (
+            <li key={c.id} role="menuitem" aria-disabled={!c.live || undefined} className={cn("flex items-center gap-3 rounded-lg px-2.5 py-2", c.live ? "bg-ink-soft" : "opacity-70")}>
+              <span className="text-xl" aria-hidden>
+                {c.flag}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold leading-tight">{c.name}</span>
+                <span className="block text-caption font-semibold text-fg-2">{c.note}</span>
+              </span>
+              {c.live ? <Check className="size-4 text-ink" strokeWidth={3} aria-hidden /> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 function GoalCard() {
   const s = useLearner();
   if (!s) return <div className="mt-4 h-[104px] rounded-lg bg-subtle" />;
@@ -63,7 +126,7 @@ function GoalCard() {
 
 function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Dialog open={open} onClose={onClose} title="Everything in Englora" size="lg">
+    <Dialog open={open} onClose={onClose} title="Everything in Wisdawn" size="lg">
       <div className="space-y-5 pb-2">
         {secondaryNav.map((g) => (
           <div key={g.group}>
@@ -94,9 +157,10 @@ function Sidebar({ onMore }: { onMore: () => void }) {
   const pathname = usePathname();
   return (
     <aside className="sticky top-0 hidden h-dvh w-[252px] shrink-0 flex-col border-r border-line bg-[rgb(10_11_40/0.55)] px-4 py-6 backdrop-blur-xl lg:flex light:bg-surface">
-      <Link href="/home" className="mb-8 self-start rounded-md px-2" aria-label="Englora home">
+      <Link href="/home" className="mb-6 self-start rounded-md px-2" aria-label="Wisdawn home">
         <Logo size={30} />
       </Link>
+      <CourseSwitcher />
       <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto scrollbar-none">
         {sidebarNav.map((item) => {
           const active = isActive(pathname, item.href);
@@ -135,7 +199,7 @@ function TopBar({ onMore }: { onMore: () => void }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-[rgb(7_9_32/0.7)] backdrop-blur-xl light:bg-canvas/90">
       <div className="mx-auto flex h-16 w-full max-w-[1240px] items-center gap-3 px-4 sm:px-6 lg:h-[72px] lg:px-10">
-        <Link href="/home" className="rounded-md lg:hidden" aria-label="Englora home">
+        <Link href="/home" className="rounded-md lg:hidden" aria-label="Wisdawn home">
           <Logo size={26} wordmark={false} />
         </Link>
         <form

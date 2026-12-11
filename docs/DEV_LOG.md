@@ -33,3 +33,12 @@ Next: Phase 11 (visual assets) per the agreed order, once Phase 01 is reviewed.
 - Practice sessions and skill labs; real dictionary lookups.
 - Removed screens that could not work without a server (friends, challenges, subscription, flashcards, notebook) and the Preview control; internal tools are hidden from the public build.
 - Tested: type check, lint, contrast, content check, build, crawl, full browser journey.
+
+## 2026-12-11 (later): Wisdawn
+
+- Renamed to **Wisdawn** (wisdom + dawn): a daily learning platform. English is the first course; more languages, chess and coding follow. Course switcher added to the sidebar.
+- New mark: a sun rising behind a W-shaped horizon on a dawn-sky tile; lowercase rounded wordmark; new favicon and touch icon.
+- Live sky behind the whole app: a real sunrise (warm low sun climbing and brightening, turning rays, dawn glow), volumetric clouds made with SVG fractal noise drifting at two depths, birds; at night a moonrise (amber low, silver high), drifting twinkling stars, thin clouds and shooting stars. Theme switch replays the rise.
+- Living streak flame (three flickering layers, glow, sparks) and a full-screen streak celebration with a rolling counter and the week filling in.
+- Confetti and counting-up numbers on lesson complete; gem bursts when claiming missions and chests.
+- Progress tracking: 20-week activity map, monthly streak calendar and personal bests.

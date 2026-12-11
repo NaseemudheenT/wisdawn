@@ -28,7 +28,7 @@ export default function DesignFoundations() {
     <>
       <h1 className="font-display text-display font-[750]">Foundations</h1>
       <p className="mt-2 max-w-[64ch] text-lead text-fg-2">
-        Englora is a night sky over a city of words: deep-space navy, glowing glass panels, violet-to-blue gradients for action,
+        Wisdawn is a night sky over a city of words: deep-space navy, glowing glass panels, violet-to-blue gradients for action,
         gold for rewards and the thing you&apos;re learning right now, mint for “got it”, and coral for corrections. Premium enough for work,
         lively enough to come back to every day.
       </p>
