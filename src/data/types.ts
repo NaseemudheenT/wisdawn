@@ -16,7 +16,7 @@ export type Skill =
   | "speaking"
   | "writing";
 
-export type ProgressStatus = "done" | "current" | "open" | "locked";
+export type ProgressStatus = "done" | "current" | "open" | "locked" | "soon";
 
 export interface Level {
   id: LevelId;
@@ -27,9 +27,16 @@ export interface Level {
   plannedUnits: number;
   status: "done" | "current" | "locked";
   progress: number; // 0–100
+  /** Lessons for this level are written and playable. */
+  ready?: boolean;
+  /** What a learner must be able to do to complete the level (from the course specification). */
+  completionTask?: string;
+  grammar?: string[];
+  vocabulary?: string[];
+  pronunciation?: string[];
 }
 
-export type LessonKind = "lesson" | "practice" | "story" | "mastery" | "exam";
+export type LessonKind = "lesson" | "practice" | "story" | "mastery" | "exam" | "task";
 
 export interface LessonRef {
   id: string;
@@ -50,6 +57,7 @@ export interface Chapter {
 export interface Unit {
   id: string;
   levelId: LevelId;
+  ready?: boolean;
   number: number;
   title: string;
   summary: string;
@@ -80,6 +88,29 @@ export type Exercise =
       tip?: string;
     }
   | {
+      kind: "dialogue";
+      id: string;
+      title: string;
+      context: string;
+      lines: { speaker: string; text: string }[];
+      tip?: string;
+    }
+  | {
+      kind: "rule";
+      id: string;
+      title: string;
+      body: string;
+      table?: { head: string[]; rows: string[][] };
+      points?: string[];
+      examples?: TeachExample[];
+    }
+  | {
+      kind: "pitfall";
+      id: string;
+      title: string;
+      items: { wrong: string; right: string; why: string }[];
+    }
+  | {
       kind: "choice";
       id: string;
       prompt: string;
@@ -88,6 +119,7 @@ export type Exercise =
       answer: number;
       explanation: string;
       audio?: string; // text spoken by text-to-speech
+      examples?: string[]; // shown above the question, for guided discovery and reading
     }
   | {
       kind: "multi";
@@ -151,7 +183,20 @@ export type Exercise =
       minWords: number;
       model: string;
       explanation: string;
+      criteria?: { label: string; pattern: string }[];
     };
+
+/** Screens that teach rather than ask: no answer to check. */
+export type InfoKind = "teach" | "dialogue" | "rule" | "pitfall";
+export function isInfo(e: Exercise): e is Extract<Exercise, { kind: InfoKind }> {
+  return e.kind === "teach" || e.kind === "dialogue" || e.kind === "rule" || e.kind === "pitfall";
+}
+
+export interface LessonBrief {
+  learn: string;
+  why: string;
+  where: string;
+}
 
 export interface LessonContent {
   id: string;
@@ -161,4 +206,7 @@ export interface LessonContent {
   objective: string;
   exercises: Exercise[];
   words?: string[];
+  brief?: LessonBrief;
+  canDo?: string;
+  kind?: LessonKind;
 }

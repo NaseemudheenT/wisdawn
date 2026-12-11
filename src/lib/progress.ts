@@ -1,5 +1,5 @@
-import { units } from "@/data/curriculum";
-import type { LessonRef, ProgressStatus, Unit } from "@/data/types";
+import { levels, units } from "@/data/curriculum";
+import type { LessonRef, LevelId, ProgressStatus, Unit } from "@/data/types";
 import { addDays, dayKey } from "./dates";
 import type { LearnerState, Profile, StartLevel } from "./learner-store";
 
@@ -18,16 +18,29 @@ export function dailyXpGoal(profile: Profile | null) {
 
 /* Course order and lesson states ----------------------------------------- */
 
-export type CourseLesson = LessonRef & { unit: Unit; index: number };
+export type CourseLesson = LessonRef & { unit: Unit; index: number; ready: boolean };
 
-export const course: CourseLesson[] = units.flatMap((u) => u.chapters.flatMap((c) => c.lessons.map((l) => ({ ...l, unit: u })))).map((l, index) => ({ ...l, index }));
+/** Every lesson from Pre-A1 to C2 in teaching order. `ready` lessons have written content. */
+export const course: CourseLesson[] = units
+  .flatMap((u) => u.chapters.flatMap((c) => c.lessons.map((l) => ({ ...l, unit: u, ready: Boolean(u.ready) }))))
+  .map((l, index) => ({ ...l, index }));
+
+/** A unit test or final assessment counts as passed at 70%. */
+export const PASS_MARK = 70;
 
 const startUnit: Record<StartLevel, string> = {
   zero: "pre-a1-u1",
   few: "pre-a1-u2",
-  simple: "pre-a1-u5",
-  confident: "pre-a1-u7",
+  simple: "a1-u1",
+  confident: "a1-u6",
 };
+
+/** Finished with evidence: tests must be passed, not just attempted. */
+export function isDone(state: LearnerState, l: LessonRef) {
+  const r = state.lessons[l.id];
+  if (!r) return false;
+  return l.kind === "exam" ? r.best >= PASS_MARK : true;
+}
 
 export function startIndex(profile: Profile | null) {
   const unitId = startUnit[profile?.level ?? "zero"];
@@ -38,10 +51,11 @@ export function startIndex(profile: Profile | null) {
 export function lessonStates(state: LearnerState): Map<string, ProgressStatus> {
   const map = new Map<string, ProgressStatus>();
   const start = startIndex(state.profile);
-  let current = course.findIndex((l, i) => i >= start && !state.lessons[l.id]);
-  if (current === -1) current = course.findIndex((l) => !state.lessons[l.id]);
+  let current = course.findIndex((l, i) => i >= start && l.ready && !isDone(state, l));
+  if (current === -1) current = course.findIndex((l) => l.ready && !isDone(state, l));
   course.forEach((l, i) => {
-    if (state.lessons[l.id]) map.set(l.id, "done");
+    if (!l.ready) map.set(l.id, "soon");
+    else if (isDone(state, l)) map.set(l.id, "done");
     else if (i === current) map.set(l.id, "current");
     else if (i < start || i < current) map.set(l.id, "open");
     else map.set(l.id, "locked");
@@ -59,8 +73,15 @@ export function withStates(unit: Unit, states: Map<string, ProgressStatus>): Uni
   const all = chapters.flatMap((c) => c.lessons);
   const done = all.filter((l) => l.status === "done").length;
   const progress = Math.round((done / all.length) * 100);
-  const status: ProgressStatus =
-    done === all.length ? "done" : all.some((l) => l.status === "current") ? "current" : all.some((l) => l.status !== "locked") ? "open" : "locked";
+  const status: ProgressStatus = !unit.ready
+    ? "soon"
+    : done === all.length
+      ? "done"
+      : all.some((l) => l.status === "current")
+        ? "current"
+        : all.some((l) => l.status !== "locked")
+          ? "open"
+          : "locked";
   return { ...unit, chapters, progress, status };
 }
 
@@ -69,9 +90,41 @@ export function liveUnits(state: LearnerState) {
   return units.map((u) => withStates(u, states));
 }
 
-export function levelProgress(state: LearnerState) {
-  const done = course.filter((l) => state.lessons[l.id]).length;
-  return Math.round((done / course.length) * 100);
+export function levelProgress(state: LearnerState, levelId?: LevelId) {
+  const id = levelId ?? currentLevelId(state);
+  const list = course.filter((l) => l.unit.levelId === id);
+  const done = list.filter((l) => isDone(state, l)).length;
+  return list.length ? Math.round((done / list.length) * 100) : 0;
+}
+
+/** The level the learner is working in now: the level of their next lesson. */
+export function currentLevelId(state: LearnerState): LevelId {
+  const now = currentLesson(state);
+  return now?.unit.levelId ?? "a1";
+}
+
+export function finalOf(levelId: LevelId) {
+  return course.find((l) => l.unit.levelId === levelId && l.kind === "exam" && /final assessment$/.test(l.title));
+}
+
+/** Estimated learning level from passed final assessments. Not an official CEFR result. */
+export function estimatedLevel(state: LearnerState) {
+  let reached: (typeof levels)[number] | null = null;
+  for (const lv of levels) {
+    const f = finalOf(lv.id);
+    if (f && isDone(state, f)) reached = lv;
+  }
+  const working = levels.find((l) => l.id === currentLevelId(state))!;
+  return { reached, working };
+}
+
+export function levelStatus(state: LearnerState, levelId: LevelId): "done" | "current" | "open" | "locked" | "soon" {
+  const lv = levels.find((l) => l.id === levelId)!;
+  if (!lv.ready) return "soon";
+  const f = finalOf(levelId);
+  if (f && isDone(state, f)) return "done";
+  if (currentLevelId(state) === levelId) return "current";
+  return course.some((l) => l.unit.levelId === levelId && state.lessons[l.id]) ? "open" : "locked";
 }
 
 /* Streak and activity ---------------------------------------------------- */
@@ -216,8 +269,12 @@ export interface LiveAchievement {
 }
 
 export function achievements(state: LearnerState): LiveAchievement[] {
-  const lessonsDone = Object.keys(state.lessons).length;
+  const lessonsDone = course.filter((l) => isDone(state, l)).length;
   const u = liveUnits(state);
+  const unitDone = (id: string) => (u.find((x) => x.id === id)?.status === "done" ? 1 : 0);
+  const preCount = course.filter((l) => l.unit.levelId === "pre-a1").length;
+  const preDone = course.filter((l) => l.unit.levelId === "pre-a1" && isDone(state, l)).length;
+  const a1Final = finalOf("a1");
   const list: Omit<LiveAchievement, "earned">[] = [
     { id: "first", name: "First step", description: "Finish your first lesson", progress: lessonsDone, target: 1, tone: "violet" },
     { id: "ten", name: "Getting going", description: "Finish 10 lessons", progress: lessonsDone, target: 10, tone: "blue" },
@@ -228,9 +285,10 @@ export function achievements(state: LearnerState): LiveAchievement[] {
     { id: "xp1000", name: "Bright mind", description: "Earn 1,000 XP", progress: state.xp, target: 1000, tone: "gold" },
     { id: "perfect", name: "Flawless", description: "Finish a lesson with no mistakes", progress: state.perfect, target: 1, tone: "green" },
     { id: "words50", name: "Word collector", description: "Learn 50 words", progress: state.words.length, target: 50, tone: "pink" },
-    { id: "alphabet", name: "Alphabet complete", description: "Finish Unit 1: Meet the alphabet", progress: u[0].status === "done" ? 1 : 0, target: 1, tone: "cyan" },
-    { id: "sounds", name: "Sound detective", description: "Finish Unit 2: Letter sounds", progress: u[1].status === "done" ? 1 : 0, target: 1, tone: "cyan" },
-    { id: "foundations", name: "Foundations", description: "Finish every Pre-A1 lesson", progress: lessonsDone, target: course.length, tone: "violet" },
+    { id: "alphabet", name: "Alphabet complete", description: "Pass Pre-A1 Unit 1: Discovering English", progress: unitDone("pre-a1-u1"), target: 1, tone: "cyan" },
+    { id: "sounds", name: "Sound detective", description: "Pass Pre-A1 Unit 2: English sounds", progress: unitDone("pre-a1-u2"), target: 1, tone: "cyan" },
+    { id: "foundations", name: "Foundations", description: "Finish every Pre-A1 lesson", progress: preDone, target: preCount, tone: "violet" },
+    { id: "beginner", name: "Beginner certified", description: "Pass the A1 final assessment", progress: a1Final && isDone(state, a1Final) ? 1 : 0, target: 1, tone: "gold" },
   ];
   return list.map((a) => ({ ...a, progress: Math.min(a.progress, a.target), earned: a.progress >= a.target }));
 }

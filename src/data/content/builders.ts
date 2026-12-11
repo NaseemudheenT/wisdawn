@@ -73,3 +73,55 @@ export const write = (prompt: string, targets: string[], model: string, explanat
   model,
   explanation,
 });
+
+/* Teaching steps ----------------------------------------------------------- */
+
+/** A short conversation with audio for every line. */
+export const dialogue = (title: string, context: string, lines: [speaker: string, text: string][], tip?: string): Draft => ({
+  kind: "dialogue",
+  title,
+  context,
+  lines: lines.map(([speaker, text]) => ({ speaker, text })),
+  tip,
+});
+
+/** "How it works": the rule, optionally as a form table, with key points and examples. */
+export const rule = (title: string, body: string, opts: { table?: [string[], ...string[][]]; points?: string[]; examples?: (string | TeachExample)[] } = {}): Draft => ({
+  kind: "rule",
+  title,
+  body,
+  table: opts.table ? { head: opts.table[0], rows: opts.table.slice(1) as string[][] } : undefined,
+  points: opts.points,
+  examples: opts.examples?.map((e) => (typeof e === "string" ? { text: e } : e)),
+});
+
+/** "Mistakes to avoid": wrong, right and why. */
+export const pitfalls = (items: [wrong: string, right: string, why: string][], title = "Mistakes to avoid"): Draft => ({
+  kind: "pitfall",
+  title,
+  items: items.map(([wrong, right, why]) => ({ wrong, right, why })),
+});
+
+/** Guided discovery: look at examples, notice the pattern, then answer. */
+export const notice = (examples: string[], prompt: string, options: string[], answer: string, explanation: string): Draft => {
+  const opts = shuffle(options, prompt + answer);
+  return { kind: "choice", prompt, instruction: "Notice the pattern", options: opts, answer: opts.indexOf(answer), explanation, examples };
+};
+
+/** A reading text shown above a comprehension question. */
+export const read = (text: string[], prompt: string, options: string[], answer: string, explanation: string): Draft => {
+  const opts = shuffle(options, prompt + answer + text[0]);
+  return { kind: "choice", prompt, instruction: "Read and answer", options: opts, answer: opts.indexOf(answer), explanation, examples: text };
+};
+
+/** Writing with specific success criteria (regular expressions, case-insensitive). */
+export const task = (prompt: string, targets: string[], model: string, explanation: string, criteria: [label: string, pattern: string][], minWords = 8): Draft => ({
+  kind: "write",
+  instruction: "Your turn",
+  prompt,
+  targets,
+  minWords,
+  model,
+  explanation,
+  criteria: criteria.map(([label, pattern]) => ({ label, pattern })),
+});

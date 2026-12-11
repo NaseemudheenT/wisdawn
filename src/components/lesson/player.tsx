@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { canSpeak, getRecognition, normalize, speak } from "@/lib/speech";
-import type { Exercise, LessonContent } from "@/data/types";
+import { isInfo, type Exercise, type LessonContent } from "@/data/types";
 import { dailyXpGoal } from "@/lib/progress";
 import { readLearner, recordLesson, type LessonSummary } from "@/lib/learner-store";
 import { playSfx } from "@/lib/sfx";
@@ -41,9 +41,11 @@ import { Input, Textarea } from "@/components/ui/fields";
 
 type Answer = number | number[] | string | string[] | null;
 type Result = { correct: boolean; practised?: boolean; heard?: string; checks?: { label: string; ok: boolean }[] };
-type Phase = "answering" | "feedback" | "done";
+type Phase = "brief" | "answering" | "feedback" | "done";
 
 const XP = { completion: 10, perFirstTry: 1, perfectBonus: 5 };
+/** A unit test counts as passed at 70% or more. */
+const PASS_MARK = 70;
 
 function answerText(ex: Exercise, a: Answer): string {
   if (a === null) return "";
@@ -57,7 +59,7 @@ function promptText(ex: Exercise): string {
   if (ex.kind === "blank") return `${ex.before} ___ ${ex.after}`.trim();
   if (ex.kind === "spell") return `Type what you hear: “${ex.answer}”`;
   if (ex.kind === "speak") return `Say: ${ex.target}`;
-  if (ex.kind === "teach") return ex.title;
+  if (isInfo(ex)) return ex.title;
   if ("prompt" in ex) return ex.prompt;
   return ex.instruction;
 }
@@ -86,7 +88,7 @@ function correctAnswerText(ex: Exercise): string {
 }
 
 function isAnswered(ex: Exercise, a: Answer) {
-  if (ex.kind === "teach") return true;
+  if (isInfo(ex)) return true;
   if (a === null) return false;
   if (Array.isArray(a)) return a.length > 0;
   if (typeof a === "string") return a.trim().length > 0;
@@ -117,6 +119,7 @@ function evaluate(ex: Exercise, a: Answer): Result {
         { label: "Uses one of the target words", ok: words.some((w) => ex.targets.includes(w)) },
         { label: "Starts with a capital letter", ok: /^[A-Z]/.test(text) },
         { label: "Ends with . ! or ?", ok: /[.!?]$/.test(text) },
+        ...(ex.criteria ?? []).map((c) => ({ label: c.label, ok: new RegExp(c.pattern, "i").test(text) })),
       ];
       return { correct: checks.every((c) => c.ok), checks };
     }
@@ -252,6 +255,165 @@ function TeachView({ ex }: { ex: Extract<Exercise, { kind: "teach" }> }) {
           <span className="font-semibold">{ex.tip}</span>
         </p>
       ) : null}
+    </div>
+  );
+}
+
+
+function infoLabel(ex: Exercise) {
+  if (ex.kind === "teach") return ex.sound ? "New sound" : "Learn";
+  if (ex.kind === "dialogue") return "Listen and read";
+  if (ex.kind === "rule") return "How it works";
+  if (ex.kind === "pitfall") return "Mistakes to avoid";
+  return "Learn";
+}
+
+const voices = [
+  { rate: 0.92, pitch: 1.15 },
+  { rate: 0.9, pitch: 0.85 },
+  { rate: 0.92, pitch: 1.0 },
+];
+
+function speakLine(text: string, who: number) {
+  if (!canSpeak()) return;
+  const v = voices[who % voices.length];
+  const synth = window.speechSynthesis;
+  const u = new SpeechSynthesisUtterance(text);
+  const all = synth.getVoices().filter((x) => x.lang === "en-GB");
+  if (all.length) u.voice = all[who % all.length];
+  u.lang = "en-GB";
+  u.rate = v.rate;
+  u.pitch = v.pitch;
+  synth.speak(u);
+}
+
+function DialogueView({ ex }: { ex: Extract<Exercise, { kind: "dialogue" }> }) {
+  const speakers = Array.from(new Set(ex.lines.map((l) => l.speaker)));
+  const playAll = () => {
+    if (!canSpeak()) return;
+    window.speechSynthesis.cancel();
+    ex.lines.forEach((l) => speakLine(l.text, speakers.indexOf(l.speaker)));
+  };
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="font-display text-h1 font-[700]">{ex.title}</h2>
+          <p className="mt-1 max-w-[56ch] text-lead text-fg-2">{ex.context}</p>
+        </div>
+        <Button variant="secondary" icon={<Volume2 aria-hidden />} onClick={playAll}>
+          Play conversation
+        </Button>
+      </div>
+      <ol className="flex flex-col gap-3">
+        {ex.lines.map((l, i) => {
+          const who = speakers.indexOf(l.speaker);
+          const right = who % 2 === 1;
+          return (
+            <li key={i} className={cn("flex items-end gap-3", right && "flex-row-reverse")}>
+              <span className={cn("grid size-10 shrink-0 place-items-center rounded-full font-display text-small font-[700] text-white", right ? "bg-[linear-gradient(160deg,#ff8a5c,#ef5da8)]" : "bg-brand")}>
+                {l.speaker.slice(0, 1)}
+              </span>
+              <div className={cn("glass max-w-[80%] rounded-2xl px-4 py-3", right ? "rounded-br-md" : "rounded-bl-md")}>
+                <p className="text-caption font-bold text-fg-3">{l.speaker}</p>
+                <p className="text-lead font-semibold">{l.text}</p>
+              </div>
+              <button type="button" onClick={() => { window.speechSynthesis?.cancel(); speakLine(l.text, who); }} className="mb-2 grid size-9 shrink-0 place-items-center rounded-full text-ink hover:bg-ink-soft" aria-label={`Play: ${l.text}`}>
+                <Volume2 className="size-5" aria-hidden />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {ex.tip ? (
+        <p className="flex items-start gap-3 rounded-md bg-info-soft px-4 py-3 text-info">
+          <Lightbulb className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <span className="font-semibold">{ex.tip}</span>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function RuleView({ ex }: { ex: Extract<Exercise, { kind: "rule" }> }) {
+  return (
+    <div className="flex flex-col gap-5">
+      <div>
+        <h2 className="font-display text-h1 font-[700]">{ex.title}</h2>
+        <p className="mt-2 max-w-[60ch] text-lead text-fg-2">{ex.body}</p>
+      </div>
+      {ex.table ? (
+        <div className="glass overflow-x-auto rounded-xl">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b border-line">
+                {ex.table.head.map((h) => (
+                  <th key={h} className="px-4 py-3 text-small font-bold text-fg-2">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {ex.table.rows.map((r, i) => (
+                <tr key={i} className="border-b border-line last:border-0">
+                  {r.map((c, j) => (
+                    <td key={j} className={cn("px-4 py-3 text-lead", j === 0 ? "font-bold" : "font-semibold")}>
+                      {c}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      {ex.points?.length ? (
+        <ul className="grid gap-2">
+          {ex.points.map((p) => (
+            <li key={p} className="flex items-start gap-3 text-lead">
+              <Check className="mt-1 size-5 shrink-0 text-ok" strokeWidth={3} aria-hidden />
+              <span className="font-semibold">{p}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {ex.examples?.length ? (
+        <ul className="glass divide-y divide-line rounded-xl">
+          {ex.examples.map((e) => (
+            <li key={e.text} className="flex items-center gap-4 px-5 py-3">
+              <SpeakButton text={e.text} size="sm" />
+              <span className="text-lead font-semibold">
+                <MarkedWord text={e.text} mark={e.mark} />
+              </span>
+              {e.note ? <span className="ml-auto text-small text-fg-2">{e.note}</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+function PitfallView({ ex }: { ex: Extract<Exercise, { kind: "pitfall" }> }) {
+  return (
+    <div className="flex flex-col gap-5">
+      <h2 className="font-display text-h1 font-[700]">{ex.title}</h2>
+      <ul className="grid gap-4">
+        {ex.items.map((it) => (
+          <li key={it.wrong} className="glass rounded-xl p-5">
+            <p className="flex items-start gap-3 text-lead">
+              <X className="mt-1 size-5 shrink-0 text-bad" strokeWidth={3} aria-hidden />
+              <span className="font-semibold text-fg-2 line-through decoration-bad/60">{it.wrong}</span>
+            </p>
+            <p className="mt-2 flex items-start gap-3 text-lead">
+              <Check className="mt-1 size-5 shrink-0 text-ok" strokeWidth={3} aria-hidden />
+              <span className="font-bold">{it.right}</span>
+            </p>
+            <p className="mt-2 pl-8 text-small font-semibold text-fg-2">{it.why}</p>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -408,10 +570,26 @@ function ExerciseView({
   switch (ex.kind) {
     case "teach":
       return <TeachView ex={ex} />;
+    case "dialogue":
+      return <DialogueView ex={ex} />;
+    case "rule":
+      return <RuleView ex={ex} />;
+    case "pitfall":
+      return <PitfallView ex={ex} />;
 
     case "choice":
       return (
         <div className="flex flex-col gap-6">
+          {ex.examples?.length ? (
+            <ul className="glass divide-y divide-line rounded-xl">
+              {ex.examples.map((t) => (
+                <li key={t} className="flex items-center gap-3 px-5 py-3">
+                  <SpeakButton text={t} size="sm" />
+                  <span className="text-lead font-semibold">{t}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {ex.audio ? (
             <div className="flex items-center gap-3">
               <SpeakButton text={ex.audio} size="lg" label="Play the word" />
@@ -599,8 +777,8 @@ function ExerciseView({
     case "write":
       return (
         <div className="flex flex-col gap-4">
-          <p className="text-fg-2">{ex.prompt}</p>
-          <ul className="flex flex-wrap gap-2" aria-label="Target words">
+          <p className="text-small font-bold text-fg-2">Try to use</p>
+          <ul className="-mt-2 flex flex-wrap gap-2" aria-label="Target words">
             {ex.targets.map((t) => (
               <li key={t} className="rounded-full bg-hl-soft px-3 py-1 font-bold">
                 {t}
@@ -658,6 +836,7 @@ function Completion({
   goal: number;
   onRestart: () => void;
 }) {
+  const isTest = lesson.kind === "exam";
   const accuracy = questions ? Math.round((firstTry / questions) * 100) : 100;
   const xpToday = summary?.xpToday ?? xp;
   const xpShown = useCountUp(xp, { duration: 900, delay: 300 });
@@ -670,13 +849,30 @@ function Completion({
   const goalMet = xpToday >= goal;
   const mm = Math.floor(seconds / 60);
   const ss = String(seconds % 60).padStart(2, "0");
-  const headline = accuracy === 100 ? "Perfect lesson!" : accuracy >= 80 ? "Lesson complete!" : "Good effort!";
+  const passed = accuracy >= PASS_MARK;
+  const headline = isTest ? (passed ? "Test passed!" : "Not passed yet") : accuracy === 100 ? "Perfect lesson!" : accuracy >= 80 ? "Lesson complete!" : "Good effort!";
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col items-center px-5 py-12 text-center sm:py-16">
       <div className="animate-pop"><Trophy size={150} className="animate-float" /></div>
       <h1 className="mt-4 font-display text-display font-[700] animate-rise">{headline}</h1>
       <p className="mt-1 text-lead font-semibold text-fg-2">{lesson.title}</p>
+      {isTest ? (
+        <p className={cn("mt-3 max-w-[46ch] rounded-xl px-4 py-2 font-semibold", passed ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn")}>
+          {passed ? `You scored ${accuracy}%. The next unit is open.` : `You scored ${accuracy}%. You need ${PASS_MARK}% to pass. Review your mistakes, then take the test again.`}
+        </p>
+      ) : null}
+      {lesson.canDo ? (
+        <div className="glass mt-5 flex w-full items-start gap-3 rounded-xl p-4 text-left">
+          <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", accuracy >= 80 ? "bg-ok-strong text-white" : "bg-hl-soft text-[#c98a00]")}>
+            {accuracy >= 80 ? <Check className="size-5" strokeWidth={3} aria-hidden /> : <Target className="size-5" aria-hidden />}
+          </span>
+          <div>
+            <p className="font-bold">{accuracy >= 80 ? "You can now" : "Almost there. Practise again until you can"}</p>
+            <p className="font-semibold text-fg-2">{lesson.canDo}</p>
+          </div>
+        </div>
+      ) : null}
 
       <dl className="mt-8 grid w-full grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-lg border-2 border-[#ffbf2e] bg-[#ffbf2e]/10 p-3">
@@ -748,12 +944,49 @@ function Completion({
   );
 }
 
+
+function LessonBrief({ lesson, questions, onStart, onClose }: { lesson: LessonContent; questions: number; onStart: () => void; onClose: () => void }) {
+  const b = lesson.brief!;
+  const rows = [
+    { icon: <Target className="size-5" aria-hidden />, label: "What you will learn", text: b.learn, tone: "bg-ink-soft text-ink" },
+    { icon: <Lightbulb className="size-5" aria-hidden />, label: "Why it matters", text: b.why, tone: "bg-hl-soft text-[#b07800] dark:text-[#ffd25e]" },
+    { icon: <Clock className="size-5" aria-hidden />, label: "Where you will use it", text: b.where, tone: "bg-info-soft text-info" },
+  ];
+  return (
+    <main id="main" className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col justify-center px-5 py-10">
+      <button type="button" onClick={onClose} className="mb-6 grid size-10 place-items-center self-start rounded-full text-fg-2 hover:bg-subtle hover:text-fg" aria-label="Back">
+        <X className="size-6" aria-hidden />
+      </button>
+      <p className="text-small font-bold text-fg-2">{lesson.kind === "exam" ? "Unit test" : lesson.kind === "task" ? "Real-world task" : "Lesson"} · {questions} questions</p>
+      <h1 className="mt-1 font-display text-display font-[700] leading-tight">{lesson.title}</h1>
+      <ul className="mt-8 grid gap-3">
+        {rows.map((r) => (
+          <li key={r.label} className="glass flex items-start gap-4 rounded-2xl p-4">
+            <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", r.tone)}>{r.icon}</span>
+            <div>
+              <p className="text-small font-bold text-fg-2">{r.label}</p>
+              <p className="text-lead font-semibold">{r.text}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {lesson.kind === "exam" ? <p className="mt-4 text-small font-semibold text-fg-2">Pass with {PASS_MARK}% to open the next unit. You can take the test as many times as you need.</p> : null}
+      <Button size="lg" onClick={onStart} className="mt-8 h-14 text-lead" autoFocus>
+        Start
+      </Button>
+    </main>
+  );
+}
+
 /* ------------------------------------------------------------------------- */
 /* Player                                                                     */
 /* ------------------------------------------------------------------------- */
 
 const kindName: Record<Exercise["kind"], string> = {
   teach: "Learn",
+  dialogue: "Dialogue",
+  rule: "How it works",
+  pitfall: "Watch out",
   choice: "Choose",
   multi: "Select all",
   spell: "Spelling",
@@ -810,7 +1043,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
   const [queue, setQueue] = useState<Exercise[]>(lesson.exercises);
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState<Answer>(null);
-  const [phase, setPhase] = useState<Phase>("answering");
+  const [phase, setPhase] = useState<Phase>(lesson.brief ? "brief" : "answering");
   const [result, setResult] = useState<Result | null>(null);
   const [showWhy, setShowWhy] = useState(false);
   const [firstTry, setFirstTry] = useState<Set<string>>(new Set());
@@ -833,8 +1066,8 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
   }, []);
 
   const ex = queue[index];
-  const questions = useMemo(() => lesson.exercises.filter((e) => e.kind !== "teach").length, [lesson.exercises]);
-  const isRetry = ex ? attempted.has(ex.id) && phase === "answering" && ex.kind !== "teach" : false;
+  const questions = useMemo(() => lesson.exercises.filter((e) => !isInfo(e)).length, [lesson.exercises]);
+  const isRetry = ex ? attempted.has(ex.id) && phase === "answering" && !isInfo(ex) : false;
 
   const record = useCallback(
     (r: Result) => {
@@ -846,7 +1079,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
       setAttempted((s) => new Set(s).add(ex.id));
       if (r.correct && firstAttempt && !r.practised) setFirstTry((s) => new Set(s).add(ex.id));
       playSfx(r.correct ? "correct" : "wrong");
-      if (!r.correct && firstAttempt && ex.kind !== "teach") {
+      if (!r.correct && firstAttempt && !isInfo(ex)) {
         mistakes.current.push({
           lessonId: lesson.id,
           prompt: promptText(ex),
@@ -865,7 +1098,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
   );
 
   const check = useCallback(() => {
-    if (!ex || ex.kind === "teach" || ex.kind === "speak") return;
+    if (!ex || isInfo(ex) || ex.kind === "speak") return;
     if (!isAnswered(ex, answer)) return;
     record(evaluate(ex, answer));
   }, [ex, answer, record]);
@@ -926,7 +1159,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
       const typing = target.tagName === "TEXTAREA" || target.tagName === "INPUT";
       if (e.key === "Enter" && !e.shiftKey) {
         if (target.tagName === "BUTTON" && !typing) return;
-        if (phase === "feedback" || (ex?.kind === "teach" && phase === "answering")) {
+        if (phase === "feedback" || (ex && isInfo(ex) && phase === "answering")) {
           e.preventDefault();
           next();
         } else if (phase === "answering") {
@@ -944,6 +1177,10 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [phase, ex, next, check]);
+
+  if (phase === "brief") {
+    return <LessonBrief lesson={lesson} questions={questions} onStart={() => { setStarted(Date.now()); setPhase("answering"); }} onClose={() => router.push("/learn")} />;
+  }
 
   if (phase === "done" && summary?.streakExtended && !celebrated) {
     return <StreakCelebration from={summary.streakBefore} to={summary.streakAfter} week={lastDays(readLearner(), 7)} onDone={() => setCelebrated(true)} />;
@@ -1003,7 +1240,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
       {/* Body */}
       <div className="mx-auto flex w-full max-w-3xl flex-1 gap-10 xl:max-w-6xl">
       <main id="main" className="w-full min-w-0 max-w-3xl flex-1 px-5 pb-56 pt-8 sm:px-6 sm:pt-12">
-        {ex.kind !== "teach" ? (
+        {!isInfo(ex) ? (
           <div className="mb-6">
             {isRetry ? (
               <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-3 py-1 text-small font-bold text-warn">
@@ -1011,14 +1248,10 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
               </p>
             ) : null}
             <p className="inline-flex rounded-full bg-brand px-3 py-1 text-caption font-bold text-white">{ex.instruction}</p>
-            {"prompt" in ex && ex.kind !== "write" ? (
-              <h1 className="mt-3 font-display text-h1 font-[700]">{ex.prompt}</h1>
-            ) : ex.kind === "write" ? (
-              <h1 className="mt-3 font-display text-h1 font-[700]">{ex.prompt}</h1>
-            ) : null}
+            {"prompt" in ex ? <h1 className="mt-3 font-display text-h1 font-[700]">{ex.prompt}</h1> : null}
           </div>
         ) : (
-          <p className="mb-4 inline-flex rounded-full bg-gold px-3 py-1 text-caption font-bold">{ex.sound ? "New sound" : "Learn"}</p>
+          <p className="mb-4 inline-flex rounded-full bg-gold px-3 py-1 text-caption font-bold">{infoLabel(ex)}</p>
         )}
         <ExerciseView
           key={`${ex.id}-${index}`}
@@ -1062,7 +1295,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
                   </p>
                   {!result.correct ? (
                     <p className="mt-0.5 text-fg">
-                      <span className="font-semibold">Correct answer: </span>
+                      <span className="font-semibold">{ex.kind === "write" ? "A model answer: " : "Correct answer: "}</span>
                       <span className="font-bold">{correctAnswerText(ex)}</span>
                     </p>
                   ) : null}
@@ -1095,7 +1328,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
               ) : (
                 <span />
               )}
-              {ex.kind === "teach" ? (
+              {isInfo(ex) ? (
                 <Button size="lg" onClick={next} className="min-w-44">
                   Got it
                 </Button>

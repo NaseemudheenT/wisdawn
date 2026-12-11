@@ -29,11 +29,9 @@ export default function LevelsPage() {
               <section
                 aria-labelledby={`${lv.id}-h`}
                 className={
-                  lv.status === "current"
-                    ? "glass rounded-lg border-2 p-5 sm:p-6"
-                    : "glass rounded-lg p-5 sm:p-6"
+                  lv.ready ? "glass rounded-lg border-2 p-5 sm:p-6" : "glass rounded-lg p-5 sm:p-6"
                 }
-                style={lv.status === "current" ? { borderColor: levelColor[lv.id] } : undefined}
+                style={lv.ready ? { borderColor: levelColor[lv.id] } : undefined}
               >
                 <div className="flex items-start gap-5">
                   <span
@@ -47,8 +45,7 @@ export default function LevelsPage() {
                       <h2 id={`${lv.id}-h`} className="font-display text-h2 font-[700]">
                         {lv.name}
                       </h2>
-                      {lv.status === "current" ? <Badge tone="hl">Your level</Badge> : null}
-                      {lv.status === "locked" ? <Badge icon={<Lock aria-hidden />}>Coming soon</Badge> : null}
+                      {lv.ready ? <Badge tone="ok">Available</Badge> : <Badge icon={<Lock aria-hidden />}>In preparation</Badge>}
                     </div>
                     <p className="mt-1 text-fg-2">{lv.summary}</p>
                     <ul className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -59,8 +56,34 @@ export default function LevelsPage() {
                         </li>
                       ))}
                     </ul>
+                    {lv.grammar ? (
+                      <div className="mt-5 grid gap-4 sm:grid-cols-3">
+                        {[
+                          { label: "Grammar", items: lv.grammar },
+                          { label: "Vocabulary", items: lv.vocabulary ?? [] },
+                          { label: "Pronunciation", items: lv.pronunciation ?? [] },
+                        ].map((col) => (
+                          <div key={col.label} className="rounded-xl bg-subtle p-4">
+                            <p className="mb-2 text-small font-bold" style={{ color: levelColor[lv.id] }}>
+                              {col.label}
+                            </p>
+                            <ul className="grid gap-1 text-small font-semibold text-fg-2">
+                              {col.items.map((it) => (
+                                <li key={it}>{it}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                    {lv.completionTask ? (
+                      <p className="mt-4 text-small font-semibold text-fg-2">
+                        <span className="font-bold text-fg">Completion task: </span>
+                        {lv.completionTask}
+                      </p>
+                    ) : null}
                     <div className="mt-5 flex flex-wrap items-center gap-4">
-                      {lv.status === "current" ? (
+                      {lv.ready ? (
                         <>
                           <ButtonLink href="/learn" size="sm" className="ml-auto">
                             Continue
@@ -68,7 +91,7 @@ export default function LevelsPage() {
                         </>
                       ) : (
                         <>
-                          <span className="text-small text-fg-3">{lv.plannedUnits} units, opening soon</span>
+                          <span className="text-small text-fg-3">{lv.plannedUnits} units planned. Lessons are being written.</span>
                         </>
                       )}
                     </div>
@@ -79,8 +102,8 @@ export default function LevelsPage() {
           ))}
         </ol>
         <p className="mt-6 text-small text-fg-3">
-          Level outcomes are our summary of the CEFR global scale. Wisdawn certificates show your results on our
-          assessments; they are not official CEFR certification.
+          Level outcomes are our summary of the CEFR global scale. Wisdawn results are an estimated learning level based on
+          our assessments; they are not an official CEFR result or certificate.
         </p>
       </ScreenState>
     </>

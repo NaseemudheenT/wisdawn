@@ -42,3 +42,14 @@ Next: Phase 11 (visual assets) per the agreed order, once Phase 01 is reviewed.
 - Living streak flame (three flickering layers, glow, sparks) and a full-screen streak celebration with a rolling counter and the week filling in.
 - Confetti and counting-up numbers on lesson complete; gem bursts when claiming missions and chests.
 - Progress tracking: 20-week activity map, monthly streak calendar and personal bests.
+
+## 2026-12-11 (evening): The course
+
+- New logo: dawn over still water (a half sun with its reflection, a morning star) on a round badge. Name unchanged. Favicon and touch icon regenerated.
+- Course rebuilt to the master course specification: seven levels (Pre-A1 to C2), 61 units, 376 lessons, each level with outcomes, grammar, vocabulary and pronunciation syllabi and a completion task.
+- Teaching engine: every lesson opens with a brief (what you will learn, why it matters, where you will use it); new screen types for guided discovery, rule tables, mistakes to avoid and model dialogues with voices; writing tasks are checked against named criteria and done twice (attempt, feedback, improved attempt); the end screen states what the learner can now do.
+- Pre-A1 reshaped to the spec's 6 units (72 lessons). A1 written in full (69 lessons): every grammar point taught by discovery, then rule, mistakes, practice and use; a dialogue, reading or listening and a real-world task in every unit.
+- Tests count only at 70% or more. Level report with estimated level, test results and next steps. Certificates for Pre-A1 and A1.
+- The night sky shows the moon in its real phase for the date, lit on the correct side, with earthshine.
+- Learn page groups units by level; levels still being written show their syllabus as an outline.
+- Content check now validates every answer key, duplicate options, word banks and that every model answer passes its own criteria: 141 playable lessons, 1,311 exercises, 0 problems.

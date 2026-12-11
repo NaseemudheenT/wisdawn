@@ -14,7 +14,8 @@ export function speak(text: string, { rate = 0.9, accent = "en-GB" }: { rate?: n
   if (!canSpeak()) return false;
   const synth = window.speechSynthesis;
   synth.cancel();
-  const u = new SpeechSynthesisUtterance(text);
+  // Read symbols naturally: "Spain → Spanish" becomes "Spain, Spanish"; "·" becomes a pause.
+  const u = new SpeechSynthesisUtterance(text.replace(/\s*→\s*/g, ", ").replace(/\s*·\s*/g, ", "));
   const voices = synth.getVoices();
   const voice =
     voices.find((v) => v.lang === accent && /natural|neural|premium|enhanced/i.test(v.name)) ??

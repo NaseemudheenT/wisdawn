@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, BookOpenText, Check, Dumbbell, Lock, Star, Trophy as TrophyIcon, Zap } from "lucide-react";
+import { BookOpen, BookOpenText, Check, ChevronDown, Dumbbell, Lock, Star, Target, Trophy as TrophyIcon, Zap } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { LessonRef, Unit } from "@/data/types";
 import { useLearner, type LearnerState } from "@/lib/learner-store";
-import { levelProgress, liveUnits } from "@/lib/progress";
+import { levels } from "@/data/curriculum";
+import type { Level } from "@/data/types";
+import { levelProgress, levelStatus, liveUnits } from "@/lib/progress";
 import { TutorBot } from "@/components/art/objects";
 import { GoalRing, LeagueCard, MissionsCard, StreakCard, UnitChest } from "@/components/home/rail";
 
@@ -28,11 +30,11 @@ const offsets = [0, 52, 84, 52, 0, -52, -84, -52];
 function NodeIcon({ lesson }: { lesson: LessonRef }) {
   if (lesson.status === "locked") return <Lock className="size-7" strokeWidth={2.6} aria-hidden />;
   if (lesson.status === "done" && lesson.kind === "lesson") return <Check className="size-9" strokeWidth={3.4} aria-hidden />;
-  const Icon = lesson.kind === "exam" ? TrophyIcon : lesson.kind === "mastery" ? Star : lesson.kind === "story" ? BookOpenText : lesson.kind === "practice" ? Dumbbell : Star;
+  const Icon = lesson.kind === "exam" ? TrophyIcon : lesson.kind === "mastery" ? Star : lesson.kind === "story" ? BookOpenText : lesson.kind === "practice" ? Dumbbell : lesson.kind === "task" ? Target : Star;
   return <Icon className="size-8" strokeWidth={2.6} fill={lesson.kind === "mastery" || lesson.kind === "lesson" ? "currentColor" : "none"} aria-hidden />;
 }
 
-const kindLabel: Record<LessonRef["kind"], string> = { lesson: "Lesson", practice: "Practice", story: "Story", mastery: "Mastery challenge", exam: "Unit exam" };
+const kindLabel: Record<LessonRef["kind"], string> = { lesson: "Lesson", practice: "Practice", story: "Story", mastery: "Mastery challenge", exam: "Unit test", task: "Real-world task" };
 
 function PathNode({ lesson, colour, offset, open, onOpen }: { lesson: LessonRef; colour: (typeof palette)[number]; offset: number; open: boolean; onOpen: () => void }) {
   const router = useRouter();
@@ -143,9 +145,70 @@ function UnitBlock({ unit, index, s, open, setOpen }: { unit: Unit; index: numbe
   );
 }
 
+function LevelBanner({ level, s, open, onToggle }: { level: Level; s: LearnerState; open: boolean; onToggle?: () => void }) {
+  const status = levelStatus(s, level.id);
+  const progress = levelProgress(s, level.id);
+  const lessons = liveUnits(s).filter((u) => u.levelId === level.id).flatMap((u) => u.chapters.flatMap((c) => c.lessons)).length;
+  return (
+    <div className="glass mb-10 rounded-2xl p-5">
+      <div className="flex items-center gap-4">
+        <span className="grid size-14 shrink-0 place-items-center rounded-2xl font-display text-h3 font-[700] text-white shadow-[0_4px_0_rgb(0_0_0/0.25)]" style={{ background: `color-mix(in srgb, ${"var(--lv-" + (level.id === "pre-a1" ? "pre" : level.id) + ")"} 85%, #000)` }}>
+          {level.code.replace("Pre-", "")}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-small font-bold text-fg-2">
+            {level.code} · {status === "done" ? "Complete" : status === "current" ? "Your level now" : status === "soon" ? "Lessons in preparation" : `${lessons} lessons`}
+          </p>
+          <h2 className="font-display text-h2 font-[700] leading-tight">{level.name}</h2>
+          {level.ready ? (
+            <div className="mt-2 flex items-center gap-3">
+              <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full bg-[linear-gradient(90deg,#18b67e,#2fcf9a)]" style={{ width: `${Math.max(progress, 2)}%` }} />
+              </div>
+              <span className="text-small font-bold text-fg-2 tabular">{progress}%</span>
+            </div>
+          ) : (
+            <p className="mt-1 text-small font-semibold text-fg-2">{level.summary}</p>
+          )}
+        </div>
+        {onToggle ? (
+          <button type="button" onClick={onToggle} aria-expanded={open} className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl border-2 border-line px-3 text-small font-bold text-fg-2 hover:border-line-strong hover:text-fg">
+            Syllabus <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
+          </button>
+        ) : null}
+      </div>
+      {level.completionTask ? <p className="mt-4 rounded-xl bg-subtle px-4 py-3 text-small font-semibold text-fg-2"><span className="font-bold text-fg">Completion task: </span>{level.completionTask}</p> : null}
+    </div>
+  );
+}
+
+function SyllabusOutline({ level, s }: { level: Level; s: LearnerState }) {
+  const list = liveUnits(s).filter((u) => u.levelId === level.id);
+  return (
+    <div className="mb-14 grid gap-3">
+      {list.map((u) => (
+        <div key={u.id} className="glass rounded-xl p-4">
+          <p className="font-display text-h3 font-[600]">
+            Unit {u.number}: {u.title}
+          </p>
+          <p className="mt-1 text-small font-semibold text-fg-2">{u.covers.join(" · ")}</p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {u.chapters.flatMap((c) => c.lessons).map((l) => (
+              <li key={l.id} className="rounded-full bg-subtle px-3 py-1 text-caption font-bold text-fg-2">
+                {l.title}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function LearnView() {
   const s = useLearner();
   const [open, setOpen] = useState<string | null>(null);
+  const [outline, setOutline] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -157,35 +220,31 @@ export function LearnView() {
   }, [open]);
 
   if (!s) return <div className="h-[60vh] animate-pulse rounded-xl bg-subtle" aria-busy="true" />;
-  const units = liveUnits(s);
-  const progress = levelProgress(s);
+  const all = liveUnits(s);
 
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0">
-        <div className="glass mb-10 flex items-center gap-4 rounded-xl p-4">
-          <span className="grid size-12 place-items-center rounded-xl bg-[linear-gradient(160deg,#18b67e,#2fcf9a)] font-display text-small font-[700] text-white shadow-[0_4px_0_#0f8a5e]">A0</span>
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-h3 font-[600]">Pre-A1 Foundations</p>
-            <div className="mt-1 flex items-center gap-3">
-              <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full bg-[linear-gradient(90deg,#18b67e,#2fcf9a)]" style={{ width: `${Math.max(progress, 2)}%` }} />
-              </div>
-              <span className="text-small font-bold text-fg-2 tabular">{progress}%</span>
-            </div>
-          </div>
-          <Link href="/learn/levels" className="hidden h-10 items-center rounded-xl border-2 border-line px-4 text-small font-bold text-fg-2 hover:border-line-strong hover:text-fg sm:flex">
-            All levels
-          </Link>
-        </div>
         <div className="mx-auto max-w-xl">
-          {units.map((u, i) => (
-            <UnitBlock key={u.id} unit={u} index={i} s={s} open={open} setOpen={setOpen} />
-          ))}
-          <div className="glass rounded-xl p-6 text-center">
-            <p className="font-display text-h3 font-[600]">A1 Beginner is next</p>
-            <p className="mt-1 text-small text-fg-2">New units open as the course grows. Finish Pre-A1 to be ready.</p>
-          </div>
+          {levels.map((lv) => {
+            const units = all.filter((u) => u.levelId === lv.id);
+            if (!lv.ready) {
+              return (
+                <section key={lv.id} aria-label={`${lv.code} ${lv.name}`}>
+                  <LevelBanner level={lv} s={s} open={outline === lv.id} onToggle={() => setOutline(outline === lv.id ? null : lv.id)} />
+                  {outline === lv.id ? <SyllabusOutline level={lv} s={s} /> : null}
+                </section>
+              );
+            }
+            return (
+              <section key={lv.id} aria-label={`${lv.code} ${lv.name}`} id={`level-${lv.id}`}>
+                <LevelBanner level={lv} s={s} open={false} />
+                {units.map((u, i) => (
+                  <UnitBlock key={u.id} unit={u} index={i + (lv.id === "a1" ? 3 : 0)} s={s} open={open} setOpen={setOpen} />
+                ))}
+              </section>
+            );
+          })}
         </div>
       </div>
       <aside className="hidden h-fit flex-col gap-5 xl:sticky xl:top-24 xl:flex">

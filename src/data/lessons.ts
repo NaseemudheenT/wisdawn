@@ -1,8 +1,9 @@
 import { DEMO_LESSON_ID } from "./curriculum";
-import type { Exercise, LessonContent } from "./types";
-import { preA1 } from "./content/pre-a1";
+import { isInfo, type Exercise, type LessonContent, type LevelId } from "./types";
+import { preA1, type LessonDraft } from "./content/pre-a1";
+import { a1 } from "./content/a1";
 import type { Draft } from "./content/builders";
-import { course } from "@/lib/progress";
+import { course, type CourseLesson } from "@/lib/progress";
 
 /**
  * The demo lesson exercises every question type the lesson player supports.
@@ -119,15 +120,19 @@ export const demoLesson: LessonContent = {
 
 const toExercises = (lessonId: string, items: Draft[]): Exercise[] => items.map((e, i) => ({ ...e, id: `${lessonId}-${i}` }) as Exercise);
 
-function draftFor(title: string, lessonId: string): Exercise[] {
-  if (lessonId === DEMO_LESSON_ID) return demoLesson.exercises;
-  const d = preA1[title];
-  return d ? toExercises(lessonId, d.items) : [];
+const content: Partial<Record<LevelId, Record<string, LessonDraft>>> = { "pre-a1": preA1, a1 };
+
+function draftFor(ref: CourseLesson): LessonDraft | null {
+  if (ref.title === "Short vowels: a and e") return { objective: demoLesson.objective, items: demoLesson.exercises as unknown as Draft[], words: ["cat", "map", "bag", "bed", "pen", "red", "ten", "hat"], brief: { learn: "The short a sound in cat and the short e sound in bed.", why: "Mixing them up changes words: bad and bed, man and men.", where: "Every time you read or say words like hat, map, pen and ten." }, canDo: "hear, say and spell short a and short e" };
+  return content[ref.unit.levelId]?.[ref.title] ?? null;
 }
 
-/** Evenly sample questions from a set of lessons for a mastery challenge or exam. */
-function sample(lessonIds: { id: string; title: string }[], count: number, offset: number): Exercise[] {
-  const pool = lessonIds.flatMap((l) => draftFor(l.title, l.id).filter((e) => e.kind !== "teach" && e.kind !== "write"));
+/** Evenly sample questions from a set of lessons for a mastery challenge or test. */
+function sample(refs: CourseLesson[], count: number, offset: number): Exercise[] {
+  const pool = refs.flatMap((r) => {
+    const d = draftFor(r);
+    return d ? toExercises(r.id, d.items).filter((e) => !isInfo(e) && e.kind !== "write") : [];
+  });
   if (pool.length <= count) return pool;
   const step = pool.length / count;
   return Array.from({ length: count }, (_, i) => pool[Math.floor(i * step + offset) % pool.length]);
@@ -135,22 +140,35 @@ function sample(lessonIds: { id: string; title: string }[], count: number, offse
 
 export function getLessonContent(id: string): LessonContent | null {
   const ref = course.find((l) => l.id === id);
-  if (!ref) return null;
-  const base = { id, title: ref.title, unitId: ref.unit.id, levelId: ref.unit.levelId };
-  if (id === DEMO_LESSON_ID) return { ...demoLesson, words: ["cat", "map", "bag", "bed", "pen", "red", "ten", "hat"] };
+  if (!ref || !ref.ready) return null;
+  const base = { id, title: ref.title, unitId: ref.unit.id, levelId: ref.unit.levelId, kind: ref.kind };
 
   if (ref.kind === "exam" || ref.kind === "mastery") {
-    const final = ref.unit.id === "pre-a1-u8" && ref.kind === "exam";
-    const scope = course.filter((l) => (final ? true : l.unit.id === ref.unit.id) && l.kind !== "exam" && l.kind !== "mastery");
-    const questions = sample(scope, final ? 20 : ref.kind === "exam" ? 12 : 10, ref.kind === "exam" ? 1 : 0).map((e, i) => ({ ...e, id: `${id}-${i}` }));
+    const final = /final assessment$/.test(ref.title);
+    const scope = course.filter((l) => (final ? l.unit.levelId === ref.unit.levelId : l.unit.id === ref.unit.id) && l.kind !== "exam" && l.kind !== "mastery");
+    const questions = sample(scope, final ? 24 : ref.kind === "exam" ? 14 : 10, ref.kind === "exam" ? 1 : 0).map((e, i) => ({ ...e, id: `${id}-${i}` }));
+    const level = ref.unit.levelId === "pre-a1" ? "Pre-A1" : ref.unit.levelId.toUpperCase();
     return {
       ...base,
-      objective: final ? "Show everything you have learned in Pre-A1." : ref.kind === "exam" ? `Show what you learned in Unit ${ref.unit.number}.` : "Answer quickly and accurately to prove mastery.",
+      objective: final ? `Show everything you have learned in ${level}.` : ref.kind === "exam" ? `Show what you learned in Unit ${ref.unit.number}.` : "Answer quickly and accurately to prove mastery.",
       exercises: questions,
+      brief: final
+        ? { learn: `A mixed test of everything in ${level}: listening, reading, grammar and vocabulary.`, why: "It shows whether you are ready for the next level, with evidence, not guesses.", where: "Passing it earns your certificate and an estimated level." }
+        : ref.kind === "exam"
+          ? { learn: `Questions from every lesson in Unit ${ref.unit.number}: ${ref.unit.title}.`, why: "A unit only counts as complete when you can show what you learned.", where: "Passing opens the next unit." }
+          : { learn: "A quick mixed challenge from this unit.", why: "Recalling under light pressure makes knowledge stick.", where: "Everywhere you use these sounds and words." },
+      canDo: final ? `use the English of ${level} with confidence` : ref.kind === "exam" ? `show what you learned in ${ref.unit.title}` : undefined,
     };
   }
 
-  const d = preA1[ref.title];
+  const d = draftFor(ref);
   if (!d) return null;
-  return { ...base, objective: d.objective, exercises: toExercises(id, d.items), words: d.words };
+  return {
+    ...base,
+    objective: d.objective,
+    exercises: ref.title === "Short vowels: a and e" ? demoLesson.exercises : toExercises(id, d.items),
+    words: d.words,
+    brief: d.brief ?? { learn: d.objective, why: `It is a building block of ${ref.unit.title.toLowerCase()}.`, where: "In everyday conversations, reading and writing." },
+    canDo: d.canDo,
+  };
 }

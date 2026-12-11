@@ -3,55 +3,59 @@ import { cn } from "@/lib/cn";
 import { brand } from "@/lib/brand";
 
 /**
- * The Wisdawn mark: a sun rising behind a W-shaped horizon, on a dawn-sky tile.
- * Wisdom + dawn: learning that rises with you every day.
+ * The Wisdawn mark: dawn over still water. A sun rises on the horizon inside a
+ * round badge, the last star of the night still shining above it and the light
+ * reflected below. Night turning into day, every day: learning that rises with you.
  */
 export function Emblem({ size = 48, className, glow = true }: { size?: number; className?: string; glow?: boolean }) {
   const id = useId().replace(/:/g, "");
-  const horizon = "M7 37 L19.5 50.5 L32 37 L44.5 50.5 L57 37";
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" className={cn("shrink-0 overflow-visible", className)} aria-hidden focusable="false">
       <defs>
-        <linearGradient id={`${id}sky`} x1="0" y1="2" x2="0" y2="62" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#4326d9" />
-          <stop offset="0.5" stopColor="#8a3ff5" />
-          <stop offset="0.78" stopColor="#f0679a" />
-          <stop offset="1" stopColor="#ff9f4a" />
+        <linearGradient id={`${id}sky`} x1="0" y1="4" x2="0" y2="40" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#24137a" />
+          <stop offset="0.45" stopColor="#5a2fe0" />
+          <stop offset="0.8" stopColor="#c64fd0" />
+          <stop offset="1" stopColor="#ff8a6a" />
         </linearGradient>
-        <radialGradient id={`${id}sun`} cx="32" cy="31" r="13" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#fffbe0" />
-          <stop offset="0.55" stopColor="#ffd34d" />
-          <stop offset="1" stopColor="#ffa41f" />
+        <linearGradient id={`${id}sun`} x1="0" y1="22" x2="0" y2="40" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#fff7cc" />
+          <stop offset="0.5" stopColor="#ffd45a" />
+          <stop offset="1" stopColor="#ff9a2e" />
+        </linearGradient>
+        <linearGradient id={`${id}sea`} x1="0" y1="40" x2="0" y2="62" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#3b22b8" />
+          <stop offset="1" stopColor="#170c55" />
+        </linearGradient>
+        <radialGradient id={`${id}glow`} cx="32" cy="40" r="22" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#ffd45a" stopOpacity="0.75" />
+          <stop offset="1" stopColor="#ffd45a" stopOpacity="0" />
         </radialGradient>
-        <linearGradient id={`${id}land`} x1="0" y1="37" x2="0" y2="62" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#2c1896" />
-          <stop offset="1" stopColor="#1a0f5e" />
-        </linearGradient>
-        <clipPath id={`${id}tile`}>
-          <rect x="2" y="2" width="60" height="60" rx="18" />
+        <clipPath id={`${id}c`}>
+          <circle cx="32" cy="32" r="29" />
         </clipPath>
         {glow ? (
-          <filter id={`${id}g`} x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#7b3ff2" floodOpacity="0.5" />
+          <filter id={`${id}f`} x="-30%" y="-30%" width="160%" height="160%">
+            <feDropShadow dx="0" dy="3" stdDeviation="3.5" floodColor="#6a35f0" floodOpacity="0.5" />
           </filter>
         ) : null}
       </defs>
-      <g filter={glow ? `url(#${id}g)` : undefined}>
-        <g clipPath={`url(#${id}tile)`}>
-          <rect x="2" y="2" width="60" height="60" fill={`url(#${id}sky)`} />
-          <circle cx="32" cy="31" r="20" fill="#ffd34d" opacity="0.22" />
-          <g stroke="#ffe27a" strokeWidth="2.6" strokeLinecap="round" opacity="0.95">
-            {[-150, -120, -90, -60, -30].map((a) => {
-              const r = (a * Math.PI) / 180;
-              return <line key={a} x1={32 + Math.cos(r) * 16.5} y1={31 + Math.sin(r) * 16.5} x2={32 + Math.cos(r) * 21.5} y2={31 + Math.sin(r) * 21.5} />;
-            })}
+      <g filter={glow ? `url(#${id}f)` : undefined}>
+        <g clipPath={`url(#${id}c)`}>
+          <rect x="0" y="0" width="64" height="41" fill={`url(#${id}sky)`} />
+          <circle cx="32" cy="40" r="22" fill={`url(#${id}glow)`} />
+          <path d="M18 40 A14 14 0 0 1 46 40 Z" fill={`url(#${id}sun)`} />
+          <rect x="0" y="40" width="64" height="24" fill={`url(#${id}sea)`} />
+          <g stroke="#ffd45a" strokeLinecap="round">
+            <line x1="21" y1="44.5" x2="43" y2="44.5" strokeWidth="2.4" opacity="0.95" />
+            <line x1="25" y1="49.5" x2="39" y2="49.5" strokeWidth="2.2" opacity="0.7" />
+            <line x1="28.5" y1="54.5" x2="35.5" y2="54.5" strokeWidth="2" opacity="0.45" />
           </g>
-          <circle cx="32" cy="31" r="12" fill={`url(#${id}sun)`} />
-          <path d={`${horizon} L57 64 L7 64 Z`} fill={`url(#${id}land)`} />
-          <path d="M2 37 H7 M57 37 H62" stroke="#fff" strokeWidth="6.5" strokeLinecap="round" opacity="0.0" />
+          <path d="M17 13.5 L18.2 17 L21.7 18.2 L18.2 19.4 L17 22.9 L15.8 19.4 L12.3 18.2 L15.8 17 Z" fill="#ffffff" />
+          <circle cx="25.5" cy="11" r="1" fill="#ffffff" opacity="0.8" />
+          <circle cx="44" cy="15" r="0.9" fill="#ffffff" opacity="0.6" />
         </g>
-        <path d={horizon} fill="none" stroke="#fff" strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
-        <rect x="2.5" y="2.5" width="59" height="59" rx="17.5" fill="none" stroke="#fff" strokeOpacity="0.25" />
+        <circle cx="32" cy="32" r="29" fill="none" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="1.2" />
       </g>
     </svg>
   );
@@ -60,8 +64,8 @@ export function Emblem({ size = 48, className, glow = true }: { size?: number; c
 /** App icon: the mark on a soft tile, used for install icons and the favicon. */
 export function AppIcon({ size = 64, className }: { size?: number; className?: string }) {
   return (
-    <span className={cn("inline-grid shrink-0 place-items-center rounded-[28%] bg-elevated shadow-[inset_0_0_0_1px_var(--line)]", className)} style={{ width: size, height: size }} aria-hidden>
-      <Emblem size={size * 0.72} glow={false} />
+    <span className={cn("inline-grid shrink-0 place-items-center rounded-[28%] bg-[#120a3d]", className)} style={{ width: size, height: size }} aria-hidden>
+      <Emblem size={size * 0.8} glow={false} />
     </span>
   );
 }

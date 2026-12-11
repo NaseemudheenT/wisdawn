@@ -17,7 +17,8 @@ const kindLabel: Record<LessonRef["kind"], string> = {
   practice: "Practice",
   story: "Story",
   mastery: "Mastery challenge",
-  exam: "Unit exam",
+  exam: "Unit test",
+  task: "Real-world task",
 };
 
 function KindIcon({ kind, className }: { kind: LessonRef["kind"]; className?: string }) {
@@ -36,14 +37,14 @@ export function LessonTile({ lesson, size = 56 }: { lesson: LessonRef; size?: nu
         lesson.status === "done" && "bg-brand glow text-on-ink",
         lesson.status === "current" && "bg-gold ring-4 ring-hl/30 shadow-[0_0_24px_rgb(255_200_60/0.6)]",
         lesson.status === "open" && "border-2 border-ink bg-surface text-ink",
-        lesson.status === "locked" && "bg-muted text-fg-3",
+        (lesson.status === "locked" || lesson.status === "soon") && "bg-muted text-fg-3",
       )}
       style={{ width: s, height: s }}
       aria-hidden
     >
       {lesson.status === "done" ? (
         lesson.kind === "lesson" ? <Check strokeWidth={3} /> : <KindIcon kind={lesson.kind} />
-      ) : lesson.status === "locked" ? (
+      ) : lesson.status === "locked" || lesson.status === "soon" ? (
         <Lock />
       ) : (
         <KindIcon kind={lesson.kind} />
@@ -54,7 +55,7 @@ export function LessonTile({ lesson, size = 56 }: { lesson: LessonRef; size?: nu
 
 export function LessonRow({ lesson, href }: { lesson: LessonRef; href: string }) {
   const statusText =
-    lesson.status === "done" ? "Completed" : lesson.status === "current" ? "Up next" : lesson.status === "open" ? "Open" : "Locked";
+    lesson.status === "done" ? "Completed" : lesson.status === "current" ? "Up next" : lesson.status === "open" ? "Open" : lesson.status === "soon" ? "In preparation" : "Locked";
   const content = (
     <>
       <LessonTile lesson={lesson} />
@@ -67,6 +68,14 @@ export function LessonRow({ lesson, href }: { lesson: LessonRef; href: string })
       </span>
     </>
   );
+  if (lesson.status === "soon") {
+    return (
+      <div className="flex items-center gap-4 rounded-lg p-3 opacity-70">
+        {content}
+        <span className="text-small font-semibold text-fg-3">In preparation</span>
+      </div>
+    );
+  }
   if (lesson.status === "current") {
     return (
       <div className="flex flex-col gap-3 rounded-lg border border-[rgb(255_200_60/0.5)] bg-[linear-gradient(120deg,rgb(255_190_60/0.16),rgb(124_77_255/0.12))] p-3 pr-4 sm:flex-row sm:items-center">
@@ -120,7 +129,7 @@ export function UnitNumber({ unit, size = 64 }: { unit: Unit; size?: number }) {
         "grid shrink-0 place-items-center rounded-[30%] font-display font-[800] tabular",
         unit.status === "done" && "bg-brand glow text-on-ink",
         unit.status === "current" && "bg-gold shadow-[0_0_24px_rgb(255_200_60/0.55)]",
-        unit.status === "locked" && "bg-muted text-fg-3",
+        (unit.status === "locked" || unit.status === "soon") && "bg-muted text-fg-3",
       )}
       style={{ width: size, height: size, fontSize: size * 0.48 }}
       aria-hidden

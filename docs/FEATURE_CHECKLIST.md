@@ -41,12 +41,19 @@ missions, practice, every account page, theme switch).
 | Feature | Status |
 |---|---|
 | Lesson player: teaching screens, 8 exercise types, feedback, retry, completion, sound effects | ✅ |
-| Pre-A1 course: 8 units, 50 lessons, 468 exercises (British English, London examples), unit exams, final assessment | ✅ |
+| Teaching method from the master course spec: lesson brief (what, why, where), guided discovery ("Notice the pattern"), rule tables, mistakes to avoid, model dialogues, reading, real-world tasks with criteria feedback and a second attempt, "You can now…" can-do statements | ✅ |
+| Pass mark of 70% on unit tests and final assessments; a test only counts once passed | ✅ |
+| Full course map Pre-A1 to C2 (61 units, 376 lessons) with outcomes, grammar, vocabulary and pronunciation syllabi and a completion task per level | ✅ |
+| Pre-A1 Foundations: 6 units, 72 lessons, all written | ✅ |
+| A1 Beginner: 9 units, 69 lessons, all written (grammar by discovery, dialogues, readings, tasks, unit tests, final assessment) | ✅ |
+| Level report: estimated level ("not an official CEFR result"), tests taken, recommended next steps | ✅ |
+| Certificates for Pre-A1 and A1 (print or save as PDF) | ✅ |
 | Practice session (mixed) and 9 skill labs drawing on finished lessons | ✅ |
 | Dictionary: any English word, with pronunciation audio and examples (Free Dictionary API) | ✅ |
 | Listening via browser text-to-speech (en-GB); speaking via browser speech recognition | ✅ |
 | Stories and grammar reference | 🟡 (one complete story and one complete grammar topic) |
-| A1 to C2 courses | ⏳ Phase 04 |
+| A2 to C2 lesson content | ⏳ course maps and lesson titles are live; lessons are being written (shown as "In preparation") |
+| Placement test | ⏳ setup question sets the starting unit for now |
 | AI tutor and conversation partner | ⏳ Phase 07 (screens built, marked "coming soon") |
 
 ## Internal tools

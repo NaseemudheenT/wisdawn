@@ -2,11 +2,13 @@
  * The live sky behind the whole app.
  * Day: a morning sky; the sun rises from the horizon, its rays turn slowly,
  * soft volumetric clouds drift past and birds fly over.
- * Night: twinkling stars drift, the moon rises (warm near the horizon, silver
- * once high), thin clouds pass and the odd shooting star crosses.
+ * Night: twinkling stars drift, the moon rises in tonight's real phase (warm near the
+ * horizon, silver once high), thin clouds pass and the odd shooting star crosses.
  * Switching theme replays the sunrise or moonrise. All motion stops with Reduce motion.
  * Clouds use SVG fractal-noise displacement, so every cloud has its own natural shape.
  */
+
+import { Moon } from "./moon";
 
 const SEEDS = [3, 11, 19, 27, 41, 53];
 
@@ -138,13 +140,7 @@ export function Sky() {
         <div className="parallax-far absolute right-[10vw] top-[7vh]">
           <div className="moon-rise">
             <span className="moon-halo" />
-            <span className="moon-disc">
-              <span className="crater left-[22%] top-[26%] size-[18%]" />
-              <span className="crater left-[56%] top-[48%] size-[24%]" />
-              <span className="crater left-[30%] top-[62%] size-[12%]" />
-              <span className="crater left-[62%] top-[20%] size-[10%]" />
-              <span className="crater left-[14%] top-[50%] size-[8%]" />
-            </span>
+            <Moon />
           </div>
         </div>
         <span className="shooting-star left-[70vw] top-[12vh]" />

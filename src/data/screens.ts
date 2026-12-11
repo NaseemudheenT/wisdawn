@@ -58,7 +58,7 @@ function s(
 }
 
 const A = "A. Start and setup";
-const B = "B. Onboarding";
+// Section B (onboarding) is now the single setup page listed under A.
 const C = "C. Main dashboard";
 const D = "D. Learning path";
 const E = "E. Lesson interface";
@@ -91,28 +91,9 @@ export const screens: ScreenSpec[] = [
     states: { error: "Let's go stays disabled until a level is chosen", success: "Opens Home" },
     load: "form",
     responsive: "Cards stack on phones; two to four columns on wider screens",
-    navigatesTo: "/home, /onboarding/placement",
+    navigatesTo: "/home",
   }),
-  // B
-  ...[
-    ["Learning goals", "goals", "Learn why the person is studying, to choose real-world practice.", "Six multi-select goal cards"],
-    ["English proficiency selection", "level", "Self-reported starting point that routes to the beginner path or the placement test.", "Four single-select cards; link to placement test"],
-    ["Absolute beginner selection", "beginner", "Reassure complete beginners and check letter recognition.", "Tappable letters with audio, recognition choice, what Pre-A1 covers, explanation-language select"],
-    ["Placement assessment", "placement", "Find the right starting unit with an adaptive test.", "Question, answer cards including “I don't know”, result card with suggested start"],
-    ["Daily learning target", "daily-goal", "Set a realistic daily XP goal.", "Four goal cards with minutes and XP"],
-    ["Reminder configuration", "reminders", "Choose reminder time and days, and allow notifications.", "Time select, day toggles, review and streak switches, permission prompt"],
-    ["Personal learning preferences", "preferences", "Accent, spelling, sound, motion and speaking preferences.", "Selects and switches"],
-  ].map(([name, step, purpose, comps]) =>
-    s(B, name, `/onboarding/${step}`, purpose, {
-      layout: "Focus layout: back button, 7-segment progress, title, content, fixed Continue bar",
-      components: comps,
-      actions: "Back, Continue",
-      states: { success: "Moves to the next step; last step opens Home", error: "Continue stays disabled until a valid choice is made" },
-      load: "form",
-      responsive: "Single centred column (max 672px) on every size",
-      navigatesTo: "Next onboarding step or /home",
-    }),
-  ),
+  // B (onboarding is a single setup page, see /setup above)
   // C
   s(C, "Home dashboard", "/home", "Answer “what should I do now?” and show progress at a glance.", {
     layout: "Greeting; continue-learning hero with the sound being taught; today strip (below 1280px); today's plan; review reminder; level and skills; recommendations. Right rail on desktop: stats, daily goal and week, quests, league",
@@ -128,14 +109,14 @@ export const screens: ScreenSpec[] = [
     components: "Level badge, unit number tiles, lesson tiles (done, current, open, locked, mastery, exam), milestone reward",
     actions: "Start (current lesson), any open lesson, Unit details, Review lessons, Take the placement test",
     states: { empty: "No course: choose a starting point", locked: "Level locked with requirement and placement test" },
-    navigatesTo: "/lesson/…, /learn/unit/…, /learn/levels, /onboarding/placement",
+    navigatesTo: "/lesson/…, /learn/unit/…, /learn/levels",
   }),
   s(D, "All levels (Pre-A1 to C2)", "/learn/levels", "Show the full CEFR journey and outcomes for each level.", {
     layout: "Ladder of seven level cards with code, outcomes, status and progress",
     components: "Level code type, outcome lists, badges, progress",
     actions: "Continue, Test out of Pre-A1",
     states: { locked: "Future levels show a Locked badge and requirement" },
-    navigatesTo: "/learn, /onboarding/placement",
+    navigatesTo: "/learn",
   }),
   s(D, "Unit detail", "/learn/unit/pre-a1-u2", "Everything in one unit: coverage, lessons, exam and milestone.", {
     layout: "Unit header; three stats; coverage chips; lesson spine; exam card",
@@ -191,10 +172,10 @@ export const screens: ScreenSpec[] = [
     actions: "Start mixed review, open a lab, open a game",
     states: { empty: "Practice opens after your first lesson" },
     load: "grid",
-    navigatesTo: "/practice/…, /review, /challenges",
+    navigatesTo: "/practice-session/…, /mistakes",
   }),
   ...["Vocabulary", "Grammar", "Reading", "Listening", "Speaking", "Pronunciation", "Spelling", "Writing", "Conversation"].map((lab) =>
-    s(F, `${lab} Lab`, `/practice/${lab.toLowerCase()}`, `Train ${lab.toLowerCase()} with targeted activities and see the skill's score.`, {
+    s(F, `${lab} Lab`, `/practice-session/${lab.toLowerCase()}`, `Train ${lab.toLowerCase()} with targeted activities and see the skill's score.`, {
       layout: "Header; score ring with trend and evidence; activity list; related mistakes",
       components: "Progress ring, activity rows, mistake cards",
       actions: "Practise due items / Start a session, any activity",
@@ -216,7 +197,7 @@ export const screens: ScreenSpec[] = [
     layout: "Tutor banner; scenarios by band; sound pairs; stats and recording privacy note",
     components: "Scenario rows with level, sound cards",
     actions: "Ask the tutor, open scenario, open sound practice",
-    navigatesTo: "/speak/tutor, /speak/conversation/…, /practice/pronunciation, /settings/privacy",
+    navigatesTo: "/speak/tutor, /speak/conversation/…, /practice-session/pronunciation, /settings",
   }),
   s(F, "AI tutor", "/speak/tutor", "Ask grammar and vocabulary questions and get corrections.", {
     layout: "Chat thread; suggestion chips; composer with mic and send",

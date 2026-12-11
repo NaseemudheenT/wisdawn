@@ -5,7 +5,7 @@ import { course } from "@/lib/progress";
 import { LessonGate } from "@/components/lesson/gate";
 
 export function generateStaticParams() {
-  return course.map((l) => ({ lessonId: l.id }));
+  return course.filter((l) => l.ready).map((l) => ({ lessonId: l.id }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/lesson/[lessonId]">): Promise<Metadata> {

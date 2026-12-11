@@ -5,7 +5,8 @@ import type { ReactNode } from "react";
 import { ArrowRight, BookA, BookOpenText, Clock, Ear, Lock, Mic, RotateCcw, Star, Target, Trophy, Zap } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useLearner } from "@/lib/learner-store";
-import { accuracy, course, currentLesson, dailyXpGoal, lessonStates, levelProgress, liveStreak, sumDays, today } from "@/lib/progress";
+import { accuracy, course, currentLesson, currentLevelId, dailyXpGoal, lessonStates, levelProgress, liveStreak, sumDays, today } from "@/lib/progress";
+import { levelColor, levels } from "@/data/curriculum";
 import { stories } from "@/data/library";
 import { ProgressBar, SectionTitle, TextLink } from "@/components/ui/primitives";
 import { CityNight, Scene, sceneFor } from "@/components/art/scenes";
@@ -48,7 +49,9 @@ export function HomeDashboard() {
   const posInUnit = next ? unitLessons.findIndex((l) => l.id === next.id) + 1 : 0;
   const week = sumDays(s, 7);
   const firstVisit = Object.keys(s.lessons).length === 0;
-  const progress = levelProgress(s);
+  const levelId = currentLevelId(s);
+  const level = levels.find((l) => l.id === levelId)!;
+  const progress = levelProgress(s, levelId);
 
   const subline = firstVisit
     ? "Your first lesson is ready. It takes about five minutes."
@@ -90,10 +93,10 @@ export function HomeDashboard() {
               </div>
               <Link href="/learn/levels" className="glass rounded-xl p-3.5 transition-colors hover:border-line-strong">
                 <p className="text-caption font-bold text-fg-2">Your level</p>
-                <p className="font-display text-h2 font-[700] leading-tight" style={{ color: "var(--lv-pre)" }}>
-                  Pre-A1
+                <p className="font-display text-h2 font-[700] leading-tight" style={{ color: levelColor[levelId] }}>
+                  {level.code} <span className="text-body font-semibold text-fg-2">{level.name}</span>
                 </p>
-                <ProgressBar value={progress} size="sm" color="var(--lv-pre)" className="mt-1.5" label="Level progress" />
+                <ProgressBar value={progress} size="sm" color={levelColor[levelId]} className="mt-1.5" label="Level progress" />
               </Link>
             </div>
 
@@ -118,7 +121,7 @@ export function HomeDashboard() {
             ) : (
               <div className="mt-6 flex items-center gap-4 rounded-xl bg-ok-soft p-5">
                 <Trophy className="size-8 text-ok" aria-hidden />
-                <p className="font-bold">You have finished every Pre-A1 lesson. Practise any lesson to keep it fresh.</p>
+                <p className="font-bold">You have finished every lesson available so far. New levels are on the way; practise to keep everything fresh.</p>
               </div>
             )}
           </div>

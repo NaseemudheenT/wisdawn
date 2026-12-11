@@ -49,6 +49,11 @@ import {
   achievements,
   course,
   dailyXpGoal,
+  estimatedLevel,
+  finalOf,
+  isDone,
+  lessonStates,
+  PASS_MARK,
   weekStart,
   dailyGoals,
   lastDays,
@@ -79,7 +84,7 @@ function Loading() {
 }
 
 export function lessonsDone(s: LearnerState) {
-  return Object.keys(s.lessons).filter((k) => !k.startsWith("practice")).length;
+  return course.filter((l) => isDone(s, l)).length;
 }
 
 function Panel({ title, action, children, className }: { title?: string; action?: ReactNode; children: ReactNode; className?: string }) {
@@ -198,6 +203,63 @@ export function ProfileView() {
 
 /* Progress ------------------------------------------------------------------ */
 
+/** Progress report: estimated level, unit test results and recommended next steps. */
+function LevelReport({ s }: { s: LearnerState }) {
+  const { reached, working } = estimatedLevel(s);
+  const states = lessonStates(s);
+  const tests = course.filter((l) => l.kind === "exam" && l.ready);
+  const taken = tests.filter((t) => s.lessons[t.id]);
+  const next = course.find((l) => states.get(l.id) === "current");
+  const failed = taken.filter((t) => s.lessons[t.id].best < PASS_MARK);
+  const steps: string[] = [];
+  const code = (id: string) => (id === "pre-a1" ? "Pre-A1" : id.toUpperCase());
+  const testName = (t: (typeof tests)[number]) => (t.title.includes(code(t.unit.levelId)) ? t.title : `${code(t.unit.levelId)} ${t.title}`);
+  if (failed.length) steps.push(`Retake the ${testName(failed[0])}: you need ${PASS_MARK}% to pass.`);
+  if (s.mistakes.length) steps.push(`Review your ${s.mistakes.length} saved ${s.mistakes.length === 1 ? "mistake" : "mistakes"}, then do a practice session.`);
+  if (next) steps.push(`Next lesson: ${next.title} (Unit ${next.unit.number}: ${next.unit.title}).`);
+  if (!steps.length) steps.push("Keep your streak going with one lesson a day.");
+  return (
+    <Panel title="Level report">
+      <div className="grid gap-5 lg:grid-cols-3">
+        <div className="rounded-xl bg-subtle p-4">
+          <p className="text-small font-bold text-fg-2">Estimated level</p>
+          <p className="font-display text-display font-[700] leading-none">{reached ? reached.code : "Starting"}</p>
+          <p className="mt-1 text-small font-semibold text-fg-2">
+            {reached ? `${reached.name} completed` : "No level completed yet"}. Working on {working.code} {working.name}.
+          </p>
+          <p className="mt-2 text-caption font-semibold text-fg-3">Based on your Wisdawn assessments. Not an official CEFR result.</p>
+        </div>
+        <div className="rounded-xl bg-subtle p-4">
+          <p className="mb-2 text-small font-bold text-fg-2">Tests taken</p>
+          {taken.length ? (
+            <ul className="grid max-h-40 gap-1.5 overflow-y-auto">
+              {taken.map((t) => {
+                const best = s.lessons[t.id].best;
+                return (
+                  <li key={t.id} className="flex items-center justify-between gap-2 text-small font-semibold">
+                    <span className="truncate">{testName(t)}</span>
+                    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-caption font-bold tabular", best >= PASS_MARK ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn")}>{best}%</span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-small font-semibold text-fg-2">No unit tests taken yet.</p>
+          )}
+        </div>
+        <div className="rounded-xl bg-subtle p-4">
+          <p className="mb-2 text-small font-bold text-fg-2">Recommended next steps</p>
+          <ol className="grid list-decimal gap-1.5 pl-5 text-small font-semibold">
+            {steps.slice(0, 3).map((st) => (
+              <li key={st}>{st}</li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
 function ActivityMap({ s }: { s: LearnerState }) {
   const today = dayKey();
   const weeks = 20;
@@ -299,6 +361,7 @@ export function StatsView() {
   const skills = (Object.keys(skillMeta) as Skill[]).map((k) => ({ k, n: skillCounts.get(k) ?? 0 }));
   const maxSkill = Math.max(1, ...skills.map((x) => x.n));
   const any = lessonsDone(s) > 0;
+  const ready = course.filter((l) => l.ready).length;
 
   return (
     <div className="grid gap-6">
@@ -306,8 +369,9 @@ export function StatsView() {
         <BigStat tone="orange" icon={<Flame className="size-full" fill="currentColor" aria-hidden />} value={s.longestStreak} label="Longest streak" />
         <BigStat tone="green" icon={<Target className="size-full" aria-hidden />} value={any ? `${accuracy(s)}%` : "–"} label="Accuracy" />
         <BigStat tone="cyan" icon={<Clock className="size-full" aria-hidden />} value={`${totalMinutes(s)} min`} label="Time learning" />
-        <BigStat tone="violet" icon={<Star className="size-full" fill="currentColor" aria-hidden />} value={`${lessonsDone(s)}/${course.length}`} label="Lessons done" />
+        <BigStat tone="violet" icon={<Star className="size-full" fill="currentColor" aria-hidden />} value={`${lessonsDone(s)}/${ready}`} label="Lessons done" />
       </section>
+      <LevelReport s={s} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Panel title="Activity">
           <ActivityMap s={s} />
@@ -685,47 +749,63 @@ export function ShopView() {
   );
 }
 
+function CertificateCard({ s, levelId, title }: { s: LearnerState; levelId: "pre-a1" | "a1"; title: string }) {
+  const final = finalOf(levelId);
+  const result = final ? s.lessons[final.id] : undefined;
+  const list = course.filter((l) => l.unit.levelId === levelId);
+  const done = list.filter((l) => isDone(s, l)).length;
+  const passed = Boolean(result && result.best >= PASS_MARK);
+  const code = levelId === "pre-a1" ? "Pre-A1" : "A1";
+  if (passed) {
+    return (
+      <section className="certificate relative overflow-hidden rounded-xl border-4 border-[#ffcf4d] bg-[#fffdf5] p-8 text-center text-[#1b1740] shadow-[0_20px_60px_-20px_rgb(0_0_0/0.5)] sm:p-12">
+        <Emblem size={64} className="mx-auto" />
+        <p className="mt-4 text-small font-bold tracking-wide text-[#6a5fa8]">Wisdawn certificate of achievement</p>
+        <p className="mt-6 font-display text-h1 font-[700]">{s.profile!.name}</p>
+        <p className="mt-2 font-semibold">has completed</p>
+        <p className="mt-2 font-display text-h2 font-[700] text-[#4b2fe0]">
+          {code} {title}
+        </p>
+        <p className="mt-4 text-small font-semibold text-[#5a5680]">
+          Final assessment score {result!.best}% on {niceDate(result!.last)}. Estimated learning level, not an official CEFR certificate.
+        </p>
+        <Button className="mt-8 print:hidden" icon={<Printer aria-hidden />} onClick={() => window.print()}>
+          Print or save as PDF
+        </Button>
+      </section>
+    );
+  }
+  return (
+    <Panel>
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+        <Crown size={72} className="animate-float" />
+        <div className="flex-1">
+          <p className="font-display text-h2 font-[600]">
+            {code} {title}
+          </p>
+          <p className="text-fg-2">Finish the level and score {PASS_MARK}% or more in the {code} final assessment to earn this certificate.</p>
+          <div className="mt-3 flex items-center gap-3">
+            <ProgressBar value={done} max={list.length} label={`${code} progress`} />
+            <span className="shrink-0 text-small font-bold text-fg-2 tabular">
+              {done}/{list.length}
+            </span>
+          </div>
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
 export function CertificatesView() {
   const s = useLearner();
   if (!s?.profile) return <Loading />;
-  const final = course.find((l) => l.unit.id === "pre-a1-u8" && l.kind === "exam")!;
-  const result = s.lessons[final.id];
-  const done = lessonsDone(s);
-  const passed = Boolean(result && result.best >= 60);
   return (
     <div className="grid gap-6">
-      {passed ? (
-        <section className="certificate relative overflow-hidden rounded-xl border-4 border-[#ffcf4d] bg-[#fffdf5] p-8 text-center text-[#1b1740] shadow-[0_20px_60px_-20px_rgb(0_0_0/0.5)] sm:p-12">
-          <Emblem size={64} className="mx-auto" />
-          <p className="mt-4 text-small font-bold tracking-wide text-[#6a5fa8]">Wisdawn certificate of achievement</p>
-          <p className="mt-6 font-display text-h1 font-[700]">{s.profile.name}</p>
-          <p className="mt-2 font-semibold">has completed</p>
-          <p className="mt-2 font-display text-h2 font-[700] text-[#4b2fe0]">Pre-A1 Foundations</p>
-          <p className="mt-4 text-small font-semibold text-[#5a5680]">Final assessment score {result!.best}% on {niceDate(result!.last)}</p>
-          <Button className="mt-8 print:hidden" icon={<Printer aria-hidden />} onClick={() => window.print()}>
-            Print or save as PDF
-          </Button>
-        </section>
-      ) : (
-        <Panel>
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-            <Crown size={72} className="animate-float" />
-            <div className="flex-1">
-              <p className="font-display text-h2 font-[600]">Pre-A1 Foundations</p>
-              <p className="text-fg-2">Finish the course and score 60% or more in the final assessment to earn this certificate.</p>
-              <div className="mt-3 flex items-center gap-3">
-                <ProgressBar value={done} max={course.length} label="Course progress" />
-                <span className="shrink-0 text-small font-bold text-fg-2 tabular">
-                  {done}/{course.length}
-                </span>
-              </div>
-            </div>
-          </div>
-        </Panel>
-      )}
+      <CertificateCard s={s} levelId="pre-a1" title="Foundations" />
+      <CertificateCard s={s} levelId="a1" title="Beginner" />
       <Panel>
-        <p className="font-display text-h3 font-[600]">A1 to C2</p>
-        <p className="mt-1 text-fg-2">Certificates for higher levels open as those courses launch.</p>
+        <p className="font-display text-h3 font-[600]">A2 to C2</p>
+        <p className="mt-1 text-fg-2">Certificates for higher levels open as those levels are published.</p>
       </Panel>
     </div>
   );
