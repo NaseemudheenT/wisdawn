@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: { absolute: `${brand.name}: learn Eng
 export default function StartPage() {
   const letters = brand.name.split("");
   return (
-    <main id="main" className="relative flex min-h-dvh flex-col overflow-hidden">
+    <main id="main" className="start-screen relative flex min-h-dvh flex-col overflow-hidden">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[85%] animate-halo light:opacity-30 bg-[radial-gradient(ellipse_45%_50%_at_50%_42%,rgb(124_77_255/0.42),rgb(60_108_242/0.14)_55%,transparent_100%)]" aria-hidden />
 
       <div className="absolute right-5 top-5 z-30 animate-cine-up" style={{ animationDelay: "0.4s" }}>

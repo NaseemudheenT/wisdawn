@@ -15,7 +15,7 @@ export function Emblem({ size = 48, className, glow = true }: { size?: number; c
         <linearGradient id={`${id}sky`} x1="0" y1="4" x2="0" y2="40" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#24137a" />
           <stop offset="0.45" stopColor="#5a2fe0" />
-          <stop offset="0.8" stopColor="#c64fd0" />
+          <stop offset="0.8" stopColor="#2f8cff" />
           <stop offset="1" stopColor="#ff8a6a" />
         </linearGradient>
         <linearGradient id={`${id}sun`} x1="0" y1="22" x2="0" y2="40" gradientUnits="userSpaceOnUse">

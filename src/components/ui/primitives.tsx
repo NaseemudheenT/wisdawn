@@ -292,7 +292,7 @@ export function ProgressRing({
 
 /* Avatar --------------------------------------------------------------------- */
 
-export const avatarHues = ["#2f62e0", "#0f9483", "#c93b80", "#d0620f", "#6a3cc9", "#3b8a29", "#1683c9", "#a17400"];
+export const avatarHues = ["#2f62e0", "#0f9483", "#0e7c9b", "#d0620f", "#6a3cc9", "#3b8a29", "#1683c9", "#a17400"];
 
 export function Avatar({
   initials,

@@ -16,7 +16,7 @@ export function LevelPath({ className, compact }: { className?: string; compact?
   });
   return (
     <ol className={cn("relative flex flex-col gap-2.5", className)} aria-label="Levels from C2 down to Pre-A1">
-      <span className="absolute bottom-6 left-[1.2rem] top-6 w-0.5 rounded-full bg-gradient-to-b from-[#ff7fc8]/50 via-[#8f88ff]/60 to-[#3fe0c5]/70" aria-hidden />
+      <span className="absolute bottom-6 left-[1.2rem] top-6 w-0.5 rounded-full bg-gradient-to-b from-[#ffd84a]/50 via-[#8f88ff]/60 to-[#3fe0c5]/70" aria-hidden />
       {ordered.map((lv) => {
         const current = lv.status === "current";
         const done = lv.status === "done";

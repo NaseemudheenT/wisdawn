@@ -138,7 +138,7 @@ export function ProfileView() {
     { href: "/achievements", label: "Achievements", icon: Medal, tone: "orange" },
     { href: "/rewards", label: "Shop", icon: ShoppingBag, tone: "cyan" },
     { href: "/certificates", label: "Certificates", icon: Award, tone: "green" },
-    { href: "/settings", label: "Settings", icon: Settings, tone: "pink" },
+    { href: "/settings", label: "Settings", icon: Settings, tone: "indigo" },
   ];
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -167,7 +167,7 @@ export function ProfileView() {
           <BigStat tone="orange" icon={<Flame className="size-full" fill="currentColor" aria-hidden />} value={liveStreak(s)} label="Day streak" />
           <BigStat tone="gold" icon={<Zap className="size-full" fill="currentColor" aria-hidden />} value={s.xp.toLocaleString("en-GB")} label="Total XP" />
           <BigStat tone="violet" icon={<Star className="size-full" fill="currentColor" aria-hidden />} value={lessonsDone(s)} label="Lessons" />
-          <BigStat tone="pink" icon={<BookA className="size-full" aria-hidden />} value={s.words.length} label="Words" />
+          <BigStat tone="indigo" icon={<BookA className="size-full" aria-hidden />} value={s.words.length} label="Words" />
         </section>
         <Panel title="Achievements" action={<Link href="/achievements" className="text-small font-bold text-ink hover:underline">View all</Link>}>
           {earned.length ? (

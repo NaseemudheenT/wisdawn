@@ -311,7 +311,7 @@ function DialogueView({ ex }: { ex: Extract<Exercise, { kind: "dialogue" }> }) {
           const right = who % 2 === 1;
           return (
             <li key={i} className={cn("flex items-end gap-3", right && "flex-row-reverse")}>
-              <span className={cn("grid size-10 shrink-0 place-items-center rounded-full font-display text-small font-[700] text-white", right ? "bg-[linear-gradient(160deg,#ff8a5c,#ef5da8)]" : "bg-brand")}>
+              <span className={cn("grid size-10 shrink-0 place-items-center rounded-full font-display text-small font-[700] text-white", right ? "bg-[linear-gradient(160deg,#2ee6c5,#1f8fe0)]" : "bg-brand")}>
                 {l.speaker.slice(0, 1)}
               </span>
               <div className={cn("glass max-w-[80%] rounded-2xl px-4 py-3", right ? "rounded-br-md" : "rounded-bl-md")}>

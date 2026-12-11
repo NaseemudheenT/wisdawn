@@ -1,7 +1,8 @@
 /**
  * The live sky behind the whole app.
- * Day: a morning sky; the sun rises from the horizon, its rays turn slowly,
- * soft volumetric clouds drift past and birds fly over.
+ * Day: a morning sky; the sun rises from the horizon with a bright bloom, soft
+ * crepuscular rays and a faint lens flare; volumetric clouds drift past (near ones
+ * faster) and birds fly over. The London skyline stands on the horizon, the Eye turning.
  * Night: twinkling stars drift, the moon rises in tonight's real phase (warm near the
  * horizon, silver once high), thin clouds pass and the odd shooting star crosses.
  * Switching theme replays the sunrise or moonrise. All motion stops with Reduce motion.
@@ -9,24 +10,27 @@
  */
 
 import { Moon } from "./moon";
+import { London } from "./scenes";
 
 const SEEDS = [3, 11, 19, 27, 41, 53];
 
 type CloudSpec = { seed: number; top: string; scale: number; duration: number; delay: number; opacity: number };
 
+/* Near clouds move faster than far ones, as they do in a real sky. */
 const DAY_BACK: CloudSpec[] = [
-  { seed: 3, top: "4vh", scale: 0.55, duration: 240, delay: -30, opacity: 0.7 },
-  { seed: 19, top: "18vh", scale: 0.42, duration: 280, delay: -150, opacity: 0.6 },
-  { seed: 41, top: "30vh", scale: 0.35, duration: 300, delay: -220, opacity: 0.5 },
+  { seed: 3, top: "4vh", scale: 0.55, duration: 130, delay: -20, opacity: 0.72 },
+  { seed: 19, top: "18vh", scale: 0.42, duration: 150, delay: -95, opacity: 0.62 },
+  { seed: 41, top: "30vh", scale: 0.35, duration: 165, delay: -140, opacity: 0.52 },
 ];
 const DAY_FRONT: CloudSpec[] = [
-  { seed: 11, top: "-4vh", scale: 0.9, duration: 150, delay: -60, opacity: 0.95 },
-  { seed: 27, top: "12vh", scale: 0.7, duration: 170, delay: -120, opacity: 0.9 },
-  { seed: 53, top: "48vh", scale: 0.6, duration: 190, delay: -20, opacity: 0.55 },
+  { seed: 11, top: "-4vh", scale: 0.9, duration: 70, delay: -28, opacity: 0.95 },
+  { seed: 27, top: "12vh", scale: 0.7, duration: 82, delay: -62, opacity: 0.9 },
+  { seed: 53, top: "44vh", scale: 0.6, duration: 95, delay: -10, opacity: 0.6 },
 ];
 const NIGHT: CloudSpec[] = [
-  { seed: 27, top: "6vh", scale: 0.75, duration: 260, delay: -90, opacity: 0.42 },
-  { seed: 41, top: "26vh", scale: 0.5, duration: 320, delay: -200, opacity: 0.3 },
+  { seed: 27, top: "6vh", scale: 0.75, duration: 120, delay: -40, opacity: 0.42 },
+  { seed: 41, top: "26vh", scale: 0.5, duration: 150, delay: -100, opacity: 0.3 },
+  { seed: 11, top: "40vh", scale: 0.6, duration: 135, delay: -10, opacity: 0.24 },
 ];
 
 function Cloud({ c, night }: { c: CloudSpec; night?: boolean }) {
@@ -114,6 +118,13 @@ export function Sky() {
             <span className="sun-halo" />
             <span className="sun-rays" />
             <span className="sun-disc" />
+            {/* Lens flare: ghosts along the line from the sun through the centre of the view. */}
+            <span className="sun-flare">
+              <span className="hex" style={{ left: -170, top: 110, width: 54, height: 54, background: "radial-gradient(circle, rgb(160 220 255 / 0.22), rgb(160 220 255 / 0.06) 70%, transparent)" }} />
+              <span style={{ left: -300, top: 196, width: 110, height: 110, background: "radial-gradient(circle, transparent 52%, rgb(255 226 170 / 0.14) 66%, transparent 74%)" }} />
+              <span style={{ left: -420, top: 274, width: 26, height: 26, background: "radial-gradient(circle, rgb(140 255 220 / 0.3), transparent 70%)" }} />
+              <span className="hex" style={{ left: -560, top: 366, width: 84, height: 84, background: "radial-gradient(circle, rgb(140 180 255 / 0.13), rgb(140 180 255 / 0.04) 70%, transparent)" }} />
+            </span>
           </div>
         </div>
         <div className="parallax-far absolute inset-0">
@@ -126,6 +137,9 @@ export function Sky() {
           <Bird x={30} y={6} s={0.9} d={0.2} />
           <Bird x={52} y={30} s={0.8} d={0.4} />
         </svg>
+        <div className="sky-city parallax-near absolute -inset-x-10 bottom-0 h-[30vh] min-h-[200px] opacity-80 [mask-image:linear-gradient(to_bottom,transparent,black_38%)]">
+          <London time="day" celestial={false} height="100%" />
+        </div>
         <div className="parallax-near absolute inset-0">
           {DAY_FRONT.map((c) => (
             <Cloud key={c.seed} c={c} />
@@ -149,6 +163,9 @@ export function Sky() {
           {NIGHT.map((c) => (
             <Cloud key={c.seed} c={c} night />
           ))}
+        </div>
+        <div className="sky-city parallax-near absolute -inset-x-10 bottom-0 h-[30vh] min-h-[200px] opacity-90 [mask-image:linear-gradient(to_bottom,transparent,black_38%)]">
+          <London time="night" celestial={false} height="100%" />
         </div>
       </div>
     </div>

@@ -265,7 +265,7 @@ export interface LiveAchievement {
   progress: number;
   target: number;
   earned: boolean;
-  tone: "gold" | "violet" | "blue" | "green" | "orange" | "pink" | "cyan";
+  tone: "gold" | "violet" | "blue" | "green" | "orange" | "indigo" | "cyan";
 }
 
 export function achievements(state: LearnerState): LiveAchievement[] {
@@ -284,7 +284,7 @@ export function achievements(state: LearnerState): LiveAchievement[] {
     { id: "xp100", name: "Spark", description: "Earn 100 XP", progress: state.xp, target: 100, tone: "gold" },
     { id: "xp1000", name: "Bright mind", description: "Earn 1,000 XP", progress: state.xp, target: 1000, tone: "gold" },
     { id: "perfect", name: "Flawless", description: "Finish a lesson with no mistakes", progress: state.perfect, target: 1, tone: "green" },
-    { id: "words50", name: "Word collector", description: "Learn 50 words", progress: state.words.length, target: 50, tone: "pink" },
+    { id: "words50", name: "Word collector", description: "Learn 50 words", progress: state.words.length, target: 50, tone: "indigo" },
     { id: "alphabet", name: "Alphabet complete", description: "Pass Pre-A1 Unit 1: Discovering English", progress: unitDone("pre-a1-u1"), target: 1, tone: "cyan" },
     { id: "sounds", name: "Sound detective", description: "Pass Pre-A1 Unit 2: English sounds", progress: unitDone("pre-a1-u2"), target: 1, tone: "cyan" },
     { id: "foundations", name: "Foundations", description: "Finish every Pre-A1 lesson", progress: preDone, target: preCount, tone: "violet" },

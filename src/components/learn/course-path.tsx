@@ -18,7 +18,7 @@ const palette = [
   { from: "#4b36d6", to: "#6a55ee", edge: "#2c1f8f", hi: "#b8acff" },
   { from: "#0f8a66", to: "#1bae83", edge: "#09583f", hi: "#8fe6c8" },
   { from: "#1668b3", to: "#2589dc", edge: "#0d4579", hi: "#9fd0ff" },
-  { from: "#9c2a62", to: "#c13c7c", edge: "#661840", hi: "#ffb1d2" },
+  { from: "#2d4470", to: "#43629c", edge: "#1a2846", hi: "#b4ccf5" },
   { from: "#b9661c", to: "#dc8a34", edge: "#7c410f", hi: "#ffd5a1" },
   { from: "#0f7884", to: "#1a9ea9", edge: "#09505a", hi: "#98e7ee" },
   { from: "#b4232f", to: "#d63b46", edge: "#7a141c", hi: "#ffadb2" },

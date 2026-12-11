@@ -7,7 +7,7 @@ export const colorTokens: { group: string; tokens: { name: string; light: string
     group: "Surfaces",
     tokens: [
       { name: "canvas", light: "#eef3ff", dark: "#070920", use: "Page background, under the nebula glow and stars" },
-      { name: "surface", light: "rgb(255 255 255 / 0.84)", dark: "rgb(24 24 74 / 0.7)", use: "Glass cards and panels" },
+      { name: "surface", light: "rgb(255 255 255 / 0.9)", dark: "rgb(22 24 70 / 0.8)", use: "Glass cards and panels" },
       { name: "elevated", light: "#ffffff", dark: "#15173f", use: "Dialogs, toasts, popovers (solid)" },
       { name: "subtle", light: "#e8eefb", dark: "rgb(255 255 255 / 0.05)", use: "Quiet fills, hovers, inputs" },
       { name: "line", light: "#d6def1", dark: "rgb(150 134 255 / 0.2)", use: "Glowing glass borders" },
@@ -35,7 +35,7 @@ export const colorTokens: { group: string; tokens: { name: string; light: string
     group: "Feedback and engagement",
     tokens: [
       { name: "ok", light: "#087a4e", dark: "#45e3a2", use: "Correct, complete" },
-      { name: "bad", light: "#c02a3a", dark: "#ff7d93", use: "Incorrect, errors" },
+      { name: "bad", light: "#c02a3a", dark: "#ff7262", use: "Incorrect, errors" },
       { name: "warn", light: "#9a5b00", dark: "#ffc15a", use: "Warnings, retries" },
       { name: "info", light: "#1769b0", dark: "#6cc8ff", use: "Tips" },
       { name: "flame", light: "#c94f08", dark: "#ff9a4a", use: "Streaks" },
@@ -50,8 +50,8 @@ export const levelTokens = [
   { code: "A2", var: "--lv-a2", light: "#2f62e0" },
   { code: "B1", var: "--lv-b1", light: "#4a45d6" },
   { code: "B2", var: "--lv-b2", light: "#6a3cc9" },
-  { code: "C1", var: "--lv-c1", light: "#8b31b3" },
-  { code: "C2", var: "--lv-c2", light: "#ad2a7c" },
+  { code: "C1", var: "--lv-c1", light: "#a35a00" },
+  { code: "C2", var: "--lv-c2", light: "#8a6400" },
 ];
 
 export const typeScale = [

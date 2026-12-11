@@ -18,7 +18,7 @@ export const labVisual: Record<string, { icon: LucideIcon; tone: GlowTone }> = {
   grammar: { icon: Landmark, tone: "orange" },
   reading: { icon: Library, tone: "blue" },
   listening: { icon: Ear, tone: "violet" },
-  speaking: { icon: Mic, tone: "pink" },
+  speaking: { icon: Mic, tone: "indigo" },
   pronunciation: { icon: AudioWaveform, tone: "teal" },
   spelling: { icon: SpellCheck, tone: "green" },
   writing: { icon: PenLine, tone: "gold" },

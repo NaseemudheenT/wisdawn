@@ -161,7 +161,7 @@ export function Crown({ size = 56, className }: { size?: number; className?: str
       </defs>
       <path d="M6 16 L18 30 L32 6 L46 30 L58 16 L54 42 H10 Z" fill={`url(#${id}g)`} stroke="#8a5c06" strokeWidth="1" strokeLinejoin="round" />
       <rect x="9" y="42" width="46" height="8" rx="1.5" fill={`url(#${id}g)`} stroke="#8a5c06" strokeWidth="1" />
-      {gem(32, 6, 3.6, "#ff6b8b", "#8a0f2e", "a")}
+      {gem(32, 6, 3.6, "#ff5a4d", "#7a0a12", "a")}
       {gem(6, 16, 3.2, "#8f7cff", "#2a1680", "b")}
       {gem(58, 16, 3.2, "#5fd0ff", "#0b4f7a", "c")}
       {gem(32, 33, 4.2, "#38d39a", "#065c3c", "d")}
@@ -217,11 +217,29 @@ export function TutorBot({ size = 64, className }: { size?: number; className?: 
   );
 }
 
-const skins = ["#f6d2b8", "#eab38c", "#c98e62", "#9a6440", "#6b4129"];
-const hairs = ["#20140f", "#3d2316", "#7a4a26", "#c9925a", "#1c1a35", "#5b2b6e"];
-const shirts = ["#7c6bff", "#36c6ff", "#ff7fc8", "#2fd08e", "#ffb547", "#5f8bff"];
+export const skins = ["#f3d0b5", "#e4b08a", "#c68c62", "#966142", "#62402b"];
+export const hairs = ["#1a120d", "#3b2417", "#6b4024", "#b98a52", "#7a3a1c", "#8d919c"];
+export const shirts = ["#4f5bff", "#1fa8e0", "#14a38b", "#3f5a8f", "#e0962b", "#2b3140"];
+const irises = ["#3b2416", "#5a3a1e", "#6b4a1f", "#3f5f7a", "#4f6b3a"];
 
-/** Illustrated avatar generated from a name, so every learner gets a consistent face. */
+/** Mix a hex colour towards another by t (0..1). */
+function mix(a: string, b: string, t: number) {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+  return `#${pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Curly hair: overlapping curls around the head, shaded for depth. */
+const CURLS = Array.from({ length: 15 }, (_, i) => {
+  const a = Math.PI * (0.92 + (i / 14) * 1.16);
+  return { x: 32 + Math.cos(a) * 14, y: 25 + Math.sin(a) * 13.5, r: 5 + ((i * 7) % 3) * 0.6 };
+});
+
+/**
+ * Portrait avatar generated from a name (or a chosen look), so every learner gets a
+ * consistent face: studio backdrop, shaded skin, real eyes with catchlights, brows,
+ * nose and lips, four hair styles and a collared top.
+ */
 export function PersonAvatar({
   name,
   size = 48,
@@ -242,7 +260,22 @@ export function PersonAvatar({
   const skin = skins[look?.skin ?? h % skins.length];
   const hair = hairs[look?.hair ?? (h >>> 3) % hairs.length];
   const shirt = shirts[look?.shirt ?? (h >>> 6) % shirts.length];
+  const iris = irises[(h >>> 12) % irises.length];
   const style = look?.style ?? (h >>> 9) % 4; // 0 short, 1 long, 2 bun, 3 curly
+  const skinHi = mix(skin, "#ffffff", 0.28);
+  const skinLo = mix(skin, "#3a1d10", 0.32);
+  const hairHi = mix(hair, "#ffffff", 0.3);
+  const lip = mix(skin, "#8a3a2a", 0.42);
+  const brow = mix(hair, "#000000", 0.15);
+  const eye = (cx: number) => (
+    <g>
+      <ellipse cx={cx} cy="28.8" rx="2.7" ry="1.75" fill="#fbf8f4" />
+      <circle cx={cx + 0.15} cy="28.8" r="1.5" fill={iris} />
+      <circle cx={cx + 0.15} cy="28.8" r="0.72" fill="#0d0805" />
+      <circle cx={cx + 0.7} cy="28.25" r="0.48" fill="#fff" />
+      <path d={`M${cx - 2.9} 28.5 Q${cx} 26.6 ${cx + 2.9} 28.5`} stroke={mix(skin, "#1a0d06", 0.65)} strokeWidth="0.85" fill="none" strokeLinecap="round" />
+    </g>
+  );
   return (
     <span
       role="img"
@@ -252,34 +285,99 @@ export function PersonAvatar({
     >
       <svg viewBox="0 0 64 64" className="size-full rounded-full" aria-hidden>
         <defs>
-          <linearGradient id={`${id}bg`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#3a2c8f" />
-            <stop offset="1" stopColor="#1b1c5c" />
+          <radialGradient id={`${id}bg`} cx="0.5" cy="0.32" r="0.75">
+            <stop offset="0" stopColor="#3d5bd6" />
+            <stop offset="0.55" stopColor="#1c2668" />
+            <stop offset="1" stopColor="#0b0f33" />
+          </radialGradient>
+          <radialGradient id={`${id}sk`} cx="0.4" cy="0.34" r="0.75">
+            <stop offset="0" stopColor={skinHi} />
+            <stop offset="0.55" stopColor={skin} />
+            <stop offset="1" stopColor={skinLo} />
+          </radialGradient>
+          <linearGradient id={`${id}hr`} x1="0.2" y1="0" x2="0.6" y2="1">
+            <stop offset="0" stopColor={hairHi} />
+            <stop offset="0.45" stopColor={hair} />
+            <stop offset="1" stopColor={mix(hair, "#000000", 0.35)} />
+          </linearGradient>
+          <linearGradient id={`${id}sh`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={mix(shirt, "#ffffff", 0.18)} />
+            <stop offset="1" stopColor={mix(shirt, "#000000", 0.35)} />
           </linearGradient>
           <clipPath id={`${id}c`}>
             <circle cx="32" cy="32" r="32" />
           </clipPath>
+          <filter id={`${id}soft`} x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="1.2" />
+          </filter>
         </defs>
         <g clipPath={`url(#${id}c)`}>
           <rect width="64" height="64" fill={`url(#${id}bg)`} />
-          {style === 1 ? <path d="M16 30 C14 46 18 56 22 60 H42 C46 56 50 46 48 30 Z" fill={hair} /> : null}
-          <path d="M10 64 C10 50 20 44 32 44 C44 44 54 50 54 64 Z" fill={shirt} />
-          <rect x="27" y="36" width="10" height="10" rx="4" fill={skin} />
-          <ellipse cx="32" cy="28" rx="12" ry="13" fill={skin} />
-          {style === 0 ? <path d="M19 26 C19 16 26 12 33 12 C41 12 46 17 45 26 C42 20 36 19 28 21 C24 22 21 24 19 26 Z" fill={hair} /> : null}
-          {style === 1 ? <path d="M19 28 C18 16 25 12 32 12 C40 12 46 17 45 28 C42 21 36 18 32 19 C27 20 22 23 19 28 Z" fill={hair} /> : null}
-          {style === 2 ? (
+          <ellipse cx="32" cy="26" rx="20" ry="18" fill="#7fa6ff" opacity="0.14" filter={`url(#${id}soft)`} />
+          <g transform="translate(32 38) scale(1.1) translate(-32 -38)">
+          {/* hair behind the head */}
+          {style === 1 ? <path d="M17.5 27 C16.5 40 17.5 52 20 60 H44 C46.5 52 47.5 40 46.5 27 C46.5 16 40.5 11.5 32 11.5 C23.5 11.5 17.5 16 17.5 27 Z" fill={`url(#${id}hr)`} /> : null}
+          {style === 3 ? (
+            <g fill={`url(#${id}hr)`}>
+              {CURLS.map((c, i) => (
+                <circle key={i} cx={c.x} cy={c.y} r={c.r + 1.4} />
+              ))}
+              <ellipse cx="32" cy="22" rx="14" ry="11" />
+            </g>
+          ) : null}
+          {/* shoulders and top */}
+          <path d="M7 64 C7 52 16.5 46.5 27 45.6 L32 49.5 L37 45.6 C47.5 46.5 57 52 57 64 Z" fill={`url(#${id}sh)`} />
+          <path d="M27 45.6 L32 52.5 L37 45.6" stroke={mix(shirt, "#000000", 0.45)} strokeWidth="1.1" fill="none" strokeLinejoin="round" />
+          <path d="M14 56 C17 51 21 48.5 26 47.5" stroke="#fff" strokeOpacity="0.18" strokeWidth="1" fill="none" />
+          {/* neck */}
+          <path d="M27.4 36 H36.6 V45.4 C36.6 47.4 34.6 48.6 32 48.6 C29.4 48.6 27.4 47.4 27.4 45.4 Z" fill={skin} />
+          <ellipse cx="32" cy="38.6" rx="5.2" ry="2.4" fill={skinLo} opacity="0.55" filter={`url(#${id}soft)`} />
+          {/* ears and face */}
+          <ellipse cx="20.6" cy="29.5" rx="2.2" ry="3.2" fill={skin} />
+          <ellipse cx="43.4" cy="29.5" rx="2.2" ry="3.2" fill={skin} />
+          <path d="M20.6 27 C20.6 18.4 25.6 14.6 32 14.6 C38.4 14.6 43.4 18.4 43.4 27 C43.4 35.2 38.8 41.6 32 41.6 C25.2 41.6 20.6 35.2 20.6 27 Z" fill={`url(#${id}sk)`} />
+          <circle cx="25" cy="33.2" r="2.8" fill="#e38a5c" opacity="0.16" filter={`url(#${id}soft)`} />
+          <circle cx="39" cy="33.2" r="2.8" fill="#e38a5c" opacity="0.16" filter={`url(#${id}soft)`} />
+          {/* features */}
+          <path d="M24.5 25.4 Q27.2 23.9 30 25" stroke={brow} strokeWidth="1.35" fill="none" strokeLinecap="round" />
+          <path d="M34 25 Q36.8 23.9 39.5 25.4" stroke={brow} strokeWidth="1.35" fill="none" strokeLinecap="round" />
+          {eye(27.3)}
+          {eye(36.7)}
+          <path d="M32.3 29.8 Q31.6 33 30.6 34 Q32 35 33.5 34.2" stroke={skinLo} strokeWidth="0.9" fill="none" strokeLinecap="round" opacity="0.75" />
+          <path d="M28.6 36.7 Q30.6 36.1 32 36.7 Q33.4 36.1 35.4 36.7 Q32 37.9 28.6 36.7 Z" fill={lip} />
+          <path d="M29 36.9 Q32 39.7 35 36.9 Q32 38.1 29 36.9 Z" fill={mix(lip, "#ffffff", 0.12)} />
+          {/* hair in front */}
+          {style === 0 ? (
             <>
-              <circle cx="32" cy="10" r="6" fill={hair} />
-              <path d="M19 26 C19 17 25 13 32 13 C40 13 45 17 45 26 C40 20 24 20 19 26 Z" fill={hair} />
+              <path d="M19.8 27.5 C19 17 24.5 12.4 32.2 12.4 C40 12.4 45.2 17 44.2 27.5 C43 22.6 40.6 19.8 36 19.1 C31 18.5 26.4 19.5 23.4 21.6 C21.7 22.9 20.6 25 19.8 27.5 Z" fill={`url(#${id}hr)`} />
+              <path d="M27 14.6 C30 16.4 34 17.4 40 17" stroke={hairHi} strokeOpacity="0.5" strokeWidth="0.8" fill="none" strokeLinecap="round" />
             </>
           ) : null}
-          {style === 3
-            ? [20, 25, 31, 37, 43, 22, 42].map((cx, i) => <circle key={i} cx={cx} cy={i > 4 ? 22 : 17 + (i % 2) * 2} r="5.5" fill={hair} />)
-            : null}
-          <circle cx="27.5" cy="29" r="1.4" fill="#2a1a12" />
-          <circle cx="36.5" cy="29" r="1.4" fill="#2a1a12" />
-          <path d="M28.5 34 Q32 36.5 35.5 34" stroke="#8a3d2a" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+          {style === 1 ? (
+            <>
+              <path d="M20 28.5 C19.6 18 25 13.4 32 13.4 C39 13.4 44.4 18 44 28.5 C41.5 21.5 37 19.4 31 19.9 C26.4 20.4 22.4 23.6 20 28.5 Z" fill={`url(#${id}hr)`} />
+              <path d="M24 17.5 C27 15.8 31 15.4 35 16" stroke={hairHi} strokeOpacity="0.5" strokeWidth="0.8" fill="none" strokeLinecap="round" />
+            </>
+          ) : null}
+          {style === 2 ? (
+            <>
+              <circle cx="32" cy="10.6" r="5.6" fill={`url(#${id}hr)`} />
+              <path d="M20.2 26.5 C20.2 17.6 25.6 13.5 32 13.5 C38.4 13.5 43.8 17.6 43.8 26.5 C40 20.6 24 20.6 20.2 26.5 Z" fill={`url(#${id}hr)`} />
+              <path d="M24.5 17.2 C28 15.4 36 15.4 39.5 17.2" stroke={hairHi} strokeOpacity="0.45" strokeWidth="0.8" fill="none" />
+            </>
+          ) : null}
+          {style === 3 ? (
+            <g>
+              {CURLS.filter((c) => c.y < 22).map((c, i) => (
+                <circle key={i} cx={c.x} cy={c.y + 1} r={c.r} fill={`url(#${id}hr)`} />
+              ))}
+              {CURLS.filter((c) => c.y < 22).map((c, i) => (
+                <path key={`h${i}`} d={`M${c.x - 2} ${c.y - 1} q2 -2 4 0`} stroke={hairHi} strokeOpacity="0.45" strokeWidth="0.7" fill="none" />
+              ))}
+            </g>
+          ) : null}
+          </g>
+          <circle cx="32" cy="32" r="31.4" fill="none" stroke="#fff" strokeOpacity="0.12" />
         </g>
       </svg>
     </span>
@@ -293,7 +391,7 @@ const tones = {
   green: ["#6ff0b4", "#1fb57a"],
   gold: ["#ffe27a", "#ffa52b"],
   orange: ["#ffb36b", "#ff6a2b"],
-  pink: ["#ff9ad8", "#e2449d"],
+  indigo: ["#9aa4ff", "#4b4fe0"],
   red: ["#ff8a9a", "#e8384f"],
   teal: ["#6ff4da", "#14b39b"],
 } as const;

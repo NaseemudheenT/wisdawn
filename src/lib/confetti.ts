@@ -3,7 +3,7 @@
 /** Lightweight confetti on a temporary canvas. Skipped when the person prefers reduced motion. */
 type Opts = { x?: number; y?: number; count?: number; spread?: number; colors?: string[]; shape?: "paper" | "gem"; power?: number };
 
-export function confetti({ x = 0.5, y = 0.4, count = 150, spread = 80, colors = ["#7c4dff", "#3f7bff", "#ffd34d", "#ff6f91", "#2fd08e", "#36c6ff"], shape = "paper", power = 1 }: Opts = {}) {
+export function confetti({ x = 0.5, y = 0.4, count = 150, spread = 80, colors = ["#7c4dff", "#3f7bff", "#ffd34d", "#22d3ee", "#2fd08e", "#36c6ff"], shape = "paper", power = 1 }: Opts = {}) {
   if (typeof window === "undefined") return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const canvas = document.createElement("canvas");

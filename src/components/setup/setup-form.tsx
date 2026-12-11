@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, Briefcase, Compass, GraduationCap, Heart, Home as HomeIcon, Plane } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
-import { GlowIcon, PersonAvatar, type GlowTone } from "@/components/art/objects";
+import { GlowIcon, PersonAvatar, hairs, shirts, skins, type GlowTone } from "@/components/art/objects";
 import { dayKey, saveProfile, useLearner, type Look, type Profile, type StartLevel } from "@/lib/learner-store";
 import { dailyGoals } from "@/lib/progress";
 
@@ -22,7 +22,7 @@ const goals: { id: string; label: string; icon: typeof Briefcase; tone: GlowTone
   { id: "travel", label: "Travel", icon: Plane, tone: "cyan" },
   { id: "life", label: "Daily life", icon: HomeIcon, tone: "green" },
   { id: "move", label: "Moving abroad", icon: Compass, tone: "orange" },
-  { id: "me", label: "Just for fun", icon: Heart, tone: "pink" },
+  { id: "me", label: "Just for fun", icon: Heart, tone: "indigo" },
 ];
 
 export const languages = [
@@ -44,9 +44,6 @@ const countries = [
 
 const ageGroups = ["Under 13", "13–17", "18–24", "25–34", "35–44", "45–54", "55+"];
 
-const skins = ["#f6d2b8", "#eab38c", "#c98e62", "#9a6440", "#6b4129"];
-const hairs = ["#20140f", "#3d2316", "#7a4a26", "#c9925a", "#1c1a35", "#5b2b6e"];
-const shirts = ["#7c6bff", "#36c6ff", "#ff7fc8", "#2fd08e", "#ffb547", "#5f8bff"];
 const styles = ["Short", "Long", "Bun", "Curly"];
 
 const field =

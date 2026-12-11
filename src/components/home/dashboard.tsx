@@ -131,7 +131,7 @@ export function HomeDashboard() {
         <section aria-label="Your numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat tone="gold" icon={<Zap className="size-full" fill="currentColor" aria-hidden />} value={s.xp.toLocaleString("en-GB")} label="Total XP" />
           <Stat tone="green" icon={<Target className="size-full" aria-hidden />} value={firstVisit ? "–" : `${accuracy(s)}%`} label="Accuracy" />
-          <Stat tone="pink" icon={<BookA className="size-full" aria-hidden />} value={s.words.length} label="Words learned" />
+          <Stat tone="indigo" icon={<BookA className="size-full" aria-hidden />} value={s.words.length} label="Words learned" />
           <Stat tone="cyan" icon={<Clock className="size-full" aria-hidden />} value={`${week.minutes} min`} label="This week" />
         </section>
 
@@ -196,7 +196,7 @@ export function HomeDashboard() {
               </div>
             </Link>
             <Link href="/practice-session/listening" data-tilt="7" className="glass flex flex-col gap-3 rounded-xl p-4 transition-colors hover:border-line-strong">
-              <GlowIcon tone="pink" size={46}>
+              <GlowIcon tone="indigo" size={46}>
                 <Ear className="size-full" aria-hidden />
               </GlowIcon>
               <span>

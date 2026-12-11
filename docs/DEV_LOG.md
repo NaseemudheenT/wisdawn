@@ -59,3 +59,14 @@ Next: Phase 11 (visual assets) per the agreed order, once Phase 01 is reviewed.
 - Objects redrawn to look real: a polished gold cup on a stone plinth with a brass plate, an oak chest with iron bands, rivets and a brass lock, a gold crown with cut gems, and the tutor as a glass orb holding the Wisdawn sunrise (replacing the cartoon robot).
 - Learn path: lessons are glossy medallions with depth and a soft shadow; unit banners use deep, rich tones with a sunrise motif; an "Up next" card replaces the mascot.
 - Leaderboard podium in real gold, silver and bronze. The moon's unlit side now blends into the night sky, leaving a clean crescent.
+
+## 2026-12-11 (late): Real sky, London on every page, high-tech palette
+
+- Sun: white-hot disc with layered bloom, soft crepuscular rays and a faint lens flare (no cartoon rays).
+- Moon: real surface (seas in their true positions, rayed craters, regolith grain, limb darkening) in tonight's real phase with earthshine.
+- Clouds move at real speeds (near clouds faster than far ones) and billow gently; a third cloud bank at night.
+- The London skyline (Westminster and the Elizabeth Tower, the Eye turning, a red bus crossing Westminster Bridge, St Paul's, the Gherkin, the Shard, Tower Bridge) now stands on the horizon of every page, lit by the sky with depth and haze, by day and by night.
+- Pink and magenta removed everywhere: new palette of indigo, electric blue, cyan, teal, emerald, amber and gold (levels C1 and C2 are now amber and gold; errors are a true red).
+- Avatars redrawn as studio portraits: shaded skin, real eyes with catchlights, brows, nose, lips, four hair styles, realistic hair colours, collared tops.
+- Readability: cards are more solid (light 90%, dark 80%) with a stronger blur, so text stays crisp over the sky and skyline.
+- Checked: contrast pairs pass, 1,311 exercises 0 problems, 240 pages 0 problems, full learner journey with no errors.

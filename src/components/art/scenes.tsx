@@ -10,6 +10,13 @@ function rng(seed: number) {
   };
 }
 
+/** Mix a hex colour towards another by t (0..1). */
+function mixHex(a: string, b: string, t: number) {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+  return `#${pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, "0")).join("")}`;
+}
+
 type Palette = {
   sky: [string, string, string];
   far: string;
@@ -27,30 +34,30 @@ type Palette = {
 
 const palettes: Record<"night" | "day", Palette> = {
   night: {
-    sky: ["#1a1060", "#4b2a9e", "#c15fd8"],
-    far: "#2f1e78",
-    mid: "#24155f",
-    near: "#190f47",
-    trim: "#3b2894",
+    sky: ["#0b0d2e", "#1c2a6e", "#2a5bb8"],
+    far: "#1d2458",
+    mid: "#161c48",
+    near: "#0f1438",
+    trim: "#2a3584",
     window: "#ffd77a",
     windowOdds: 0.5,
-    river: ["#5b37c8", "#0b0b2e"],
+    river: ["#2a3f9e", "#070920"],
     shimmer: "#ffd27a",
-    eye: ["#ff8fe3", "#7d8bff"],
-    capsule: "#ffd2f5",
+    eye: ["#5fe8ff", "#7d8bff"],
+    capsule: "#d6f6ff",
     clock: "#ffe7a8",
   },
   day: {
-    sky: ["#bcd7ff", "#d9e6ff", "#ffd9c2"],
-    far: "#c9c3f1",
-    mid: "#a69ee4",
-    near: "#8378cf",
-    trim: "#b3aaea",
-    window: "#ffffff",
+    sky: ["#bcd7ff", "#d6e4fa", "#f6e3d2"],
+    far: "#aebbd8",
+    mid: "#8a9cc4",
+    near: "#6a7cab",
+    trim: "#9fb0d6",
+    window: "#fff6dc",
     windowOdds: 0.82,
-    river: ["#a9c8ff", "#e9f1ff"],
+    river: ["#9fbce8", "#e2ecfb"],
     shimmer: "#ffffff",
-    eye: ["#ffffff", "#c7d2ff"],
+    eye: ["#ffffff", "#c9d6f2"],
     capsule: "#ffffff",
     clock: "#fff6de",
   },
@@ -90,8 +97,8 @@ export function London({ time, className, height = 320, celestial = true }: { ti
         </linearGradient>
         <radialGradient id={`${id}glow`} cx="0.5" cy="0.5" r="0.5">
           <stop offset="0" stopColor={night ? "#ffe9b8" : "#fff1c4"} />
-          <stop offset="0.35" stopColor={night ? "#ffd2f0" : "#ffc98a"} stopOpacity="0.6" />
-          <stop offset="1" stopColor={night ? "#ff9be0" : "#ffb070"} stopOpacity="0" />
+          <stop offset="0.35" stopColor={night ? "#cfe6ff" : "#ffc98a"} stopOpacity="0.6" />
+          <stop offset="1" stopColor={night ? "#8fb8ff" : "#ffb070"} stopOpacity="0" />
         </radialGradient>
         <linearGradient id={`${id}river`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={p.river[0]} stopOpacity="0.9" />
@@ -104,6 +111,18 @@ export function London({ time, className, height = 320, celestial = true }: { ti
         <filter id={`${id}blur`} x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="3" />
         </filter>
+        {/* Light falls from the sun (right) and the sky above; stone darkens towards the street. */}
+        {(["far", "mid", "near"] as const).map((k) => (
+          <linearGradient key={k} id={`${id}${k}`} x1="0" y1="120" x2="0" y2="330" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor={mixHex(p[k], night ? "#3a4fbf" : "#ffffff", night ? 0.18 : 0.3)} />
+            <stop offset="0.6" stopColor={p[k]} />
+            <stop offset="1" stopColor={mixHex(p[k], "#000000", night ? 0.25 : 0.14)} />
+          </linearGradient>
+        ))}
+        <linearGradient id={`${id}haze`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={p.sky[2]} stopOpacity="0" />
+          <stop offset="1" stopColor={p.sky[2]} stopOpacity={night ? 0.35 : 0.55} />
+        </linearGradient>
       </defs>
 
       <rect width="1440" height="400" fill={`url(#${id}sky)`} />
@@ -114,41 +133,29 @@ export function London({ time, className, height = 320, celestial = true }: { ti
             <circle key={i} cx={s.x} cy={s.y} r={s.s} fill="#fff" opacity={s.o} />
           ))}
           {celestial ? <circle cx="1010" cy="96" r="92" fill={`url(#${id}glow)`} /> : null}
-          {celestial ? <circle cx="1010" cy="96" r="25" fill="#fff4d6" opacity="0.95" /> : null}
+          {celestial ? <circle cx="1010" cy="96" r="25" fill="#f1efe8" opacity="0.95" /> : null}
+          {celestial ? <circle cx="1002" cy="90" r="6" fill="#b9b6ad" opacity="0.45" filter={`url(#${id}blur)`} /> : null}
+          {celestial ? <circle cx="1018" cy="102" r="5" fill="#b9b6ad" opacity="0.4" filter={`url(#${id}blur)`} /> : null}
         </g>
       ) : (
         <g>
-          {celestial ? <circle cx="1010" cy="120" r="120" fill={`url(#${id}glow)`} /> : null}
-          {celestial ? <circle cx="1010" cy="120" r="32" fill="#ffe08a" /> : null}
-          <g fill="#fff" className="cloud-drift">
-            <g opacity="0.95">
-              <ellipse cx="230" cy="78" rx="58" ry="17" />
-              <ellipse cx="262" cy="64" rx="34" ry="21" />
-              <ellipse cx="205" cy="68" rx="25" ry="15" />
-            </g>
-            <g opacity="0.85">
-              <ellipse cx="760" cy="58" rx="70" ry="16" />
-              <ellipse cx="792" cy="44" rx="36" ry="20" />
-            </g>
-            <g opacity="0.9">
-              <ellipse cx="1290" cy="92" rx="62" ry="16" />
-              <ellipse cx="1262" cy="80" rx="32" ry="18" />
-            </g>
-          </g>
-          <path d="M460 112 q6 -6 12 0 q6 -6 12 0 M500 96 q5 -5 10 0 q5 -5 10 0 M432 128 q4 -4 8 0 q4 -4 8 0" stroke="#6b62b8" strokeWidth="2" fill="none" strokeLinecap="round" opacity="0.6" />
-        </g>
+          {celestial ? <circle cx="1010" cy="120" r="150" fill={`url(#${id}glow)`} /> : null}
+          {celestial ? <circle cx="1010" cy="120" r="34" fill="#fff6d6" opacity="0.9" filter={`url(#${id}blur)`} /> : null}
+          {celestial ? <circle cx="1010" cy="120" r="26" fill="#fffdf4" /> : null}
+</g>
       )}
 
       {/* City blocks behind the landmarks */}
-      <g fill={p.far} opacity="0.85">
+      <g fill={`url(#${id}far)`} opacity="0.85">
         {blocks.map((b, i) => (
           <rect key={i} x={b.x} y={330 - b.h} width={b.w} height={b.h} />
         ))}
       </g>
       {lit.map((w, i) => (w.on ? <rect key={i} x={w.x} y={w.y} width="3" height="4" fill={p.window} opacity={night ? 0.85 : 0.6} /> : null))}
 
+      <rect x="0" y="200" width="1440" height="130" fill={`url(#${id}haze)`} />
       {/* St Paul's Cathedral */}
-      <g fill={p.mid}>
+      <g fill={`url(#${id}mid)`}>
         <rect x="738" y="288" width="64" height="42" />
         <rect x="752" y="266" width="36" height="24" />
         <path d="M748 268 A22 24 0 0 1 792 268 Z" />
@@ -156,14 +163,15 @@ export function London({ time, className, height = 320, celestial = true }: { ti
         <path d="M770 222 v12 M765 227 h10" stroke={p.mid} strokeWidth="2" />
       </g>
       {/* The Gherkin */}
-      <path d="M884 330 C880 284 888 250 902 234 C916 250 924 284 920 330 Z" fill={p.mid} />
+      <path d="M884 330 C880 284 888 250 902 234 C916 250 924 284 920 330 Z" fill={`url(#${id}mid)`} />
       <path d="M889 300 L915 284 M887 276 L917 262 M890 254 L912 246" stroke={p.trim} strokeWidth="1.5" opacity="0.7" />
       {/* The Shard */}
-      <path d="M1012 330 L1038 140 L1041 132 L1046 140 L1072 330 Z" fill={p.mid} />
+      <path d="M1012 330 L1038 140 L1041 132 L1046 140 L1072 330 Z" fill={`url(#${id}mid)`} />
+      <path d="M1041 132 L1046 140 L1072 330 L1041 330 Z" fill="#fff" opacity={night ? 0.04 : 0.16} />
       <path d="M1041 132 L1041 330" stroke={p.trim} strokeWidth="1.5" opacity="0.6" />
 
       {/* Palace of Westminster */}
-      <g fill={p.near}>
+      <g fill={`url(#${id}near)`}>
         <rect x="60" y="210" width="44" height="120" />
         <path d="M58 210 h48 l-4 -8 h-40 Z" />
         {[62, 74, 86, 98].map((px) => (
@@ -210,7 +218,7 @@ export function London({ time, className, height = 320, celestial = true }: { ti
       </g>
 
       {/* Tower Bridge */}
-      <g fill={p.near}>
+      <g fill={`url(#${id}near)`}>
         <path d="M1110 318 Q1160 300 1188 214" stroke={p.near} strokeWidth="4" fill="none" />
         <path d="M1394 214 Q1420 300 1450 318" stroke={p.near} strokeWidth="4" fill="none" />
         <rect x="1184" y="196" width="48" height="134" />
@@ -286,10 +294,10 @@ export function Scene({ kind, className }: { kind: SceneKind; className?: string
   const id = useId().replace(/:/g, "");
   const r = rng(kind.length * 31 + kind.charCodeAt(0));
   const skies: Record<SceneKind, [string, string, string]> = {
-    sunset: ["#2a1a6e", "#c04fb5", "#ffb35c"],
+    sunset: ["#14205e", "#e0703a", "#ffc46b"],
     castle: ["#0f0b3a", "#3b1f8a", "#a35dd6"],
     mountains: ["#1c3f9e", "#4f8ee8", "#ffd2a1"],
-    city: ["#160f4a", "#4a2a9e", "#ff8fb0"],
+    city: ["#0b0f3a", "#1f3a8a", "#ffb36b"],
     rain: ["#1b2350", "#3c4a86", "#7a8ac7"],
   };
   const [a, b, c] = skies[kind];
@@ -350,7 +358,7 @@ export function Scene({ kind, className }: { kind: SceneKind; className?: string
       ) : null}
       {kind === "city" ? (
         <>
-          <circle cx="250" cy="60" r="40" fill="#ffb0d8" opacity="0.3" />
+          <circle cx="250" cy="60" r="40" fill="#ffe0a0" opacity="0.3" />
           {Array.from({ length: 12 }, (_, i) => {
             const h = 50 + r() * 80;
             return <rect key={i} x={i * 27} y={200 - h} width="24" height={h} fill={i % 2 ? "#24145e" : "#1b0f4c"} />;
@@ -365,7 +373,7 @@ export function Scene({ kind, className }: { kind: SceneKind; className?: string
           <rect y="150" width="320" height="50" fill="#141a3c" />
           {[30, 120, 210].map((sx, i) => (
             <g key={sx}>
-              <rect x={sx} y="110" width="70" height="44" fill={["#2b6fd6", "#c04fb5", "#1fa38a"][i]} opacity="0.85" />
+              <rect x={sx} y="110" width="70" height="44" fill={["#2b6fd6", "#e0a030", "#1fa38a"][i]} opacity="0.85" />
               <path d={`M${sx - 6} 110 L${sx + 35} 92 L${sx + 76} 110 Z`} fill={["#ff8a5c", "#ffd25a", "#7a8cff"][i]} />
               <circle cx={sx + 20} cy="135" r="5" fill="#ff5a5a" />
               <circle cx={sx + 34} cy="138" r="5" fill="#ff7a5a" />
