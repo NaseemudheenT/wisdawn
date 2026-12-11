@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, ListOrdered, Minus, Pause, Play, Plus, Volume2, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, ListOrdered, Mic, Minus, Pause, Play, Plus, Volume2, X } from "lucide-react";
+import { SpeakPractice } from "./speak-practice";
+import { addWord, logActivity } from "@/lib/learner-store";
+import { useToast } from "@/components/ui/overlays";
 import { cn } from "@/lib/cn";
 import type { Book } from "@/data/books";
 import { confetti } from "@/lib/confetti";
@@ -159,6 +162,8 @@ export function BookReader({ book }: { book: Book }) {
   const [rate, setRate] = useState(0.95);
   const [word, setWord] = useState<{ w: string; x: number; y: number; meaning?: string; loading?: boolean } | null>(null);
   const [toc, setToc] = useState(false);
+  const [practice, setPractice] = useState(false);
+  const { toast } = useToast();
   const playingRef = useRef(false);
   const restored = useRef(false);
 
@@ -180,6 +185,27 @@ export function BookReader({ book }: { book: Book }) {
   useEffect(() => {
     if (start > 0) save(book.id, start, pages.length, atEnd);
   }, [book.id, start, pages.length, atEnd]);
+
+  /** Time to actually read the last spread (at a quick 300 words a minute) before it counts. */
+  const readDelay = (shown: { paras: string[] }[]) => {
+    const w = shown.reduce((n, p) => n + p.paras.join(" ").split(/\s+/).length, 0);
+    return Math.min(40000, Math.max(4000, (w / 300) * 60000));
+  };
+  // Finishing a chapter counts as reading practice: XP and study time, once per chapter.
+  useEffect(() => {
+    const shown = visible.map((p) => pages[p]).filter((p): p is Extract<Page, { kind: "text" }> => Boolean(p) && p.kind === "text");
+    const ended = shown.find((p) => p.end);
+    if (!ended) return;
+    const ch = book.chapters[ended.chapter];
+    const words = ch.paragraphs.join(" ").split(/\s+/).length;
+    const id = window.setTimeout(() => {
+      if (logActivity({ key: `read-${book.id}-${ended.chapter}`, title: `Read: ${book.title}, ${ch.title}`, xp: Math.min(30, 5 + Math.round(words / 60)), seconds: Math.round((words / 120) * 60) })) {
+        toast({ title: `Chapter finished: +${Math.min(30, 5 + Math.round(words / 60))} XP`, body: ch.title, tone: "ok" });
+      }
+    }, readDelay(shown));
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the spread changes
+  }, [start, pages]);
 
   const turn = useCallback(
     (dir: "next" | "prev") => {
@@ -320,7 +346,7 @@ export function BookReader({ book }: { book: Book }) {
             <p className="mt-2 font-serif-book text-[17px] italic text-[#5b4a36]">{book.author}</p>
           </div>
           <p className="max-w-[30ch] font-serif-book text-[15px] leading-relaxed text-[#6b5a44]">{book.blurb}</p>
-          <p className="rounded-full border border-[#c9b48a] px-3 py-1 text-[12px] font-bold tracking-wide text-[#7a6440]">Level {book.level} · Retold for learners</p>
+          <p className="rounded-full border border-[#c9b48a] px-3 py-1 text-[12px] font-bold tracking-wide text-[#7a6440]">{book.level === "Mine" ? "Your book · from your library" : `Level ${book.level} · Retold for learners`}</p>
         </div>
       );
     return (
@@ -390,6 +416,9 @@ export function BookReader({ book }: { book: Book }) {
             <option value={1.15}>Fast</option>
           </select>
         </label>
+        <button type="button" onClick={() => { stopReading(); setPractice(true); }} className="inline-flex h-10 items-center gap-2 rounded-xl border-2 border-line px-3 text-small font-bold hover:border-line-strong" title="Read the page aloud and get feedback on each word">
+          <Mic className="size-4" aria-hidden /> Speak
+        </button>
         <button type="button" onClick={togglePlay} className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand px-4 text-small font-bold text-white shadow-[0_4px_0_rgb(0_0_0/0.2)] active:translate-y-0.5">
           {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
           {playing ? "Pause" : "Read aloud"}
@@ -467,6 +496,14 @@ export function BookReader({ book }: { book: Book }) {
         {atEnd ? "You finished the book. Wonderful reading!" : "Tap any word to hear it and see its meaning. Use the arrow keys to turn pages."}
       </p>
 
+      {practice ? (
+        <SpeakPractice
+          title="Read aloud and get feedback"
+          passages={visible.flatMap((p) => (pages[p] && pages[p].kind === "text" ? (pages[p] as Extract<Page, { kind: "text" }>).paras : [])).filter((t) => t.split(/\s+/).length > 3)}
+          onClose={() => setPractice(false)}
+        />
+      ) : null}
+
       {word ? (
         <div className="fixed z-50 w-72 -translate-x-1/2 animate-rise rounded-2xl border border-line bg-elevated p-4 shadow-[var(--shadow-3)]" style={{ left: Math.min(Math.max(word.x, 160), (typeof window !== "undefined" ? window.innerWidth : 1200) - 160), top: word.y }} role="dialog" aria-label={`Meaning of ${word.w}`}>
           <div className="flex items-start justify-between gap-2">
@@ -476,9 +513,14 @@ export function BookReader({ book }: { book: Book }) {
             </button>
           </div>
           <p className="mt-1 text-small text-fg-2">{word.loading ? "Looking it up…" : word.meaning}</p>
-          <Link href={`/dictionary?q=${encodeURIComponent(word.w)}`} className="mt-2 inline-block text-small font-bold text-ink hover:underline">
-            Open in dictionary
-          </Link>
+          <div className="mt-2 flex items-center gap-4">
+            <button type="button" onClick={() => { if (addWord(word.w)) toast({ title: `Saved “${word.w}” to My words`, tone: "ok" }); else toast({ title: "Already in My words", tone: "info" }); }} className="text-small font-bold text-ink hover:underline">
+              Save word
+            </button>
+            <Link href={`/dictionary?q=${encodeURIComponent(word.w)}`} className="text-small font-bold text-ink hover:underline">
+              Open in dictionary
+            </Link>
+          </div>
         </div>
       ) : null}
     </div>

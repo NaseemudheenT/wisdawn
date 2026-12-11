@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { applySky, readChoices, resolveSky, THEME_KEY, WEATHER_KEY, type Phase, type ThemeChoice, type Weather, type WeatherChoice } from "@/lib/theme";
+import { applySky, PLACE_KEY, readChoices, resolveSky, THEME_KEY, WEATHER_KEY, type Phase, type Place, type PlaceChoice, type ThemeChoice, type Weather, type WeatherChoice } from "@/lib/theme";
 
 /* Theme, time of day and weather ------------------------------------------ */
 
@@ -19,17 +19,19 @@ const readWeatherChoice = () => readChoices().weatherChoice;
 const readDark = () => document.documentElement.classList.contains("dark");
 const readPhase = () => (document.documentElement.dataset.phase as Phase) || "night";
 const readWeather = () => (document.documentElement.dataset.weather as Weather) || "clear";
+const readPlaceChoice = () => readChoices().placeChoice;
+const readPlace = () => (document.documentElement.dataset.place as Place) || "london";
 
 /** Re-reads the clock and choices and redraws the sky; with View Transitions a theme change spreads out from the click as a circle. */
 export function refreshSky(origin?: { x: number; y: number }) {
-  const { choice, weatherChoice } = readChoices();
-  const next = resolveSky(choice, weatherChoice, new Date());
+  const { choice, weatherChoice, placeChoice } = readChoices();
+  const next = resolveSky(choice, weatherChoice, placeChoice, new Date());
   const root = document.documentElement;
-  const same = root.dataset.phase === next.phase && root.dataset.weather === next.weather && root.classList.contains("dark") === next.dark;
-  if (same) return;
+  const d = root.dataset;
+  const changed = d.phase !== next.phase || d.weather !== next.weather || d.place !== next.place || d.clouds !== next.clouds || root.classList.contains("dark") !== next.dark;
   const swap = () => {
     applySky(next);
-    notify();
+    if (changed) notify();
   };
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
@@ -46,6 +48,8 @@ export function useTheme() {
   const dark = useSyncExternalStore(subscribe, readDark, () => true);
   const phase = useSyncExternalStore(subscribe, readPhase, () => "night" as Phase);
   const weather = useSyncExternalStore(subscribe, readWeather, () => "clear" as Weather);
+  const placeChoice = useSyncExternalStore(subscribe, readPlaceChoice, () => "auto" as PlaceChoice);
+  const place = useSyncExternalStore(subscribe, readPlace, () => "london" as Place);
   const setTheme = useCallback((t: ThemeChoice, origin?: { x: number; y: number }) => {
     try {
       localStorage.setItem(THEME_KEY, t);
@@ -60,7 +64,14 @@ export function useTheme() {
     notify();
     refreshSky();
   }, []);
-  return { theme, dark, phase, weather, weatherChoice, setTheme, setWeather };
+  const setPlace = useCallback((pl: PlaceChoice) => {
+    try {
+      localStorage.setItem(PLACE_KEY, pl);
+    } catch {}
+    notify();
+    refreshSky();
+  }, []);
+  return { theme, dark, phase, weather, weatherChoice, place, placeChoice, setTheme, setWeather, setPlace };
 }
 
 /** Keeps the sky in step with the learner's clock: morning, day, evening and night arrive on their own. */

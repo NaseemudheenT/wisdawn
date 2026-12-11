@@ -13,6 +13,7 @@ import { useEffect, useRef } from "react";
 type Drop = { x: number; y: number; len: number; v: number; o: number };
 type Flake = { x: number; y: number; r: number; v: number; phase: number; sway: number; o: number };
 type Splash = { x: number; y: number; t: number };
+type Leaf = { x: number; y: number; r: number; v: number; spin: number; a: number; c: string; sway: number; phase: number };
 
 export function WeatherCanvas() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -30,6 +31,7 @@ export function WeatherCanvas() {
     let last = performance.now();
     let drops: Drop[] = [];
     let flakes: Flake[] = [];
+    let leaves: Leaf[] = [];
     const splashes: Splash[] = [];
     let mode = "";
     let flashUntil = 0;
@@ -45,14 +47,32 @@ export function WeatherCanvas() {
     const makeSnow = (n: number) =>
       Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 0.8 + Math.random() * 2.6, v: 22 + Math.random() * 46, phase: Math.random() * Math.PI * 2, sway: 10 + Math.random() * 26, o: 0.55 + Math.random() * 0.45 }));
 
+    const makeLeaves = (n: number, petals: boolean) =>
+      Array.from({ length: n }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: petals ? 3 + Math.random() * 3 : 5 + Math.random() * 5,
+        v: petals ? 24 + Math.random() * 30 : 36 + Math.random() * 40,
+        spin: (Math.random() - 0.5) * 3,
+        a: Math.random() * Math.PI * 2,
+        c: petals ? ["#fff1f4", "#ffe4ea", "#fffaf0"][Math.floor(Math.random() * 3)] : ["#d9822b", "#c4622d", "#e0b45c", "#a8501d"][Math.floor(Math.random() * 4)],
+        sway: 20 + Math.random() * 40,
+        phase: Math.random() * Math.PI * 2,
+      }));
+
     const setup = () => {
       const weather = root.dataset.weather ?? "clear";
-      const next = reduce.matches ? "none" : weather;
+      const season = root.dataset.season ?? "winter";
+      const calm = weather === "clear" || weather === "cloudy";
+      const extra = calm && season === "autumn" ? "leaves" : calm && season === "spring" ? "petals" : "";
+      const next = reduce.matches ? "none" : `${weather}${extra}`;
       if (next === mode) return;
       mode = next;
-      drops = mode === "rain" ? makeRain(Math.round((w * h) / 5200)) : mode === "storm" ? makeRain(Math.round((w * h) / 3000)) : [];
-      flakes = mode === "snow" ? makeSnow(Math.round((w * h) / 7500)) : [];
-      if (!drops.length && !flakes.length) ctx.clearRect(0, 0, w, h);
+      drops = weather === "rain" ? makeRain(Math.round((w * h) / 5200)) : weather === "storm" ? makeRain(Math.round((w * h) / 3000)) : [];
+      flakes = weather === "snow" ? makeSnow(Math.round((w * h) / 7500)) : [];
+      leaves = extra ? makeLeaves(Math.round((w * h) / 40000), extra === "petals") : [];
+      if (reduce.matches) drops = flakes = leaves = [];
+      if (!drops.length && !flakes.length && !leaves.length) ctx.clearRect(0, 0, w, h);
     };
 
     const makeBolt = () => {
@@ -70,12 +90,13 @@ export function WeatherCanvas() {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (!drops.length && !flakes.length) return;
+      if (!drops.length && !flakes.length && !leaves.length) return;
       ctx.clearRect(0, 0, w, h);
+      const windK = Number(getComputedStyle(root).getPropertyValue("--wind")) || 1;
       const night = root.classList.contains("dark");
 
       if (drops.length) {
-        const wind = mode === "storm" ? 0.32 : 0.18;
+        const wind = (mode.startsWith("storm") ? 0.32 : 0.18) * windK;
         ctx.strokeStyle = night ? "rgb(170 190 255)" : "rgb(196 212 238)";
         ctx.lineWidth = 1.1;
         ctx.lineCap = "round";
@@ -125,7 +146,29 @@ export function WeatherCanvas() {
         }
       }
 
-      if (mode === "storm") {
+      if (leaves.length) {
+        for (const f of leaves) {
+          f.phase += dt;
+          f.a += f.spin * dt;
+          f.y += f.v * dt;
+          f.x += (Math.sin(f.phase) * f.sway + 30 * windK) * dt;
+          if (f.y > h + 10 || f.x > w + 20) {
+            f.y = -10;
+            f.x = Math.random() * w - 60;
+          }
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.a);
+          ctx.globalAlpha = 0.9;
+          ctx.fillStyle = f.c;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, f.r, f.r * 0.55, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      if (mode.startsWith("storm")) {
         if (now > nextFlash) {
           flashUntil = now + 140 + Math.random() * 160;
           bolt = makeBolt();
@@ -154,7 +197,7 @@ export function WeatherCanvas() {
     setup();
     raf = requestAnimationFrame(frame);
     const observer = new MutationObserver(setup);
-    observer.observe(root, { attributes: true, attributeFilter: ["data-weather"] });
+    observer.observe(root, { attributes: true, attributeFilter: ["data-weather", "data-season"] });
     const onVisible = () => {
       cancelAnimationFrame(raf);
       if (document.visibilityState === "visible") {

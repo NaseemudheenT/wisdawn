@@ -13,6 +13,7 @@ import { CityNight, Scene, sceneFor } from "@/components/art/scenes";
 import { GlowIcon, type GlowTone } from "@/components/art/objects";
 import { LevelPath } from "@/components/learn/level-path";
 import { LeagueCard, MissionsCard, StreakCard } from "./rail";
+import { TodayCards } from "./today-cards";
 
 function greeting(name: string) {
   const h = new Date().getHours();
@@ -134,6 +135,8 @@ export function HomeDashboard() {
           <Stat tone="indigo" icon={<BookA className="size-full" aria-hidden />} value={s.words.length} label="Words learned" />
           <Stat tone="cyan" icon={<Clock className="size-full" aria-hidden />} value={`${week.minutes} min`} label="This week" />
         </section>
+
+        <TodayCards s={s} />
 
         {/* Up next */}
         {upcoming.length ? (

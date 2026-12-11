@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { certificateCode } from "@/lib/certificate";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Award,
   BarChart3,
@@ -12,7 +12,6 @@ import {
   Check,
   ChevronRight,
   Clock,
-  Download,
   Flame,
   Gem,
   History,
@@ -26,7 +25,6 @@ import {
   ShoppingBag,
   Star,
   Target,
-  Trash2,
   Zap,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -34,12 +32,7 @@ import { skillMeta } from "@/data/curriculum";
 import type { Skill } from "@/data/types";
 import {
   buyFreeze,
-  forgetEverything,
-  resetProgress,
   resolveMistake,
-  saveProfile,
-  setSound,
-  STORE_KEY,
   useLearner,
   type LearnerState,
 } from "@/lib/learner-store";
@@ -55,7 +48,6 @@ import {
   lessonStates,
   PASS_MARK,
   weekStart,
-  dailyGoals,
   lastDays,
   league,
   liveStreak,
@@ -64,14 +56,11 @@ import {
   totalMinutes,
 } from "@/lib/progress";
 import { Button } from "@/components/ui/button";
-import { Dialog, useToast } from "@/components/ui/overlays";
-import { Input, Segmented, Switch } from "@/components/ui/fields";
+import { useToast } from "@/components/ui/overlays";
+import { Segmented } from "@/components/ui/fields";
 import { ProgressBar } from "@/components/ui/primitives";
 import { Chest, Crown, GlowIcon, PersonAvatar, Trophy as TrophyArt, type GlowTone } from "@/components/art/objects";
 import { Emblem } from "@/components/art/brand";
-import { useTheme } from "@/components/shell/preview";
-import { phaseNames, weatherChangesOn, weatherNames, type Weather } from "@/lib/theme";
-import { AmbientSwitch } from "@/components/studio/ambient";
 import { MissionRow } from "@/components/home/rail";
 import { playSfx } from "@/lib/sfx";
 
@@ -258,7 +247,30 @@ function LevelReport({ s }: { s: LearnerState }) {
           </ol>
         </div>
       </div>
+      <StudyPlan s={s} levelId={working.id} levelName={`${working.code} ${working.name}`} />
     </Panel>
+  );
+}
+
+/** How long the rest of the current level will take at the learner's daily pace. */
+function StudyPlan({ s, levelId, levelName }: { s: LearnerState; levelId: string; levelName: string }) {
+  const states = lessonStates(s);
+  const left = course.filter((l) => l.unit.levelId === levelId && l.ready && states.get(l.id) !== "done");
+  const minutesLeft = left.reduce((n, l) => n + l.minutes, 0);
+  const perDay = s.profile?.dailyMinutes || 10;
+  const days = Math.ceil(minutesLeft / perDay);
+  if (!left.length) return null;
+  const finish = new Date(`${addDays(dayKey(), days)}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+  return (
+    <div className="mt-5 flex flex-col gap-3 rounded-xl border border-line bg-[linear-gradient(120deg,rgb(61_92_255/0.12),rgb(31_176_255/0.08))] p-4 sm:flex-row sm:items-center">
+      <CalendarDays className="size-8 shrink-0 text-ink" aria-hidden />
+      <p className="flex-1 font-semibold">
+        <b>Study plan:</b> {left.length} lessons left in {levelName}, about {minutesLeft} minutes. At {perDay} minutes a day you finish around <b>{finish}</b> ({days} {days === 1 ? "day" : "days"}).
+      </p>
+      <Link href="/settings" className="shrink-0 text-small font-bold text-ink hover:underline">
+        Change daily goal
+      </Link>
+    </div>
   );
 }
 
@@ -366,7 +378,18 @@ export function StatsView() {
   const ready = course.filter((l) => l.ready).length;
 
   return (
-    <div className="grid gap-6">
+    <div className="progress-report grid gap-6">
+      <div className="hidden print:block">
+        <p className="font-display text-h1 font-[700]">Wisdawn progress report</p>
+        <p className="font-semibold">
+          {s.profile.name} · {new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} · {s.xp.toLocaleString("en-GB")} XP · {s.words.length} words
+        </p>
+      </div>
+      <div className="flex justify-end print:hidden">
+        <Button variant="secondary" icon={<Printer aria-hidden />} onClick={() => window.print()}>
+          Print report
+        </Button>
+      </div>
       <section aria-label="Totals" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <BigStat tone="orange" icon={<Flame className="size-full" fill="currentColor" aria-hidden />} value={s.longestStreak} label="Longest streak" />
         <BigStat tone="green" icon={<Target className="size-full" aria-hidden />} value={any ? `${accuracy(s)}%` : "–"} label="Accuracy" />
@@ -778,6 +801,11 @@ function CertificateCard({ s, levelId, title }: { s: LearnerState; levelId: "pre
         <p className="mt-4 text-small font-semibold text-[#5a5680]">
           Final assessment score {result!.best}% on {niceDate(result!.last)}. Estimated learning level, not an official CEFR certificate.
         </p>
+        <div className="mx-auto mt-6 grid max-w-md gap-1 rounded-xl border border-dashed border-[#c9b870] bg-[#fff8dc] px-4 py-3">
+          <p className="text-caption font-bold text-[#6a5fa8]">Certificate code</p>
+          <p className="font-mono text-body font-bold tracking-wider">{certificateCode(s.profile!.name, levelId, result!.best, result!.last)}</p>
+          <p className="text-caption font-semibold text-[#5a5680]">Anyone can check it at wisdawn /verify with this name.</p>
+        </div>
         <Button className="mt-8 print:hidden" icon={<Printer aria-hidden />} onClick={() => window.print()}>
           Print or save as PDF
         </Button>
@@ -822,195 +850,4 @@ export function CertificatesView() {
 
 /* Settings ------------------------------------------------------------------- */
 
-const weatherIcons: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️", fog: "🌫️", storm: "⛈️" };
-
-/** Appearance: Auto follows the learner's clock and time zone; Day and Night fix it and show the top-bar switch. */
-function AppearancePanel({ sound }: { sound: boolean }) {
-  const { theme, setTheme, phase, weather, weatherChoice, setWeather } = useTheme();
-  const zone = useMemo(() => {
-    try {
-      return Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, " ");
-    } catch {
-      return "your time zone";
-    }
-  }, []);
-  const until = useMemo(() => weatherChangesOn(new Date()).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }), []);
-  return (
-    <Panel title="Appearance and sound">
-      <div className="grid gap-6">
-        <div className="grid gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="font-bold">Sky and theme</p>
-              <p className="text-small font-semibold text-fg-2">
-                {theme === "auto"
-                  ? `Auto follows your clock (${zone}): morning, day, evening and night arrive on their own. Now: ${phaseNames[phase].toLowerCase()}.`
-                  : "The switch in the top bar changes between day and night."}
-              </p>
-            </div>
-            <Segmented
-              label="Sky and theme"
-              value={theme}
-              onChange={(t) => setTheme(t)}
-              options={[
-                { value: "auto", label: "Auto" },
-                { value: "light", label: "Day" },
-                { value: "dark", label: "Night" },
-              ]}
-            />
-          </div>
-        </div>
-        <div className="grid gap-3">
-          <div>
-            <p className="font-bold">Weather</p>
-            <p className="text-small font-semibold text-fg-2">
-              {weatherChoice === "auto" ? `Changes every two days. Now: ${weatherNames[weather].toLowerCase()}, until ${until}.` : `Always ${weatherNames[weather].toLowerCase()}.`}
-            </p>
-          </div>
-          <div role="radiogroup" aria-label="Weather" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-            {(["auto", "clear", "cloudy", "rain", "snow", "fog", "storm"] as const).map((w) => (
-              <button
-                key={w}
-                type="button"
-                role="radio"
-                aria-checked={weatherChoice === w}
-                onClick={() => setWeather(w)}
-                className={cn("flex flex-col items-center gap-1 rounded-xl border-2 px-2 py-2.5 text-small font-bold transition-colors", weatherChoice === w ? "border-ink bg-ink-soft" : "border-line hover:border-line-strong")}
-              >
-                <span className="text-h3" aria-hidden>
-                  {w === "auto" ? "🔄" : weatherIcons[w]}
-                </span>
-                {w === "auto" ? "Auto" : weatherNames[w].replace("Thunderstorm", "Storm").replace("Clear skies", "Clear")}
-              </button>
-            ))}
-          </div>
-        </div>
-        <Switch checked={sound} onChange={(v) => setSound(v)} label="Sound effects" description="Short sounds for right and wrong answers" />
-        <AmbientSwitch />
-      </div>
-    </Panel>
-  );
-}
-
-export function SettingsView() {
-  const s = useLearner();
-  const router = useRouter();
-  const { toast } = useToast();
-  const [resetOpen, setResetOpen] = useState(false);
-  const [wipeOpen, setWipeOpen] = useState(false);
-  const [confirm, setConfirm] = useState("");
-  const exportHref = useMemo(() => (s ? `data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(s, null, 2))}` : "#"), [s]);
-  if (!s?.profile) return <Loading />;
-  const p = s.profile;
-
-  return (
-    <div className="grid gap-5">
-      <Panel title="Profile" action={<Link href="/setup?edit=1" className="inline-flex h-10 items-center gap-2 rounded-xl border-2 border-line px-4 text-small font-bold hover:border-line-strong"><Pencil className="size-4" aria-hidden /> Edit</Link>}>
-        <div className="flex items-center gap-4">
-          <PersonAvatar name={p.name} look={p.look} size={64} ring />
-          <div>
-            <p className="font-display text-h3 font-[600]">{p.name}</p>
-            <p className="text-small font-semibold text-fg-2">{[p.country, p.nativeLanguage, p.ageGroup].filter(Boolean).join(", ") || "Add more details in Edit"}</p>
-          </div>
-        </div>
-      </Panel>
-      <Panel title="Daily goal">
-        <div role="radiogroup" aria-label="Daily goal" className="grid gap-2.5 sm:grid-cols-4">
-          {dailyGoals.map((g) => (
-            <button
-              key={g.minutes}
-              type="button"
-              role="radio"
-              aria-checked={p.dailyMinutes === g.minutes}
-              onClick={() => {
-                saveProfile({ ...p, dailyMinutes: g.minutes });
-                toast({ title: `Daily goal: ${g.label}`, body: `${g.xp} XP a day`, tone: "ok" });
-              }}
-              className={cn("rounded-xl border-2 px-3 py-3 text-center transition-colors", p.dailyMinutes === g.minutes ? "border-ink bg-ink-soft" : "border-line hover:border-line-strong")}
-            >
-              <span className="block font-bold">{g.label}</span>
-              <span className="block text-caption font-semibold text-fg-2">{g.xp} XP a day</span>
-            </button>
-          ))}
-        </div>
-      </Panel>
-      <AppearancePanel sound={s.sound} />
-      <Panel title="Your data">
-        <p className="text-small font-semibold text-fg-2">Your progress is saved in this browser on this device. Download a copy to keep it safe.</p>
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-          <a href={exportHref} download="wisdawn-progress.json" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border-2 border-line px-5 font-bold hover:border-line-strong">
-            <Download className="size-4" aria-hidden /> Download my progress
-          </a>
-          <Button variant="ghost" className="text-bad hover:bg-bad-soft hover:text-bad sm:ml-auto" icon={<RotateCcw aria-hidden />} onClick={() => setResetOpen(true)}>
-            Reset progress
-          </Button>
-          <Button variant="ghost" className="text-bad hover:bg-bad-soft hover:text-bad" icon={<Trash2 aria-hidden />} onClick={() => setWipeOpen(true)}>
-            Delete everything
-          </Button>
-        </div>
-      </Panel>
-      <a href="mailto:support@wisdawn.app" className="glass flex items-center gap-4 rounded-xl px-5 py-4 font-bold hover:border-line-strong">
-        <Bell className="size-5 text-ink" aria-hidden /> Help and feedback
-        <ChevronRight className="ml-auto size-5 text-fg-3" aria-hidden />
-      </a>
-
-      <Dialog
-        open={resetOpen}
-        onClose={() => setResetOpen(false)}
-        title="Reset all progress?"
-        description="Your XP, streak, lessons, gems and mistakes on this device will be cleared. Your profile stays."
-        size="sm"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setResetOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              disabled={confirm !== "RESET"}
-              onClick={() => {
-                resetProgress();
-                setResetOpen(false);
-                setConfirm("");
-                toast({ title: "Progress reset", tone: "warn" });
-              }}
-            >
-              Reset
-            </Button>
-          </>
-        }
-      >
-        <label className="grid gap-1.5 pb-2">
-          <span className="text-small font-bold">Type RESET to confirm</span>
-          <Input value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
-        </label>
-      </Dialog>
-      <Dialog
-        open={wipeOpen}
-        onClose={() => setWipeOpen(false)}
-        title="Delete everything?"
-        description="Your profile and all progress on this device will be deleted. You will start again from the beginning."
-        size="sm"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setWipeOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                forgetEverything();
-                try {
-                  localStorage.removeItem(STORE_KEY);
-                } catch {}
-                router.replace("/");
-              }}
-            >
-              Delete
-            </Button>
-          </>
-        }
-      />
-    </div>
-  );
-}
+export { SettingsView } from "./settings-ios";

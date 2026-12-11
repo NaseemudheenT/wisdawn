@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BookmarkButton } from "@/components/tools/notebook";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, BookOpenText, Check, ChevronDown, Dumbbell, Lock, Star, Target, Trophy as TrophyIcon, Zap } from "lucide-react";
@@ -44,8 +45,9 @@ function PathNode({ lesson, colour, offset, open, onOpen }: { lesson: LessonRef;
   const big = lesson.kind === "exam" || lesson.kind === "mastery";
   const size = big ? 84 : 72;
   // Glass buttons: tinted, see-through colour with a 3D edge underneath, as on Duolingo's path.
+  // Locked lessons are clear frosted glass, the same by morning, day, evening and night.
   const bg = locked
-    ? "linear-gradient(180deg, color-mix(in srgb, var(--elevated) 92%, transparent), color-mix(in srgb, var(--muted) 92%, transparent))"
+    ? "linear-gradient(180deg, rgb(255 255 255 / 0.5) 0%, rgb(255 255 255 / 0.2) 55%, rgb(220 230 255 / 0.16) 100%)"
     : `linear-gradient(180deg, color-mix(in srgb, ${colour.hi} 70%, transparent) 0%, color-mix(in srgb, ${colour.to} 82%, transparent) 38%, color-mix(in srgb, ${colour.from} 92%, transparent) 100%)`;
 
   useEffect(() => {
@@ -67,7 +69,7 @@ function PathNode({ lesson, colour, offset, open, onOpen }: { lesson: LessonRef;
         aria-label={`${lesson.title}, ${kindLabel[lesson.kind]}${locked ? ", locked" : lesson.status === "done" ? ", completed" : ""}`}
         className={cn(
           "relative grid place-items-center rounded-full text-white transition-transform duration-100 hover:-translate-y-0.5 active:translate-y-[4px]",
-          locked && "text-fg-3",
+          locked && "text-white [&_svg]:drop-shadow-[0_1px_2px_rgb(20_30_80/0.6)]",
           current && "ring-[5px] ring-offset-4 ring-offset-transparent",
         )}
         style={{
@@ -76,7 +78,7 @@ function PathNode({ lesson, colour, offset, open, onOpen }: { lesson: LessonRef;
           background: bg,
           ["--tw-ring-color" as string]: current ? `color-mix(in srgb, ${colour.to} 45%, transparent)` : undefined,
           boxShadow: locked
-            ? "inset 0 2px 0 rgb(255 255 255 / 0.45), inset 0 -4px 8px rgb(0 0 0 / 0.1), 0 6px 0 var(--line-strong), 0 14px 22px -10px rgb(0 0 0 / 0.35)"
+            ? "inset 0 2px 0 rgb(255 255 255 / 0.75), inset 0 0 0 1.5px rgb(255 255 255 / 0.55), inset 0 -8px 14px rgb(40 60 140 / 0.18), 0 6px 0 rgb(40 60 140 / 0.28), 0 18px 26px -12px rgb(10 20 60 / 0.45)"
             : `inset 0 2px 0 rgb(255 255 255 / 0.55), inset 0 0 0 1.5px rgb(255 255 255 / 0.28), inset 0 -8px 14px ${colour.edge}88, 0 6px 0 ${colour.edge}, 0 0 26px -4px ${colour.to}aa, 0 18px 26px -12px rgb(0 0 0 / 0.5)`,
           backdropFilter: "blur(10px) saturate(160%)",
           WebkitBackdropFilter: "blur(10px) saturate(160%)",
@@ -91,7 +93,10 @@ function PathNode({ lesson, colour, offset, open, onOpen }: { lesson: LessonRef;
       {open ? (
         <div className="absolute top-[calc(100%+14px)] z-20 w-72 animate-rise rounded-2xl p-4 text-white shadow-[0_20px_40px_-12px_rgb(0_0_0/0.5)]" style={{ background: locked ? "var(--elevated)" : `linear-gradient(160deg, ${colour.from}, ${colour.to})`, color: locked ? "var(--fg)" : "white" }} role="dialog" aria-label={lesson.title}>
           <span className="absolute -top-2 left-1/2 size-4 -translate-x-1/2 rotate-45" style={{ background: locked ? "var(--elevated)" : colour.from }} />
-          <p className="font-display text-h3 font-[700] leading-tight">{lesson.title}</p>
+          <div className="flex items-start gap-2">
+            <p className="flex-1 font-display text-h3 font-[700] leading-tight">{lesson.title}</p>
+            {locked ? null : <BookmarkButton lessonId={lesson.id} className="-mr-1 -mt-1 size-9 shrink-0" />}
+          </div>
           <p className={cn("mt-1 text-small font-semibold", locked ? "text-fg-2" : "text-white/85")}>
             {locked ? "Finish the lessons before this one to unlock it." : `${kindLabel[lesson.kind]}, about ${lesson.minutes} min`}
           </p>

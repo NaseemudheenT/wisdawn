@@ -82,3 +82,30 @@ Next: Phase 11 (visual assets) per the agreed order, once Phase 01 is reviewed.
 - Books: five classics retold by level (Aesop's Fables A1; Alice in Wonderland and The Happy Prince A2; The Red-Headed League and A Christmas Carol B1) on wooden shelves as 3D hardbacks. The reader is an open book in the middle of the page with paper texture, drop caps, 3D page turns with a paper sound, read-aloud in a British voice that lights up each word and turns pages by itself, tap-a-word meanings, chapters, text size, reading speed and a saved place.
 - Studio: a writing desk on lined paper for poems, stories, journals and letters, with a daily idea, syllables per line, a rhyme/synonym/meaning finder, read-aloud, teacher's checks and saved pieces; calm music; four rhythm chants with a beat ("listen, then your turn").
 - Checked: 1,311 exercises 0 problems, 247 pages 0 problems, full journey with no page errors.
+
+## 2026-12-11 (late): Your own books, voice training, Control Center, iPhone-style Settings, 50 new features
+
+Design and world
+- One world behind every page: the city changes every day (London, Edinburgh, Oxford, Cambridge) with a real river at the bottom: skyline reflections, ripples, sun and moon glitter on the water, a riverboat, punt or swans, embankment lamps that light at dusk, and festive bulbs in December.
+- Sun and moon travel real arcs across the sky through the day; rainbows after some rain; planes with contrails by day and blinking lights by night; autumn leaves and spring petals; cloud cover that varies (few, some, many) with a daily wind.
+- New logo: a happy sun rising out of an open book on an electric-blue tile; the wordmark's i is dotted with the sun. Favicon and install icons regenerated.
+- Friendlier avatars: bright open smiles, sparkle eyes, softer brows.
+- Lesson buttons are the same frosted glass in morning, day, evening and night.
+- Control Center (top bar): live sky tile, weather, calm music, city, 25-minute focus timer, music and nature volumes, sound effects, larger text, calm motion, today's goal ring and streak, quick links. Opaque frosted glass that stays readable over any sky.
+- Settings rebuilt like iPhone Settings: profile card, grouped rows with coloured icons, expanding pickers and switches.
+- Keyboard shortcuts for the whole app (press ?).
+
+Books and voice
+- My books: drop or choose EPUB, PDF (text), TXT, HTML or Markdown files; they appear in a glass folder and open in the same book reader with page turns, read-aloud, tap-a-word and a saved place. Stored on the device (IndexedDB).
+- Speak along: read the visible paragraphs aloud and every word is marked right or missed, with a score.
+- Reading a chapter earns XP once you have had time to read it; save any word from a book to My words.
+
+Learning tools (/tools)
+- Daily challenge, Lightning round (60 s), Mock exam (30 questions, 20 min, score by unit), Placement test (adaptive, moves your start).
+- Smart review: Leitner flashcards of mistakes and words (1, 2, 4, 8, 16 days); My words with meanings and strength.
+- Notebook (notes per lesson, bookmarks from the path) and Lesson handbook (46 rules and 60 common-mistake cards, searchable, with spoken examples).
+- Sound trainer (20 minimal pairs: hear, choose, then say it) and Dictation (listen, write, word-by-word marking).
+- Word of the day on Home, study plan finish date in the level report, printable progress report, writing XP in the Studio.
+- Certificate codes with a checksum and a /verify page.
+
+Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 303 pages; 260 routes 0 problems; full learner journey and a new end-to-end test of every new feature (upload a book, read it, flashcards, notes, verify a certificate, shortcuts, mobile widths) with no page errors.

@@ -74,3 +74,59 @@ missions, practice, every account page, theme switch).
 | Glass lesson buttons | ✅ |
 | Books: 5 graded classics, 3D shelf, open-book reader, page turns, read-aloud with word highlight, tap for meaning, saved place | ✅ |
 | Studio: poems/stories/journals/letters, rhyme finder, syllables, checks, saved pieces; rhythm chants | ✅ |
+
+## 50 new features (11 Dec 2026, late)
+
+Learning (25)
+- [x] 1. Placement test that adapts and moves your starting unit (/placement)
+- [x] 2. Daily challenge, the same ten questions all day, with gems (/tools/daily)
+- [x] 3. Lightning round, 60 seconds, personal best (/tools/lightning)
+- [x] 4. Mock exam, 30 questions in 20 minutes, score per unit (/tools/mock-exam)
+- [x] 5. Smart review with spaced repetition (/review)
+- [x] 6. Flashcards that turn over in 3D
+- [x] 7. My words with meanings, audio and strength (/words)
+- [x] 8. Save any word from a book to My words
+- [x] 9. Word of the day on Home, with Listen and Save
+- [x] 10. Notebook with notes per lesson (/notebook)
+- [x] 11. Bookmark lessons from the path
+- [x] 12. Lesson handbook: every rule from the lessons, searchable (/handbook)
+- [x] 13. Common-mistake cards in the handbook
+- [x] 14. Sound trainer with 20 minimal pairs (/pronunciation)
+- [x] 15. Say-it check with speech recognition in the sound trainer
+- [x] 16. Dictation with word-by-word marking (/dictation)
+- [x] 17. Your own books: EPUB, PDF, TXT, HTML, Markdown (/books)
+- [x] 18. Read your books in the Wisdawn reader with read-aloud
+- [x] 19. Speak along: read aloud and get each word marked
+- [x] 20. XP for finished chapters
+- [x] 21. XP for writing in the Studio
+- [x] 22. Study plan with a finish date
+- [x] 23. Printable progress report
+- [x] 24. Certificate codes and verification (/verify)
+- [x] 25. Focus timer (25/5) that logs study time
+
+Design and animation (25)
+- [x] 26. New logo and app icons
+- [x] 27. Sun-dot wordmark, also on the start screen
+- [x] 28. A different city every day (London, Edinburgh, Oxford, Cambridge)
+- [x] 29. River with reflections and ripples
+- [x] 30. Sun and moon glitter on the water
+- [x] 31. Riverboat, punt and swans
+- [x] 32. Embankment lamps that light at dusk
+- [x] 33. Festive bulbs in December
+- [x] 34. Sun and moon on real arcs through the day
+- [x] 35. Rainbows after rain
+- [x] 36. Planes with contrails; blinking lights at night
+- [x] 37. Autumn leaves and spring petals
+- [x] 38. Few, some or many clouds, with daily wind
+- [x] 39. Snow settling on roofs
+- [x] 40. Control Center with live sky tile
+- [x] 41. iPhone-style Settings
+- [x] 42. Time, weather and city chip in the top bar
+- [x] 43. Glass lesson buttons in every theme
+- [x] 44. Friendlier avatar faces
+- [x] 45. Glass folder for your books, with animation
+- [x] 46. Larger text option
+- [x] 47. Calm motion option
+- [x] 48. Keyboard shortcuts overlay
+- [x] 49. Tools hub with colour-coded tools
+- [x] 50. Clean print layout for reports and certificates

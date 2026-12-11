@@ -5,6 +5,7 @@ import { ToastProvider } from "@/components/ui/overlays";
 import { MotionLayer } from "./motion";
 import { SkyClock } from "./preview";
 import { AmbientEngine } from "@/components/studio/ambient";
+import { Shortcuts } from "./shortcuts";
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
@@ -13,6 +14,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <MotionLayer />
       <SkyClock />
       <AmbientEngine />
+      <Shortcuts />
     </ToastProvider>
   );
 }

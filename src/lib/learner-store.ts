@@ -20,6 +20,8 @@ export interface Profile {
   goals: string[];
   dailyMinutes: number;
   joined: string; // YYYY-MM-DD
+  /** Set by the placement test: the unit to start from. */
+  placedUnit?: string;
 }
 
 export interface DayLog {
@@ -297,4 +299,49 @@ export function recordLesson(o: LessonOutcome, dailyGoal: number): LessonSummary
 export function resolveMistake(id: string) {
   const s = getSnapshot();
   commit({ ...s, mistakes: s.mistakes.filter((m) => m.id !== id) });
+}
+
+/**
+ * Counts learning done outside lessons (reading a chapter, writing a piece, a focus
+ * session): adds XP and study time to today and keeps the streak going.
+ * One reward per key, so the same chapter or piece is not counted twice.
+ */
+export function logActivity(o: { key: string; title: string; xp: number; seconds: number; words?: string[] }) {
+  const s = getSnapshot();
+  if (s.claimed.includes(`act:${o.key}`)) return false;
+  const today = dayKey();
+  const yesterday = addDays(today, -1);
+  const twoDaysAgo = addDays(today, -2);
+  let streak = s.streak;
+  let freezes = s.freezes;
+  if (s.lastActive === today) {
+    // already counted today
+  } else if (s.lastActive === yesterday) streak += 1;
+  else if (s.lastActive === twoDaysAgo && freezes > 0) {
+    freezes -= 1;
+    streak += 1;
+  } else streak = 1;
+  const before = s.days[today] ?? { xp: 0, seconds: 0, lessons: 0, correct: 0, answered: 0 };
+  commit({
+    ...s,
+    xp: s.xp + o.xp,
+    streak,
+    freezes,
+    longestStreak: Math.max(s.longestStreak, streak),
+    lastActive: today,
+    days: { ...s.days, [today]: { ...before, xp: before.xp + o.xp, seconds: before.seconds + o.seconds } },
+    history: [{ lessonId: `act-${o.key}`, title: o.title, date: today, xp: o.xp, accuracy: 100 }, ...s.history].slice(0, 200),
+    words: o.words ? Array.from(new Set([...s.words, ...o.words.map((w) => w.toLowerCase())])) : s.words,
+    claimed: [...s.claimed, `act:${o.key}`],
+  });
+  return true;
+}
+
+/** Adds a word to "My words" from anywhere (reader, dictionary, word of the day). */
+export function addWord(word: string) {
+  const s = getSnapshot();
+  const w = word.toLowerCase().trim();
+  if (!w || s.words.includes(w)) return false;
+  commit({ ...s, words: [...s.words, w] });
+  return true;
 }

@@ -1,0 +1,334 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, type ReactNode, useSyncExternalStore } from "react";
+import {
+  Award,
+  BadgeCheck,
+  BookA,
+  BookOpen,
+  ChevronRight,
+  CloudSun,
+  Download,
+  Gauge,
+  Headphones,
+  HelpCircle,
+  Info,
+  Keyboard,
+  Landmark,
+  LifeBuoy,
+  MoveDiagonal,
+  Music,
+  Palette,
+  RotateCcw,
+  Sparkles,
+  Target,
+  Trash2,
+  Type,
+} from "lucide-react";
+import { cn } from "@/lib/cn";
+import { PersonAvatar } from "@/components/art/avatar";
+import { useTheme } from "@/components/shell/preview";
+import { useToast, Dialog } from "@/components/ui/overlays";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/fields";
+import { dailyGoals } from "@/lib/progress";
+import { forgetEverything, resetProgress, saveProfile, setSound, STORE_KEY, useLearner } from "@/lib/learner-store";
+import { phaseNames, placeNames, weatherChangesOn, weatherNames, type Place, type WeatherChoice } from "@/lib/theme";
+import { setAmbient, useAmbient } from "@/components/studio/ambient";
+import { MOTION_KEY, TEXT_KEY, setPref, usePref } from "@/lib/prefs";
+
+/* Building blocks, in the manner of iOS Settings ---------------------------------- */
+
+function Group({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-1.5">
+      {title ? <h2 className="px-4 text-caption font-bold uppercase tracking-wide text-fg-3">{title}</h2> : null}
+      <div className="ios-group overflow-hidden rounded-2xl">{children}</div>
+      {footer ? <p className="px-4 text-caption font-semibold text-fg-3">{footer}</p> : null}
+    </section>
+  );
+}
+
+function IconTile({ color, icon: Icon }: { color: string; icon: typeof Info }) {
+  return (
+    <span className="grid size-8 shrink-0 place-items-center rounded-[9px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]" style={{ background: color }}>
+      <Icon className="size-[18px]" aria-hidden />
+    </span>
+  );
+}
+
+function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={cn("relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors", on ? "bg-ok-strong" : "bg-muted")}>
+      <span className={cn("absolute left-[2px] top-[2px] size-[27px] rounded-full bg-white shadow-[0_3px_8px_rgb(0_0_0/0.25)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)]", on && "translate-x-5")} />
+    </button>
+  );
+}
+
+function Row({
+  icon,
+  color,
+  label,
+  value,
+  href,
+  onClick,
+  toggle,
+  danger,
+  open,
+  children,
+}: {
+  icon: typeof Info;
+  color: string;
+  label: string;
+  value?: ReactNode;
+  href?: string;
+  onClick?: () => void;
+  toggle?: { on: boolean; onChange: (v: boolean) => void };
+  danger?: boolean;
+  open?: boolean;
+  children?: ReactNode;
+}) {
+  const inner = (
+    <>
+      <IconTile color={color} icon={icon} />
+      <span className={cn("min-w-0 flex-1 truncate text-left font-semibold", danger && "text-bad")}>{label}</span>
+      {value !== undefined ? <span className="max-w-[45%] truncate text-small font-semibold text-fg-3">{value}</span> : null}
+      {toggle ? <Toggle on={toggle.on} onChange={toggle.onChange} label={label} /> : href || onClick ? <ChevronRight className={cn("size-4 shrink-0 text-fg-3 transition-transform", open && "rotate-90")} aria-hidden /> : null}
+    </>
+  );
+  const cls = "ios-row flex min-h-[52px] w-full items-center gap-3 px-4 py-2 transition-colors";
+  return (
+    <div className="ios-cell">
+      {href ? (
+        <Link href={href} className={cn(cls, "hover:bg-subtle")}>
+          {inner}
+        </Link>
+      ) : toggle ? (
+        <div className={cls}>{inner}</div>
+      ) : (
+        <button type="button" onClick={onClick} aria-expanded={children ? open : undefined} className={cn(cls, "hover:bg-subtle")}>
+          {inner}
+        </button>
+      )}
+      {open && children ? <div className="animate-rise px-4 pb-4 pl-[60px]">{children}</div> : null}
+    </div>
+  );
+}
+
+function Choices<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5 rounded-2xl bg-subtle p-1">
+      {options.map((o) => (
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={cn("flex-1 rounded-xl px-3 py-2 text-small font-bold transition-colors", value === o.value ? "bg-elevated text-fg shadow" : "text-fg-2 hover:text-fg")}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* The page --------------------------------------------------------------------------- */
+
+const noop = () => () => {};
+function zoneName() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, " ");
+  } catch {
+    return "your time zone";
+  }
+}
+const weatherUntil = () => weatherChangesOn(new Date()).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+
+export function SettingsView() {
+  const s = useLearner();
+  const router = useRouter();
+  const { toast } = useToast();
+  const { theme, setTheme, phase, weather, weatherChoice, setWeather, place, placeChoice, setPlace } = useTheme();
+  const amb = useAmbient();
+  const large = usePref(TEXT_KEY);
+  const calm = usePref(MOTION_KEY);
+  const [open, setOpen] = useState<string | null>(null);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [wipeOpen, setWipeOpen] = useState(false);
+  const [confirm, setConfirm] = useState("");
+  const exportHref = useMemo(() => (s ? `data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(s, null, 2))}` : "#"), [s]);
+  const zone = useSyncExternalStore(noop, zoneName, () => "your time zone");
+  const until = useSyncExternalStore(noop, weatherUntil, () => "");
+  if (!s?.profile) return <div className="h-[60vh] animate-pulse rounded-2xl bg-subtle" aria-busy="true" />;
+  const p = s.profile;
+  const goal = dailyGoals.find((g) => g.minutes === p.dailyMinutes) ?? dailyGoals[1];
+  const toggle = (id: string) => setOpen(open === id ? null : id);
+  const joined = new Date(p.joined).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+
+  return (
+    <div className="mx-auto grid max-w-2xl gap-7 pb-10">
+      {/* Profile card, like an Apple ID card */}
+      <Link href="/setup?edit=1" className="ios-group flex items-center gap-4 rounded-2xl p-4 transition-colors hover:bg-subtle">
+        <PersonAvatar name={p.name} look={p.look} size={68} ring />
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-h2 font-[600] leading-tight">{p.name}</span>
+          <span className="block truncate text-small font-semibold text-fg-2">Avatar, name, country and goals</span>
+          <span className="block text-caption font-semibold text-fg-3">Learning with Wisdawn since {joined}</span>
+        </span>
+        <ChevronRight className="size-5 text-fg-3" aria-hidden />
+      </Link>
+
+      <Group title="Learning">
+        <Row icon={Target} color="#ff9f1c" label="Daily goal" value={`${goal.label} · ${goal.xp} XP`} onClick={() => toggle("goal")} open={open === "goal"}>
+          <Choices
+            label="Daily goal"
+            value={String(p.dailyMinutes)}
+            options={dailyGoals.map((g) => ({ value: String(g.minutes), label: `${g.label}` }))}
+            onChange={(v) => {
+              const g = dailyGoals.find((x) => String(x.minutes) === v)!;
+              saveProfile({ ...p, dailyMinutes: g.minutes });
+              toast({ title: `Daily goal: ${g.label}`, body: `${g.xp} XP a day`, tone: "ok" });
+            }}
+          />
+        </Row>
+        <Row icon={Gauge} color="#3d5cff" label="Placement test" value="Find your level" href="/placement" />
+        <Row icon={BookA} color="#14a38b" label="My words" value={`${s.words.length}`} href="/words" />
+        <Row icon={Award} color="#e0962b" label="Certificates" href="/certificates" />
+      </Group>
+
+      <Group title="Appearance" footer={theme === "auto" ? `Auto follows your clock (${zone}). Now: ${phaseNames[phase].toLowerCase()} in ${placeNames[place].city}.` : "The day and night switch appears in the top bar."}>
+        <Row icon={Palette} color="#5856d6" label="Sky and theme" value={theme === "auto" ? "Auto" : theme === "light" ? "Day" : "Night"} onClick={() => toggle("theme")} open={open === "theme"}>
+          <Choices
+            label="Sky and theme"
+            value={theme}
+            options={[
+              { value: "auto", label: "Auto" },
+              { value: "light", label: "Day" },
+              { value: "dark", label: "Night" },
+            ]}
+            onChange={(t) => setTheme(t)}
+          />
+        </Row>
+        <Row icon={CloudSun} color="#2fa8ff" label="Weather" value={weatherChoice === "auto" ? `Auto · ${weatherNames[weather]}` : weatherNames[weather]} onClick={() => toggle("weather")} open={open === "weather"}>
+          <div className="grid gap-2">
+            <Choices
+              label="Weather"
+              value={weatherChoice}
+              options={(["auto", "clear", "cloudy", "rain", "snow", "fog", "storm"] as WeatherChoice[]).map((w) => ({ value: w, label: w === "auto" ? "Auto" : weatherNames[w].replace("Thunderstorm", "Storm").replace("Clear skies", "Clear") }))}
+              onChange={(w) => setWeather(w)}
+            />
+            <p className="text-caption font-semibold text-fg-3">Auto changes every two days. This weather lasts until {until}.</p>
+          </div>
+        </Row>
+        <Row icon={Landmark} color="#8e5cff" label="City" value={placeChoice === "auto" ? `Auto · ${placeNames[place].city}` : placeNames[place].city} onClick={() => toggle("city")} open={open === "city"}>
+          <div className="grid gap-2">
+            <Choices label="City" value={placeChoice} options={(["auto", "london", "edinburgh", "oxford", "cambridge"] as const).map((v) => ({ value: v, label: v === "auto" ? "Auto" : placeNames[v as Place].city }))} onChange={(v) => setPlace(v)} />
+            <p className="text-caption font-semibold text-fg-3">Auto takes you to a new city every day: {placeNames[place].landmarks}.</p>
+          </div>
+        </Row>
+        <Row icon={Type} color="#636366" label="Larger text" toggle={{ on: large, onChange: (v) => setPref(TEXT_KEY, v) }} />
+        <Row icon={MoveDiagonal} color="#34c759" label="Calm motion" toggle={{ on: calm, onChange: (v) => setPref(MOTION_KEY, v) }} />
+      </Group>
+
+      <Group title="Sound">
+        <Row icon={Sparkles} color="#ff6b3d" label="Sound effects" toggle={{ on: s.sound, onChange: (v) => setSound(v) }} />
+        <Row icon={Headphones} color="#3d5cff" label="Calm music and nature" toggle={{ on: amb.on, onChange: (v) => setAmbient({ on: v }) }} />
+        {amb.on ? (
+          <div className="ios-cell grid gap-3 px-4 py-3 pl-[60px] sm:grid-cols-2">
+            {(["music", "nature"] as const).map((k) => (
+              <label key={k} className="grid gap-1.5 text-small font-bold">
+                {k === "music" ? "Music volume" : "Nature volume"}
+                <input type="range" min={0} max={1} step={0.05} value={amb[k]} onChange={(e) => setAmbient({ [k]: Number(e.target.value) })} className="accent-[var(--ink)]" />
+              </label>
+            ))}
+          </div>
+        ) : null}
+        <Row icon={Music} color="#af52de" label="Studio: music and chants" href="/studio" />
+      </Group>
+
+      <Group title="Library">
+        <Row icon={BookOpen} color="#b8862a" label="Books and My books" href="/books" />
+        <Row icon={BadgeCheck} color="#14a38b" label="Verify a certificate" href="/verify" />
+      </Group>
+
+      <Group title="Your data" footer="Your progress and your books are saved in this browser on this device. Download a copy to keep it safe.">
+        <a href={exportHref} download="wisdawn-progress.json" className="ios-cell ios-row flex min-h-[52px] items-center gap-3 px-4 py-2 font-semibold hover:bg-subtle">
+          <IconTile color="#007aff" icon={Download} />
+          <span className="flex-1">Download my progress</span>
+          <ChevronRight className="size-4 text-fg-3" aria-hidden />
+        </a>
+        <Row icon={RotateCcw} color="#ff9500" label="Reset progress" danger onClick={() => setResetOpen(true)} />
+        <Row icon={Trash2} color="#ff3b30" label="Delete everything" danger onClick={() => setWipeOpen(true)} />
+      </Group>
+
+      <Group title="About">
+        <Row icon={Keyboard} color="#636366" label="Keyboard shortcuts" value="Press ?" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "?" }))} />
+        <a href="mailto:support@wisdawn.app" className="ios-cell ios-row flex min-h-[52px] items-center gap-3 px-4 py-2 font-semibold hover:bg-subtle">
+          <IconTile color="#34c759" icon={LifeBuoy} />
+          <span className="flex-1">Help and feedback</span>
+          <ChevronRight className="size-4 text-fg-3" aria-hidden />
+        </a>
+        <div className="ios-cell ios-row flex min-h-[52px] items-center gap-3 px-4 py-2 font-semibold">
+          <IconTile color="#3d5cff" icon={HelpCircle} />
+          <span className="flex-1">Version</span>
+          <span className="text-small font-semibold text-fg-3">Wisdawn 1.0</span>
+        </div>
+      </Group>
+
+      <Dialog
+        open={resetOpen}
+        onClose={() => setResetOpen(false)}
+        title="Reset all progress?"
+        description="Your XP, streak, lessons, gems and mistakes on this device will be cleared. Your profile stays."
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setResetOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              disabled={confirm !== "RESET"}
+              onClick={() => {
+                resetProgress();
+                setResetOpen(false);
+                setConfirm("");
+                toast({ title: "Progress reset", tone: "warn" });
+              }}
+            >
+              Reset
+            </Button>
+          </>
+        }
+      >
+        <label className="grid gap-1.5 pb-2">
+          <span className="text-small font-bold">Type RESET to confirm</span>
+          <Input value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
+        </label>
+      </Dialog>
+      <Dialog
+        open={wipeOpen}
+        onClose={() => setWipeOpen(false)}
+        title="Delete everything?"
+        description="Your profile and all progress on this device will be deleted. You will start again from the beginning."
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setWipeOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                forgetEverything();
+                try {
+                  localStorage.removeItem(STORE_KEY);
+                } catch {}
+                router.replace("/");
+              }}
+            >
+              Delete
+            </Button>
+          </>
+        }
+      />
+    </div>
+  );
+}

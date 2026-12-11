@@ -10,7 +10,7 @@ export type Book = {
   title: string;
   author: string;
   year: number;
-  level: "A1" | "A2" | "B1";
+  level: "A1" | "A2" | "B1" | "Mine";
   blurb: string;
   cover: { from: string; to: string; ink: string; motif: "rose" | "rabbit" | "lion" | "pipe" | "lantern" };
   chapters: BookChapter[];

@@ -43,7 +43,7 @@ export function isDone(state: LearnerState, l: LessonRef) {
 }
 
 export function startIndex(profile: Profile | null) {
-  const unitId = startUnit[profile?.level ?? "zero"];
+  const unitId = profile?.placedUnit ?? startUnit[profile?.level ?? "zero"];
   return Math.max(0, course.findIndex((l) => l.unit.id === unitId));
 }
 

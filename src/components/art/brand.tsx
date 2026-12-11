@@ -8,51 +8,61 @@ export function markParts(id: string) {
     defs: (
       <>
         <linearGradient id={`${id}bg`} x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#4a3cff" />
-          <stop offset="0.55" stopColor="#2f5bff" />
-          <stop offset="1" stopColor="#0d8fe8" />
+          <stop offset="0" stopColor="#2a2fe8" />
+          <stop offset="0.55" stopColor="#3d5cff" />
+          <stop offset="1" stopColor="#1fb0ff" />
         </linearGradient>
-        <linearGradient id={`${id}sun`} x1="0" y1="18" x2="0" y2="38" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#fff3b8" />
-          <stop offset="0.5" stopColor="#ffcf3f" />
-          <stop offset="1" stopColor="#ffa21a" />
-        </linearGradient>
-        <linearGradient id={`${id}page`} x1="0" y1="36" x2="0" y2="52" gradientUnits="userSpaceOnUse">
+        <radialGradient id={`${id}sun`} cx="29" cy="22" r="17" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#fff4b8" />
+          <stop offset="0.5" stopColor="#ffd23f" />
+          <stop offset="1" stopColor="#ff9f1c" />
+        </radialGradient>
+        <linearGradient id={`${id}pg`} x1="0" y1="38" x2="0" y2="56" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#ffffff" />
-          <stop offset="1" stopColor="#e6ecff" />
+          <stop offset="1" stopColor="#e4eaff" />
         </linearGradient>
         <linearGradient id={`${id}shine`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.28" />
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.3" />
           <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
         </linearGradient>
+        <clipPath id={`${id}clip`}>
+          <rect x="2" y="2" width="60" height="60" rx="16" />
+        </clipPath>
       </>
     ),
     body: (
       <>
         <rect x="2" y="2" width="60" height="60" rx="16" fill={`url(#${id}bg)`} />
-        <path d="M18 2 H46 C55 2 62 9 62 18 V24 C46 28 18 28 2 22 V18 C2 9 9 2 18 2 Z" fill={`url(#${id}shine)`} />
-        {/* The sun rising out of an open book: learning that begins every morning. */}
-        <g stroke={`url(#${id}sun)`} strokeWidth="2.8" strokeLinecap="round">
-          <line x1="32" y1="10.5" x2="32" y2="14.5" />
-          <line x1="19.5" y1="16" x2="22.3" y2="18.8" />
-          <line x1="44.5" y1="16" x2="41.7" y2="18.8" />
-          <line x1="14.5" y1="28" x2="18.5" y2="28" />
-          <line x1="49.5" y1="28" x2="45.5" y2="28" />
+        <g clipPath={`url(#${id}clip)`}>
+          <path d="M2 2 H62 V24 C44 30 20 30 2 22 Z" fill={`url(#${id}shine)`} />
+          {/* A happy sun rising out of an open book */}
+          <g stroke="#ffd23f" strokeWidth="3" strokeLinecap="round" opacity="0.95">
+            <path d="M32 6.5 V10.5" />
+            <path d="M17.5 12 L20.3 14.8" />
+            <path d="M46.5 12 L43.7 14.8" />
+            <path d="M10.5 26 H14.5" />
+            <path d="M53.5 26 H49.5" />
+          </g>
+          <circle cx="32" cy="31" r="13.5" fill={`url(#${id}sun)`} />
+          <path d="M25.6 29.2 Q27.6 26.6 29.6 29.2 M34.4 29.2 Q36.4 26.6 38.4 29.2" stroke="#7a3a10" strokeWidth="1.9" fill="none" strokeLinecap="round" />
+          <path d="M27.6 33.6 Q32 38 36.4 33.6" stroke="#7a3a10" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <circle cx="24.4" cy="33.4" r="2" fill="#ff8a3c" opacity="0.55" />
+          <circle cx="39.6" cy="33.4" r="2" fill="#ff8a3c" opacity="0.55" />
+          <path d="M7 43 C15 38.6 24 38.4 32 42.6 C40 38.4 49 38.6 57 43 V55.5 C49 51 40 51 32 55.2 C24 51 15 51 7 55.5 Z" fill="#141a8a" opacity="0.35" transform="translate(0 2.4)" />
+          <path d="M7 43 C15 38.6 24 38.4 32 42.6 V55.2 C24 51 15 51 7 55.5 Z" fill={`url(#${id}pg)`} />
+          <path d="M57 43 C49 38.6 40 38.4 32 42.6 V55.2 C40 51 49 51 57 55.5 Z" fill={`url(#${id}pg)`} />
+          <path d="M32 42.6 V55.2" stroke="#a9b8ff" strokeWidth="1.1" />
+          <path d="M12 46 C17 43.6 22 43.4 27 45 M37 45 C42 43.4 47 43.6 52 46" stroke="#c3ceff" strokeWidth="1.2" fill="none" strokeLinecap="round" />
         </g>
-        <circle cx="32" cy="31" r="10" fill={`url(#${id}sun)`} />
-        <path d="M9.5 41.5 C17 36.8 25 36.6 32 40.6 C39 36.6 47 36.8 54.5 41.5 V53 C47 48.6 39 48.6 32 52.6 C25 48.6 17 48.6 9.5 53 Z" fill="#1c2a9e" opacity="0.35" transform="translate(0 2.2)" />
-        <path d="M9.5 41.5 C17 36.8 25 36.6 32 40.6 V52.6 C25 48.6 17 48.6 9.5 53 Z" fill={`url(#${id}page)`} />
-        <path d="M54.5 41.5 C47 36.8 39 36.6 32 40.6 V52.6 C39 48.6 47 48.6 54.5 53 Z" fill={`url(#${id}page)`} />
-        <path d="M32 40.6 V52.6" stroke="#9fb2ff" strokeWidth="1" />
-        <rect x="2.5" y="2.5" width="59" height="59" rx="15.5" fill="none" stroke="#ffffff" strokeOpacity="0.22" />
+        <rect x="2.5" y="2.5" width="59" height="59" rx="15.5" fill="none" stroke="#ffffff" strokeOpacity="0.25" />
       </>
     ),
   };
 }
 
 /**
- * The Wisdawn mark: a sun rising out of an open book, on an electric-blue tile.
- * Wisdom and dawn: every day a page turns and something new rises.
+ * The Wisdawn mark: a happy sun rising out of an open book, on an electric-blue tile.
+ * Wisdom and dawn, for learners everywhere: every day a page turns and something new rises.
  */
 export function Emblem({ size = 48, className, glow = true }: { size?: number; className?: string; glow?: boolean }) {
   const id = useId().replace(/:/g, "");
@@ -63,7 +73,7 @@ export function Emblem({ size = 48, className, glow = true }: { size?: number; c
         {m.defs}
         {glow ? (
           <filter id={`${id}f`} x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="3" stdDeviation="3.5" floodColor="#2f5bff" floodOpacity="0.45" />
+            <feDropShadow dx="0" dy="3" stdDeviation="3.5" floodColor="#3d5cff" floodOpacity="0.45" />
           </filter>
         ) : null}
       </defs>
@@ -77,14 +87,20 @@ export function AppIcon({ size = 64, className }: { size?: number; className?: s
   return <Emblem size={size} glow={false} className={className} />;
 }
 
-/** Lowercase rounded wordmark, solid colour so it reads crisply at every size. */
+/** Lowercase rounded wordmark; the dot of the "i" is a small rising sun. */
 export function Wordmark({ size = 28, className }: { size?: number; className?: string }) {
   return (
     <span
-      className={cn("font-display font-[700] lowercase leading-none tracking-[-0.035em] text-[#2a3bd8] dark:text-white", className)}
+      className={cn("inline-flex items-baseline font-display font-[700] lowercase leading-none tracking-[-0.035em] text-[#2a33c8] dark:text-white", className)}
       style={{ fontSize: size }}
+      aria-label={brand.name}
     >
-      {brand.name}
+      <span aria-hidden>w</span>
+      <span aria-hidden className="relative">
+        {"\u0131"}
+        <span className="absolute left-1/2 top-[0.02em] size-[0.24em] -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_40%_35%,#fff6c9,#ffd23f_55%,#ffa51c)] shadow-[0_0_0.18em_0.04em_rgb(255_200_60/0.75)]" />
+      </span>
+      <span aria-hidden>sdawn</span>
     </span>
   );
 }

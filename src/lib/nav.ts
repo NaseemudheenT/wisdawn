@@ -21,6 +21,7 @@ import {
   UserRound,
   Feather,
   Library,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 
@@ -44,6 +45,7 @@ export const sidebarNav: NavItem[] = [
   { href: "/stories", label: "Stories", icon: BookOpenText },
   { href: "/books", label: "Books", icon: Library },
   { href: "/studio", label: "Studio", icon: Feather },
+  { href: "/tools", label: "Tools", icon: Wrench },
   { href: "/quests", label: "Missions", icon: ListChecks },
   { href: "/leagues", label: "Leaderboard", icon: Trophy },
   { href: "/profile/stats", label: "Progress", icon: BarChart3 },
@@ -58,6 +60,8 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
       { href: "/practice-session", label: "Practice session", icon: RotateCcw, description: "Mixed questions from your lessons" },
       { href: "/mistakes", label: "Mistakes", icon: NotebookPen, description: "Every wrong answer, explained" },
       { href: "/dictionary", label: "Dictionary", icon: BookA, description: "Meanings, sounds and examples" },
+      { href: "/review", label: "Smart review", icon: RotateCcw, description: "Flashcards that come back in time" },
+      { href: "/tools", label: "All tools", icon: Wrench, description: "Tests, sounds, dictation, notebook" },
     ],
   },
   {

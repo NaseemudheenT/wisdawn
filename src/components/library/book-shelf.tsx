@@ -24,7 +24,7 @@ const useSaved = (): Saved => {
   }
 };
 
-const levelNames: Record<Book["level"], string> = { A1: "Beginner", A2: "Elementary", B1: "Intermediate" };
+const levelNames: Record<Book["level"], string> = { A1: "Beginner", A2: "Elementary", B1: "Intermediate", Mine: "Your books" };
 
 /** The library: classic books standing on wooden shelves, grouped by level. */
 export function BookShelf() {

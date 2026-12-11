@@ -32,9 +32,9 @@ export const shirts = ["#4f5bff", "#1fa8e0", "#14a38b", "#2fb86a", "#e0962b", "#
 export const backgrounds = ["#cfe0ff", "#d3f2e8", "#fff0c2", "#e2ddff", "#ffe3cf", "#d6f1ff", "#e9edf5", "#1c2668", "#0f4c5c", "#2b3140"];
 
 export const styleNames = ["Short", "Long", "Bun", "Curly", "Bald", "Buzz", "Quiff", "Side part", "Ponytail", "Bob", "Afro", "Headscarf"];
-export const eyeNames = ["Round", "Happy", "Wide", "Sleepy", "Wink"];
+export const eyeNames = ["Bright", "Happy", "Sparkle", "Calm", "Wink"];
 export const browNames = ["Natural", "Raised", "Bold", "Fine"];
-export const mouthNames = ["Smile", "Grin", "Calm", "Laugh", "Smirk"];
+export const mouthNames = ["Big smile", "Smile", "Grin", "Laugh", "Smirk"];
 export const facialNames = ["None", "Stubble", "Moustache", "Short beard", "Full beard"];
 export const glassesNames = ["None", "Round", "Square", "Sunglasses"];
 export const hatNames = ["None", "Beanie", "Cap", "Headphones", "Earrings"];
@@ -155,61 +155,61 @@ export function PersonAvatar({
   };
 
   const eye = (cx: number, kind: number, side: "l" | "r") => {
-    if (kind === 1 || (kind === 4 && side === "r")) return <path d={`M${cx - 3.2} 50 Q${cx} 46.2 ${cx + 3.2} 50`} stroke={INK} strokeWidth="2.3" fill="none" strokeLinecap="round" />;
+    if (kind === 1 || (kind === 4 && side === "r")) return <path d={`M${cx - 3.3} 49.2 Q${cx} 45.4 ${cx + 3.3} 49.2`} stroke={INK} strokeWidth="2.4" fill="none" strokeLinecap="round" />;
+    if (kind === 3) return <path d={`M${cx - 3.1} 47.6 Q${cx} 50.6 ${cx + 3.1} 47.6`} stroke={INK} strokeWidth="2.2" fill="none" strokeLinecap="round" />;
     if (kind === 2)
       return (
         <g>
-          <ellipse cx={cx} cy="49" rx="4.2" ry="4.6" fill="#fff" />
-          <circle cx={cx + 0.4} cy="49.4" r="2.5" fill={INK} />
-          <circle cx={cx + 1.3} cy="48.3" r="0.9" fill="#fff" />
-        </g>
-      );
-    if (kind === 3)
-      return (
-        <g>
-          <path d={`M${cx - 3.4} 48.6 H${cx + 3.4}`} stroke={INK} strokeWidth="2" strokeLinecap="round" />
-          <path d={`M${cx - 2.6} 48.8 Q${cx} 52.2 ${cx + 2.6} 48.8 Z`} fill={INK} />
+          <ellipse cx={cx} cy="48" rx="3.6" ry="4.6" fill={INK} />
+          <circle cx={cx + 1.2} cy="46.4" r="1.4" fill="#fff" />
+          <circle cx={cx - 1.1} cy="49.8" r="0.7" fill="#fff" />
         </g>
       );
     return (
       <g>
-        <ellipse cx={cx} cy="49" rx="2.9" ry="3.5" fill={INK} />
-        <circle cx={cx + 0.9} cy="47.8" r="1" fill="#fff" />
+        <ellipse cx={cx} cy="48.2" rx="3" ry="3.9" fill={INK} />
+        <circle cx={cx + 1} cy="46.8" r="1.15" fill="#fff" />
       </g>
     );
   };
 
   const brow = (cx: number, mirror: boolean) => {
     const raised = L.brows === 1;
-    const y0 = raised ? 41 : 42.6;
-    const y1 = raised ? 38.4 : 40.6;
+    const y0 = raised ? 39.4 : 41;
+    const y1 = raised ? 37 : 39.2;
     const d = mirror ? `M${cx - 4} ${y0 - 0.4} Q${cx} ${y1} ${cx + 4} ${y0}` : `M${cx - 4} ${y0} Q${cx} ${y1} ${cx + 4} ${y0 - 0.4}`;
-    const width = L.brows === 2 ? 3.3 : L.brows === 3 ? 1.4 : 2.2;
+    const width = L.brows === 2 ? 2.8 : L.brows === 3 ? 1.3 : 1.9;
     return <path d={d} stroke={L.style === 4 || L.style === 11 ? shade(skin, -0.5) : hairDark} strokeWidth={width} fill="none" strokeLinecap="round" />;
   };
 
   const mouth = () => {
     switch (L.mouth) {
       case 1:
+        return <path d="M44 58 Q50 63.4 56 58" stroke="#6b1f2a" strokeWidth="2.3" fill="none" strokeLinecap="round" />;
+      case 2:
         return (
           <g>
-            <path d="M42 58 Q50 67.5 58 58 Z" fill="#6e1f1f" />
-            <path d="M43.4 58.3 Q50 60.6 56.6 58.3 L56.2 59.6 Q50 61.8 43.8 59.6 Z" fill="#fff" />
+            <path d="M41.8 57 Q50 59 58.2 57 Q57 64 50 64.4 Q43 64 41.8 57 Z" fill="#6b1f2a" />
+            <path d="M43 57.5 Q50 59.2 57 57.5 L56.6 60 Q50 61.4 43.4 60 Z" fill="#fff" />
           </g>
         );
-      case 2:
-        return <path d="M45 60 Q50 62.2 55 60" stroke="#7a2e24" strokeWidth="2" fill="none" strokeLinecap="round" />;
       case 3:
         return (
           <g>
-            <ellipse cx="50" cy="60.5" rx="5" ry="4.2" fill="#6e1f1f" />
-            <ellipse cx="50" cy="62.6" rx="3" ry="1.6" fill="#e86a5a" />
+            <ellipse cx="50" cy="60" rx="5.4" ry="4.8" fill="#6b1f2a" />
+            <ellipse cx="50" cy="62.4" rx="3.4" ry="2" fill="#ff7a6b" />
           </g>
         );
       case 4:
-        return <path d="M45 60.6 Q52 62.2 56.2 58" stroke="#7a2e24" strokeWidth="2.1" fill="none" strokeLinecap="round" />;
+        return <path d="M44.5 60 Q52 61.8 56.4 57.4" stroke="#6b1f2a" strokeWidth="2.2" fill="none" strokeLinecap="round" />;
       default:
-        return <path d="M44 59 Q50 64.2 56 59" stroke="#7a2e24" strokeWidth="2.2" fill="none" strokeLinecap="round" />;
+        return (
+          <g>
+            <path d="M42.6 56.6 Q50 58 57.4 56.6 Q56.8 64.6 50 64.9 Q43.2 64.6 42.6 56.6 Z" fill="#6b1f2a" />
+            <path d="M43.7 57.1 Q50 58.4 56.3 57.1 L56 58.9 Q50 60 44 58.9 Z" fill="#fff" />
+            <ellipse cx="50" cy="62.8" rx="3.6" ry="1.9" fill="#ff7a6b" />
+          </g>
+        );
     }
   };
 
@@ -354,6 +354,7 @@ export function PersonAvatar({
         <g clipPath={`url(#${id}c)`}>
           <rect width="100" height="100" fill={bg} />
           <circle cx="50" cy="40" r="34" fill="#fff" opacity={L.bg >= 7 ? 0.06 : 0.35} />
+          <g transform="translate(50 60) scale(1.08) translate(-50 -58)">
           {scarf ? null : back[L.style]}
           {/* top and neck */}
           <path d="M16 100 C16 86 30 77 50 77 C70 77 84 86 84 100 Z" fill={top} />
@@ -373,14 +374,14 @@ export function PersonAvatar({
           )}
           <path d="M29 46 C29 31 38 22 50 22 C62 22 71 31 71 46 C71 60 62 70 50 70 C38 70 29 60 29 46 Z" fill={skin} />
           <path d="M60 66 C66 62 70 55 71 46 C71 55 68 62 62 67 Z" fill={skinDark} opacity="0.6" />
-          <circle cx="37.5" cy="56.5" r="3.6" fill="#ff8a5c" opacity="0.18" />
-          <circle cx="62.5" cy="56.5" r="3.6" fill="#ff8a5c" opacity="0.18" />
+          <ellipse cx="37" cy="55" rx="3.4" ry="2.4" fill="#ff8a5c" opacity="0.14" />
+          <ellipse cx="63" cy="55" rx="3.4" ry="2.4" fill="#ff8a5c" opacity="0.14" />
           {L.style === 4 ? <path d="M38 27 C42 24.5 47 24 50 24.2" stroke="#fff" strokeOpacity="0.35" strokeWidth="2.2" strokeLinecap="round" fill="none" /> : null}
           {brow(42, false)}
           {brow(58, true)}
           {eye(42, L.eyes, "l")}
           {eye(58, L.eyes, "r")}
-          <path d="M50.5 51 Q48.4 55.2 50.8 55.6" stroke={shade(skin, -0.3)} strokeWidth="1.7" fill="none" strokeLinecap="round" />
+          <path d="M48.4 53.4 Q50 55 51.6 53.4" stroke={shade(skin, -0.28)} strokeWidth="1.6" fill="none" strokeLinecap="round" />
           {facial()}
           {mouth()}
           {scarf ? (
@@ -394,6 +395,7 @@ export function PersonAvatar({
           )}
           {glasses()}
           {hat()}
+          </g>
         </g>
       </svg>
     </span>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BookmarkPlus, Copy, Feather, Music, Pause, Play, Search, Trash2, Volume2, Wand2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useToast } from "@/components/ui/overlays";
+import { logActivity } from "@/lib/learner-store";
 import { useTheme } from "@/components/shell/preview";
 import { phaseNames, weatherNames } from "@/lib/theme";
 import { AmbientSwitch, setAmbient, useAmbient } from "./ambient";
@@ -135,7 +136,9 @@ function WritingDesk() {
     const next: Piece = { id: pid, kind, title: title.trim() || `Untitled ${kind.toLowerCase()}`, text, updated: now };
     writePieces([next, ...pieces.filter((p) => p.id !== pid)]);
     setId(pid);
-    toast({ title: "Saved", body: `“${next.title}” is in your pieces.`, tone: "ok" });
+    // writing counts as practice: 10 XP the first time a piece reaches 30 words, once per piece
+    const earned = words >= 30 && logActivity({ key: `write-${pid}`, title: `Wrote “${next.title}”`, xp: 10, seconds: Math.min(1800, words * 6) });
+    toast({ title: earned ? "Saved · +10 XP" : "Saved", body: earned ? `“${next.title}” is in your pieces. Writing practice counts towards today's goal.` : `“${next.title}” is in your pieces.`, tone: "ok" });
   };
 
   return (

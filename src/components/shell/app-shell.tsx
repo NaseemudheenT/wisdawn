@@ -13,7 +13,8 @@ import { Dialog } from "@/components/ui/overlays";
 import { PersonAvatar } from "@/components/art/objects";
 import { ProgressBar } from "@/components/ui/primitives";
 import { ThemeToggle, useTheme } from "./preview";
-import { AmbientButton } from "@/components/studio/ambient";
+import { ControlCenter } from "./control-center";
+import { SkyChip } from "./sky-chip";
 
 export function StatPills({ className }: { className?: string }) {
   const s = useLearner();
@@ -233,8 +234,9 @@ function TopBar({ onMore }: { onMore: () => void }) {
           />
         </form>
         <StatPills className="ml-auto" />
-        <AmbientButton className="hidden sm:grid" />
+        <SkyChip />
         <ThemeToggle className="hidden sm:block" />
+        <ControlCenter />
         <Link href="/notifications" className="relative grid size-10 place-items-center rounded-full text-fg-2 hover:bg-subtle hover:text-fg" aria-label={ready ? `Notifications, ${ready} rewards ready` : "Notifications"}>
           <Bell className="size-5" aria-hidden />
           {ready ? <span className="absolute right-1.5 top-1.5 grid size-4 place-items-center rounded-full bg-bad-strong text-[10px] font-bold text-white ring-2 ring-canvas">{ready}</span> : null}

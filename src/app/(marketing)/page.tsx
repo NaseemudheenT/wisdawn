@@ -3,7 +3,6 @@ import { brand } from "@/lib/brand";
 import { StartButton } from "@/components/setup/start-button";
 import { ThemeToggle } from "@/components/shell/preview";
 import { Emblem } from "@/components/art/brand";
-import { CityNight } from "@/components/art/scenes";
 
 export const metadata: Metadata = { title: { absolute: `${brand.name}: learn English from your first letter to fluency` } };
 
@@ -33,14 +32,15 @@ export default function StartPage() {
           <span className="sr-only">{brand.name}</span>
           <span aria-hidden className="inline-flex">
             {letters.map((ch, i) => (
-              <span key={i} className="inline-block animate-cine-letter text-[#4b2fe0] dark:text-white" style={{ animationDelay: `${1.3 + i * 0.08}s` }}>
-                {ch}
+              <span key={i} className="relative inline-block animate-cine-letter bg-[linear-gradient(180deg,#3d5cff,#2a2fe8)] bg-clip-text text-transparent [filter:drop-shadow(0_6px_18px_rgb(255_255_255/0.55))] dark:bg-[linear-gradient(180deg,#ffffff,#cfd8ff)] dark:[filter:none]" style={{ animationDelay: `${1.3 + i * 0.08}s` }}>
+                {ch === "i" ? "\u0131" : ch}
+                {ch === "i" ? <span className="cine-sun-dot absolute left-1/2 top-[0.03em] size-[0.24em] -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_40%_35%,#fff6c9,#ffd23f_55%,#ffa51c)] shadow-[0_0_0.25em_0.06em_rgb(255_200_60/0.8)]" /> : null}
               </span>
             ))}
           </span>
         </h1>
 
-        <p className="mt-5 max-w-[30ch] animate-cine-up text-[1.3rem] font-semibold leading-relaxed text-fg-2" style={{ animationDelay: "2.4s" }}>
+        <p className="mt-5 max-w-[30ch] animate-cine-up rounded-full text-[1.3rem] font-bold leading-relaxed text-[#1c2268] [text-shadow:0_1px_12px_rgb(255_255_255/0.9)] dark:text-white/85 dark:[text-shadow:0_2px_12px_rgb(0_0_0/0.5)]" style={{ animationDelay: "2.4s" }}>
           {brand.tagline}
         </p>
 
@@ -49,11 +49,8 @@ export default function StartPage() {
         </div>
       </div>
 
-      <div className="pointer-events-none relative h-[220px] animate-cine-city md:-mt-20 md:h-[min(32vw,420px)]" aria-hidden>
-        <div className="parallax-near absolute -inset-x-10 inset-y-0 [mask-image:linear-gradient(to_bottom,transparent,black_35%)]">
-          <CityNight height="100%" celestial={false} />
-        </div>
-      </div>
+      {/* Room for the city and the river, which live in the sky behind every page */}
+      <div className="pointer-events-none h-[clamp(220px,37vh,430px)]" aria-hidden />
     </main>
   );
 }
