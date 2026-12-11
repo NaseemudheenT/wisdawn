@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Sound trainer" };
 export default function PronunciationPage() {
   return (
     <>
-      <PageHeader title="Sound trainer" description="Train your ear and your mouth on the English sounds that are easiest to mix up, like ship and sheep." />
+      <PageHeader title="Sound trainer" description="Hear the difference, then say it." />
       <ClientOnly>
         <MinimalPairs />
       </ClientOnly>

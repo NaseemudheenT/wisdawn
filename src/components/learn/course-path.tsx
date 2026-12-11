@@ -55,7 +55,9 @@ function PathNode({ lesson, colour, offset, open, onOpen }: { lesson: LessonRef;
   }, [current]);
 
   return (
-    <div ref={ref} className="relative flex justify-center" style={{ transform: `translateX(${offset}px)` }}>
+    // Each node is its own stacking context (it is shifted with transform), so the open one is lifted
+    // above the nodes below it; otherwise its start card would slide behind their buttons.
+    <div ref={ref} className="relative flex justify-center" style={{ transform: `translateX(${offset}px)`, zIndex: open ? 50 : current ? 2 : 1 }}>
       {current ? (
         <span className="absolute -top-11 z-10 animate-float rounded-xl border border-line-strong bg-elevated px-3.5 py-1.5 text-small font-bold tracking-wide text-fg shadow-[0_10px_24px_-10px_rgb(0_0_0/0.55)]">
           Start

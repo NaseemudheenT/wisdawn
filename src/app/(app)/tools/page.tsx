@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Tools" };
 export default function ToolsPage() {
   return (
     <>
-      <PageHeader title="Tools" description="Everything that helps you learn, beyond the lessons: tests, flashcards, sound and writing practice, and certificates." />
+      <PageHeader title="Tools" description="Practice beyond the lessons." />
       <div className="grid gap-10">
         {toolGroups.map((g) => (
           <section key={g.title} aria-labelledby={`tg-${g.title}`}>

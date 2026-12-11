@@ -13,7 +13,7 @@ export default function SpeakPage() {
   const bands = ["Beginner", "Intermediate", "Advanced"] as const;
   return (
     <>
-      <PageHeader title="Speak" description="Talk through real situations, ask your tutor anything, and train the sounds that are hardest for you." />
+      <PageHeader title="Speak" description="Talk, ask your tutor and train your sounds." />
       <ScreenState skeleton="list">
         <section className="mb-10 overflow-hidden rounded-xl bg-brand text-white glow">
           <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">

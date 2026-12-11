@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "My words" };
 export default function WordsPage() {
   return (
     <>
-      <PageHeader title="My words" description="Every word from your lessons and every word you saved while reading. Tap a word for its meaning." />
+      <PageHeader title="My words" description="Every word you have learned or saved." />
       <ClientOnly>
         <MyWords />
       </ClientOnly>

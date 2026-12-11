@@ -16,9 +16,9 @@ import {
   Volume2,
   X,
   Zap,
-  Gem,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { CreditIcon } from "@/components/art/symbols";
 import { canSpeak, getRecognition, normalize, speak } from "@/lib/speech";
 import { isInfo, type Exercise, type LessonContent } from "@/data/types";
 import { dailyXpGoal } from "@/lib/progress";
@@ -897,9 +897,9 @@ function Completion({
           </dd>
         </div>
         <div className="rounded-lg border-2 border-quill bg-quill-soft p-3">
-          <dt className="text-caption font-bold uppercase text-quill">Gems</dt>
+          <dt className="text-caption font-bold uppercase text-quill">Credits</dt>
           <dd className="mt-1 flex items-center justify-center gap-1 font-display text-h1 font-[700] tabular">
-            <Gem className="size-6 text-quill" aria-hidden />+{gemsShown}
+            <CreditIcon className="size-6" />+{gemsShown}
           </dd>
         </div>
       </dl>

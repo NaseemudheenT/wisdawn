@@ -2,68 +2,49 @@ import { useId } from "react";
 import { cn } from "@/lib/cn";
 import { brand } from "@/lib/brand";
 
-/** The mark's artwork in a 64 × 64 box, shared by the emblem, the favicon and install icons. */
+/**
+ * The mark's artwork in a 64 × 64 box, shared by the emblem, the favicon and install icons.
+ * A bold rounded W with the morning sun just above its last stroke: Wisdawn.
+ */
 export function markParts(id: string) {
   return {
     defs: (
       <>
-        <linearGradient id={`${id}bg`} x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#2a2fe8" />
-          <stop offset="0.55" stopColor="#3d5cff" />
-          <stop offset="1" stopColor="#1fb0ff" />
+        <linearGradient id={`${id}bg`} x1="8" y1="2" x2="56" y2="62" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#121c6e" />
+          <stop offset="0.55" stopColor="#2234b8" />
+          <stop offset="1" stopColor="#3552f0" />
         </linearGradient>
-        <radialGradient id={`${id}sun`} cx="29" cy="22" r="17" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#fff4b8" />
-          <stop offset="0.5" stopColor="#ffd23f" />
-          <stop offset="1" stopColor="#ff9f1c" />
+        <radialGradient id={`${id}sun`} cx="48.6" cy="12.4" r="6.4" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#fff1b8" />
+          <stop offset="0.55" stopColor="#ffc43a" />
+          <stop offset="1" stopColor="#ff8f1f" />
         </radialGradient>
-        <linearGradient id={`${id}pg`} x1="0" y1="38" x2="0" y2="56" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="1" stopColor="#e4eaff" />
-        </linearGradient>
         <linearGradient id={`${id}shine`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.3" />
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.16" />
           <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
         </linearGradient>
         <clipPath id={`${id}clip`}>
-          <rect x="2" y="2" width="60" height="60" rx="16" />
+          <rect x="2" y="2" width="60" height="60" rx="15" />
         </clipPath>
       </>
     ),
     body: (
       <>
-        <rect x="2" y="2" width="60" height="60" rx="16" fill={`url(#${id}bg)`} />
+        <rect x="2" y="2" width="60" height="60" rx="15" fill={`url(#${id}bg)`} />
         <g clipPath={`url(#${id}clip)`}>
-          <path d="M2 2 H62 V24 C44 30 20 30 2 22 Z" fill={`url(#${id}shine)`} />
-          {/* A happy sun rising out of an open book */}
-          <g stroke="#ffd23f" strokeWidth="3" strokeLinecap="round" opacity="0.95">
-            <path d="M32 6.5 V10.5" />
-            <path d="M17.5 12 L20.3 14.8" />
-            <path d="M46.5 12 L43.7 14.8" />
-            <path d="M10.5 26 H14.5" />
-            <path d="M53.5 26 H49.5" />
-          </g>
-          <circle cx="32" cy="31" r="13.5" fill={`url(#${id}sun)`} />
-          <path d="M25.6 29.2 Q27.6 26.6 29.6 29.2 M34.4 29.2 Q36.4 26.6 38.4 29.2" stroke="#7a3a10" strokeWidth="1.9" fill="none" strokeLinecap="round" />
-          <path d="M27.6 33.6 Q32 38 36.4 33.6" stroke="#7a3a10" strokeWidth="2" fill="none" strokeLinecap="round" />
-          <circle cx="24.4" cy="33.4" r="2" fill="#ff8a3c" opacity="0.55" />
-          <circle cx="39.6" cy="33.4" r="2" fill="#ff8a3c" opacity="0.55" />
-          <path d="M7 43 C15 38.6 24 38.4 32 42.6 C40 38.4 49 38.6 57 43 V55.5 C49 51 40 51 32 55.2 C24 51 15 51 7 55.5 Z" fill="#141a8a" opacity="0.35" transform="translate(0 2.4)" />
-          <path d="M7 43 C15 38.6 24 38.4 32 42.6 V55.2 C24 51 15 51 7 55.5 Z" fill={`url(#${id}pg)`} />
-          <path d="M57 43 C49 38.6 40 38.4 32 42.6 V55.2 C40 51 49 51 57 55.5 Z" fill={`url(#${id}pg)`} />
-          <path d="M32 42.6 V55.2" stroke="#a9b8ff" strokeWidth="1.1" />
-          <path d="M12 46 C17 43.6 22 43.4 27 45 M37 45 C42 43.4 47 43.6 52 46" stroke="#c3ceff" strokeWidth="1.2" fill="none" strokeLinecap="round" />
+          <path d="M2 2H62V26C42 32 22 32 2 26Z" fill={`url(#${id}shine)`} />
+          <circle cx="50" cy="13.8" r="8.5" fill="#ffc43a" opacity="0.22" />
+          <path d="M14 25 L22.5 45 L32 31 L41.5 45 L50 25" fill="none" stroke="#ffffff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="50" cy="13.8" r="5.2" fill={`url(#${id}sun)`} />
         </g>
-        <rect x="2.5" y="2.5" width="59" height="59" rx="15.5" fill="none" stroke="#ffffff" strokeOpacity="0.25" />
+        <rect x="2.5" y="2.5" width="59" height="59" rx="14.5" fill="none" stroke="#ffffff" strokeOpacity="0.18" />
       </>
     ),
   };
 }
 
-/**
- * The Wisdawn mark: a happy sun rising out of an open book, on an electric-blue tile.
- * Wisdom and dawn, for learners everywhere: every day a page turns and something new rises.
- */
+/** The Wisdawn emblem: the sunlit W on a deep-blue tile. */
 export function Emblem({ size = 48, className, glow = true }: { size?: number; className?: string; glow?: boolean }) {
   const id = useId().replace(/:/g, "");
   const m = markParts(id);
@@ -73,7 +54,7 @@ export function Emblem({ size = 48, className, glow = true }: { size?: number; c
         {m.defs}
         {glow ? (
           <filter id={`${id}f`} x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="3" stdDeviation="3.5" floodColor="#3d5cff" floodOpacity="0.45" />
+            <feDropShadow dx="0" dy="3" stdDeviation="3.5" floodColor="#1c2a9e" floodOpacity="0.35" />
           </filter>
         ) : null}
       </defs>
@@ -87,18 +68,18 @@ export function AppIcon({ size = 64, className }: { size?: number; className?: s
   return <Emblem size={size} glow={false} className={className} />;
 }
 
-/** Lowercase rounded wordmark; the dot of the "i" is a small rising sun. */
+/** The wordmark, set in Bricolage Grotesque; the dot of the "i" is the rising sun. */
 export function Wordmark({ size = 28, className }: { size?: number; className?: string }) {
   return (
     <span
-      className={cn("inline-flex items-baseline font-display font-[700] lowercase leading-none tracking-[-0.035em] text-[#2a33c8] dark:text-white", className)}
+      className={cn("inline-flex items-baseline whitespace-nowrap font-brand font-[700] leading-none tracking-[-0.02em] text-[#121a5c] dark:text-white", className)}
       style={{ fontSize: size }}
       aria-label={brand.name}
     >
-      <span aria-hidden>w</span>
+      <span aria-hidden>W</span>
       <span aria-hidden className="relative">
         {"\u0131"}
-        <span className="absolute left-1/2 top-[0.02em] size-[0.24em] -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_40%_35%,#fff6c9,#ffd23f_55%,#ffa51c)] shadow-[0_0_0.18em_0.04em_rgb(255_200_60/0.75)]" />
+        <span className="absolute left-1/2 top-[0.05em] size-[0.2em] -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_40%_35%,#fff1b8,#ffc43a_60%,#ff8f1f)]" />
       </span>
       <span aria-hidden>sdawn</span>
     </span>

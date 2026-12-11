@@ -7,14 +7,14 @@ import { Switch } from "@/components/ui/fields";
 
 /**
  * Calm music and nature sounds, made live in the browser with the Web Audio API.
- * Music: soft pentatonic chords and slow piano-like notes through a gentle reverb.
+ * Music: a few very soft piano notes at a time, with long quiet rests, through a gentle reverb.
  * Nature follows the sky: birds in the morning, a light breeze by day, wind in the
  * evening, crickets at night, and rain, thunder, wind and snow-hush with the weather.
  */
 
 const KEY = "wisdawn-ambient";
 type Setting = { on: boolean; music: number; nature: number };
-const DEFAULT: Setting = { on: false, music: 0.55, nature: 0.6 };
+const DEFAULT: Setting = { on: false, music: 0.35, nature: 0.4 };
 
 const listeners = new Set<() => void>();
 let cache: string | null = null;
@@ -126,54 +126,58 @@ class Engine {
     return src;
   }
 
-  /** A soft chord every eight seconds and a few slow notes over it. */
+  /**
+   * Very soft piano: a short phrase of two to four notes, then a long rest of seven to
+   * thirteen seconds, now and then a low note underneath. It never repeats a tune; it
+   * just keeps the room calm.
+   */
   startMusic() {
     const ctx = this.ctx!;
-    const playChord = () => {
+    let timer = 0;
+    const phrase = () => {
       const root = ROOTS[this.chord % ROOTS.length];
       this.chord += 1;
-      const t = ctx.currentTime;
-      [0, 7, 12, 16].forEach((iv, i) => {
-        const o = ctx.createOscillator();
-        o.type = i === 0 ? "sine" : "triangle";
-        o.frequency.value = midi(root + iv - 12);
-        o.detune.value = (Math.random() - 0.5) * 8;
-        const g = ctx.createGain();
-        const f = ctx.createBiquadFilter();
-        f.type = "lowpass";
-        f.frequency.value = 900;
-        g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(0.06, t + 2.5);
-        g.gain.linearRampToValueAtTime(0.045, t + 6);
-        g.gain.linearRampToValueAtTime(0, t + 9.5);
-        o.connect(f).connect(g).connect(this.musicBus!);
-        o.start(t);
-        o.stop(t + 10);
-      });
-      for (let k = 0; k < 3; k += 1) {
-        const when = t + 1 + k * 2.4 + Math.random() * 0.8;
-        const note = root + 12 + PENTA[Math.floor(Math.random() * PENTA.length)] + (Math.random() < 0.3 ? 12 : 0);
-        this.pluck(midi(note), when);
+      const t = ctx.currentTime + 0.1;
+      const notes = 2 + Math.floor(Math.random() * 3);
+      let when = t;
+      let step = Math.floor(Math.random() * PENTA.length);
+      for (let k = 0; k < notes; k += 1) {
+        step = Math.max(0, Math.min(PENTA.length * 2 - 1, step + (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 2))));
+        const note = root + 12 + PENTA[step % PENTA.length] + (step >= PENTA.length ? 12 : 0);
+        this.piano(midi(note), when, 0.05 - k * 0.006);
+        when += 0.7 + Math.random() * 0.9;
       }
+      if (Math.random() < 0.55) this.piano(midi(root - 12), t, 0.035);
+      timer = window.setTimeout(phrase, 7000 + Math.random() * 6000);
+      this.timers = [timer];
     };
-    playChord();
-    this.timers.push(window.setInterval(playChord, 8000));
+    timer = window.setTimeout(phrase, 600);
+    this.timers = [timer];
   }
 
-  pluck(freq: number, when: number) {
+  /** A warm piano-like note: a soft hammer, partials that fade high to low, a long gentle tail. */
+  piano(freq: number, when: number, peak: number) {
     const ctx = this.ctx!;
-    [1, 2, 3].forEach((h, i) => {
+    const f = ctx.createBiquadFilter();
+    f.type = "lowpass";
+    f.frequency.setValueAtTime(2600, when);
+    f.frequency.exponentialRampToValueAtTime(700, when + 2.5);
+    f.connect(this.musicBus!);
+    [1, 2, 3, 4, 5].forEach((h, i) => {
       const o = ctx.createOscillator();
       o.type = "sine";
-      o.frequency.value = freq * h;
+      o.frequency.value = freq * h * (1 + 0.0004 * h * h);
+      o.detune.value = (Math.random() - 0.5) * 3;
       const g = ctx.createGain();
-      const peak = [0.09, 0.025, 0.012][i];
+      const amp = peak * [1, 0.42, 0.2, 0.09, 0.04][i];
+      const decay = 4.2 - i * 0.7;
       g.gain.setValueAtTime(0, when);
-      g.gain.linearRampToValueAtTime(peak, when + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, when + 3.2 - i);
-      o.connect(g).connect(this.musicBus!);
+      g.gain.linearRampToValueAtTime(amp, when + 0.008);
+      g.gain.exponentialRampToValueAtTime(amp * 0.35, when + 0.4);
+      g.gain.exponentialRampToValueAtTime(0.00001, when + decay);
+      o.connect(g).connect(f);
       o.start(when);
-      o.stop(when + 3.4);
+      o.stop(when + decay + 0.1);
     });
   }
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { GrammarCheck } from "./grammar-check";
+import { MyMusic } from "./my-music";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BookmarkPlus, Copy, Feather, Music, Pause, Play, Search, Trash2, Volume2, Wand2 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -179,6 +181,7 @@ function WritingDesk() {
             ) : null}
           </div>
         </div>
+        <GrammarCheck text={text} onChange={setText} />
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-small font-semibold text-fg-2">
             {words} words · {lines.filter((l) => l.trim()).length} lines
@@ -448,7 +451,18 @@ export function Studio() {
           </button>
         ))}
       </div>
-      <div role="tabpanel">{tab === "write" ? <WritingDesk /> : tab === "music" ? <CalmMusic /> : <Chants />}</div>
+      <div role="tabpanel">
+        {tab === "write" ? (
+          <WritingDesk />
+        ) : tab === "music" ? (
+          <div className="grid gap-6">
+            <CalmMusic />
+            <MyMusic />
+          </div>
+        ) : (
+          <Chants />
+        )}
+      </div>
     </div>
   );
 }

@@ -3,15 +3,14 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BookOpen, Feather, Flame, Headphones, Moon as MoonIcon, MoveDiagonal, Pause, Play, Sparkles, SlidersHorizontal, Sun, Timer, Type, Volume2, Wand2, X } from "lucide-react";
+import { Headphones, Moon as MoonIcon, MoveDiagonal, Pause, Play, Sparkles, SlidersHorizontal, Sun, Timer, Type, Volume2, Wand2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useTheme } from "./preview";
-import { placeNames, phaseNames, weatherNames, type Place, type WeatherChoice } from "@/lib/theme";
+import { phaseNames, weatherNames, type WeatherChoice } from "@/lib/theme";
 import { setAmbient, useAmbient } from "@/components/studio/ambient";
 import { MOTION_KEY, TEXT_KEY, setPref, usePref } from "@/lib/prefs";
 import { FocusWatcher, startFocus, stopFocus, useFocus } from "@/lib/focus";
 import { useLearner, setSound } from "@/lib/learner-store";
-import { dailyXpGoal, today } from "@/lib/progress";
 import { useToast } from "@/components/ui/overlays";
 
 const WX_ICON: Record<string, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️", fog: "🌫️", storm: "⛈️", auto: "🔄" };
@@ -48,14 +47,14 @@ export function ControlCenter() {
   const [open, setOpen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const { theme, setTheme, phase, weather, weatherChoice, setWeather, place, placeChoice, setPlace } = useTheme();
+  const { theme, setTheme, phase, weather, weatherChoice, setWeather } = useTheme();
   const amb = useAmbient();
   const calm = usePref(MOTION_KEY);
   const large = usePref(TEXT_KEY);
   const focus = useFocus();
   const s = useLearner();
   const { toast } = useToast();
-  const [sub, setSub] = useState<null | "weather" | "place">(null);
+  const [wxOpen, setWxOpen] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -79,9 +78,6 @@ export function ControlCenter() {
     [toast],
   );
 
-  const goal = dailyXpGoal(s?.profile ?? null);
-  const xpToday = s ? today(s).xp : 0;
-  const pct = Math.min(1, xpToday / goal);
   const mm = String(Math.floor(focus.left / 60)).padStart(2, "0");
   const ss = String(focus.left % 60).padStart(2, "0");
 
@@ -108,7 +104,6 @@ export function ControlCenter() {
               <span className="cc-sky-orb" aria-hidden />
               <p className="relative text-[11px] font-bold uppercase tracking-wide text-white/75">Sky</p>
               <p className="relative font-display text-h3 font-[600] leading-tight [text-shadow:0_1px_8px_rgb(0_0_0/0.25)]">{phaseNames[phase]}</p>
-              <p className="relative text-caption font-semibold text-white/85">{placeNames[place].city}</p>
               <div role="radiogroup" aria-label="Sky and theme" className="relative mt-auto grid grid-cols-3 gap-1 rounded-2xl bg-white/20 p-1 backdrop-blur-md">
                 {(
                   [
@@ -126,7 +121,7 @@ export function ControlCenter() {
             </div>
             {/* Weather */}
             <Tile className="col-span-2">
-              <button type="button" onClick={() => setSub(sub === "weather" ? null : "weather")} aria-expanded={sub === "weather"} className="flex w-full items-center gap-3 text-left">
+              <button type="button" onClick={() => setWxOpen(!wxOpen)} aria-expanded={wxOpen} className="flex w-full items-center gap-3 text-left">
                 <span className="text-[26px] leading-none" aria-hidden>
                   {WX_ICON[weather]}
                 </span>
@@ -136,56 +131,7 @@ export function ControlCenter() {
                 </span>
               </button>
             </Tile>
-            {/* Calm music */}
-            <Tile className="col-span-2">
-              <div className="flex items-center gap-3">
-                <button type="button" onClick={() => setAmbient({ on: !amb.on })} aria-pressed={amb.on} aria-label={amb.on ? "Pause calm music" : "Play calm music"} className={cn("grid size-10 shrink-0 place-items-center rounded-full", amb.on ? "bg-brand text-white" : "cc-round")}>
-                  {amb.on ? <Pause className="size-4" aria-hidden /> : <Play className="ml-0.5 size-4" aria-hidden />}
-                </button>
-                <span className="min-w-0">
-                  <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">Calm music</span>
-                  <span className="block truncate text-small font-bold">{amb.on ? "Playing" : "Off"}</span>
-                </span>
-              </div>
-            </Tile>
-
-            {sub ? (
-              <Tile className="col-span-4">
-                {sub === "weather" ? (
-                  <div role="radiogroup" aria-label="Weather" className="grid grid-cols-4 gap-1.5">
-                    {(["auto", "clear", "cloudy", "rain", "snow", "fog", "storm"] as WeatherChoice[]).map((w) => (
-                      <button key={w} type="button" role="radio" aria-checked={weatherChoice === w} onClick={() => setWeather(w)} className={cn("flex flex-col items-center rounded-xl py-1.5 text-[11px] font-bold", weatherChoice === w ? "bg-white text-[#1c1f5e]" : "text-fg-2 hover:bg-black/5 dark:hover:bg-white/10")}>
-                        <span className="text-lg" aria-hidden>
-                          {WX_ICON[w]}
-                        </span>
-                        {w === "auto" ? "Auto" : weatherNames[w].replace("Thunderstorm", "Storm").replace("Clear skies", "Clear")}
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <div role="radiogroup" aria-label="Place" className="grid grid-cols-5 gap-1.5">
-                    {(["auto", "london", "edinburgh", "oxford", "cambridge"] as const).map((p) => (
-                      <button key={p} type="button" role="radio" aria-checked={placeChoice === p} onClick={() => setPlace(p)} className={cn("rounded-xl px-1 py-2 text-[11px] font-bold", placeChoice === p ? "bg-white text-[#1c1f5e]" : "text-fg-2 hover:bg-black/5 dark:hover:bg-white/10")}>
-                        {p === "auto" ? "Auto" : placeNames[p as Place].city}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </Tile>
-            ) : null}
-
-            {/* Place and focus */}
-            <Tile className="col-span-2">
-              <button type="button" onClick={() => setSub(sub === "place" ? null : "place")} aria-expanded={sub === "place"} className="flex w-full items-center gap-3 text-left">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full cc-round" aria-hidden>
-                  🏛️
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">{placeChoice === "auto" ? "Today in" : "View"}</span>
-                  <span className="block truncate font-bold">{placeNames[place].city}</span>
-                </span>
-              </button>
-            </Tile>
+            {/* Focus timer */}
             <Tile className="col-span-2">
               <div className="flex items-center gap-3">
                 <button
@@ -203,62 +149,53 @@ export function ControlCenter() {
               </div>
             </Tile>
 
-            {/* Volumes */}
+            {wxOpen ? (
+              <Tile className="col-span-4">
+                <div role="radiogroup" aria-label="Weather" className="grid grid-cols-4 gap-1.5">
+                  {(["auto", "clear", "cloudy", "rain", "snow", "fog", "storm"] as WeatherChoice[]).map((w) => (
+                    <button key={w} type="button" role="radio" aria-checked={weatherChoice === w} onClick={() => setWeather(w)} className={cn("flex flex-col items-center rounded-xl py-1.5 text-[11px] font-bold", weatherChoice === w ? "bg-white text-[#1c1f5e] shadow-sm" : "text-fg-2 hover:bg-black/5 dark:hover:bg-white/10")}>
+                      <span className="text-lg" aria-hidden>
+                        {WX_ICON[w]}
+                      </span>
+                      {w === "auto" ? "Auto" : weatherNames[w].replace("Thunderstorm", "Storm").replace("Clear skies", "Clear")}
+                    </button>
+                  ))}
+                </div>
+              </Tile>
+            ) : null}
+
+            {/* Calm music: play, pause and both volumes in one place */}
             <Tile className="col-span-4 grid gap-2">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-fg-3">Sound</p>
+              <div className="flex items-center gap-3">
+                <button type="button" onClick={() => setAmbient({ on: !amb.on })} aria-pressed={amb.on} aria-label={amb.on ? "Pause calm music" : "Play calm music"} className={cn("grid size-10 shrink-0 place-items-center rounded-full", amb.on ? "bg-brand text-white" : "cc-round")}>
+                  {amb.on ? <Pause className="size-4" aria-hidden /> : <Play className="ml-0.5 size-4" aria-hidden />}
+                </button>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">Calm music</span>
+                  <span className="block truncate text-small font-bold">{amb.on ? `Playing · ${phaseNames[phase].toLowerCase()} sounds` : "Paused"}</span>
+                </span>
+                {amb.on ? (
+                  <span className="flex h-4 items-end gap-0.5" aria-hidden>
+                    {[0, 1, 2, 3].map((k) => (
+                      <span key={k} className="animate-eq h-full w-[3px] rounded-full bg-brand" style={{ animationDelay: `${k * 0.15}s` }} />
+                    ))}
+                  </span>
+                ) : null}
+              </div>
               <Slider value={amb.music} onChange={(v) => setAmbient({ music: v, on: true })} icon={Headphones} label="Music volume" />
               <Slider value={amb.nature} onChange={(v) => setAmbient({ nature: v, on: true })} icon={Volume2} label="Nature volume" />
             </Tile>
 
-            {/* Round toggles */}
-            <Tile className="col-span-4 grid grid-cols-4 gap-1 py-3">
+            {/* Comfort */}
+            <Tile className="col-span-4 grid grid-cols-3 gap-1 py-3">
               <RoundToggle on={Boolean(s?.sound)} onClick={() => setSound(!s?.sound)} label="Sound effects" icon={Sparkles} />
               <RoundToggle on={large} onClick={() => setPref(TEXT_KEY, !large)} label="Larger text" icon={Type} />
               <RoundToggle on={calm} onClick={() => setPref(MOTION_KEY, !calm)} label="Calm motion" icon={MoveDiagonal} />
-              <RoundToggle on={amb.on} onClick={() => setAmbient({ on: !amb.on })} label="Music" icon={Headphones} />
             </Tile>
 
-            {/* Today */}
-            <Tile className="col-span-2 flex items-center gap-3">
-              <svg viewBox="0 0 36 36" className="size-11 shrink-0 -rotate-90" aria-hidden>
-                <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-black/10 dark:stroke-white/15" />
-                <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" stroke="url(#ccring)" strokeLinecap="round" strokeDasharray={`${pct * 94.2} 94.2`} />
-                <defs>
-                  <linearGradient id="ccring">
-                    <stop offset="0" stopColor="#2ee6c5" />
-                    <stop offset="1" stopColor="#3346ff" />
-                  </linearGradient>
-                </defs>
-              </svg>
-              <span className="min-w-0">
-                <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">Today</span>
-                <span className="block text-small font-bold tabular">
-                  {xpToday}/{goal} XP
-                </span>
-              </span>
-            </Tile>
-            <Tile className="col-span-2 flex items-center gap-3">
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#ff8a2e]/20 text-[#ff8a2e]">
-                <Flame className="size-5" aria-hidden />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">Streak</span>
-                <span className="block text-small font-bold tabular">{s?.streak ?? 0} days</span>
-              </span>
-            </Tile>
-
-            {/* Quick links */}
-            <div className="col-span-4 grid grid-cols-3 gap-2.5">
-              {[
-                { href: "/books", label: "Books", icon: BookOpen },
-                { href: "/studio", label: "Studio", icon: Feather },
-                { href: "/settings", label: "Settings", icon: SlidersHorizontal },
-              ].map((l) => (
-                <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="cc-tile flex items-center justify-center gap-2 rounded-[18px] py-2.5 text-small font-bold">
-                  <l.icon className="size-4" aria-hidden /> {l.label}
-                </Link>
-              ))}
-            </div>
+            <Link href="/settings" onClick={() => setOpen(false)} className="col-span-4 justify-self-end px-2 pb-0.5 text-small font-bold text-fg-2 hover:text-fg">
+              All settings
+            </Link>
           </div>
         </div>,
         document.body,

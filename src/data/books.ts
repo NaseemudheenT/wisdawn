@@ -12,7 +12,7 @@ export type Book = {
   year: number;
   level: "A1" | "A2" | "B1" | "Mine";
   blurb: string;
-  cover: { from: string; to: string; ink: string; motif: "rose" | "rabbit" | "lion" | "pipe" | "lantern" };
+  cover: { from: string; to: string; ink: string; motif: "rose" | "rabbit" | "lion" | "pipe" | "lantern" | "ship" | "tiger" | "teacup" | "road" };
   chapters: BookChapter[];
 };
 
@@ -264,6 +264,146 @@ export const books: Book[] = [
           "Then it led him to a cold, forgotten grave. On the stone was a name: EBENEZER SCROOGE. “No, Spirit! I am not the man I was!” he cried. “I will honour Christmas in my heart and try to keep it all the year.”",
           "Scrooge woke up in his own bed. The sun was shining and church bells were ringing. It was Christmas morning! He laughed for the first time in years. He sent the largest turkey in the shop to the Cratchits, gave money to the poor, and went to dinner at his nephew’s house.",
           "The next day he raised Bob Cratchit’s salary, and he became a second father to Tiny Tim, who did not die. People said that no man knew how to keep Christmas better. And so, as Tiny Tim said, God bless us, every one!",
+        ],
+      },
+    ],
+  },
+  {
+    id: "the-jungle-book",
+    title: "The Jungle Book",
+    author: "Rudyard Kipling",
+    year: 1894,
+    level: "A1",
+    blurb: "A baby boy is raised by wolves in an Indian jungle, with a bear and a panther as his teachers.",
+    cover: { from: "#1f5a32", to: "#0c2a17", ink: "#f4dfa0", motif: "tiger" },
+    chapters: [
+      {
+        title: "The Boy and the Wolves",
+        paragraphs: [
+          "One warm night in the jungle, a small baby walked into a wolf’s cave. He had no clothes and no family. He laughed and pushed his little body against the baby wolves.",
+          "“He is not afraid,” said Mother Wolf. “I will keep him. His name is Mowgli, the little frog.” Outside the cave, Shere Khan the tiger was angry. He wanted the boy for his dinner.",
+          "The wolves met on the Council Rock. Baloo the bear said, “I will teach him.” Bagheera the black panther gave a bull to the wolves, and so Mowgli became a member of the pack.",
+        ],
+      },
+      {
+        title: "Baloo’s Lessons",
+        paragraphs: [
+          "Baloo was big, brown and kind. Every day he taught Mowgli the Law of the Jungle: the words for the birds, the words for the snakes, and the words for the hunting animals.",
+          "“We are of one blood, you and I,” Mowgli said to Kaa, the great snake. Kaa liked the boy and later saved him from the noisy monkeys who carried him away to their old city.",
+          "Mowgli learned to climb, to swim and to listen. He was a man’s child, but in his heart he was a wolf.",
+        ],
+      },
+      {
+        title: "The Red Flower",
+        paragraphs: [
+          "When Mowgli was older, Bagheera said, “Shere Khan wants to kill you. Go to the village and bring back the Red Flower.” The Red Flower was fire, and every animal was afraid of it.",
+          "At the Council Rock, Shere Khan laughed at the boy. Mowgli held up a burning branch. The tiger ran away, and the wolves were quiet.",
+          "Mowgli cried for the first time. “These are tears,” said Bagheera softly. “Now you are a man. One day you will go to the men, but the jungle will always be your home.”",
+        ],
+      },
+    ],
+  },
+  {
+    id: "the-wizard-of-oz",
+    title: "The Wonderful Wizard of Oz",
+    author: "L. Frank Baum",
+    year: 1900,
+    level: "A2",
+    blurb: "A storm carries Dorothy to a magic land, and she follows a yellow road to find her way home.",
+    cover: { from: "#0f6b5a", to: "#08352d", ink: "#ffe58a", motif: "road" },
+    chapters: [
+      {
+        title: "The Storm",
+        paragraphs: [
+          "Dorothy lived on a grey farm in Kansas with Uncle Henry, Aunt Em and her little black dog, Toto. One afternoon a great wind came across the flat land, and the whole house rose into the sky with Dorothy and Toto inside.",
+          "When the house came down, it landed in a beautiful country full of flowers. It also landed on a wicked witch. The little people of the land, the Munchkins, were free, and they thanked Dorothy with happy songs.",
+          "“I just want to go home,” said Dorothy. “Then follow the yellow brick road to the Emerald City,” said the Good Witch of the North. “The Great Wizard of Oz can help you.” She gave Dorothy a pair of silver shoes.",
+        ],
+      },
+      {
+        title: "Three Friends",
+        paragraphs: [
+          "On the road Dorothy met a Scarecrow who wanted a brain, a Tin Woodman who wanted a heart, and a Cowardly Lion who wanted courage. “Come with me,” she said. “Perhaps the Wizard can help us all.”",
+          "The journey was long. They crossed deep rivers and dark forests. The Scarecrow had many clever ideas, the Tin Woodman cried when he hurt a small beetle, and the Lion was brave every time his friends needed him.",
+          "At last they saw the Emerald City, shining green above the trees.",
+        ],
+      },
+      {
+        title: "There Is No Place Like Home",
+        paragraphs: [
+          "The Wizard was only an ordinary man from Kansas, but he was wise. “You already have what you wanted,” he told the three friends. “You only needed to believe it.”",
+          "Glinda, the Good Witch of the South, told Dorothy the secret of the silver shoes. “Knock your heels together three times and say where you want to go.”",
+          "Dorothy hugged her friends goodbye. She knocked her heels together. “Take me home to Aunt Em!” In a moment she was standing on the grey Kansas grass, and Aunt Em was running to her with open arms.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "treasure-island",
+    title: "Treasure Island",
+    author: "Robert Louis Stevenson",
+    year: 1883,
+    level: "B1",
+    blurb: "A boy finds a pirate’s map and sails to a far island, where gold, danger and a one-legged cook are waiting.",
+    cover: { from: "#7a3d12", to: "#3a1a06", ink: "#ffe2a6", motif: "ship" },
+    chapters: [
+      {
+        title: "The Old Sea Captain",
+        paragraphs: [
+          "Jim Hawkins helped his mother run the Admiral Benbow, a small inn by the sea. One day an old sailor with a scar on his face arrived with a heavy sea chest. He paid Jim a coin every month to watch for a seafaring man with one leg.",
+          "The captain drank too much rum and sang loud pirate songs. When strangers came looking for him, he grew afraid, and soon he died. In his chest Jim found an oilskin packet. Inside was a map of an island with three red crosses.",
+          "“This is Captain Flint’s treasure,” said Doctor Livesey. Squire Trelawney was excited at once. “We will buy a ship and sail to the island,” he said, “and young Jim shall be our cabin boy.”",
+        ],
+      },
+      {
+        title: "Long John Silver",
+        paragraphs: [
+          "The ship was called the Hispaniola, and the cook was a cheerful man with one leg and a parrot called Captain Flint. His name was Long John Silver, and everyone liked him, especially Jim.",
+          "One night Jim climbed into a barrel of apples and heard Silver talking quietly to the young sailors. He was a pirate, and so were half of the crew. When they found the treasure, they planned to kill the captain and his friends.",
+          "Jim told the captain everything. When the ship reached the island, the honest men left the ship and hid in an old wooden fort, and the battle for the treasure began.",
+        ],
+      },
+      {
+        title: "The Treasure",
+        paragraphs: [
+          "On the island Jim met Ben Gunn, a wild-looking sailor who had lived there alone for three years. Ben laughed when he heard about the map. He had found Flint’s gold long ago and carried it to his cave.",
+          "When the pirates finally dug under the three crosses, they found only an empty hole. While they shouted at Silver, the doctor and his friends attacked, and the pirates ran away into the trees.",
+          "The friends loaded the gold onto the Hispaniola and sailed home. In a port on the way, Long John Silver slipped away with a small bag of coins. Jim never saw him again, but for years he dreamed of the sea and heard the parrot crying, “Pieces of eight!”",
+        ],
+      },
+    ],
+  },
+  {
+    id: "pride-and-prejudice",
+    title: "Pride and Prejudice",
+    author: "Jane Austen",
+    year: 1813,
+    level: "B1",
+    blurb: "A clever young woman and a proud rich man dislike each other at first sight. First impressions can be wrong.",
+    cover: { from: "#6a1f3a", to: "#2e0b1a", ink: "#f6dca8", motif: "teacup" },
+    chapters: [
+      {
+        title: "A Single Man with a Fortune",
+        paragraphs: [
+          "Mrs Bennet had five daughters and only one wish: to see them married. So when a rich young man, Mr Bingley, rented the great house at Netherfield, she was delighted.",
+          "At the local dance Mr Bingley was friendly to everyone and danced twice with Jane, the eldest and kindest Bennet sister. His friend Mr Darcy was even richer, but he was cold and proud.",
+          "Elizabeth, the second sister, heard Darcy say that she was “not handsome enough” to dance with. She laughed about it with her friends, but she did not forget it.",
+        ],
+      },
+      {
+        title: "A Proposal",
+        paragraphs: [
+          "Elizabeth met Darcy again and again, and slowly he began to admire her bright eyes and quick mind. She still believed he was arrogant. She also believed a charming officer, Mr Wickham, who told her that Darcy had treated him badly.",
+          "One spring day Darcy surprised her. “In vain I have struggled,” he said. “I admire and love you.” But he spoke of her family as if they were far below him.",
+          "Elizabeth refused him angrily. The next day he gave her a letter. It explained that Wickham had lied, and that Darcy had separated Jane and Bingley because he thought Jane did not care for his friend.",
+        ],
+      },
+      {
+        title: "Second Impressions",
+        paragraphs: [
+          "Elizabeth read the letter many times. “Till this moment,” she thought, “I never knew myself.” She had judged too quickly, and her pride had been hurt.",
+          "When her youngest sister ran away with Wickham, Darcy quietly found the couple and paid for their wedding to save the Bennet family’s good name. He did not want Elizabeth to know.",
+          "But she found out. When Darcy asked her a second time, her answer was very different. Jane married Bingley, Elizabeth married Darcy, and Mrs Bennet was the happiest mother in England.",
         ],
       },
     ],

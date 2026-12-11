@@ -1,3 +1,4 @@
+import { Character } from "./characters";
 import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
@@ -172,49 +173,9 @@ export function Crown({ size = 56, className }: { size?: number; className?: str
 }
 
 /** The tutor: a glass orb holding the Wisdawn sunrise. */
+/** The tutor is Leo, the royal lion of the Wisdawn family. */
 export function TutorBot({ size = 64, className }: { size?: number; className?: string }) {
-  const id = useId().replace(/:/g, "");
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" className={cn("shrink-0 overflow-visible", className)} aria-hidden>
-      <defs>
-        <radialGradient id={`${id}glow`} cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0.55" stopColor="#7a5cff" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#7a5cff" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={`${id}orb`} cx="0.36" cy="0.3" r="0.8">
-          <stop offset="0" stopColor="#efe9ff" />
-          <stop offset="0.22" stopColor="#a68bff" />
-          <stop offset="0.6" stopColor="#4b2bd0" />
-          <stop offset="1" stopColor="#170c55" />
-        </radialGradient>
-        <linearGradient id={`${id}sun`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffe8a3" />
-          <stop offset="1" stopColor="#ff9a5a" />
-        </linearGradient>
-        <linearGradient id={`${id}sea`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3b22b8" stopOpacity="0.9" />
-          <stop offset="1" stopColor="#120a3d" stopOpacity="0.95" />
-        </linearGradient>
-        <clipPath id={`${id}c`}>
-          <circle cx="32" cy="32" r="22" />
-        </clipPath>
-        <filter id={`${id}b`} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="1.4" />
-        </filter>
-      </defs>
-      <circle cx="32" cy="32" r="32" fill={`url(#${id}glow)`} />
-      <circle cx="32" cy="32" r="22" fill={`url(#${id}orb)`} />
-      <g clipPath={`url(#${id}c)`}>
-        <circle cx="32" cy="41" r="9" fill={`url(#${id}sun)`} opacity="0.95" />
-        <rect x="8" y="41" width="48" height="16" fill={`url(#${id}sea)`} />
-        <path d="M24 45 H40 M27 48.5 H37 M29.5 52 H34.5" stroke="#ffd27a" strokeOpacity="0.7" strokeWidth="1.2" strokeLinecap="round" />
-      </g>
-      <ellipse cx="25" cy="22" rx="8" ry="5" fill="#fff" opacity="0.55" filter={`url(#${id}b)`} transform="rotate(-28 25 22)" />
-      <path d="M44 44 A16 16 0 0 1 30 53" stroke="#9fe6ff" strokeOpacity="0.55" strokeWidth="1.4" fill="none" strokeLinecap="round" />
-      <circle cx="32" cy="32" r="21.6" fill="none" stroke="#fff" strokeOpacity="0.28" strokeWidth="0.8" />
-      <path d="M50 12 L51 15 L54 16 L51 17 L50 20 L49 17 L46 16 L49 15 Z" fill="#fff" opacity="0.9" />
-    </svg>
-  );
+  return <Character id="leo" size={size} className={className} />;
 }
 
 export { PersonAvatar, skins, hairs, shirts } from "./avatar";

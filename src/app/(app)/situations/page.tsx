@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Real-world English" };
 export default function SituationsPage() {
   return (
     <>
-      <PageHeader title="Real-world English" description="Practical missions for the places you'll actually use English, from the corner shop to the boardroom." />
+      <PageHeader title="Real-world English" description="English for real places, from shops to offices." />
       <ScreenState skeleton="grid">
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {situations.map((s) => (

@@ -14,7 +14,7 @@ export default function LevelsPage() {
       <PageHeader
         back={{ href: "/learn", label: "Back to course" }}
         title="From first letter to fluent"
-        description="Seven levels mapped to the CEFR, the international scale for language ability."
+        description="Seven levels on the international CEFR scale."
       />
       <ScreenState skeleton="list">
         <section aria-label="Your learning path" className="glass mb-8 rounded-xl p-5 sm:p-6">

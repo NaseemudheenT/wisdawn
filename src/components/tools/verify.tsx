@@ -1,13 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { BadgeCheck, ShieldAlert } from "lucide-react";
 import { verifyCode, type CheckResult } from "@/lib/certificate";
 
 export function VerifyCertificate() {
-  const [code, setCode] = useState("");
-  const [name, setName] = useState("");
-  const [result, setResult] = useState<CheckResult | null>(null);
+  // The QR code on a PDF certificate opens /verify?c=CODE&n=NAME and checks it straight away.
+  const params = useSearchParams();
+  const [code, setCode] = useState(() => params.get("c") ?? "");
+  const [name, setName] = useState(() => params.get("n") ?? "");
+  const [result, setResult] = useState<CheckResult | null>(() => (params.get("c") && params.get("n") ? verifyCode(params.get("c")!, params.get("n")!) : null));
   return (
     <div className="mx-auto grid max-w-xl gap-5">
       <form

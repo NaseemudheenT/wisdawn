@@ -1,0 +1,381 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Download, Lock, Megaphone, Palette, ServerCog, Users } from "lucide-react";
+import { addPasskey, ensureAccounts, useAccounts, verifyPasskey } from "@/lib/accounts";
+import { FaceIdGlyph, type FaceState } from "@/components/account/face-id";
+import { cn } from "@/lib/cn";
+
+/**
+ * The owner console. Opens only with the owner's passkey on this device.
+ * - This device: every account here and its progress.
+ * - Poster studio: make promotion posters in the Wisdawn style and download them as PNG.
+ * - Brand kit: the logo files, colours and type.
+ * Live sign-ins and paying customers from every device need the Wisdawn server; the panel
+ * says so plainly instead of showing invented numbers.
+ */
+
+const COLOURS = [
+  ["Wisdawn Navy", "#121a5c"],
+  ["Royal Blue", "#2234b8"],
+  ["Sky Blue", "#3552f0"],
+  ["Sun Gold", "#ffc43a"],
+  ["Dawn Amber", "#ff8f1f"],
+  ["Paper", "#fffdf7"],
+] as const;
+
+type Size = { label: string; w: number; h: number };
+const SIZES: Size[] = [
+  { label: "Instagram post 1080×1080", w: 1080, h: 1080 },
+  { label: "Story / Reel 1080×1920", w: 1080, h: 1920 },
+  { label: "Banner 1920×1080", w: 1920, h: 1080 },
+];
+const THEMES = {
+  dawn: { bg: ["#121a5c", "#2234b8", "#3552f0"], ink: "#ffffff", accent: "#ffc43a" },
+  sunset: { bg: ["#30287e", "#c9557a", "#ff9a5c"], ink: "#ffffff", accent: "#ffe07a" },
+  royal: { bg: ["#2d1909", "#5a3519", "#8a5a2b"], ink: "#fbeed3", accent: "#ffd34d" },
+  paper: { bg: ["#fffdf7", "#fff4dc", "#ffe9b8"], ink: "#121a5c", accent: "#2234b8" },
+};
+
+function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  const k = s / 64;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  const g = ctx.createLinearGradient(8, 2, 56, 62);
+  g.addColorStop(0, "#121c6e");
+  g.addColorStop(0.55, "#2234b8");
+  g.addColorStop(1, "#3552f0");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.roundRect(2, 2, 60, 60, 15);
+  ctx.fill();
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 7;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(14, 25);
+  ctx.lineTo(22.5, 45);
+  ctx.lineTo(32, 31);
+  ctx.lineTo(41.5, 45);
+  ctx.lineTo(50, 25);
+  ctx.stroke();
+  ctx.fillStyle = "#ffc43a";
+  ctx.beginPath();
+  ctx.arc(50, 13.8, 5.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number) {
+  const words = text.split(/\s+/);
+  const lines: string[] = [];
+  let line = "";
+  for (const w of words) {
+    const t = line ? `${line} ${w}` : w;
+    if (ctx.measureText(t).width > maxW && line) {
+      lines.push(line);
+      line = w;
+    } else line = t;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function PosterStudio() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [size, setSize] = useState(0);
+  const [theme, setTheme] = useState<keyof typeof THEMES>("dawn");
+  const [headline, setHeadline] = useState("Learn English the joyful way");
+  const [sub, setSub] = useState("Short lessons, real books, a coach in your pocket. For every age.");
+  const [offer, setOffer] = useState("Start free today");
+  const [site, setSite] = useState("wisdawn.app");
+  const S = SIZES[size];
+  const T = THEMES[theme];
+
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    c.width = S.w;
+    c.height = S.h;
+    const ctx = c.getContext("2d")!;
+    const g = ctx.createLinearGradient(0, 0, S.w * 0.4, S.h);
+    T.bg.forEach((col, i) => g.addColorStop(i / (T.bg.length - 1), col));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, S.w, S.h);
+    // a rising sun and soft rings
+    const cx = S.w * 0.78;
+    const cy = S.h * 0.22;
+    const r = Math.min(S.w, S.h) * 0.16;
+    const sun = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 3);
+    sun.addColorStop(0, "rgba(255,240,180,0.95)");
+    sun.addColorStop(0.25, "rgba(255,196,58,0.55)");
+    sun.addColorStop(1, "rgba(255,196,58,0)");
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, S.w, S.h);
+    ctx.fillStyle = T.accent;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+    const pad = S.w * 0.08;
+    drawMark(ctx, pad, pad, S.w * 0.1);
+    ctx.fillStyle = T.ink;
+    ctx.font = `700 ${S.w * 0.05}px "Bricolage Grotesque Variable", system-ui`;
+    ctx.textBaseline = "middle";
+    ctx.fillText("Wisdawn", pad + S.w * 0.125, pad + S.w * 0.05);
+    // headline
+    const hs = S.w * (S.h > S.w ? 0.1 : S.w > S.h ? 0.06 : 0.085);
+    ctx.font = `700 ${hs}px "Bricolage Grotesque Variable", system-ui`;
+    ctx.textBaseline = "alphabetic";
+    const lines = wrap(ctx, headline, S.w - pad * 2);
+    let y = S.h * (S.h > S.w ? 0.5 : 0.48);
+    for (const l of lines) {
+      ctx.fillText(l, pad, y);
+      y += hs * 1.08;
+    }
+    ctx.globalAlpha = 0.88;
+    const ss = hs * 0.38;
+    ctx.font = `600 ${ss}px "Nunito Variable", system-ui`;
+    for (const l of wrap(ctx, sub, S.w - pad * 2)) {
+      y += ss * 0.4;
+      ctx.fillText(l, pad, y + ss);
+      y += ss * 1.25;
+    }
+    ctx.globalAlpha = 1;
+    // offer button
+    if (offer.trim()) {
+      ctx.font = `800 ${ss * 1.05}px "Nunito Variable", system-ui`;
+      const bw = ctx.measureText(offer).width + ss * 2.2;
+      const bh = ss * 2.4;
+      const by = Math.min(S.h - pad - bh - ss * 2, y + ss * 1.6);
+      ctx.fillStyle = T.accent;
+      ctx.beginPath();
+      ctx.roundRect(pad, by, bw, bh, bh / 2);
+      ctx.fill();
+      ctx.fillStyle = theme === "paper" ? "#ffffff" : "#121a5c";
+      ctx.textBaseline = "middle";
+      ctx.fillText(offer, pad + ss * 1.1, by + bh / 2);
+    }
+    ctx.fillStyle = T.ink;
+    ctx.globalAlpha = 0.75;
+    ctx.textBaseline = "alphabetic";
+    ctx.font = `700 ${ss * 0.9}px "Nunito Variable", system-ui`;
+    ctx.fillText(site, pad, S.h - pad);
+    ctx.globalAlpha = 1;
+  }, [S, T, headline, sub, offer, site, theme]);
+
+  const download = () => {
+    const a = document.createElement("a");
+    a.href = ref.current!.toDataURL("image/png");
+    a.download = `Wisdawn poster ${S.w}x${S.h}.png`;
+    a.click();
+  };
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+      <div className="glass grid content-start gap-3 rounded-2xl p-4">
+        <label className="grid gap-1 text-small font-bold">
+          Size
+          <select value={size} onChange={(e) => setSize(Number(e.target.value))} className="h-11 rounded-xl border border-line bg-subtle px-3 font-semibold">
+            {SIZES.map((s, i) => (
+              <option key={s.label} value={i}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div role="radiogroup" aria-label="Style" className="grid grid-cols-4 gap-2">
+          {(Object.keys(THEMES) as (keyof typeof THEMES)[]).map((k) => (
+            <button key={k} type="button" role="radio" aria-checked={theme === k} onClick={() => setTheme(k)} className={cn("h-12 rounded-xl border-2 text-caption font-bold capitalize text-white", theme === k ? "border-ink" : "border-transparent")} style={{ background: `linear-gradient(160deg, ${THEMES[k].bg.join(",")})`, color: THEMES[k].ink }}>
+              {k}
+            </button>
+          ))}
+        </div>
+        {(
+          [
+            ["Headline", headline, setHeadline, 60],
+            ["Line under it", sub, setSub, 110],
+            ["Button", offer, setOffer, 30],
+            ["Website", site, setSite, 40],
+          ] as const
+        ).map(([label, v, set, max]) => (
+          <label key={label} className="grid gap-1 text-small font-bold">
+            {label}
+            <input value={v} maxLength={max} onChange={(e) => set(e.target.value)} className="h-11 rounded-xl border border-line bg-subtle px-3 font-semibold focus:border-ink focus:outline-none" />
+          </label>
+        ))}
+        <button type="button" onClick={download} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand font-bold text-white">
+          <Download className="size-4" aria-hidden /> Download PNG
+        </button>
+      </div>
+      <div className="grid place-items-center rounded-2xl bg-subtle p-4">
+        <canvas ref={ref} className="h-auto max-h-[70vh] w-auto max-w-full rounded-xl shadow-[0_20px_50px_-20px_rgb(0_0_0/0.5)]" aria-label="Poster preview" />
+      </div>
+    </div>
+  );
+}
+
+function BrandKit() {
+  const svg = useMemo(
+    () =>
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="bg" x1="8" y1="2" x2="56" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#121c6e"/><stop offset=".55" stop-color="#2234b8"/><stop offset="1" stop-color="#3552f0"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)"/><path d="M14 25 L22.5 45 L32 31 L41.5 45 L50 25" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="13.8" r="5.2" fill="#ffc43a"/></svg>`,
+    [],
+  );
+  const dl = (href: string, name: string) => {
+    const a = document.createElement("a");
+    a.href = href;
+    a.download = name;
+    a.click();
+  };
+  const png = () => {
+    const c = document.createElement("canvas");
+    c.width = 1024;
+    c.height = 1024;
+    drawMark(c.getContext("2d")!, 0, 0, 1024);
+    dl(c.toDataURL("image/png"), "Wisdawn logo 1024.png");
+  };
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <div className="glass grid gap-3 rounded-2xl p-5">
+        <p className="font-display text-h3 font-[600]">Logo</p>
+        <div className="flex items-center gap-4">
+          <span className="size-20" dangerouslySetInnerHTML={{ __html: svg }} />
+          <div className="grid gap-2">
+            <button type="button" onClick={() => dl(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, "Wisdawn logo.svg")} className="h-10 rounded-xl border-2 border-line px-4 text-small font-bold">
+              Download SVG
+            </button>
+            <button type="button" onClick={png} className="h-10 rounded-xl border-2 border-line px-4 text-small font-bold">
+              Download PNG 1024
+            </button>
+          </div>
+        </div>
+        <p className="text-small text-fg-2">Typeface: Bricolage Grotesque for headings and the name; Nunito for reading. Both are free, open-licence fonts.</p>
+      </div>
+      <div className="glass grid gap-3 rounded-2xl p-5">
+        <p className="font-display text-h3 font-[600]">Colours</p>
+        <ul className="grid grid-cols-3 gap-2">
+          {COLOURS.map(([n, hex]) => (
+            <li key={hex}>
+              <button type="button" onClick={() => void navigator.clipboard?.writeText(hex)} className="grid w-full gap-1 text-left" title="Copy">
+                <span className="h-12 rounded-xl border border-line" style={{ background: hex }} />
+                <span className="text-caption font-bold">{n}</span>
+                <span className="font-mono text-caption text-fg-2">{hex}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function DeviceOverview() {
+  const { list } = useAccounts();
+  const rows = list.map((a) => {
+    let xp = 0;
+    let lessons = 0;
+    try {
+      const raw = localStorage.getItem(`wisdawn-acct-${a.id}`) ?? (localStorage.getItem("wisdawn-account-current") === a.id ? localStorage.getItem("wisdawn-learner") : null);
+      const s = raw ? (JSON.parse(raw) as { xp?: number; lessons?: Record<string, unknown> }) : null;
+      xp = s?.xp ?? 0;
+      lessons = Object.keys(s?.lessons ?? {}).length;
+    } catch {}
+    return { ...a, xp, lessons };
+  });
+  return (
+    <div className="glass overflow-x-auto rounded-2xl">
+      <table className="w-full text-left text-small">
+        <thead className="bg-subtle">
+          <tr>
+            {["Account", "Created", "Lessons", "XP", "Face ID"].map((h) => (
+              <th key={h} className="px-4 py-3 font-bold">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.id} className="border-t border-line">
+              <td className="px-4 py-3 font-bold">{r.name}</td>
+              <td className="px-4 py-3">{new Date(r.created).toLocaleDateString("en-GB")}</td>
+              <td className="px-4 py-3 tabular">{r.lessons}</td>
+              <td className="px-4 py-3 tabular">{r.xp.toLocaleString("en-GB")}</td>
+              <td className="px-4 py-3">{r.passkey ? "On" : "Off"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function OwnerConsole() {
+  const { list, current } = useAccounts();
+  const [state, setState] = useState<FaceState>("idle");
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<"device" | "posters" | "brand" | "live">("posters");
+  useEffect(() => {
+    ensureAccounts();
+  }, []);
+  const me = list.find((a) => a.id === current);
+  const owner = list.find((a) => a.owner);
+
+  const enter = async () => {
+    if (!me) return;
+    setState("scanning");
+    try {
+      if (!owner) await addPasskey(me.id, true);
+      else await verifyPasskey(owner.id);
+      setState("success");
+      window.setTimeout(() => setOpen(true), 600);
+    } catch {
+      setState("error");
+    }
+  };
+
+  if (!open)
+    return (
+      <div className="mx-auto grid max-w-md justify-items-center gap-5 rounded-[32px] bg-[linear-gradient(160deg,#121a5c,#2234b8)] p-10 text-center text-white shadow-[0_30px_70px_-30px_rgb(0_0_0/0.7)]">
+        <FaceIdGlyph state={state} size={104} />
+        <div>
+          <p className="font-display text-h2 font-[700]">Owner console</p>
+          <p className="mt-1 text-white/80">{owner ? "Confirm it's you with Face ID, Touch ID or your passkey." : "First time here: set up the owner's passkey on this device."}</p>
+        </div>
+        <button type="button" onClick={enter} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white font-bold text-[#121a5c]">
+          <Lock className="size-4" aria-hidden /> {owner ? "Open" : "Set up owner access"}
+        </button>
+        {state === "error" ? <p className="text-small font-bold text-[#ffb4b4]">The device did not confirm. Try again.</p> : null}
+      </div>
+    );
+
+  return (
+    <div className="grid gap-6">
+      <div role="tablist" aria-label="Owner console" className="glass flex w-fit flex-wrap gap-1 rounded-2xl p-1">
+        {(
+          [
+            ["posters", Megaphone, "Poster studio"],
+            ["brand", Palette, "Brand kit"],
+            ["device", Users, "This device"],
+            ["live", ServerCog, "Live users"],
+          ] as const
+        ).map(([k, Icon, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("inline-flex h-10 items-center gap-2 rounded-xl px-4 font-bold", tab === k ? "bg-brand text-white" : "text-fg-2")}>
+            <Icon className="size-4" aria-hidden /> {label}
+          </button>
+        ))}
+      </div>
+      {tab === "posters" ? <PosterStudio /> : null}
+      {tab === "brand" ? <BrandKit /> : null}
+      {tab === "device" ? <DeviceOverview /> : null}
+      {tab === "live" ? (
+        <div className="glass grid max-w-2xl gap-3 rounded-2xl p-6">
+          <p className="font-display text-h3 font-[600]">Live sign-ins and Plus customers</p>
+          <p className="text-fg-2">To see everyone who signs in, from any device, and who pays for Plus, Wisdawn needs its server: a database for accounts and a payment provider. Neither is connected yet, so this page shows no numbers rather than made-up ones.</p>
+          <p className="text-fg-2">When the server is connected, this tab will list learners signing in right now, new sign-ups by day, Plus customers with their plan and renewal date, and refunds.</p>
+        </div>
+      ) : null}
+    </div>
+  );
+}

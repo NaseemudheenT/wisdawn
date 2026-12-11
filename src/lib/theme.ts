@@ -4,7 +4,7 @@
  * Auto (the default) follows the learner's own clock and time zone: morning and day
  * use the light interface, evening and night the dark one. The sun and the moon move
  * along real arcs through the hours; the moon shows its real phase.
- * Weather changes every two days in a fixed, fun pattern; the amount of cloud changes
+ * Weather changes every two days in a calm, mostly fair pattern (snow only in winter); the amount of cloud changes
  * through the day; the wind changes every day. Every day the view moves to another
  * British city on a river: London, Edinburgh, Oxford and Cambridge.
  */
@@ -13,7 +13,7 @@ export type ThemeChoice = "auto" | "light" | "dark";
 export type Phase = "morning" | "day" | "evening" | "night";
 export type Weather = "clear" | "cloudy" | "rain" | "snow" | "fog" | "storm";
 export type WeatherChoice = "auto" | Weather;
-export type Place = "london" | "edinburgh" | "oxford" | "cambridge";
+export type Place = "london";
 export type PlaceChoice = "auto" | Place;
 export type Season = "winter" | "spring" | "summer" | "autumn";
 export type Clouds = "few" | "some" | "many";
@@ -25,16 +25,13 @@ export const THEME_VERSION_KEY = "wisdawn-theme-v";
 export const THEME_VERSION = "2";
 
 /** Every two days the sky moves to the next weather in this pattern. */
-export const WEATHER_PATTERN: Weather[] = ["clear", "cloudy", "rain", "clear", "snow", "fog", "clear", "storm", "cloudy", "clear", "rain", "snow"];
-export const PLACE_ORDER: Place[] = ["london", "edinburgh", "oxford", "cambridge"];
+export const WEATHER_PATTERN: Weather[] = ["clear", "clear", "cloudy", "clear", "rain", "clear", "fog", "clear", "cloudy", "clear", "snow", "clear"];
+export const PLACE_ORDER: Place[] = ["london"];
 
 export const weatherNames: Record<Weather, string> = { clear: "Clear skies", cloudy: "Cloudy", rain: "Rain", snow: "Snow", fog: "Fog", storm: "Thunderstorm" };
 export const phaseNames: Record<Phase, string> = { morning: "Morning", day: "Day", evening: "Evening", night: "Night" };
 export const placeNames: Record<Place, { city: string; water: string; landmarks: string }> = {
   london: { city: "London", water: "the River Thames", landmarks: "the Elizabeth Tower, the London Eye, St Paul's, the Shard and Tower Bridge" },
-  edinburgh: { city: "Edinburgh", water: "the Nor' Loch gardens", landmarks: "the Castle on its rock, the Scott Monument, the Balmoral clock and Arthur's Seat" },
-  oxford: { city: "Oxford", water: "the River Cherwell", landmarks: "the Radcliffe Camera, Tom Tower, St Mary's spire and Magdalen Tower" },
-  cambridge: { city: "Cambridge", water: "the River Cam", landmarks: "King's College Chapel, the Wren Library and punts on the river" },
 };
 
 export function phaseAt(hour: number): Phase {
@@ -51,7 +48,8 @@ export function localDayNumber(d: Date) {
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 
 export function weatherOn(d: Date): Weather {
-  return WEATHER_PATTERN[mod(Math.floor(localDayNumber(d) / 2), WEATHER_PATTERN.length)];
+  const w = WEATHER_PATTERN[mod(Math.floor(localDayNumber(d) / 2), WEATHER_PATTERN.length)];
+  return w === "snow" && seasonOn(d) !== "winter" ? "clear" : w;
 }
 export function placeOn(d: Date): Place {
   return PLACE_ORDER[mod(localDayNumber(d), PLACE_ORDER.length)];
@@ -66,8 +64,8 @@ export function cloudsAt(d: Date, weather: Weather): Clouds {
   if (weather === "rain" || weather === "storm" || weather === "cloudy") return "many";
   const block = localDayNumber(d) * 8 + Math.floor(d.getHours() / 3);
   const r = mod(block * 2654435761, 97) / 97;
-  if (weather === "snow" || weather === "fog") return r < 0.5 ? "some" : "many";
-  return r < 0.4 ? "few" : r < 0.8 ? "some" : "many";
+  if (weather === "snow" || weather === "fog") return r < 0.5 ? "few" : "some";
+  return r < 0.6 ? "few" : "some";
 }
 
 /** Wind strength for the day: 0.7 (calm) to 1.6 (breezy). Clouds and rain move with it. */
@@ -83,17 +81,20 @@ export function weatherChangesOn(d: Date) {
 }
 
 /** Where the sun and moon stand: x in % of the width, y in vh. Rises left (east), sets right (west). */
-export function celestial(d: Date) {
-  const h = d.getHours() + d.getMinutes() / 60;
-  const sunT = Math.min(1, Math.max(0, (h - 5.5) / 14.5));
-  const moonT = mod(h - 19, 24) / 11;
-  const arc = (t: number, low: number, high: number) => low - Math.sin(Math.PI * Math.min(1, Math.max(0, t))) * (low - high);
-  return {
-    sunX: 6 + sunT * 88,
-    sunY: arc(sunT, 64, 9),
-    moonX: 10 + Math.min(1, moonT) * 80,
-    moonY: arc(moonT, 52, 10),
-  };
+/**
+ * Where the sun and the moon sit. They stay still while you study: the sun low on the
+ * left in the morning, high on the right by day, low on the right at sunset, and the
+ * full moon high on the right at night. Only the clouds drift.
+ */
+export const SKY_POS: Record<Phase, { x: number; y: number }> = {
+  morning: { x: 20, y: 30 },
+  day: { x: 74, y: 13 },
+  evening: { x: 82, y: 36 },
+  night: { x: 76, y: 15 },
+};
+export function celestial(p: Phase) {
+  const sun = SKY_POS[p === "night" ? "day" : p];
+  return { sunX: sun.x, sunY: sun.y, moonX: SKY_POS.night.x, moonY: SKY_POS.night.y };
 }
 
 export type SkyState = {
@@ -120,10 +121,7 @@ export function resolveSky(choice: ThemeChoice, weatherChoice: WeatherChoice, pl
   const dark = phase === "evening" || phase === "night";
   const weather = weatherChoice === "auto" ? weatherOn(now) : weatherChoice;
   const place = placeChoice === "auto" ? placeOn(now) : placeChoice;
-  // With a fixed theme, keep the sun or moon where it looks right for that theme.
-  let pos = celestial(now);
-  if (choice === "light" && (timePhase === "evening" || timePhase === "night")) pos = celestial(new Date(2000, 0, 1, 13, 0));
-  if (choice === "dark" && (timePhase === "morning" || timePhase === "day")) pos = celestial(new Date(2000, 0, 1, 23, 30));
+  const pos = celestial(phase);
   return {
     choice,
     dark,
@@ -135,7 +133,7 @@ export function resolveSky(choice: ThemeChoice, weatherChoice: WeatherChoice, pl
     season: seasonOn(now),
     clouds: cloudsAt(now, weather),
     wind: windOn(now),
-    festive: now.getMonth() === 11,
+    festive: false,
     rainbow: weather === "rain" && (phase === "morning" || phase === "day") && mod(localDayNumber(now), 3) !== 0,
     pos,
   };
@@ -190,18 +188,19 @@ if(t==='dark')p=p==='evening'?'evening':'night';
 var M=function(a,b){return((a%b)+b)%b};
 var day=Math.floor(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5);
 var P=${JSON.stringify(WEATHER_PATTERN)},Q=${JSON.stringify(PLACE_ORDER)};
-if(w==='auto'||P.indexOf(w)<0)w=P[M(Math.floor(day/2),P.length)];
+var mo=n.getMonth(),win=mo===11||mo<=1;if(w==='auto'||P.indexOf(w)<0){w=P[M(Math.floor(day/2),P.length)];if(w==='snow'&&!win)w='clear';}
 if(pl==='auto'||Q.indexOf(pl)<0)pl=Q[M(day,Q.length)];
 if(t==='light'&&(tp==='evening'||tp==='night'))hf=13;
 if(t==='dark'&&(tp==='morning'||tp==='day'))hf=23.5;
-var st=Math.min(1,Math.max(0,(hf-5.5)/14.5)),mt=M(hf-19,24)/11,A=function(x,lo,hi){return lo-Math.sin(Math.PI*Math.min(1,Math.max(0,x)))*(lo-hi)};
+
 var r=document.documentElement,d=r.dataset,m=n.getMonth();
-var cl='many';if(w==='clear'){var q=M((day*8+Math.floor(h/3))*2654435761,97)/97;cl=q<.4?'few':q<.8?'some':'many'}else if(w==='snow'||w==='fog'){cl=M((day*8+Math.floor(h/3))*2654435761,97)/97<.5?'some':'many'}
+var cl='many',q=M((day*8+Math.floor(h/3))*2654435761,97)/97;if(w==='clear'){cl=q<.6?'few':'some'}else if(w==='snow'||w==='fog'){cl=q<.5?'few':'some'}
 r.classList.toggle('dark',p==='evening'||p==='night');d.phase=p;d.weather=w;d.place=pl;d.clouds=cl;
-d.season=m===11||m<=1?'winter':m<=4?'spring':m<=7?'summer':'autumn';d.festive=m===11?'1':'0';
+d.season=m===11||m<=1?'winter':m<=4?'spring':m<=7?'summer':'autumn';d.festive='0';
 d.rainbow=w==='rain'&&(p==='morning'||p==='day')&&M(day,3)!==0?'1':'0';
-r.style.setProperty('--sun-x',(6+st*88)+'%');r.style.setProperty('--sun-y',A(st,64,9)+'vh');
-r.style.setProperty('--moon-x',(10+Math.min(1,mt)*80)+'%');r.style.setProperty('--moon-y',A(mt,52,10)+'vh');
-r.classList.toggle('calm-motion',L.getItem('wisdawn-motion')==='1');r.classList.toggle('text-large',L.getItem('wisdawn-text')==='1');
+var SP={morning:[20,30],day:[74,13],evening:[82,36],night:[74,13]};var sp=SP[p];
+r.style.setProperty('--sun-x',sp[0]+'%');r.style.setProperty('--sun-y',sp[1]+'vh');
+r.style.setProperty('--moon-x','76%');r.style.setProperty('--moon-y','15vh');r.style.setProperty('--flare-dir',sp[0]<50?'1':'-1');
+r.classList.toggle('calm-motion',L.getItem('wisdawn-motion')==='1');r.classList.toggle('menu-mini',L.getItem('wisdawn-menu-mini')==='1');r.classList.toggle('text-large',L.getItem('wisdawn-text')==='1');
 r.style.setProperty('--wind',(.7+M(day*40503,10)/10).toFixed(2));r.style.setProperty('--flare-dir',6+st*88<50?'1':'-1');
 }catch(e){}})();`;

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Books" };
 export default function BooksPage() {
   return (
     <>
-      <PageHeader title="Books" description="Real classic books retold for your level, and any book you add yourself. Read them in a real book, listen to every page, practise reading aloud, and tap any word for its meaning." />
+      <PageHeader title="Books" description="Read, listen and speak with real books." />
       <div className="grid gap-12">
         <MyLibrary />
         <BookShelf />

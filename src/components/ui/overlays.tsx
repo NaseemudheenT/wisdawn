@@ -98,7 +98,7 @@ export function Dialog({
 /* Toasts ------------------------------------------------------------------ */
 
 type ToastTone = "ok" | "info" | "warn";
-type ToastItem = { id: number; title: string; body?: string; tone: ToastTone };
+type ToastItem = { id: number; title: string; body?: string; tone: ToastTone; action?: { label: string; run: () => void } };
 
 const ToastContext = createContext<{ toast: (t: Omit<ToastItem, "id">) => void }>({ toast: () => {} });
 
@@ -114,7 +114,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     seq.current += 1;
     const id = seq.current;
     setItems((list) => [...list.slice(-2), { ...t, id }]);
-    window.setTimeout(() => setItems((list) => list.filter((x) => x.id !== id)), 4200);
+    window.setTimeout(() => setItems((list) => list.filter((x) => x.id !== id)), t.action ? 6500 : 4200);
   }, []);
 
   return (
@@ -129,7 +129,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             role="status"
-            className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-md border border-line-strong bg-elevated p-4 shadow-float animate-rise"
+            className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-white/50 bg-elevated/85 p-4 shadow-float backdrop-blur-xl animate-rise dark:border-white/10"
           >
             {t.tone === "ok" ? (
               <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-ok" aria-hidden />
@@ -142,6 +142,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <p className="font-bold">{t.title}</p>
               {t.body ? <p className="text-small text-fg-2">{t.body}</p> : null}
             </div>
+            {t.action ? (
+              <button
+                type="button"
+                className="-my-1 h-8 shrink-0 rounded-full bg-brand px-3.5 text-small font-bold text-white"
+                onClick={() => {
+                  t.action!.run();
+                  setItems((list) => list.filter((x) => x.id !== t.id));
+                }}
+              >
+                {t.action.label}
+              </button>
+            ) : null}
             <button
               type="button"
               className="-m-1 grid size-8 place-items-center rounded-full text-fg-3 hover:bg-subtle hover:text-fg"

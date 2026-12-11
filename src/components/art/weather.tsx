@@ -62,9 +62,7 @@ export function WeatherCanvas() {
 
     const setup = () => {
       const weather = root.dataset.weather ?? "clear";
-      const season = root.dataset.season ?? "winter";
-      const calm = weather === "clear" || weather === "cloudy";
-      const extra = calm && season === "autumn" ? "leaves" : calm && season === "spring" ? "petals" : "";
+      const extra = "";
       const next = reduce.matches ? "none" : `${weather}${extra}`;
       if (next === mode) return;
       mode = next;

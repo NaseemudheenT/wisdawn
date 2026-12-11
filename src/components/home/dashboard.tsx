@@ -9,16 +9,17 @@ import { accuracy, course, currentLesson, currentLevelId, dailyXpGoal, lessonSta
 import { levelColor, levels } from "@/data/curriculum";
 import { stories } from "@/data/library";
 import { ProgressBar, SectionTitle, TextLink } from "@/components/ui/primitives";
-import { CityNight, Scene, sceneFor } from "@/components/art/scenes";
+import { Scene, sceneFor } from "@/components/art/scenes";
+import { HeroScene } from "./hero-scene";
+import { FestivalCard } from "./festival-card";
+import { greetingFor } from "@/data/festivals";
 import { GlowIcon, type GlowTone } from "@/components/art/objects";
 import { LevelPath } from "@/components/learn/level-path";
 import { LeagueCard, MissionsCard, StreakCard } from "./rail";
 import { TodayCards } from "./today-cards";
 
 function greeting(name: string) {
-  const h = new Date().getHours();
-  const part = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-  return `${part}, ${name}!`;
+  return `${greetingFor(new Date())}, ${name}`;
 }
 
 function Stat({ tone, icon, value, label }: { tone: GlowTone; icon: ReactNode; value: ReactNode; label: string }) {
@@ -67,12 +68,13 @@ export function HomeDashboard() {
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="flex min-w-0 flex-col gap-8">
+        <FestivalCard name={p.name} />
         {/* Hero */}
         <section aria-labelledby="hello" className="glass relative overflow-hidden rounded-xl">
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 sm:left-[28%]" aria-hidden>
-            <CityNight height={360} />
+          <div className="pointer-events-none absolute inset-0" aria-hidden>
+            <HeroScene />
           </div>
-          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgb(14_12_52/0.94)_0%,rgb(14_12_52/0.72)_40%,rgb(14_12_52/0.1)_72%,transparent_88%)] light:bg-[linear-gradient(90deg,rgb(255_255_255/0.96)_0%,rgb(255_255_255/0.7)_45%,transparent_85%)]" aria-hidden />
+          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgb(14_12_52/0.92)_0%,rgb(14_12_52/0.7)_40%,rgb(14_12_52/0.05)_75%,transparent_90%)] light:bg-[linear-gradient(90deg,rgb(255_255_255/0.95)_0%,rgb(255_255_255/0.72)_42%,rgb(255_255_255/0.05)_78%,transparent_90%)]" aria-hidden />
           <div className="relative p-5 sm:p-8">
             <h1 id="hello" className="font-display text-h1 font-[700] sm:text-display">
               {greeting(p.name)}

@@ -1,5 +1,6 @@
 "use client";
 
+import { AccountsGroup } from "./accounts-group";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode, useSyncExternalStore } from "react";
@@ -16,7 +17,6 @@ import {
   HelpCircle,
   Info,
   Keyboard,
-  Landmark,
   LifeBuoy,
   MoveDiagonal,
   Music,
@@ -35,7 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/fields";
 import { dailyGoals } from "@/lib/progress";
 import { forgetEverything, resetProgress, saveProfile, setSound, STORE_KEY, useLearner } from "@/lib/learner-store";
-import { phaseNames, placeNames, weatherChangesOn, weatherNames, type Place, type WeatherChoice } from "@/lib/theme";
+import { phaseNames, weatherChangesOn, weatherNames, type WeatherChoice } from "@/lib/theme";
 import { setAmbient, useAmbient } from "@/components/studio/ambient";
 import { MOTION_KEY, TEXT_KEY, setPref, usePref } from "@/lib/prefs";
 
@@ -145,7 +145,7 @@ export function SettingsView() {
   const s = useLearner();
   const router = useRouter();
   const { toast } = useToast();
-  const { theme, setTheme, phase, weather, weatherChoice, setWeather, place, placeChoice, setPlace } = useTheme();
+  const { theme, setTheme, phase, weather, weatherChoice, setWeather } = useTheme();
   const amb = useAmbient();
   const large = usePref(TEXT_KEY);
   const calm = usePref(MOTION_KEY);
@@ -175,6 +175,7 @@ export function SettingsView() {
         <ChevronRight className="size-5 text-fg-3" aria-hidden />
       </Link>
 
+      <AccountsGroup />
       <Group title="Learning">
         <Row icon={Target} color="#ff9f1c" label="Daily goal" value={`${goal.label} · ${goal.xp} XP`} onClick={() => toggle("goal")} open={open === "goal"}>
           <Choices
@@ -193,7 +194,7 @@ export function SettingsView() {
         <Row icon={Award} color="#e0962b" label="Certificates" href="/certificates" />
       </Group>
 
-      <Group title="Appearance" footer={theme === "auto" ? `Auto follows your clock (${zone}). Now: ${phaseNames[phase].toLowerCase()} in ${placeNames[place].city}.` : "The day and night switch appears in the top bar."}>
+      <Group title="Appearance" footer={theme === "auto" ? `Auto follows your clock (${zone}). Now: ${phaseNames[phase].toLowerCase()} in London.` : "The day and night switch appears in the top bar."}>
         <Row icon={Palette} color="#5856d6" label="Sky and theme" value={theme === "auto" ? "Auto" : theme === "light" ? "Day" : "Night"} onClick={() => toggle("theme")} open={open === "theme"}>
           <Choices
             label="Sky and theme"
@@ -215,12 +216,6 @@ export function SettingsView() {
               onChange={(w) => setWeather(w)}
             />
             <p className="text-caption font-semibold text-fg-3">Auto changes every two days. This weather lasts until {until}.</p>
-          </div>
-        </Row>
-        <Row icon={Landmark} color="#8e5cff" label="City" value={placeChoice === "auto" ? `Auto · ${placeNames[place].city}` : placeNames[place].city} onClick={() => toggle("city")} open={open === "city"}>
-          <div className="grid gap-2">
-            <Choices label="City" value={placeChoice} options={(["auto", "london", "edinburgh", "oxford", "cambridge"] as const).map((v) => ({ value: v, label: v === "auto" ? "Auto" : placeNames[v as Place].city }))} onChange={(v) => setPlace(v)} />
-            <p className="text-caption font-semibold text-fg-3">Auto takes you to a new city every day: {placeNames[place].landmarks}.</p>
           </div>
         </Row>
         <Row icon={Type} color="#636366" label="Larger text" toggle={{ on: large, onChange: (v) => setPref(TEXT_KEY, v) }} />
@@ -276,7 +271,7 @@ export function SettingsView() {
         open={resetOpen}
         onClose={() => setResetOpen(false)}
         title="Reset all progress?"
-        description="Your XP, streak, lessons, gems and mistakes on this device will be cleared. Your profile stays."
+        description="Your XP, streak, lessons, credits and mistakes on this device will be cleared. Your profile stays."
         size="sm"
         footer={
           <>

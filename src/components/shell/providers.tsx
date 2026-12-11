@@ -6,6 +6,7 @@ import { MotionLayer } from "./motion";
 import { SkyClock } from "./preview";
 import { AmbientEngine } from "@/components/studio/ambient";
 import { Shortcuts } from "./shortcuts";
+import { LockScreen } from "@/components/account/lock-screen";
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
@@ -15,6 +16,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <SkyClock />
       <AmbientEngine />
       <Shortcuts />
+      <LockScreen />
     </ToastProvider>
   );
 }

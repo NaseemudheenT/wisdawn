@@ -11,7 +11,7 @@ export default function TutorPage() {
       <PageHeader
         back={{ href: "/speak", label: "Speak" }}
         title="Your English tutor"
-        description="Explains at your level (Pre-A1 now), never pretends a wrong answer is right, and tells you when English allows more than one option."
+        description="Ask anything about English."
       />
       <ScreenState
         skeleton="list"

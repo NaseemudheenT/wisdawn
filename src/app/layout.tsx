@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/fredoka/wght.css";
+import "@fontsource-variable/bricolage-grotesque/wght.css";
 import "@fontsource-variable/nunito/wght.css";
 import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "@fontsource-variable/literata/wght.css";

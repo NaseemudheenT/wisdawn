@@ -8,7 +8,7 @@
  * how many there are changes through the day, and the wind sets their speed.
  * A British city stands on the horizon with its river in front (see world.tsx), and
  * the weather (rain, snow, fog, storms, rainbows) is layered on top. Planes cross by
- * day, aircraft lights blink at night, birds fly in the morning.
+ * day.
  * All motion stops with Reduce motion.
  */
 
@@ -18,29 +18,44 @@ import { World } from "./world";
 
 const SEEDS = [3, 11, 19, 27, 41, 53];
 
-type CloudSpec = { seed: number; top: string; scale: number; duration: number; delay: number; opacity: number };
+type CloudSpec = { seed: number; top: string; scale: number; flat: number; duration: number; delay: number; opacity: number };
 
-/* Far clouds drift slowly; near ones move faster, as in a real sky. */
+/*
+ * Fair-weather clouds: thin, soft and slow, like a calm day over London.
+ * Far clouds are small and pale and drift slowly; nearer ones are a little larger and faster.
+ */
 const BACK: CloudSpec[] = [
-  { seed: 3, top: "4vh", scale: 0.55, duration: 130, delay: -20, opacity: 0.72 },
-  { seed: 19, top: "18vh", scale: 0.42, duration: 150, delay: -95, opacity: 0.62 },
-  { seed: 41, top: "30vh", scale: 0.35, duration: 165, delay: -140, opacity: 0.52 },
-  { seed: 27, top: "10vh", scale: 0.5, duration: 140, delay: -60, opacity: 0.6 },
-  { seed: 53, top: "24vh", scale: 0.38, duration: 170, delay: -115, opacity: 0.5 },
+  { seed: 3, top: "6vh", scale: 0.5, flat: 0.5, duration: 240, delay: -30, opacity: 0.42 },
+  { seed: 19, top: "18vh", scale: 0.4, flat: 0.45, duration: 270, delay: -150, opacity: 0.36 },
+  { seed: 41, top: "28vh", scale: 0.32, flat: 0.4, duration: 300, delay: -220, opacity: 0.3 },
+  { seed: 27, top: "11vh", scale: 0.46, flat: 0.5, duration: 255, delay: -90, opacity: 0.34 },
+  { seed: 53, top: "23vh", scale: 0.36, flat: 0.42, duration: 290, delay: -190, opacity: 0.28 },
 ];
 const FRONT: CloudSpec[] = [
-  { seed: 11, top: "-4vh", scale: 0.9, duration: 70, delay: -28, opacity: 0.95 },
-  { seed: 27, top: "12vh", scale: 0.7, duration: 82, delay: -62, opacity: 0.9 },
-  { seed: 53, top: "40vh", scale: 0.6, duration: 95, delay: -10, opacity: 0.6 },
-  { seed: 19, top: "2vh", scale: 0.75, duration: 88, delay: -45, opacity: 0.85 },
+  { seed: 11, top: "0vh", scale: 0.78, flat: 0.55, duration: 150, delay: -40, opacity: 0.55 },
+  { seed: 27, top: "14vh", scale: 0.6, flat: 0.5, duration: 170, delay: -110, opacity: 0.48 },
+  { seed: 53, top: "34vh", scale: 0.5, flat: 0.45, duration: 190, delay: -20, opacity: 0.32 },
+  { seed: 19, top: "5vh", scale: 0.66, flat: 0.5, duration: 165, delay: -80, opacity: 0.45 },
 ];
-/** Heavy cloud bank that rolls in with cloudy, rainy, stormy and snowy weather. */
+/** A light, even cloud layer for cloudy, rainy and snowy days: grey, but never heavy. */
 const OVERCAST: CloudSpec[] = [
-  { seed: 3, top: "-10vh", scale: 1.25, duration: 90, delay: -10, opacity: 0.92 },
-  { seed: 19, top: "-6vh", scale: 1.1, duration: 105, delay: -55, opacity: 0.9 },
-  { seed: 41, top: "8vh", scale: 0.95, duration: 120, delay: -80, opacity: 0.8 },
-  { seed: 53, top: "18vh", scale: 0.8, duration: 100, delay: -30, opacity: 0.7 },
+  { seed: 3, top: "-8vh", scale: 1.15, flat: 0.55, duration: 160, delay: -10, opacity: 0.6 },
+  { seed: 19, top: "-3vh", scale: 1, flat: 0.5, duration: 190, delay: -90, opacity: 0.55 },
+  { seed: 41, top: "9vh", scale: 0.85, flat: 0.5, duration: 210, delay: -140, opacity: 0.45 },
+  { seed: 53, top: "18vh", scale: 0.7, flat: 0.45, duration: 180, delay: -50, opacity: 0.38 },
 ];
+
+/** Thin, high streaks of ice cloud, the first thing you notice on a calm clear day. */
+function Cirrus() {
+  return (
+    <div className="cirrus absolute inset-x-0 top-0 h-[45vh]" aria-hidden>
+      <span className="cirrus-streak" style={{ top: "7vh", left: "8%", width: "38vw", rotate: "-4deg", animationDelay: "-40s" }} />
+      <span className="cirrus-streak" style={{ top: "15vh", left: "52%", width: "30vw", rotate: "-2deg", animationDelay: "-120s" }} />
+      <span className="cirrus-streak" style={{ top: "24vh", left: "28%", width: "22vw", rotate: "-6deg", animationDelay: "-200s" }} />
+      <span className="cirrus-streak cirrus-thin" style={{ top: "4vh", left: "62%", width: "26vw", rotate: "-3deg", animationDelay: "-80s" }} />
+    </div>
+  );
+}
 
 function Cloud({ c, className, storm }: { c: CloudSpec; className?: string; storm?: boolean }) {
   const top = storm ? "var(--storm-top)" : "var(--cloud-top)";
@@ -48,7 +63,7 @@ function Cloud({ c, className, storm }: { c: CloudSpec; className?: string; stor
   const base = storm ? "var(--storm-base)" : "var(--cloud-base)";
   return (
     <div className={`sky-cloud ${className ?? ""}`} style={{ top: c.top, opacity: c.opacity, animationDuration: `calc(${c.duration}s / var(--wind, 1))`, animationDelay: `${c.delay}s` }}>
-      <div style={{ transform: `scale(${c.scale})`, transformOrigin: "0 0" }}>
+      <div style={{ transform: `scale(${c.scale}, ${c.scale * c.flat})`, transformOrigin: "0 0" }}>
         <div className="relative h-[300px] w-[560px]">
           <span className="cloud-puff" style={{ boxShadow: `560px 300px 34px -18px ${top}`, filter: `url(#cb${c.seed})` }} />
           <span className="cloud-puff" style={{ boxShadow: `560px 340px 70px -58px ${shade}`, filter: `url(#cm${c.seed})`, left: "-540px" }} />
@@ -86,13 +101,6 @@ function StarLayer({ stars, className }: { stars: typeof STARS.far; className: s
   );
 }
 
-function Bird({ x, y, s, d }: { x: number; y: number; s: number; d: number }) {
-  return (
-    <svg x={x} y={y} width={22 * s} height={10 * s} viewBox="0 0 22 10" overflow="visible">
-      <path className="bird-wing" style={{ animationDelay: `${d}s` }} d="M1 3 Q6 0 11 6 Q16 0 21 3" fill="none" stroke="#4b4f80" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 /** The sun with bloom, soft rays and a faint lens flare. Its colour follows the time of day. */
 function SunBody() {
@@ -119,8 +127,8 @@ export function Sky() {
           {SEEDS.map((seed) => (
             <g key={seed}>
               <filter id={`cb${seed}`}>
-                <feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="4" seed={seed} />
-                <feDisplacementMap in="SourceGraphic" scale="170" />
+                <feTurbulence type="fractalNoise" baseFrequency="0.014 0.022" numOctaves="4" seed={seed} />
+                <feDisplacementMap in="SourceGraphic" scale="130" />
               </filter>
               <filter id={`cm${seed}`}>
                 <feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="2" seed={seed} />
@@ -144,8 +152,7 @@ export function Sky() {
 
       <StarLayer stars={STARS.far} className="stars parallax-far absolute -inset-8" />
       <StarLayer stars={STARS.near} className="stars parallax-near absolute -inset-8" />
-      <span className="shooting-star left-[70vw] top-[12vh]" />
-      <span className="shooting-star shooting-star-2 left-[38vw] top-[6vh]" />
+      <span className="comet" />
 
       <div className="parallax-far absolute inset-0">
         <div className="sun-pos">
@@ -166,28 +173,12 @@ export function Sky() {
         ))}
       </svg>
 
-      {/* Planes: contrails by day, blinking lights by night */}
-      <div className="plane plane-day">
-        <span className="contrail" />
-        <svg viewBox="0 0 24 10" className="plane-body">
-          <path d="M1 5 L18 4 L23 5 L18 6 Z M9 4.6 L5 0.5 L7 0.5 L13 4.4 Z M9 5.4 L5 9.5 L7 9.5 L13 5.6 Z M2 5 L0.5 2.5 L2 2.5 L4 4.8 Z" fill="#f4f6fb" />
-        </svg>
-      </div>
-      <div className="plane plane-night">
-        <span className="blink blink-red" />
-        <span className="blink blink-white" />
-      </div>
-
+      <Cirrus />
       <div className="clouds parallax-far absolute inset-0">
         {BACK.map((c, i) => (
           <Cloud key={c.seed} c={c} className={`cl-b${i}`} />
         ))}
       </div>
-      <svg className="birds absolute left-0 top-0 h-24 w-40 overflow-visible">
-        <Bird x={0} y={20} s={1.1} d={0} />
-        <Bird x={30} y={6} s={0.9} d={0.2} />
-        <Bird x={52} y={30} s={0.8} d={0.4} />
-      </svg>
 
       <World />
 

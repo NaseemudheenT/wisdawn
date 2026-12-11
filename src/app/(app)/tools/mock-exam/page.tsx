@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Mock exam" };
 export default function MockExamPage() {
   return (
     <>
-      <PageHeader title="Mock exam" description="A timed practice exam for a whole level: 30 questions in 20 minutes, with a score for every unit." />
+      <PageHeader title="Mock exam" description="30 questions, 20 minutes, a score for each unit." />
       <ClientOnly>
         <MockExam />
       </ClientOnly>

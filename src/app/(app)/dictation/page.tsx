@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Dictation" };
 export default function DictationPage() {
   return (
     <>
-      <PageHeader title="Dictation" description="Listen to a sentence and write it down. Every word is checked, so you see exactly what you missed." />
+      <PageHeader title="Dictation" description="Listen, then write what you hear." />
       <ClientOnly>
         <Dictation />
       </ClientOnly>

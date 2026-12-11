@@ -10,7 +10,7 @@ export function canSpeak() {
   return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 
-export function speak(text: string, { rate = 0.9, accent = "en-GB" }: { rate?: number; accent?: string } = {}) {
+export function speak(text: string, { rate = 0.9, accent = "en-GB", pitch = 1 }: { rate?: number; accent?: string; pitch?: number } = {}) {
   if (!canSpeak()) return false;
   const synth = window.speechSynthesis;
   synth.cancel();
@@ -24,6 +24,7 @@ export function speak(text: string, { rate = 0.9, accent = "en-GB" }: { rate?: n
   if (voice) u.voice = voice;
   u.lang = voice?.lang ?? accent;
   u.rate = rate;
+  u.pitch = pitch;
   synth.speak(u);
   return true;
 }

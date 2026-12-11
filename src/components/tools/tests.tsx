@@ -2,30 +2,19 @@
 
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { Gauge, RotateCcw, Trophy, Zap } from "lucide-react";
+import { Gauge, Zap } from "lucide-react";
 import { units } from "@/data/curriculum";
 import { allQuestions, seededShuffle, type Question } from "@/lib/questions";
 import { Quiz, type QuizResult } from "./quiz";
+import { Finish } from "./finish";
 import { claim, logActivity, saveProfile, useLearner } from "@/lib/learner-store";
 import { dayKey } from "@/lib/dates";
 import { useToast } from "@/components/ui/overlays";
 import { confetti } from "@/lib/confetti";
 import { cn } from "@/lib/cn";
 
-function Result({ title, children, again }: { title: string; children: React.ReactNode; again?: () => void }) {
-  return (
-    <div className="glass mx-auto grid max-w-2xl gap-4 rounded-3xl p-8 text-center">
-      <Trophy className="mx-auto size-12 text-hl" aria-hidden />
-      <p className="font-display text-h1 font-[700]">{title}</p>
-      {children}
-      {again ? (
-        <button type="button" onClick={again} className="mx-auto inline-flex h-12 items-center gap-2 rounded-xl border-2 border-line px-5 font-bold hover:border-line-strong">
-          <RotateCcw className="size-4" aria-hidden /> Try again
-        </button>
-      ) : null}
-    </div>
-  );
-}
+/** Every challenge ends on the same celebration screen. */
+const Result = Finish;
 
 /* Placement test --------------------------------------------------------------- */
 
@@ -108,7 +97,7 @@ export function LightningRound() {
   if (result) {
     const isBest = result.correct > best;
     return (
-      <Result title={`${result.correct} right in 60 seconds`} again={() => { setResult(null); setSeed(String(Math.random())); setRun(run + 1); setPlaying(true); }}>
+      <Result title={`${result.correct} right in 60 seconds`} score={result.total ? (result.correct / result.total) * 100 : 0} stats={[{ label: "Right", value: String(result.correct) }, { label: "Answered", value: String(result.total) }, { label: "Best", value: String(Math.max(best, result.correct)) }]} again={() => { setResult(null); setSeed(String(Math.random())); setRun(run + 1); setPlaying(true); }}>
         <p className="text-fg-2">{isBest ? "A new personal best!" : `Your best is ${best}.`}</p>
       </Result>
     );
@@ -170,7 +159,7 @@ export function MockExam() {
     });
     const pct = Math.round((result.correct / Math.max(1, result.total)) * 100);
     return (
-      <Result title={`${pct}%: ${pct >= 70 ? "Pass" : "Not yet"}`} again={() => { setResult(null); setLevel(null); }}>
+      <Result title={pct >= 70 ? "You passed the mock exam" : "Not yet: keep practising"} score={pct} stats={[{ label: "Right", value: `${result.correct}/${result.total}` }, { label: "Time", value: `${Math.floor(result.seconds / 60)}:${String(result.seconds % 60).padStart(2, "0")}` }, { label: "Pass mark", value: "70%" }]} again={() => { setResult(null); setLevel(null); }}>
         <p className="text-fg-2">
           {result.correct} of {result.total} in {Math.floor(result.seconds / 60)} min {result.seconds % 60} s. The pass mark is 70%.
         </p>
@@ -244,8 +233,8 @@ export function DailyChallenge() {
     );
   if (result)
     return (
-      <Result title={`${result.correct}/10 today`}>
-        <p className="text-fg-2">{result.correct >= 8 ? "Brilliant! +25 gems and 20 XP." : "+25 gems and 20 XP for finishing. Tomorrow brings a new challenge."}</p>
+      <Result title={`${result.correct} out of 10 today`} score={result.correct * 10} stats={[{ label: "Right", value: `${result.correct}/10` }, { label: "XP", value: "+20" }, { label: "Credits", value: "+25" }]}>
+        <p className="text-fg-2">{result.correct >= 8 ? "Brilliant! +25 credits and 20 XP." : "+25 credits and 20 XP for finishing. Tomorrow brings a new challenge."}</p>
       </Result>
     );
   return (
@@ -254,8 +243,8 @@ export function DailyChallenge() {
       onFinish={(r) => {
         claim(`daily:${today}`, 25);
         logActivity({ key: `daily-${today}`, title: "Daily challenge", xp: 20, seconds: r.seconds });
-        toast({ title: "+25 gems, +20 XP", body: "Daily challenge complete", tone: "ok" });
-        confetti({ count: 100, shape: "gem" });
+        toast({ title: "+25 credits, +20 XP", body: "Daily challenge complete", tone: "ok" });
+        confetti({ count: 100, shape: "coin", colors: ["#ffc43a", "#ffd86b", "#f5a40c", "#3552f0"] });
         setResult(r);
       }}
     />

@@ -3,16 +3,14 @@
 import { useEffect } from "react";
 
 /**
- * One global listener gives the whole app its live 3D feel:
- * - sets --px/--py (pointer position, -0.5…0.5) for parallax layers
- * - tilts any element marked data-tilt toward the pointer
+ * Cards marked data-tilt lean very slightly toward the pointer. The sky and the city
+ * never move with the mouse: the background stays still.
  * Turned off entirely when the person prefers reduced motion.
  */
 export function MotionLayer() {
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (reduce.matches) return;
-    const root = document.documentElement;
     let frame = 0;
     let last: HTMLElement | null = null;
 
@@ -20,8 +18,6 @@ export function MotionLayer() {
       if (e.pointerType === "touch") return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        root.style.setProperty("--px", (e.clientX / window.innerWidth - 0.5).toFixed(3));
-        root.style.setProperty("--py", (e.clientY / window.innerHeight - 0.5).toFixed(3));
         const el = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-tilt]") ?? null;
         if (last && last !== el) {
           last.style.setProperty("--rx", "0deg");
@@ -31,7 +27,7 @@ export function MotionLayer() {
           const r = el.getBoundingClientRect();
           const x = (e.clientX - r.left) / r.width - 0.5;
           const y = (e.clientY - r.top) / r.height - 0.5;
-          const strength = Number(el.dataset.tilt) || 8;
+          const strength = (Number(el.dataset.tilt) || 8) * 0.4;
           el.style.setProperty("--ry", `${(x * strength).toFixed(2)}deg`);
           el.style.setProperty("--rx", `${(-y * strength).toFixed(2)}deg`);
         }

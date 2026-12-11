@@ -1,7 +1,7 @@
 "use client";
 
 /** Lightweight confetti on a temporary canvas. Skipped when the person prefers reduced motion. */
-type Opts = { x?: number; y?: number; count?: number; spread?: number; colors?: string[]; shape?: "paper" | "gem"; power?: number };
+type Opts = { x?: number; y?: number; count?: number; spread?: number; colors?: string[]; shape?: "paper" | "coin"; power?: number };
 
 export function confetti({ x = 0.5, y = 0.4, count = 150, spread = 80, colors = ["#7c4dff", "#3f7bff", "#ffd34d", "#22d3ee", "#2fd08e", "#36c6ff"], shape = "paper", power = 1 }: Opts = {}) {
   if (typeof window === "undefined") return;
@@ -52,14 +52,14 @@ export function confetti({ x = 0.5, y = 0.4, count = 150, spread = 80, colors = 
       ctx.translate(p.x, p.y);
       ctx.rotate(p.r);
       ctx.fillStyle = p.c;
-      if (shape === "gem") {
+      if (shape === "coin") {
+        // a credit coin spinning: an ellipse that narrows and widens as it turns
+        ctx.scale(Math.max(0.15, Math.abs(Math.cos(p.tilt))), 1);
         ctx.beginPath();
-        ctx.moveTo(0, -p.w * 0.7);
-        ctx.lineTo(p.w * 0.55, 0);
-        ctx.lineTo(0, p.w * 0.7);
-        ctx.lineTo(-p.w * 0.55, 0);
-        ctx.closePath();
+        ctx.arc(0, 0, p.w * 0.6, 0, Math.PI * 2);
         ctx.fill();
+        ctx.fillStyle = "rgb(255 255 255 / 0.55)";
+        ctx.fillRect(-p.w * 0.35, -p.w * 0.05, p.w * 0.7, p.w * 0.1);
       } else {
         ctx.scale(1, Math.cos(p.tilt));
         ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);

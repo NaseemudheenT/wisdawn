@@ -21,6 +21,8 @@ import {
   UserRound,
   Feather,
   Library,
+  Crown,
+  ShieldCheck,
   Wrench,
   type LucideIcon,
 } from "lucide-react";
@@ -37,18 +39,15 @@ export const primaryNav: NavItem[] = [
 ];
 
 /** Desktop sidebar: the destinations people use most. */
+/** Kept short on purpose: the eight places people use every day. Everything else is under More. */
 export const sidebarNav: NavItem[] = [
   { href: "/home", label: "Home", icon: House },
   { href: "/learn", label: "Learn", icon: MapIcon },
   { href: "/practice", label: "Practice", icon: Dumbbell },
   { href: "/speak", label: "Speak", icon: Mic },
-  { href: "/stories", label: "Stories", icon: BookOpenText },
-  { href: "/books", label: "Books", icon: Library },
-  { href: "/studio", label: "Studio", icon: Feather },
+  { href: "/books", label: "Library", icon: Library },
   { href: "/tools", label: "Tools", icon: Wrench },
-  { href: "/quests", label: "Missions", icon: ListChecks },
   { href: "/leagues", label: "Leaderboard", icon: Trophy },
-  { href: "/profile/stats", label: "Progress", icon: BarChart3 },
   { href: "/profile", label: "Profile", icon: UserRound },
 ];
 
@@ -68,6 +67,8 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
     group: "Library",
     items: [
       { href: "/stories", label: "Stories", icon: BookOpenText, description: "Graded reading with audio" },
+      { href: "/studio", label: "Studio", icon: Feather, description: "Write stories and poems" },
+      { href: "/chess", label: "Chess", icon: Crown, description: "Play the computer and solve puzzles" },
       { href: "/situations", label: "Real-world English", icon: Globe, description: "Shopping, travel, work and more" },
       { href: "/grammar", label: "Grammar", icon: SpellCheck, description: "Every rule, with examples" },
     ],
@@ -78,16 +79,19 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
       { href: "/quests", label: "Missions", icon: ListChecks, description: "Daily, weekly and monthly" },
       { href: "/leagues", label: "Leaderboard", icon: Trophy, description: "This week's ranking" },
       { href: "/achievements", label: "Achievements", icon: Medal, description: "Badges you've earned" },
-      { href: "/rewards", label: "Shop", icon: Gift, description: "Spend your gems" },
+      { href: "/rewards", label: "Shop", icon: Gift, description: "Spend your credits" },
+      { href: "/royal", label: "Wisdawn Royal", icon: Crown, description: "Everything, with no limits" },
       { href: "/certificates", label: "Certificates", icon: Award, description: "Proof of each level" },
     ],
   },
   {
     group: "Account",
     items: [
+      { href: "/profile/stats", label: "Progress", icon: BarChart3 },
       { href: "/profile/history", label: "History", icon: History },
       { href: "/notifications", label: "Notifications", icon: Bell },
       { href: "/settings", label: "Settings", icon: Settings },
+      { href: "/owner", label: "Owner console", icon: ShieldCheck, description: "For the Wisdawn owner" },
     ],
   },
 ];

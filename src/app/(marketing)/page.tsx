@@ -28,13 +28,13 @@ export default function StartPage() {
           </div>
         </div>
 
-        <h1 className="mt-6 font-display text-[clamp(4rem,13vw,8rem)] font-[700] lowercase leading-none tracking-[-0.03em] [perspective:600px] dark:[text-shadow:0_8px_40px_rgb(124_77_255/0.55)]">
+        <h1 className="mt-6 font-brand text-[clamp(3.6rem,12vw,7.4rem)] font-[700] leading-none tracking-[-0.025em] [perspective:600px] dark:[text-shadow:0_8px_40px_rgb(53_82_240/0.55)]">
           <span className="sr-only">{brand.name}</span>
           <span aria-hidden className="inline-flex">
             {letters.map((ch, i) => (
-              <span key={i} className="relative inline-block animate-cine-letter bg-[linear-gradient(180deg,#3d5cff,#2a2fe8)] bg-clip-text text-transparent [filter:drop-shadow(0_6px_18px_rgb(255_255_255/0.55))] dark:bg-[linear-gradient(180deg,#ffffff,#cfd8ff)] dark:[filter:none]" style={{ animationDelay: `${1.3 + i * 0.08}s` }}>
+              <span key={i} className="relative inline-block animate-cine-letter bg-[linear-gradient(180deg,#1b2a8f,#121a5c)] bg-clip-text text-transparent [filter:drop-shadow(0_6px_18px_rgb(255_255_255/0.55))] dark:bg-[linear-gradient(180deg,#ffffff,#cfd8ff)] dark:[filter:none]" style={{ animationDelay: `${1.3 + i * 0.08}s` }}>
                 {ch === "i" ? "\u0131" : ch}
-                {ch === "i" ? <span className="cine-sun-dot absolute left-1/2 top-[0.03em] size-[0.24em] -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_40%_35%,#fff6c9,#ffd23f_55%,#ffa51c)] shadow-[0_0_0.25em_0.06em_rgb(255_200_60/0.8)]" /> : null}
+                {ch === "i" ? <span className="cine-sun-dot absolute left-1/2 top-[0.06em] size-[0.2em] -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_40%_35%,#fff1b8,#ffc43a_60%,#ff8f1f)] shadow-[0_0_0.3em_0.05em_rgb(255_196_58/0.7)]" /> : null}
               </span>
             ))}
           </span>

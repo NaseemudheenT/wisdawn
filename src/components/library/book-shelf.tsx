@@ -26,7 +26,25 @@ const useSaved = (): Saved => {
 
 const levelNames: Record<Book["level"], string> = { A1: "Beginner", A2: "Elementary", B1: "Intermediate", Mine: "Your books" };
 
-/** The library: classic books standing on wooden shelves, grouped by level. */
+function CrownMark() {
+  return (
+    <svg viewBox="0 0 64 40" className="mx-auto h-10 w-16" aria-hidden>
+      <defs>
+        <linearGradient id="lib-gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff1b8" />
+          <stop offset="1" stopColor="#d9981e" />
+        </linearGradient>
+      </defs>
+      <path d="M6 34 L10 10 L22 22 L32 4 L42 22 L54 10 L58 34 Z" fill="url(#lib-gold)" stroke="#8a5a0b" strokeWidth="1.2" strokeLinejoin="round" />
+      <rect x="6" y="32" width="52" height="5" rx="1.5" fill="#d9981e" />
+      <circle cx="32" cy="4" r="2.6" fill="#fff1b8" />
+      <circle cx="10" cy="10" r="2.2" fill="#fff1b8" />
+      <circle cx="54" cy="10" r="2.2" fill="#fff1b8" />
+    </svg>
+  );
+}
+
+/** The library: a grand walnut bookcase, a shelf for each level, every title under its book. */
 export function BookShelf() {
   const saved = useSaved();
   const current = books.find((b) => saved[b.id] && !saved[b.id].finished);
@@ -48,49 +66,51 @@ export function BookShelf() {
           </span>
         </Link>
       ) : null}
-      {(["A1", "A2", "B1"] as const).map((level) => (
-        <section key={level} aria-label={`Level ${level}`}>
-          <h2 className="mb-4 font-display text-h2 font-[600]">
-            {level} <span className="text-body font-semibold text-fg-2">{levelNames[level]}</span>
-          </h2>
-          <div className="shelf">
-            <div className="shelf-niche flex flex-wrap items-end gap-x-10 px-8 pt-8">
+      {/* The grand bookcase: walnut, brass plates and a warm reading lamp */}
+      <div className="library">
+        <div className="library-crest">
+          <CrownMark />
+          <p className="font-serif-book text-h2 font-[700] tracking-wide text-[#f6e3b4]">The Wisdawn Library</p>
+          <p className="text-small font-bold text-[#e7cf98]/80">Classics for every level</p>
+        </div>
+        {(["A1", "A2", "B1"] as const).map((level) => (
+          <section key={level} aria-label={`Level ${level}`} className="library-shelf">
+            <p className="library-plate">
+              {level} · {levelNames[level]}
+            </p>
+            <ul className="library-row">
               {books
                 .filter((b) => b.level === level)
                 .map((b) => {
                   const st = saved[b.id];
-                  return (
-                    <Link key={b.id} href={`/books/${b.id}`} className="group relative flex w-[150px] justify-center" aria-label={`${b.title} by ${b.author}`}>
-                      <BookCover book={b} width={128} className="transition-transform duration-500 group-hover:-translate-y-3" />
-                      {st?.finished ? (
-                        <span className="absolute -right-1 -top-3 z-10 grid size-8 place-items-center rounded-full bg-ok-strong text-white shadow-lg" title="Finished">
-                          <Check className="size-4" aria-hidden />
-                        </span>
-                      ) : null}
-                    </Link>
-                  );
-                })}
-            </div>
-            <div className="shelf-plank" aria-hidden />
-            <div className="flex flex-wrap gap-x-10 px-8 pt-4">
-              {books
-                .filter((b) => b.level === level)
-                .map((b) => {
                   const minutes = Math.max(3, Math.round(bookWords(b) / 110));
                   return (
-                    <Link key={b.id} href={`/books/${b.id}`} className="w-[150px] text-center">
-                      <p className="font-bold leading-tight">{b.title}</p>
-                      <p className="text-caption font-semibold text-fg-2">{b.author}</p>
-                      <p className="mt-1 inline-flex items-center gap-1 text-caption font-semibold text-fg-3">
-                        <Clock className="size-3" aria-hidden /> {minutes} min · {b.chapters.length} chapters
-                      </p>
-                    </Link>
+                    <li key={b.id} className="library-book">
+                      <Link href={`/books/${b.id}`} className="group grid justify-items-center gap-3" aria-label={`${b.title} by ${b.author}`}>
+                        <span className="relative flex h-[200px] items-end">
+                          <BookCover book={b} width={120} className="transition-transform duration-500 group-hover:-translate-y-2" />
+                          {st?.finished ? (
+                            <span className="absolute -right-2 -top-2 z-10 grid size-8 place-items-center rounded-full bg-ok-strong text-white shadow-lg" title="Finished">
+                              <Check className="size-4" aria-hidden />
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="library-board" aria-hidden />
+                        <span className="w-[150px] text-center">
+                          <span className="block font-serif-book text-[17px] font-[700] leading-tight text-[#fbeed3]">{b.title}</span>
+                          <span className="block text-caption font-semibold text-[#e7cf98]/85">{b.author}</span>
+                          <span className="mt-1 inline-flex items-center gap-1 text-caption font-semibold text-[#e7cf98]/70">
+                            <Clock className="size-3" aria-hidden /> {minutes} min
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
                   );
                 })}
-            </div>
-          </div>
-        </section>
-      ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

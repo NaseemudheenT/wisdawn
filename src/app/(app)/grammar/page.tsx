@@ -11,7 +11,7 @@ export default function GrammarPage() {
   const groups = Array.from(new Set(grammarTopics.map((t) => t.group)));
   return (
     <>
-      <PageHeader title="Grammar library" description="Every rule with examples, exceptions and common mistakes. Use it as a reference, or practise any topic." />
+      <PageHeader title="Grammar library" description="Every rule, with examples." />
       <ScreenState skeleton="list">
         <div className="flex flex-col gap-8">
           {groups.map((g) => (

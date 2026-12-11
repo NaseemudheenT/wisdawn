@@ -5,6 +5,8 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { Bookmark, BookmarkCheck, NotebookPen, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { course } from "@/lib/progress";
+import { useToast } from "@/components/ui/overlays";
+import { SwipeRow } from "@/components/ui/swipe-row";
 
 /** Bookmarks and notes, kept on this device. */
 const BM = "wisdawn-bookmarks";
@@ -61,6 +63,11 @@ export function Notebook() {
   const [lessonId, setLessonId] = useState(ready[0]?.id ?? "");
   const [text, setText] = useState("");
   const title = (id: string) => course.find((l) => l.id === id)?.title ?? "Lesson";
+  const { toast } = useToast();
+  const delNote = (n: Note) => {
+    write(NOTES, notes.filter((x) => x.id !== n.id));
+    toast({ title: "Note deleted", tone: "info", action: { label: "Undo", run: () => write(NOTES, [n, ...JSON.parse(read(NOTES)).filter((x: Note) => x.id !== n.id)]) } });
+  };
   const unit = (id: string) => course.find((l) => l.id === id)?.unit;
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -93,17 +100,21 @@ export function Notebook() {
         {notes.length ? (
           <ul className="grid gap-3">
             {notes.map((n) => (
-              <li key={n.id} className="glass rounded-2xl p-4">
+              <li key={n.id}>
+                <SwipeRow onDelete={() => delNote(n)}>
+                <div className="glass rounded-2xl p-4">
                 <div className="mb-1 flex items-center gap-2">
                   <Link href={`/lesson/${n.lessonId}`} className="min-w-0 flex-1 truncate text-small font-bold text-ink hover:underline">
                     {title(n.lessonId)}
                   </Link>
                   <span className="text-caption font-semibold text-fg-3">{new Date(n.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
-                  <button type="button" onClick={() => write(NOTES, notes.filter((x) => x.id !== n.id))} className="grid size-8 place-items-center rounded-lg text-fg-3 hover:bg-subtle hover:text-bad" aria-label="Delete note">
+                  <button type="button" onClick={() => delNote(n)} className="grid size-8 place-items-center rounded-lg text-fg-3 hover:bg-subtle hover:text-bad" aria-label="Delete note">
                     <Trash2 className="size-4" aria-hidden />
                   </button>
                 </div>
                 <p className="whitespace-pre-wrap">{n.text}</p>
+                </div>
+                </SwipeRow>
               </li>
             ))}
           </ul>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { certificateCode } from "@/lib/certificate";
+import { CreditIcon } from "@/components/art/symbols";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Award,
@@ -13,12 +14,12 @@ import {
   ChevronRight,
   Clock,
   Flame,
-  Gem,
   History,
   ListChecks,
   Medal,
   Pencil,
   Printer,
+  Download,
   RotateCcw,
   Settings,
   Shield,
@@ -28,7 +29,7 @@ import {
   Zap,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { skillMeta } from "@/data/curriculum";
+import { levels, skillMeta } from "@/data/curriculum";
 import type { Skill } from "@/data/types";
 import {
   buyFreeze,
@@ -512,7 +513,7 @@ export function QuestsView() {
       <section className="relative overflow-hidden rounded-xl bg-[linear-gradient(120deg,#7c4dff,#3f7bff)] p-6 text-white shadow-[0_6px_0_#3523b8] sm:p-8">
         <div className="relative z-10 max-w-md">
           <p className="font-display text-h1 font-[700]">Missions</p>
-          <p className="mt-1 font-semibold text-white/85">Complete missions to win gems. New daily missions every morning.</p>
+          <p className="mt-1 font-semibold text-white/85">Complete missions to earn credits. New daily missions every morning.</p>
           <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-1.5 font-bold">
             {done}/{list.length} complete
           </p>
@@ -704,7 +705,7 @@ export function NotificationsView() {
   const items: { icon: ReactNode; tone: GlowTone; title: string; body: string; href: string }[] = [];
   const m = missions(s);
   const ready = [...m.daily, ...m.weekly, ...m.monthly].filter((x) => x.done && !x.claimed);
-  if (ready.length) items.push({ icon: <Gem className="size-full" aria-hidden />, tone: "cyan", title: `${ready.length} ${ready.length === 1 ? "reward is" : "rewards are"} ready`, body: "Claim your gems on the Missions page.", href: "/quests" });
+  if (ready.length) items.push({ icon: <CreditIcon className="size-full" />, tone: "cyan", title: `${ready.length} ${ready.length === 1 ? "reward is" : "rewards are"} ready`, body: "Claim your credits on the Missions page.", href: "/quests" });
   if (liveStreak(s) > 0 && !studiedToday(s)) items.push({ icon: <Flame className="size-full" fill="currentColor" aria-hidden />, tone: "orange", title: `Keep your ${liveStreak(s)}-day streak`, body: "One lesson today keeps it alive.", href: "/learn" });
   if (s.mistakes.length) items.push({ icon: <RotateCcw className="size-full" aria-hidden />, tone: "gold", title: `${s.mistakes.length} ${s.mistakes.length === 1 ? "mistake" : "mistakes"} to review`, body: "Fix them now while they are fresh.", href: "/mistakes" });
   for (const a of achievements(s).filter((x) => x.earned)) items.push({ icon: <Medal className="size-full" aria-hidden />, tone: a.tone, title: `Achievement: ${a.name}`, body: a.description, href: "/achievements" });
@@ -741,13 +742,13 @@ export function ShopView() {
     <div className="grid gap-6">
       <section className="glass flex items-center gap-4 rounded-xl p-6">
         <GlowIcon tone="cyan" size={60}>
-          <Gem className="size-full" aria-hidden />
+          <CreditIcon className="size-full" />
         </GlowIcon>
         <div>
           <p className="font-display text-display font-[700] leading-none tabular">{s.quills}</p>
-          <p className="font-semibold text-fg-2">gems to spend</p>
+          <p className="font-semibold text-fg-2">credits to spend</p>
         </div>
-        <p className="ml-auto hidden max-w-[32ch] text-small font-semibold text-fg-2 sm:block">Earn gems by finishing lessons, perfect scores, daily goals, missions and unit chests.</p>
+        <p className="ml-auto hidden max-w-[32ch] text-small font-semibold text-fg-2 sm:block">Earn credits by finishing lessons, perfect scores, daily goals, missions and unit chests.</p>
       </section>
       <ul className="grid gap-4 md:grid-cols-2">
         <li className="glass flex flex-col gap-4 rounded-xl p-6">
@@ -764,7 +765,7 @@ export function ShopView() {
             <span className="text-small font-bold text-fg-2">Equipped: {s.freezes}/2</span>
             <Button
               disabled={full || s.quills < cost}
-              icon={<Gem aria-hidden />}
+              icon={<CreditIcon />}
               onClick={() => {
                 if (buyFreeze(cost)) {
                   playSfx("correct");
@@ -781,6 +782,8 @@ export function ShopView() {
   );
 }
 
+const CERT_NAME = "wisdawn-cert-name";
+
 function CertificateCard({ s, levelId, title }: { s: LearnerState; levelId: "pre-a1" | "a1"; title: string }) {
   const final = finalOf(levelId);
   const result = final ? s.lessons[final.id] : undefined;
@@ -788,27 +791,83 @@ function CertificateCard({ s, levelId, title }: { s: LearnerState; levelId: "pre
   const done = list.filter((l) => isDone(s, l)).length;
   const passed = Boolean(result && result.best >= PASS_MARK);
   const code = levelId === "pre-a1" ? "Pre-A1" : "A1";
+  const level = levels.find((l) => l.id === levelId)!;
+  const [name, setName] = useState(() => {
+    try {
+      return localStorage.getItem(CERT_NAME) || s.profile!.name;
+    } catch {
+      return s.profile!.name;
+    }
+  });
+  const [busy, setBusy] = useState(false);
+  const { toast } = useToast();
+  const holder = name.trim() || s.profile!.name;
   if (passed) {
+    const certCode = certificateCode(holder, levelId, result!.best, result!.last);
+    const download = async () => {
+      setBusy(true);
+      try {
+        const { makeCertificatePdf } = await import("@/lib/certificate-pdf");
+        const verifyUrl = `${window.location.origin}/verify?c=${encodeURIComponent(certCode)}&n=${encodeURIComponent(holder)}`;
+        const bytes = await makeCertificatePdf({ name: holder, levelCode: code, levelName: title, outcomes: level.outcomes, score: result!.best, dateISO: result!.last, lessons: list.length, units: new Set(list.map((l) => l.unit.id)).size, code: certCode, verifyUrl });
+        const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Wisdawn certificate ${code} ${holder}.pdf`.replace(/[^\p{L}\p{N} ._-]/gu, "");
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+        toast({ title: "Certificate downloaded", body: "A4 PDF with your certificate code and a QR code to verify it.", tone: "ok" });
+      } catch {
+        toast({ title: "The PDF could not be made", body: "Check your connection and try again.", tone: "warn" });
+      } finally {
+        setBusy(false);
+      }
+    };
     return (
-      <section className="certificate relative overflow-hidden rounded-xl border-4 border-[#ffcf4d] bg-[#fffdf5] p-8 text-center text-[#1b1740] shadow-[0_20px_60px_-20px_rgb(0_0_0/0.5)] sm:p-12">
+      <section className="certificate relative overflow-hidden rounded-xl border-4 border-[#d9981e] bg-[#fffdf7] p-8 text-center text-[#1b1740] shadow-[0_20px_60px_-20px_rgb(0_0_0/0.5)] sm:p-12">
         <Emblem size={64} className="mx-auto" />
-        <p className="mt-4 text-small font-bold tracking-wide text-[#6a5fa8]">Wisdawn certificate of achievement</p>
-        <p className="mt-6 font-display text-h1 font-[700]">{s.profile!.name}</p>
+        <p className="mt-4 text-small font-bold tracking-wide text-[#5a5f8a]">Wisdawn certificate of achievement</p>
+        <p className="mt-6 font-serif-book text-h1 font-[700]">{holder}</p>
         <p className="mt-2 font-semibold">has completed</p>
-        <p className="mt-2 font-display text-h2 font-[700] text-[#4b2fe0]">
+        <p className="mt-2 font-display text-h2 font-[700] text-[#2234b8]">
           {code} {title}
         </p>
         <p className="mt-4 text-small font-semibold text-[#5a5680]">
-          Final assessment score {result!.best}% on {niceDate(result!.last)}. Estimated learning level, not an official CEFR certificate.
+          Final assessment score {result!.best}% on {niceDate(result!.last)}. Level aligned with CEFR {code}; not an official CEFR examination.
         </p>
         <div className="mx-auto mt-6 grid max-w-md gap-1 rounded-xl border border-dashed border-[#c9b870] bg-[#fff8dc] px-4 py-3">
-          <p className="text-caption font-bold text-[#6a5fa8]">Certificate code</p>
-          <p className="font-mono text-body font-bold tracking-wider">{certificateCode(s.profile!.name, levelId, result!.best, result!.last)}</p>
-          <p className="text-caption font-semibold text-[#5a5680]">Anyone can check it at wisdawn /verify with this name.</p>
+          <p className="text-caption font-bold text-[#5a5f8a]">Certificate code</p>
+          <p className="font-mono text-body font-bold tracking-wider">{certCode}</p>
+          <p className="text-caption font-semibold text-[#5a5680]">Anyone can check it on the Verify page, or by scanning the QR code on the PDF.</p>
         </div>
-        <Button className="mt-8 print:hidden" icon={<Printer aria-hidden />} onClick={() => window.print()}>
-          Print or save as PDF
-        </Button>
+        <div className="mx-auto mt-6 grid max-w-md gap-2 text-left print:hidden">
+          <label htmlFor={`cn-${levelId}`} className="text-small font-bold text-[#1b1740]">
+            Name on the certificate
+          </label>
+          <input
+            id={`cn-${levelId}`}
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              try {
+                localStorage.setItem(CERT_NAME, e.target.value);
+              } catch {}
+            }}
+            maxLength={70}
+            className="h-11 rounded-xl border border-[#d8d2b8] bg-white px-3 font-semibold text-[#1b1740] focus:border-[#2234b8] focus:outline-none"
+          />
+          <p className="text-caption font-semibold text-[#5a5680]">Use your full name as it appears on official documents. The code changes with the name.</p>
+        </div>
+        <div className="mt-6 flex flex-wrap justify-center gap-3 print:hidden">
+          <Button icon={<Download aria-hidden />} onClick={download} disabled={busy}>
+            {busy ? "Making your PDF…" : "Download PDF certificate"}
+          </Button>
+          <Button variant="secondary" icon={<Printer aria-hidden />} onClick={() => window.print()}>
+            Print
+          </Button>
+        </div>
       </section>
     );
   }
@@ -820,7 +879,7 @@ function CertificateCard({ s, levelId, title }: { s: LearnerState; levelId: "pre
           <p className="font-display text-h2 font-[600]">
             {code} {title}
           </p>
-          <p className="text-fg-2">Finish the level and score {PASS_MARK}% or more in the {code} final assessment to earn this certificate.</p>
+          <p className="text-fg-2">Finish the level and score {PASS_MARK}% or more in the {code} final assessment to earn this certificate as a PDF with a verification code.</p>
           <div className="mt-3 flex items-center gap-3">
             <ProgressBar value={done} max={list.length} label={`${code} progress`} />
             <span className="shrink-0 text-small font-bold text-fg-2 tabular">

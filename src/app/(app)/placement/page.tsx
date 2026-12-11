@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Placement test" };
 export default function PlacementPage() {
   return (
     <>
-      <PageHeader title="Placement test" description="Already know some English? Answer a few questions. They get harder as you get them right, and your course starts where you belong." />
+      <PageHeader title="Placement test" description="A few questions to find your level." />
       <ClientOnly>
         <PlacementTest />
       </ClientOnly>

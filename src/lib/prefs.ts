@@ -15,15 +15,18 @@ const read = (k: string) => {
   }
 };
 
-export function setPref(key: typeof MOTION_KEY | typeof TEXT_KEY, on: boolean) {
+export const MENU_KEY = "wisdawn-menu-mini";
+type PrefKey = typeof MOTION_KEY | typeof TEXT_KEY | typeof MENU_KEY;
+
+export function setPref(key: PrefKey, on: boolean) {
   try {
     localStorage.setItem(key, on ? "1" : "0");
   } catch {}
-  document.documentElement.classList.toggle(key === MOTION_KEY ? "calm-motion" : "text-large", on);
+  document.documentElement.classList.toggle(key === MOTION_KEY ? "calm-motion" : key === TEXT_KEY ? "text-large" : "menu-mini", on);
   listeners.forEach((l) => l());
 }
 
-export function usePref(key: typeof MOTION_KEY | typeof TEXT_KEY) {
+export function usePref(key: PrefKey) {
   return useSyncExternalStore(
     (fn) => {
       listeners.add(fn);

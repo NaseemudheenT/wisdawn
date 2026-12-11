@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { ArrowUp, Bot, Info, Mic, Volume2 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { speak } from "@/lib/speech";
+import { getRecognition, speak } from "@/lib/speech";
+import { localTutor } from "@/lib/local-tutor";
 import { tutorThread } from "@/data/library";
 import { useLearner } from "@/lib/learner-store";
 import { PersonAvatar } from "@/components/art/objects";
@@ -45,7 +46,26 @@ function Bubble({ m }: { m: Msg }) {
           you ? "rounded-br-xs bg-brand text-on-ink" : "rounded-bl-xs border border-line bg-surface",
         )}
       >
-        <p>{m.text}</p>
+        {m.text ? (
+          <div className="grid gap-1.5 whitespace-pre-wrap">
+            {m.text.split(/\n{2,}/).map((para, i) => (
+              <p key={i}>
+                {para.split(/(\*\*[^*]+\*\*)/).map((part, j) => (part.startsWith("**") && part.endsWith("**") ? <b key={j}>{part.slice(2, -2)}</b> : part))}
+              </p>
+            ))}
+          </div>
+        ) : (
+          <span className="flex gap-1 py-1.5" aria-label="The tutor is writing">
+            {[0, 1, 2].map((k) => (
+              <span key={k} className="size-2 animate-bounce rounded-full bg-fg-3" style={{ animationDelay: `${k * 0.15}s` }} />
+            ))}
+          </span>
+        )}
+        {!you && m.text ? (
+          <button type="button" onClick={() => speak(m.text.replace(/\*\*/g, ""))} className="mt-2 inline-flex items-center gap-1.5 text-caption font-bold text-ink hover:underline" aria-label="Listen to this answer">
+            <Volume2 className="size-3.5" aria-hidden /> Listen
+          </button>
+        ) : null}
         {!you && m.correction ? (
           <p className="mt-2 rounded-sm bg-subtle px-3 py-2 text-small">
             <span className="font-semibold text-bad line-through decoration-2">{m.correction.wrong}</span>{" "}
@@ -79,16 +99,51 @@ function Bubble({ m }: { m: Msg }) {
 export function TutorChat() {
   const [msgs, setMsgs] = useState<Msg[]>(tutorThread);
   const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [listening, setListening] = useState(false);
+  const learner = useLearner();
 
-  const send = (value: string) => {
+  const send = async (value: string) => {
     const v = value.trim();
-    if (!v) return;
-    setMsgs((m) => [
-      ...m,
-      { from: "you", text: v },
-      { from: "system", text: "The AI tutor is coming soon. Your message stays on this device." },
-    ]);
+    if (!v || busy) return;
+    const history: Msg[] = [...msgs, { from: "you", text: v }];
+    setMsgs([...history, { from: "tutor", text: "" }]);
     setText("");
+    setBusy(true);
+    const put = (t: string) => setMsgs((m) => [...m.slice(0, -1), { from: "tutor", text: t }]);
+    try {
+      const turns = history.filter((m): m is Exclude<Msg, { from: "system" }> => m.from !== "system" && Boolean(m.text)).map((m) => ({ role: m.from === "you" ? "user" : "assistant", content: m.text }));
+      while (turns.length && turns[0].role !== "user") turns.shift();
+      const p = learner?.profile;
+      const res = await fetch("/api/tutor", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: turns, learner: p ? { name: p.name, ageGroup: p.ageGroup, native: p.nativeLanguage, level: String(p.level) } : undefined }) });
+      if (!res.ok || !res.body) throw new Error(String(res.status));
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let out = "";
+      for (;;) {
+        const { value: chunk, done } = await reader.read();
+        if (done) break;
+        out += dec.decode(chunk, { stream: true });
+        put(out);
+      }
+      if (!out.trim()) throw new Error("empty");
+    } catch {
+      put(await localTutor(v));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const dictate = () => {
+    const r = getRecognition();
+    if (!r) return setMsgs((m) => [...m, { from: "system", text: "Speaking works in Chrome, Edge and Safari." }]);
+    r.lang = "en-GB";
+    r.interimResults = false;
+    r.onresult = (e) => setText((t) => `${t ? `${t} ` : ""}${(e.results[0] as ArrayLike<{ transcript: string }>)[0].transcript}`);
+    r.onend = () => setListening(false);
+    r.onerror = () => setListening(false);
+    setListening(true);
+    r.start();
   };
 
   return (
@@ -104,7 +159,7 @@ export function TutorChat() {
             <button
               key={s}
               type="button"
-              onClick={() => send(s)}
+              onClick={() => void send(s)}
               className="h-9 shrink-0 rounded-full border border-line-strong px-3.5 text-small font-semibold text-fg-2 hover:bg-subtle hover:text-fg"
             >
               {s}
@@ -114,7 +169,7 @@ export function TutorChat() {
         <form
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
-            send(text);
+            void send(text);
           }}
           className="flex items-end gap-2"
         >
@@ -128,17 +183,17 @@ export function TutorChat() {
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
-                send(text);
+                void send(text);
               }
             }}
             rows={1}
-            placeholder="Ask about grammar, words, or paste a sentence to check"
+            placeholder="Ask anything, or write a sentence to check"
             className="max-h-40 min-h-12 flex-1 resize-none rounded-md border border-line-strong bg-surface px-4 py-3 focus:border-ink focus:outline-none focus:ring-4 focus:ring-ink/15"
           />
-          <button type="button" className="grid size-12 shrink-0 place-items-center rounded-full border border-line-strong text-fg-2 hover:bg-subtle" aria-label="Speak your message">
+          <button type="button" onClick={dictate} aria-pressed={listening} className={cn("grid size-12 shrink-0 place-items-center rounded-full border border-line-strong text-fg-2 hover:bg-subtle", listening && "border-bad bg-bad-soft text-bad")} aria-label="Speak your message">
             <Mic className="size-5" aria-hidden />
           </button>
-          <button type="submit" disabled={!text.trim()} className="grid size-12 shrink-0 place-items-center rounded-full bg-brand text-on-ink disabled:opacity-40" aria-label="Send">
+          <button type="submit" disabled={!text.trim() || busy} className="grid size-12 shrink-0 place-items-center rounded-full bg-brand text-on-ink disabled:opacity-40" aria-label="Send">
             <ArrowUp className="size-5" aria-hidden />
           </button>
         </form>
@@ -195,7 +250,7 @@ export function ScenarioChat({ opening, goals, hints }: { opening: string; goals
               className="flex flex-1 gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                send(text);
+                void send(text);
               }}
             >
               <label htmlFor="scenario-input" className="sr-only">

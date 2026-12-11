@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Bell, Check, ChevronDown, Flame, Gem, LayoutGrid, MoreHorizontal, Search, Zap } from "lucide-react";
+import { Bell, Check, ChevronDown, LayoutGrid, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import { MENU_KEY, setPref, usePref } from "@/lib/prefs";
+import { CreditIcon, StreakIcon, XpIcon } from "@/components/art/symbols";
 import { cn } from "@/lib/cn";
 import { isActive, primaryNav, secondaryNav, sidebarNav } from "@/lib/nav";
 import { useLearner } from "@/lib/learner-store";
@@ -28,15 +30,15 @@ export function StatPills({ className }: { className?: string }) {
         aria-label={`${streak}-day streak`}
         title="Day streak"
       >
-        <Flame className="size-5" fill="currentColor" aria-hidden />
+        <StreakIcon lit={lit} />
         {streak}
       </Link>
-      <Link href="/rewards" className="flex h-10 items-center gap-1.5 rounded-full px-3 font-display text-body font-[700] text-[#1fa8f0] tabular transition-colors hover:bg-info-soft dark:text-[#5cc8ff]" aria-label={`${s?.quills ?? 0} gems`} title="Gems">
-        <Gem className="size-5" aria-hidden />
+      <Link href="/rewards" className="flex h-10 items-center gap-1.5 rounded-full px-3 font-display text-body font-[700] text-[#9a5c00] tabular transition-colors hover:bg-hl-soft dark:text-[#ffd25e]" aria-label={`${s?.quills ?? 0} credits`} title="Wisdawn credits">
+        <CreditIcon />
         {s?.quills ?? 0}
       </Link>
-      <Link href="/leagues" className="hidden h-10 items-center gap-1.5 rounded-full px-3 font-display text-body font-[700] text-[#e8a200] tabular transition-colors hover:bg-hl-soft sm:flex dark:text-[#ffd25e]" aria-label={`${s?.xp ?? 0} total XP`} title="Total XP">
-        <Zap className="size-5" fill="currentColor" aria-hidden />
+      <Link href="/leagues" className="hidden h-10 items-center gap-1.5 rounded-full px-3 font-display text-body font-[700] text-[#9a5c00] tabular transition-colors hover:bg-hl-soft sm:flex dark:text-[#ffd25e]" aria-label={`${s?.xp ?? 0} total XP`} title="Total XP">
+        <XpIcon />
         {s?.xp ?? 0}
       </Link>
     </div>
@@ -47,7 +49,7 @@ const courses = [
   { id: "english", flag: "🇬🇧", name: "English", note: "Your course", live: true },
   { id: "spanish", flag: "🇪🇸", name: "Spanish", note: "Coming soon", live: false },
   { id: "french", flag: "🇫🇷", name: "French", note: "Coming soon", live: false },
-  { id: "chess", flag: "♟️", name: "Chess", note: "Coming soon", live: false },
+  { id: "chess", flag: "♟️", name: "Chess", note: "Play and puzzles", live: true, href: "/chess" },
   { id: "coding", flag: "💻", name: "Coding", note: "Coming soon", live: false },
 ];
 
@@ -89,15 +91,29 @@ function CourseSwitcher() {
       {open ? (
         <ul role="menu" className="absolute inset-x-0 top-[calc(100%+6px)] z-50 animate-rise overflow-hidden rounded-xl border border-line-strong bg-elevated p-1.5 shadow-float">
           {courses.map((c) => (
-            <li key={c.id} role="menuitem" aria-disabled={!c.live || undefined} className={cn("flex items-center gap-3 rounded-lg px-2.5 py-2", c.live ? "bg-ink-soft" : "opacity-70")}>
-              <span className="text-xl" aria-hidden>
-                {c.flag}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-bold leading-tight">{c.name}</span>
-                <span className="block text-caption font-semibold text-fg-2">{c.note}</span>
-              </span>
-              {c.live ? <Check className="size-4 text-ink" strokeWidth={3} aria-hidden /> : null}
+            <li key={c.id} role="none">
+              {"href" in c && c.href ? (
+                <Link href={c.href} role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-subtle">
+                  <span className="text-xl" aria-hidden>
+                    {c.flag}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold leading-tight">{c.name}</span>
+                    <span className="block text-caption font-semibold text-fg-2">{c.note}</span>
+                  </span>
+                </Link>
+              ) : (
+                <div role="menuitem" aria-disabled={!c.live || undefined} className={cn("flex items-center gap-3 rounded-lg px-2.5 py-2", c.live ? "bg-ink-soft" : "opacity-70")}>
+                  <span className="text-xl" aria-hidden>
+                    {c.flag}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold leading-tight">{c.name}</span>
+                    <span className="block text-caption font-semibold text-fg-2">{c.note}</span>
+                  </span>
+                  {c.live ? <Check className="size-4 text-ink" strokeWidth={3} aria-hidden /> : null}
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -166,12 +182,28 @@ function ThemeRow() {
 
 function Sidebar({ onMore }: { onMore: () => void }) {
   const pathname = usePathname();
+  const mini = usePref(MENU_KEY);
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[252px] shrink-0 flex-col border-r border-line bg-[rgb(10_11_40/0.55)] px-4 py-6 backdrop-blur-xl lg:flex light:bg-surface">
-      <Link href="/home" className="mb-6 self-start rounded-md px-2" aria-label="Wisdawn home">
-        <Logo size={30} />
-      </Link>
-      <CourseSwitcher />
+    <aside className="side-glass sticky top-0 hidden h-dvh w-[252px] shrink-0 flex-col px-4 py-6 transition-[width,padding] duration-300 lg:flex [.menu-mini_&]:w-[84px] [.menu-mini_&]:px-3">
+      <div className="mb-6 flex items-center gap-2">
+        <Link href="/home" className="min-w-0 flex-1 rounded-md px-2 [.menu-mini_&]:px-1" aria-label="Wisdawn home">
+          <span className="[.menu-mini_&]:hidden">
+            <Logo size={30} />
+          </span>
+          <span className="hidden [.menu-mini_&]:block">
+            <Logo size={34} wordmark={false} />
+          </span>
+        </Link>
+        <button type="button" onClick={() => setPref(MENU_KEY, !mini)} className="grid size-9 shrink-0 place-items-center rounded-full text-fg-2 hover:bg-subtle hover:text-fg [.menu-mini_&]:hidden" aria-label="Hide the menu" title="Hide the menu">
+          <PanelLeftClose className="size-[18px]" aria-hidden />
+        </button>
+      </div>
+      <button type="button" onClick={() => setPref(MENU_KEY, false)} className="mb-3 hidden size-11 place-items-center self-center rounded-full text-fg-2 hover:bg-subtle hover:text-fg [.menu-mini_&]:grid" aria-label="Show the menu" title="Show the menu">
+        <PanelLeftOpen className="size-[18px]" aria-hidden />
+      </button>
+      <div className="[.menu-mini_&]:hidden">
+        <CourseSwitcher />
+      </div>
       <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto scrollbar-none">
         {sidebarNav.map((item) => {
           const active = isActive(pathname, item.href);
@@ -181,22 +213,25 @@ function Sidebar({ onMore }: { onMore: () => void }) {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
+              title={item.label}
               className={cn(
-                "flex h-11 shrink-0 items-center gap-3.5 rounded-md px-3.5 text-body font-semibold transition-all",
+                "flex h-11 shrink-0 items-center gap-3.5 rounded-md px-3.5 text-body font-semibold transition-all [.menu-mini_&]:justify-center [.menu-mini_&]:px-0",
                 active ? "bg-brand glow text-white" : "text-fg-2 hover:bg-subtle hover:text-fg",
               )}
             >
-              <Icon className="size-[20px]" strokeWidth={active ? 2.4 : 2} aria-hidden />
-              {item.label}
+              <Icon className="icon-glow size-[20px] shrink-0" strokeWidth={active ? 2.4 : 2} aria-hidden />
+              <span className="[.menu-mini_&]:sr-only">{item.label}</span>
             </Link>
           );
         })}
-        <button type="button" onClick={onMore} className="flex h-11 shrink-0 items-center gap-3.5 rounded-md px-3.5 text-body font-semibold text-fg-2 hover:bg-subtle hover:text-fg">
-          <MoreHorizontal className="size-[20px]" aria-hidden />
-          More
+        <button type="button" onClick={onMore} title="More" className="flex h-11 shrink-0 items-center gap-3.5 rounded-md px-3.5 text-body font-semibold text-fg-2 hover:bg-subtle hover:text-fg [.menu-mini_&]:justify-center [.menu-mini_&]:px-0">
+          <MoreHorizontal className="icon-glow size-[20px] shrink-0" aria-hidden />
+          <span className="[.menu-mini_&]:sr-only">More</span>
         </button>
       </nav>
-      <GoalCard />
+      <div className="[.menu-mini_&]:hidden">
+        <GoalCard />
+      </div>
     </aside>
   );
 }
@@ -208,7 +243,7 @@ function TopBar({ onMore }: { onMore: () => void }) {
   const m = s ? missions(s) : null;
   const ready = m ? [...m.daily, ...m.weekly, ...m.monthly].filter((x) => x.done && !x.claimed).length : 0;
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-[rgb(7_9_32/0.7)] backdrop-blur-xl light:bg-canvas/90">
+    <header className="top-glass sticky top-0 z-40">
       <div className="mx-auto flex h-16 w-full max-w-[1240px] items-center gap-3 px-4 sm:px-6 lg:h-[72px] lg:px-10">
         <Link href="/home" className="rounded-md lg:hidden" aria-label="Wisdawn home">
           <Logo size={26} wordmark={false} />

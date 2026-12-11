@@ -45,6 +45,45 @@ function Motif({ kind, color }: { kind: Book["cover"]["motif"]; color: string })
           <path d="M44.5 78.5 L50 84" />
         </g>
       );
+    case "ship":
+      return (
+        <g {...p}>
+          <path d="M32 66 H68 L62 74 H38 Z" />
+          <path d="M50 30 V66 M50 32 C60 38 62 50 50 58 M50 36 C42 42 40 52 50 60" />
+          <path d="M50 30 l8 3 l-8 3" fill={color} fillOpacity="0.5" />
+          <path d="M28 80 C34 77 38 83 44 80 C50 77 54 83 60 80 C66 77 70 83 74 80" />
+        </g>
+      );
+    case "tiger":
+      return (
+        <g {...p}>
+          <path d="M38 40 L42 32 L47 38 M62 40 L58 32 L53 38" />
+          <path d="M36 50 C36 38 64 38 64 50 C64 62 58 70 50 70 C42 70 36 62 36 50 Z" />
+          <path d="M44 50 h0.01 M56 50 h0.01" strokeWidth="2.6" />
+          <path d="M47 58 L50 61 L53 58 M50 61 V64" />
+          <path d="M38 46 l4 2 M38 54 l4 -1 M62 46 l-4 2 M62 54 l-4 -1 M50 40 v4" />
+          <path d="M30 80 C38 74 44 78 50 76 C56 78 62 74 70 80" opacity="0.7" />
+        </g>
+      );
+    case "teacup":
+      return (
+        <g {...p}>
+          <path d="M36 50 H62 V58 C62 66 56 70 49 70 C42 70 36 66 36 58 Z" />
+          <path d="M62 53 C68 53 68 61 62 61" />
+          <path d="M32 72 H66" />
+          <path d="M44 44 C42 40 46 38 44 34 M52 44 C50 40 54 38 52 34" opacity="0.7" />
+          <path d="M42 80 C46 77 54 77 58 80" />
+        </g>
+      );
+    case "road":
+      return (
+        <g {...p}>
+          <path d="M36 82 C44 70 58 66 52 56 C48 50 56 44 62 38" strokeWidth="4" strokeOpacity="0.55" />
+          <path d="M36 82 C44 70 58 66 52 56 C48 50 56 44 62 38" />
+          <path d="M60 22 L66 22 L66 32 L70 32 L70 26 L74 26 L74 36 L58 36 L58 28 L60 28 Z" />
+          <circle cx="34" cy="30" r="4" />
+        </g>
+      );
     default:
       return (
         <g {...p}>

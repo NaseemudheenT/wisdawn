@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Check, Flame, Gem, Shield, Zap } from "lucide-react";
+import { Check, Flame, Shield, Zap } from "lucide-react";
+import { CreditIcon } from "@/components/art/symbols";
 import { cn } from "@/lib/cn";
 import { claim, type LearnerState } from "@/lib/learner-store";
 import { dailyXpGoal, lastDays, league, liveStreak, missions, studiedToday, today, type LiveMission } from "@/lib/progress";
@@ -48,18 +49,18 @@ export function MissionRow({ m }: { m: LiveMission }) {
           onClick={(e) => {
             const el = e.currentTarget;
             if (claim(m.key, m.reward)) {
-              burstFrom(el, { shape: "gem", colors: ["#36c6ff", "#1fa8f0", "#7fe0ff", "#5b8bff"] });
+              burstFrom(el, { shape: "coin", colors: ["#ffc43a", "#ffd86b", "#f5a40c", "#ffe9a3"] });
               playSfx("complete");
-              toast({ title: `+${m.reward} gems`, body: m.title, tone: "ok" });
+              toast({ title: `+${m.reward} credits`, body: m.title, tone: "ok" });
             }
           }}
           className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-[#1fa8f0] px-3 text-caption font-bold text-white shadow-[0_3px_0_#127fbb] transition-transform active:translate-y-[2px] active:shadow-none"
         >
-          <Gem className="size-4" aria-hidden /> Claim
+          <CreditIcon className="size-4" /> Claim
         </button>
       ) : (
         <span className={cn("flex shrink-0 items-center gap-1 text-caption font-bold tabular", m.claimed ? "text-fg-3" : "text-[#1fa8f0] dark:text-[#5cc8ff]")}>
-          <Gem className="size-3.5" aria-hidden />
+          <CreditIcon className="size-3.5" />
           {m.claimed ? "Claimed" : m.reward}
         </span>
       )}
@@ -158,7 +159,7 @@ export function LeagueCard({ s }: { s: LearnerState }) {
   );
 }
 
-/** Chest at the end of a unit: opens for gems once every lesson in it is done. */
+/** Chest at the end of a unit: opens for credits once every lesson in it is done. */
 export function UnitChest({ unitId, ready, s }: { unitId: string; ready: boolean; s: LearnerState }) {
   const { toast } = useToast();
   const key = `chest:${unitId}`;
@@ -170,13 +171,13 @@ export function UnitChest({ unitId, ready, s }: { unitId: string; ready: boolean
       onClick={(e) => {
         const el = e.currentTarget;
         if (claim(key, 25)) {
-          burstFrom(el, { shape: "gem", count: 60, colors: ["#36c6ff", "#1fa8f0", "#7fe0ff", "#ffd34d"] });
+          burstFrom(el, { shape: "coin", count: 60, colors: ["#ffc43a", "#ffd86b", "#f5a40c", "#ffe9a3"] });
           playSfx("complete");
-          toast({ title: "+25 gems", body: "Unit chest opened", tone: "ok" });
+          toast({ title: "+25 credits", body: "Unit chest opened", tone: "ok" });
         }
       }}
       className={cn("group relative grid place-items-center rounded-2xl p-2 transition-transform", ready && !opened ? "animate-float hover:scale-105" : "opacity-60 grayscale-[0.6]")}
-      aria-label={opened ? "Chest opened" : ready ? "Open the chest for 25 gems" : "Finish the unit to open this chest"}
+      aria-label={opened ? "Chest opened" : ready ? "Open the chest for 25 credits" : "Finish the unit to open this chest"}
     >
       <Chest size={88} />
       {ready && !opened ? <span className="absolute -top-3 rounded-full bg-[#1fa8f0] px-2.5 py-0.5 text-caption font-bold text-white shadow-[0_3px_0_#127fbb]">Open</span> : null}

@@ -23,7 +23,7 @@ export const toolGroups: { title: string; tools: Tool[] }[] = [
   {
     title: "Test yourself",
     tools: [
-      { href: "/tools/daily", title: "Daily challenge", body: "Ten questions for today, with bonus gems.", icon: CalendarCheck, tone: "#3d5cff" },
+      { href: "/tools/daily", title: "Daily challenge", body: "Ten questions for today, with bonus credits.", icon: CalendarCheck, tone: "#3d5cff" },
       { href: "/tools/lightning", title: "Lightning round", body: "As many right answers as you can in 60 seconds.", icon: Zap, tone: "#ff9f1c" },
       { href: "/tools/mock-exam", title: "Mock exam", body: "30 questions in 20 minutes, scored by unit.", icon: FileCheck2, tone: "#14b8a6" },
       { href: "/placement", title: "Placement test", body: "Find the right starting unit for you.", icon: Gauge, tone: "#7c5cff" },

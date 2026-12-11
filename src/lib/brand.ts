@@ -9,6 +9,6 @@ export const brand = {
   tagline: "Learn something new every day. Start with English.",
   description:
     "Wisdawn is a daily learning app. The English course takes you from your first letter to fluency with structured lessons, practice, speaking and progress you can measure.",
-  currency: { singular: "gem", plural: "gems" },
+  currency: { singular: "credit", plural: "credits" },
   supportEmail: "support@wisdawn.app",
 } as const;

@@ -1,5 +1,7 @@
 "use client";
 
+import { audienceDefaults, audienceOf } from "@/lib/audience";
+import { setPref, TEXT_KEY } from "@/lib/prefs";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, Briefcase, Compass, GraduationCap, Heart, Home as HomeIcon, Plane } from "lucide-react";
@@ -131,13 +133,19 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
                     type="button"
                     role="radio"
                     aria-checked={age === a}
-                    onClick={() => setAge(a)}
+                    onClick={() => {
+                      setAge(a);
+                      const d = audienceDefaults[audienceOf({ ageGroup: a })];
+                      if (!initial) setMinutes(d.minutes);
+                      if (d.largeText) setPref(TEXT_KEY, true);
+                    }}
                     className={cn("h-10 rounded-full border-2 px-4 text-small font-bold transition-colors", age === a ? "border-ink bg-ink-soft text-fg" : "border-line text-fg-2 hover:border-line-strong")}
                   >
                     {a}
                   </button>
                 ))}
               </div>
+              {age ? <span className="text-small font-semibold text-fg-2">{audienceDefaults[audienceOf({ ageGroup: age })].note}</span> : null}
             </label>
           </div>
         </div>

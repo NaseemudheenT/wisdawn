@@ -72,8 +72,8 @@ export type GlassFolderProps = {
   label?: string
   /** The second line. Defaults to the number of files, which rolls as you add. */
   meta?: string
-  /** `light` is milk glass, `dark` is smoked glass. */
-  tone?: "light" | "dark"
+  /** `light` is milk glass, `dark` is smoked glass, `clear` is colourless see-through glass. */
+  tone?: "light" | "dark" | "clear"
   /** What the back panel holds. A preset, your own recipe, or `none` for a plain frosted back. */
   art?: FolderArt
   /** A different arrangement of the same recipe. */
@@ -947,6 +947,18 @@ const GF_CSS = `
   isolation: isolate;
 }
 .gf-root[data-tone="dark"] { --gf-ink: #f5f5f7; --gf-ink-soft: rgba(245, 245, 247, .58); }
+/* Clear glass (Wisdawn): no colour of its own, only light, blur and bright edges */
+.gf-root[data-tone="clear"] { --gf-ink: #121a5c; --gf-ink-soft: rgba(18, 26, 92, .6); }
+html.dark .gf-root[data-tone="clear"] { --gf-ink: #ffffff; --gf-ink-soft: rgba(255, 255, 255, .66); }
+.gf-root[data-tone="clear"] .gf-shadow { background: rgba(10, 14, 50, .18); }
+.gf-root[data-tone="clear"] .gf-back { background: linear-gradient(180deg, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .12) 100%); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
+html.dark .gf-root[data-tone="clear"] .gf-back { background: linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .05) 100%); }
+.gf-root[data-tone="clear"] .gf-back-rim path { stroke: rgba(255, 255, 255, .8); }
+.gf-root[data-tone="clear"] .gf-tint { background: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .22) 46%, rgba(255, 255, 255, .34) 100%); }
+html.dark .gf-root[data-tone="clear"] .gf-tint { background: linear-gradient(180deg, rgba(255, 255, 255, .04) 0%, rgba(255, 255, 255, .09) 46%, rgba(255, 255, 255, .14) 100%); }
+.gf-root[data-tone="clear"] .gf-spec { mix-blend-mode: screen; opacity: .35; }
+.gf-root[data-tone="clear"] .gf-front-rim { opacity: 1; }
+.gf-root[data-tone="clear"] .gf-key--add { color: #fff; background: radial-gradient(120% 90% at 50% 0%, #4f6bff 0%, #2234b8 60%, #141d72 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 0 0 1px rgba(10, 14, 50, .3), 0 12px 22px -8px rgba(20, 30, 120, .6); }
 .gf-root:hover, .gf-root:focus-within { --gf-hinge: -11deg; --gf-lift: -34px; --gf-spread: 8px; --gf-fan: 1.4deg; --gf-stack: 10px; }
 .gf-root[data-open] { --gf-hinge: -24deg; --gf-lift: -96px; --gf-spread: 40px; --gf-fan: 5deg; --gf-stack: 30px; }
 
