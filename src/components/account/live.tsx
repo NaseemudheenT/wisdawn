@@ -70,6 +70,8 @@ import { ProgressBar } from "@/components/ui/primitives";
 import { Chest, Crown, GlowIcon, PersonAvatar, Trophy as TrophyArt, type GlowTone } from "@/components/art/objects";
 import { Emblem } from "@/components/art/brand";
 import { useTheme } from "@/components/shell/preview";
+import { phaseNames, weatherChangesOn, weatherNames, type Weather } from "@/lib/theme";
+import { AmbientSwitch } from "@/components/studio/ambient";
 import { MissionRow } from "@/components/home/rail";
 import { playSfx } from "@/lib/sfx";
 
@@ -820,10 +822,79 @@ export function CertificatesView() {
 
 /* Settings ------------------------------------------------------------------- */
 
+const weatherIcons: Record<Weather, string> = { clear: "☀️", cloudy: "☁️", rain: "🌧️", snow: "❄️", fog: "🌫️", storm: "⛈️" };
+
+/** Appearance: Auto follows the learner's clock and time zone; Day and Night fix it and show the top-bar switch. */
+function AppearancePanel({ sound }: { sound: boolean }) {
+  const { theme, setTheme, phase, weather, weatherChoice, setWeather } = useTheme();
+  const zone = useMemo(() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, " ");
+    } catch {
+      return "your time zone";
+    }
+  }, []);
+  const until = useMemo(() => weatherChangesOn(new Date()).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }), []);
+  return (
+    <Panel title="Appearance and sound">
+      <div className="grid gap-6">
+        <div className="grid gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-bold">Sky and theme</p>
+              <p className="text-small font-semibold text-fg-2">
+                {theme === "auto"
+                  ? `Auto follows your clock (${zone}): morning, day, evening and night arrive on their own. Now: ${phaseNames[phase].toLowerCase()}.`
+                  : "The switch in the top bar changes between day and night."}
+              </p>
+            </div>
+            <Segmented
+              label="Sky and theme"
+              value={theme}
+              onChange={(t) => setTheme(t)}
+              options={[
+                { value: "auto", label: "Auto" },
+                { value: "light", label: "Day" },
+                { value: "dark", label: "Night" },
+              ]}
+            />
+          </div>
+        </div>
+        <div className="grid gap-3">
+          <div>
+            <p className="font-bold">Weather</p>
+            <p className="text-small font-semibold text-fg-2">
+              {weatherChoice === "auto" ? `Changes every two days. Now: ${weatherNames[weather].toLowerCase()}, until ${until}.` : `Always ${weatherNames[weather].toLowerCase()}.`}
+            </p>
+          </div>
+          <div role="radiogroup" aria-label="Weather" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+            {(["auto", "clear", "cloudy", "rain", "snow", "fog", "storm"] as const).map((w) => (
+              <button
+                key={w}
+                type="button"
+                role="radio"
+                aria-checked={weatherChoice === w}
+                onClick={() => setWeather(w)}
+                className={cn("flex flex-col items-center gap-1 rounded-xl border-2 px-2 py-2.5 text-small font-bold transition-colors", weatherChoice === w ? "border-ink bg-ink-soft" : "border-line hover:border-line-strong")}
+              >
+                <span className="text-h3" aria-hidden>
+                  {w === "auto" ? "🔄" : weatherIcons[w]}
+                </span>
+                {w === "auto" ? "Auto" : weatherNames[w].replace("Thunderstorm", "Storm").replace("Clear skies", "Clear")}
+              </button>
+            ))}
+          </div>
+        </div>
+        <Switch checked={sound} onChange={(v) => setSound(v)} label="Sound effects" description="Short sounds for right and wrong answers" />
+        <AmbientSwitch />
+      </div>
+    </Panel>
+  );
+}
+
 export function SettingsView() {
   const s = useLearner();
   const router = useRouter();
-  const { theme, setTheme } = useTheme();
   const { toast } = useToast();
   const [resetOpen, setResetOpen] = useState(false);
   const [wipeOpen, setWipeOpen] = useState(false);
@@ -863,24 +934,7 @@ export function SettingsView() {
           ))}
         </div>
       </Panel>
-      <Panel title="Appearance and sound">
-        <div className="grid gap-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="font-bold">Theme</span>
-            <Segmented
-              label="Theme"
-              value={theme}
-              onChange={(t) => setTheme(t)}
-              options={[
-                { value: "light", label: "Day" },
-                { value: "dark", label: "Night" },
-                { value: "system", label: "Device" },
-              ]}
-            />
-          </div>
-          <Switch checked={s.sound} onChange={(v) => setSound(v)} label="Sound effects" description="Short sounds for right and wrong answers" />
-        </div>
-      </Panel>
+      <AppearancePanel sound={s.sound} />
       <Panel title="Your data">
         <p className="text-small font-semibold text-fg-2">Your progress is saved in this browser on this device. Download a copy to keep it safe.</p>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">

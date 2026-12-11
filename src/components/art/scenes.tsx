@@ -32,7 +32,21 @@ type Palette = {
   clock: string;
 };
 
-const palettes: Record<"night" | "day", Palette> = {
+const palettes: Record<"night" | "day" | "evening", Palette> = {
+  evening: {
+    sky: ["#1f2c6a", "#c9763e", "#ffc46b"],
+    far: "#3a3f6e",
+    mid: "#2c305c",
+    near: "#1f2348",
+    trim: "#4a5390",
+    window: "#ffd77a",
+    windowOdds: 0.42,
+    river: ["#c9874a", "#1a1f48"],
+    shimmer: "#ffd27a",
+    eye: ["#ffd27a", "#7d8bff"],
+    capsule: "#ffe9c2",
+    clock: "#ffe7a8",
+  },
   night: {
     sky: ["#0b0d2e", "#1c2a6e", "#2a5bb8"],
     far: "#1d2458",
@@ -69,10 +83,10 @@ const palettes: Record<"night" | "day", Palette> = {
  * Tower Bridge over the Thames. Night has stars and a moon; morning has a low
  * sun, clouds and birds. Original artwork.
  */
-export function London({ time, className, height = 320, celestial = true }: { time: "night" | "day"; className?: string; height?: number | string; celestial?: boolean }) {
+export function London({ time, className, height = 320, celestial = true }: { time: "night" | "day" | "evening"; className?: string; height?: number | string; celestial?: boolean }) {
   const id = useId().replace(/:/g, "") + time;
   const p = palettes[time];
-  const night = time === "night";
+  const night = time !== "day";
   const r = rng(11);
   const stars = Array.from({ length: 80 }, () => ({ x: r() * 1440, y: r() * 190, s: r() * 1.3 + 0.3, o: r() * 0.7 + 0.2 }));
   const blocks: { x: number; w: number; h: number }[] = [];

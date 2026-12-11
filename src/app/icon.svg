@@ -1,18 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="k" x1="0" y1="4" x2="0" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#24137a"/><stop offset=".45" stop-color="#5a2fe0"/><stop offset=".8" stop-color="#c64fd0"/><stop offset="1" stop-color="#ff8a6a"/></linearGradient>
-    <linearGradient id="s" x1="0" y1="22" x2="0" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff7cc"/><stop offset=".5" stop-color="#ffd45a"/><stop offset="1" stop-color="#ff9a2e"/></linearGradient>
-    <linearGradient id="w" x1="0" y1="40" x2="0" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3b22b8"/><stop offset="1" stop-color="#170c55"/></linearGradient>
-    <radialGradient id="g" cx="32" cy="40" r="22" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd45a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd45a" stop-opacity="0"/></radialGradient>
-    <clipPath id="c"><circle cx="32" cy="32" r="31"/></clipPath>
+    <linearGradient id="bg" x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4a3cff"/><stop offset=".55" stop-color="#2f5bff"/><stop offset="1" stop-color="#0d8fe8"/></linearGradient>
+    <linearGradient id="sun" x1="0" y1="18" x2="0" y2="38" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff3b8"/><stop offset=".5" stop-color="#ffcf3f"/><stop offset="1" stop-color="#ffa21a"/></linearGradient>
+    <linearGradient id="page" x1="0" y1="36" x2="0" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e6ecff"/></linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
   </defs>
-  <g clip-path="url(#c)">
-    <rect width="64" height="41" fill="url(#k)"/>
-    <circle cx="32" cy="40" r="22" fill="url(#g)"/>
-    <path d="M18 40A14 14 0 0 1 46 40Z" fill="url(#s)"/>
-    <rect y="40" width="64" height="24" fill="url(#w)"/>
-    <g stroke="#ffd45a" stroke-linecap="round"><line x1="21" y1="44.5" x2="43" y2="44.5" stroke-width="2.4"/><line x1="25" y1="49.5" x2="39" y2="49.5" stroke-width="2.2" opacity=".7"/><line x1="28.5" y1="54.5" x2="35.5" y2="54.5" stroke-width="2" opacity=".45"/></g>
-    <path d="M17 13.5L18.2 17L21.7 18.2L18.2 19.4L17 22.9L15.8 19.4L12.3 18.2L15.8 17Z" fill="#fff"/>
-    <circle cx="25.5" cy="11" r="1" fill="#fff" opacity=".8"/>
-  </g>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)"/>
+  <path d="M18 2H46C55 2 62 9 62 18V24C46 28 18 28 2 22V18C2 9 9 2 18 2Z" fill="url(#shine)"/>
+  <g stroke="url(#sun)" stroke-width="2.8" stroke-linecap="round"><line x1="32" y1="10.5" x2="32" y2="14.5"/><line x1="19.5" y1="16" x2="22.3" y2="18.8"/><line x1="44.5" y1="16" x2="41.7" y2="18.8"/><line x1="14.5" y1="28" x2="18.5" y2="28"/><line x1="49.5" y1="28" x2="45.5" y2="28"/></g>
+  <circle cx="32" cy="31" r="10" fill="url(#sun)"/>
+  <path d="M9.5 41.5C17 36.8 25 36.6 32 40.6C39 36.6 47 36.8 54.5 41.5V53C47 48.6 39 48.6 32 52.6C25 48.6 17 48.6 9.5 53Z" fill="#1c2a9e" opacity=".35" transform="translate(0 2.2)"/>
+  <path d="M9.5 41.5C17 36.8 25 36.6 32 40.6V52.6C25 48.6 17 48.6 9.5 53Z" fill="url(#page)"/>
+  <path d="M54.5 41.5C47 36.8 39 36.6 32 40.6V52.6C39 48.6 47 48.6 54.5 53Z" fill="url(#page)"/>
+  <path d="M32 40.6V52.6" stroke="#9fb2ff" stroke-width="1"/>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="15.5" fill="none" stroke="#fff" stroke-opacity=".22"/>
 </svg>

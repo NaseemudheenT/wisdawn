@@ -19,6 +19,8 @@ import {
   SpellCheck,
   Trophy,
   UserRound,
+  Feather,
+  Library,
   type LucideIcon,
 } from "lucide-react";
 
@@ -40,6 +42,8 @@ export const sidebarNav: NavItem[] = [
   { href: "/practice", label: "Practice", icon: Dumbbell },
   { href: "/speak", label: "Speak", icon: Mic },
   { href: "/stories", label: "Stories", icon: BookOpenText },
+  { href: "/books", label: "Books", icon: Library },
+  { href: "/studio", label: "Studio", icon: Feather },
   { href: "/quests", label: "Missions", icon: ListChecks },
   { href: "/leagues", label: "Leaderboard", icon: Trophy },
   { href: "/profile/stats", label: "Progress", icon: BarChart3 },

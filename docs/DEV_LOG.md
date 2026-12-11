@@ -70,3 +70,15 @@ Next: Phase 11 (visual assets) per the agreed order, once Phase 01 is reviewed.
 - Avatars redrawn as studio portraits: shaded skin, real eyes with catchlights, brows, nose, lips, four hair styles, realistic hair colours, collared tops.
 - Readability: cards are more solid (light 90%, dark 80%) with a stronger blur, so text stays crisp over the sky and skyline.
 - Checked: contrast pairs pass, 1,311 exercises 0 problems, 240 pages 0 problems, full learner journey with no errors.
+
+## 2026-12-11 (night, later): Living sky, weather, books, studio, new brand
+
+- Sky follows the learner's own clock and time zone: morning (sunrise in the east), day (high sun, deep blue), evening (sunset in the west, gold horizon, first stars) and night (real moon phase). Auto is the default; Day and Night fix it. The top-bar switch only shows when the theme is set by hand.
+- Weather changes every two days in a fixed, playful pattern (clear, cloudy, rain, snow, fog, thunderstorm), or the learner picks one in Settings. Rain falls in slanted streaks with splashes, storms flash with lightning bolts, snow drifts and settles on the skyline, fog rolls through London, heavy clouds roll in.
+- Calm music and nature sounds made live with Web Audio: soft chords and piano notes, plus birds, breeze, wind, rain, thunder and crickets that follow the sky. Headphones button in the top bar; volumes in Settings and the Studio.
+- New brand mark: a sun rising out of an open book on an electric-blue tile; favicon and install icons regenerated.
+- Avatars rebuilt in a clean, friendly flat style with a full builder: skin, eyes, eyebrows, mouth, 12 hair styles (including headscarf) and 10 colours, facial hair, glasses, headwear, five tops in ten colours, ten backgrounds, and "Surprise me".
+- Lesson buttons on the path are glass: tinted, see-through colour with a gloss highlight and the 3D edge underneath.
+- Books: five classics retold by level (Aesop's Fables A1; Alice in Wonderland and The Happy Prince A2; The Red-Headed League and A Christmas Carol B1) on wooden shelves as 3D hardbacks. The reader is an open book in the middle of the page with paper texture, drop caps, 3D page turns with a paper sound, read-aloud in a British voice that lights up each word and turns pages by itself, tap-a-word meanings, chapters, text size, reading speed and a saved place.
+- Studio: a writing desk on lined paper for poems, stories, journals and letters, with a daily idea, syllables per line, a rhyme/synonym/meaning finder, read-aloud, teacher's checks and saved pieces; calm music; four rhythm chants with a beat ("listen, then your turn").
+- Checked: 1,311 exercises 0 problems, 247 pages 0 problems, full journey with no page errors.

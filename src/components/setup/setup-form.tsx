@@ -5,7 +5,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, Briefcase, Compass, GraduationCap, Heart, Home as HomeIcon, Plane } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
-import { GlowIcon, PersonAvatar, hairs, shirts, skins, type GlowTone } from "@/components/art/objects";
+import { GlowIcon, type GlowTone } from "@/components/art/objects";
+import { AvatarEditor } from "@/components/art/avatar";
 import { dayKey, saveProfile, useLearner, type Look, type Profile, type StartLevel } from "@/lib/learner-store";
 import { dailyGoals } from "@/lib/progress";
 
@@ -44,7 +45,6 @@ const countries = [
 
 const ageGroups = ["Under 13", "13–17", "18–24", "25–34", "35–44", "45–54", "55+"];
 
-const styles = ["Short", "Long", "Bun", "Curly"];
 
 const field =
   "h-12 w-full rounded-md border-2 border-line bg-subtle px-4 text-body font-semibold text-fg outline-none transition-colors placeholder:font-medium placeholder:text-fg-3 focus:border-ink";
@@ -58,30 +58,10 @@ function Section({ title, children, delay, className }: { title: string; childre
   );
 }
 
-function Swatches({ label, colors, value, onChange }: { label: string; colors: string[]; value: number; onChange: (i: number) => void }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center gap-2">
-      <span className="w-20 text-small font-bold text-fg-2">{label}</span>
-      {colors.map((c, i) => (
-        <button
-          key={c}
-          type="button"
-          role="radio"
-          aria-checked={value === i}
-          aria-label={`${label} ${i + 1}`}
-          onClick={() => onChange(i)}
-          className={cn("size-7 rounded-full border-2 transition-transform hover:scale-110", value === i ? "border-fg ring-2 ring-ink ring-offset-2 ring-offset-canvas" : "border-transparent")}
-          style={{ background: c }}
-        />
-      ))}
-    </div>
-  );
-}
-
 function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
   const router = useRouter();
   const [name, setName] = useState(initial?.name ?? "");
-  const [look, setLook] = useState<Look>(initial?.look ?? { style: 0, skin: 1, hair: 0, shirt: 0 });
+  const [look, setLook] = useState<Look>(initial?.look ?? {});
   const [age, setAge] = useState(initial?.ageGroup ?? "");
   const [native, setNative] = useState(initial?.nativeLanguage ?? "");
   const [country, setCountry] = useState(initial?.country ?? "");
@@ -114,30 +94,11 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
         finish();
       }}
     >
-      <Section title="About you" delay="0.1s">
-        <div className="grid gap-6 md:grid-cols-[auto_1fr]">
-          <div className="flex flex-col items-center gap-3">
-            <PersonAvatar name={name || "You"} look={look} size={112} ring />
-            <div role="radiogroup" aria-label="Hair style" className="flex gap-1.5">
-              {styles.map((s, i) => (
-                <button
-                  key={s}
-                  type="button"
-                  role="radio"
-                  aria-checked={look.style === i}
-                  onClick={() => setLook({ ...look, style: i })}
-                  className={cn("h-8 rounded-full px-3 text-caption font-bold transition-colors", look.style === i ? "bg-brand text-white" : "bg-subtle text-fg-2 hover:text-fg")}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-            <div className="grid gap-2">
-              <Swatches label="Skin" colors={skins} value={look.skin} onChange={(i) => setLook({ ...look, skin: i })} />
-              <Swatches label="Hair" colors={hairs} value={look.hair} onChange={(i) => setLook({ ...look, hair: i })} />
-              <Swatches label="Top" colors={shirts} value={look.shirt} onChange={(i) => setLook({ ...look, shirt: i })} />
-            </div>
-          </div>
+      <Section title="Your avatar" delay="0.1s">
+        <AvatarEditor name={name || "You"} value={look} onChange={setLook} />
+      </Section>
+      <Section title="About you" delay="0.15s">
+        <div className="grid gap-6">
           <div className="grid content-start gap-4 sm:grid-cols-2">
             <label className="grid gap-1.5 sm:col-span-2">
               <span className="text-small font-bold">First name</span>

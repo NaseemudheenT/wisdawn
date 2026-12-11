@@ -60,3 +60,17 @@ missions, practice, every account page, theme switch).
 | Feature | Status |
 |---|---|
 | Admin panel and design-system gallery | 🟡 built; hidden from the public site unless `WISDAWN_INTERNAL=true` |
+
+## Sky, sound and creative features (11 Dec 2026)
+
+| Feature | Status |
+|---|---|
+| Sky follows the learner's clock: morning, day, evening, night (Auto); Day/Night by hand | ✅ |
+| Top-bar day/night switch hidden in Auto | ✅ |
+| Weather every two days: clear, cloudy, rain, snow, fog, thunderstorm; choose in Settings | ✅ |
+| Calm music and nature sounds following the sky | ✅ |
+| New brand mark and icons | ✅ |
+| Full avatar builder (face, hair, facial hair, glasses, headwear, clothes, background) | ✅ |
+| Glass lesson buttons | ✅ |
+| Books: 5 graded classics, 3D shelf, open-book reader, page turns, read-aloud with word highlight, tap for meaning, saved place | ✅ |
+| Studio: poems/stories/journals/letters, rhyme finder, syllables, checks, saved pieces; rhythm chants | ✅ |

@@ -1,45 +1,39 @@
 "use client";
 
-import { useCallback, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { THEME_KEY, type ThemeChoice } from "@/lib/theme";
+import { applySky, readChoices, resolveSky, THEME_KEY, WEATHER_KEY, type Phase, type ThemeChoice, type Weather, type WeatherChoice } from "@/lib/theme";
 
-/* Theme ------------------------------------------------------------------ */
+/* Theme, time of day and weather ------------------------------------------ */
 
 const listeners = new Set<() => void>();
 const subscribe = (fn: () => void) => {
   listeners.add(fn);
-  const mq = window.matchMedia("(prefers-color-scheme: dark)");
-  mq.addEventListener("change", fn);
   return () => {
     listeners.delete(fn);
-    mq.removeEventListener("change", fn);
   };
 };
-const readChoice = (): ThemeChoice => {
-  try {
-    return (localStorage.getItem(THEME_KEY) as ThemeChoice) || "dark";
-  } catch {
-    return "dark";
-  }
-};
+const notify = () => listeners.forEach((l) => l());
+const readChoice = () => readChoices().choice;
+const readWeatherChoice = () => readChoices().weatherChoice;
 const readDark = () => document.documentElement.classList.contains("dark");
+const readPhase = () => (document.documentElement.dataset.phase as Phase) || "night";
+const readWeather = () => (document.documentElement.dataset.weather as Weather) || "clear";
 
-function resolve(choice: ThemeChoice) {
-  return choice === "dark" || (choice === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-}
-
-/** Switches theme; with View Transitions the new theme spreads out from the toggle as a circle. */
-function applyTheme(choice: ThemeChoice, origin?: { x: number; y: number }) {
+/** Re-reads the clock and choices and redraws the sky; with View Transitions a theme change spreads out from the click as a circle. */
+export function refreshSky(origin?: { x: number; y: number }) {
+  const { choice, weatherChoice } = readChoices();
+  const next = resolveSky(choice, weatherChoice, new Date());
   const root = document.documentElement;
-  const dark = resolve(choice);
+  const same = root.dataset.phase === next.phase && root.dataset.weather === next.weather && root.classList.contains("dark") === next.dark;
+  if (same) return;
   const swap = () => {
-    root.classList.toggle("dark", dark);
-    listeners.forEach((l) => l());
+    applySky(next);
+    notify();
   };
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-  if (doc.startViewTransition && !reduce && root.classList.contains("dark") !== dark) {
+  if (doc.startViewTransition && !reduce && root.classList.contains("dark") !== next.dark) {
     root.style.setProperty("--tx", `${origin?.x ?? window.innerWidth - 80}px`);
     root.style.setProperty("--ty", `${origin?.y ?? 40}px`);
     doc.startViewTransition(swap);
@@ -47,23 +41,51 @@ function applyTheme(choice: ThemeChoice, origin?: { x: number; y: number }) {
 }
 
 export function useTheme() {
-  const theme = useSyncExternalStore(subscribe, readChoice, () => "dark" as ThemeChoice);
+  const theme = useSyncExternalStore(subscribe, readChoice, () => "auto" as ThemeChoice);
+  const weatherChoice = useSyncExternalStore(subscribe, readWeatherChoice, () => "auto" as WeatherChoice);
   const dark = useSyncExternalStore(subscribe, readDark, () => true);
+  const phase = useSyncExternalStore(subscribe, readPhase, () => "night" as Phase);
+  const weather = useSyncExternalStore(subscribe, readWeather, () => "clear" as Weather);
   const setTheme = useCallback((t: ThemeChoice, origin?: { x: number; y: number }) => {
     try {
       localStorage.setItem(THEME_KEY, t);
     } catch {}
-    applyTheme(t, origin);
+    notify();
+    refreshSky(origin);
   }, []);
-  return { theme, dark, setTheme };
+  const setWeather = useCallback((w: WeatherChoice) => {
+    try {
+      localStorage.setItem(WEATHER_KEY, w);
+    } catch {}
+    notify();
+    refreshSky();
+  }, []);
+  return { theme, dark, phase, weather, weatherChoice, setTheme, setWeather };
+}
+
+/** Keeps the sky in step with the learner's clock: morning, day, evening and night arrive on their own. */
+export function SkyClock() {
+  useEffect(() => {
+    refreshSky();
+    const id = window.setInterval(() => refreshSky(), 30_000);
+    const onVisible = () => document.visibilityState === "visible" && refreshSky();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+  return null;
 }
 
 /**
  * Day and night switch. Day: a sunny sky with clouds and the sun on the left.
  * Night: a starry sky with the moon on the right.
+ * Hidden while the theme is Auto: then the sky follows the learner's clock.
  */
 export function ThemeToggle({ className }: { className?: string }) {
-  const { dark, setTheme } = useTheme();
+  const { theme, dark, setTheme } = useTheme();
+  if (theme === "auto") return null;
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     setTheme(dark ? "light" : "dark", { x: r.left + r.width / 2, y: r.top + r.height / 2 });

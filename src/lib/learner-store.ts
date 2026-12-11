@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
 
 export const STORE_KEY = "wisdawn-learner";
 
-export type Look = { style: number; skin: number; hair: number; shirt: number };
+export type Look = import("@/components/art/avatar").AvatarLook;
 export type StartLevel = "zero" | "few" | "simple" | "confident";
 
 export interface Profile {

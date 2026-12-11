@@ -1,0 +1,500 @@
+"use client";
+
+import { useId, useState, type ReactNode } from "react";
+import { Shuffle } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+/**
+ * Wisdawn avatars: friendly, flat, clean portraits in the spirit of Duolingo's.
+ * Every part can be chosen: skin, eyes, eyebrows, mouth, hair style and colour,
+ * facial hair, glasses, headwear, clothes and colour, and the background.
+ * Unset parts come from the name, so every learner gets a consistent face.
+ */
+
+export type AvatarLook = {
+  style?: number;
+  skin?: number;
+  hair?: number;
+  shirt?: number;
+  top?: number;
+  eyes?: number;
+  brows?: number;
+  mouth?: number;
+  facial?: number;
+  glasses?: number;
+  hat?: number;
+  bg?: number;
+};
+
+export const skins = ["#ffe0c8", "#f6cba4", "#e8b28a", "#d19a6e", "#b07a52", "#8d5a3b", "#6b4129", "#4a2c1c"];
+export const hairs = ["#1f1a17", "#3d2817", "#6b4428", "#8a3b1d", "#c4622d", "#e0b45c", "#f0e2b6", "#9aa0a8", "#3b6cff", "#19b39b"];
+export const shirts = ["#4f5bff", "#1fa8e0", "#14a38b", "#2fb86a", "#e0962b", "#e14b3b", "#3f5a8f", "#2b3140", "#eef0f6", "#ffcf3f"];
+export const backgrounds = ["#cfe0ff", "#d3f2e8", "#fff0c2", "#e2ddff", "#ffe3cf", "#d6f1ff", "#e9edf5", "#1c2668", "#0f4c5c", "#2b3140"];
+
+export const styleNames = ["Short", "Long", "Bun", "Curly", "Bald", "Buzz", "Quiff", "Side part", "Ponytail", "Bob", "Afro", "Headscarf"];
+export const eyeNames = ["Round", "Happy", "Wide", "Sleepy", "Wink"];
+export const browNames = ["Natural", "Raised", "Bold", "Fine"];
+export const mouthNames = ["Smile", "Grin", "Calm", "Laugh", "Smirk"];
+export const facialNames = ["None", "Stubble", "Moustache", "Short beard", "Full beard"];
+export const glassesNames = ["None", "Round", "Square", "Sunglasses"];
+export const hatNames = ["None", "Beanie", "Cap", "Headphones", "Earrings"];
+export const topNames = ["T-shirt", "Hoodie", "Shirt", "Jumper", "Blazer"];
+
+const INK = "#1f1a2e";
+
+function shade(hex: string, t: number) {
+  const to = t < 0 ? 0 : 255;
+  const k = Math.abs(t);
+  return `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + to * k).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Fill every part of a look, using the name for anything not chosen yet. */
+export function resolveLook(name: string, look?: AvatarLook) {
+  let h = 0;
+  for (let i = 0; i < name.length; i += 1) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  // A chosen part is kept as chosen; an unchosen one is picked from the name among the common options.
+  const pick = (v: number | undefined, common: number, max: number, shift: number) => (v === undefined ? (h >>> shift) % common : Math.min(Math.max(Math.round(v), 0), max - 1));
+  return {
+    style: pick(look?.style, 4, styleNames.length, 9),
+    skin: pick(look?.skin, skins.length, skins.length, 0),
+    hair: pick(look?.hair, 6, hairs.length, 3),
+    shirt: pick(look?.shirt, 8, shirts.length, 6),
+    top: pick(look?.top, topNames.length, topNames.length, 12),
+    eyes: pick(look?.eyes, 3, eyeNames.length, 15),
+    brows: pick(look?.brows, 2, browNames.length, 17),
+    mouth: pick(look?.mouth, 2, mouthNames.length, 19),
+    facial: pick(look?.facial ?? 0, 1, facialNames.length, 0),
+    glasses: pick(look?.glasses ?? 0, 1, glassesNames.length, 0),
+    hat: pick(look?.hat ?? 0, 1, hatNames.length, 0),
+    bg: pick(look?.bg, 6, backgrounds.length, 21),
+  };
+}
+
+export function PersonAvatar({
+  name,
+  size = 48,
+  className,
+  ring,
+  look,
+}: {
+  name: string;
+  size?: number;
+  className?: string;
+  ring?: boolean;
+  look?: AvatarLook;
+}) {
+  const id = useId().replace(/:/g, "");
+  const L = resolveLook(name, look);
+  const skin = skins[L.skin];
+  const skinDark = shade(skin, -0.14);
+  const hair = hairs[L.hair];
+  const hairDark = shade(hair, -0.22);
+  const top = shirts[L.shirt];
+  const topDark = shade(top, -0.2);
+  const bg = backgrounds[L.bg];
+  const scarf = L.style === 11;
+
+  /* Hair behind the head */
+  const back: Record<number, ReactNode> = {
+    1: <path d="M26 44 C24 28 36 17 50 17 C64 17 76 28 74 44 L76 78 C70 82 62 82 58 78 L58 62 L42 62 L42 78 C38 82 30 82 24 78 Z" fill={hair} />,
+    3: (
+      <g fill={hair}>
+        {[
+          [30, 34, 8],
+          [70, 34, 8],
+          [27, 46, 7],
+          [73, 46, 7],
+          [29, 57, 6],
+          [71, 57, 6],
+        ].map(([x, y, r], i) => (
+          <circle key={i} cx={x} cy={y} r={r} />
+        ))}
+      </g>
+    ),
+    8: <path d="M66 30 C82 33 84 52 77 67 C74 57 72 47 64 40 Z" fill={hair} />,
+    9: <path d="M26 46 C24 30 36 18 50 18 C64 18 76 30 74 46 L75 63 C70 67 64 67 62 63 L62 52 L38 52 L38 63 C36 67 30 67 25 63 Z" fill={hair} />,
+    10: <circle cx="50" cy="38" r="28" fill={hair} />,
+  };
+
+  /* Hair in front of the head */
+  const front: Record<number, ReactNode> = {
+    0: <path d="M28 46 C27 30 37 19 51 19 C64 19 73 29 72 45 C70 37 66 32 59 30 C52 28 44 30 38 33 C33 36 30 40 28 46 Z" fill={hair} />,
+    1: <path d="M28 45 C28 30 38 20 50 20 C62 20 72 30 72 45 C66 34 58 30 50 31 C42 30 34 34 28 45 Z" fill={hair} />,
+    2: (
+      <>
+        <circle cx="50" cy="15" r="8" fill={hair} />
+        <path d="M28.5 44 C28.5 30 38 21 50 21 C62 21 71.5 30 71.5 44 C66 33 34 33 28.5 44 Z" fill={hair} />
+      </>
+    ),
+    3: (
+      <g fill={hair}>
+        {[
+          [32, 30, 7],
+          [40, 23, 7.5],
+          [50, 20, 8],
+          [60, 23, 7.5],
+          [68, 30, 7],
+          [44, 31, 6],
+          [56, 31, 6],
+        ].map(([x, y, r], i) => (
+          <circle key={i} cx={x} cy={y} r={r} />
+        ))}
+      </g>
+    ),
+    5: <path d="M29.5 42 C29.5 29 38.5 21.5 50 21.5 C61.5 21.5 70.5 29 70.5 42 C64 35 36 35 29.5 42 Z" fill={hair} opacity="0.88" />,
+    6: (
+      <>
+        <path d="M28 46 C27 32 35 21 47 18 C56 15 66 17 70 23 C74 29 73 37 72 45 C70 38 65 33 58 31 C50 29 41 31 35 35 C31 38 29 42 28 46 Z" fill={hair} />
+        <path d="M42 20 C48 9 63 9 70 17 C61 14 51 15 42 20 Z" fill={hair} />
+      </>
+    ),
+    7: <path d="M28 47 C26 31 36 19 50 19 C63 19 73 28 72 44 C66 33 58 28 46 29 C40 30 36 34 34 40 C32 37 30 41 28 47 Z" fill={hair} />,
+    8: <path d="M28.5 44 C28.5 30 38 21 50 21 C62 21 71.5 30 71.5 44 C66 33 34 33 28.5 44 Z" fill={hair} />,
+    9: <path d="M29 41 C30 28 39 21 50 21 C61 21 70 28 71 41 C64 37 36 37 29 41 Z" fill={hair} />,
+    10: <path d="M30 40 C32 30 40 25 50 25 C60 25 68 30 70 40 C64 35 36 35 30 40 Z" fill={hairDark} opacity="0.5" />,
+  };
+
+  const eye = (cx: number, kind: number, side: "l" | "r") => {
+    if (kind === 1 || (kind === 4 && side === "r")) return <path d={`M${cx - 3.2} 50 Q${cx} 46.2 ${cx + 3.2} 50`} stroke={INK} strokeWidth="2.3" fill="none" strokeLinecap="round" />;
+    if (kind === 2)
+      return (
+        <g>
+          <ellipse cx={cx} cy="49" rx="4.2" ry="4.6" fill="#fff" />
+          <circle cx={cx + 0.4} cy="49.4" r="2.5" fill={INK} />
+          <circle cx={cx + 1.3} cy="48.3" r="0.9" fill="#fff" />
+        </g>
+      );
+    if (kind === 3)
+      return (
+        <g>
+          <path d={`M${cx - 3.4} 48.6 H${cx + 3.4}`} stroke={INK} strokeWidth="2" strokeLinecap="round" />
+          <path d={`M${cx - 2.6} 48.8 Q${cx} 52.2 ${cx + 2.6} 48.8 Z`} fill={INK} />
+        </g>
+      );
+    return (
+      <g>
+        <ellipse cx={cx} cy="49" rx="2.9" ry="3.5" fill={INK} />
+        <circle cx={cx + 0.9} cy="47.8" r="1" fill="#fff" />
+      </g>
+    );
+  };
+
+  const brow = (cx: number, mirror: boolean) => {
+    const raised = L.brows === 1;
+    const y0 = raised ? 41 : 42.6;
+    const y1 = raised ? 38.4 : 40.6;
+    const d = mirror ? `M${cx - 4} ${y0 - 0.4} Q${cx} ${y1} ${cx + 4} ${y0}` : `M${cx - 4} ${y0} Q${cx} ${y1} ${cx + 4} ${y0 - 0.4}`;
+    const width = L.brows === 2 ? 3.3 : L.brows === 3 ? 1.4 : 2.2;
+    return <path d={d} stroke={L.style === 4 || L.style === 11 ? shade(skin, -0.5) : hairDark} strokeWidth={width} fill="none" strokeLinecap="round" />;
+  };
+
+  const mouth = () => {
+    switch (L.mouth) {
+      case 1:
+        return (
+          <g>
+            <path d="M42 58 Q50 67.5 58 58 Z" fill="#6e1f1f" />
+            <path d="M43.4 58.3 Q50 60.6 56.6 58.3 L56.2 59.6 Q50 61.8 43.8 59.6 Z" fill="#fff" />
+          </g>
+        );
+      case 2:
+        return <path d="M45 60 Q50 62.2 55 60" stroke="#7a2e24" strokeWidth="2" fill="none" strokeLinecap="round" />;
+      case 3:
+        return (
+          <g>
+            <ellipse cx="50" cy="60.5" rx="5" ry="4.2" fill="#6e1f1f" />
+            <ellipse cx="50" cy="62.6" rx="3" ry="1.6" fill="#e86a5a" />
+          </g>
+        );
+      case 4:
+        return <path d="M45 60.6 Q52 62.2 56.2 58" stroke="#7a2e24" strokeWidth="2.1" fill="none" strokeLinecap="round" />;
+      default:
+        return <path d="M44 59 Q50 64.2 56 59" stroke="#7a2e24" strokeWidth="2.2" fill="none" strokeLinecap="round" />;
+    }
+  };
+
+  const facial = () => {
+    switch (L.facial) {
+      case 1:
+        return <path d="M32 52 C33 64 41 71 50 71 C59 71 67 64 68 52 C64 60 58 64 50 64 C42 64 36 60 32 52 Z" fill={hair} opacity="0.3" />;
+      case 2:
+        return <path d="M42 57.6 C45 55 48 55.4 50 57 C52 55.4 55 55 58 57.6 C55 58.9 52 58.6 50 58 C48 58.6 45 58.9 42 57.6 Z" fill={hair} />;
+      case 3:
+        return (
+          <g fill={hair}>
+            <path d="M31 50 C31 66 40 73 50 73 C60 73 69 66 69 50 C66 58 60 62.5 50 62.5 C40 62.5 34 58 31 50 Z" />
+            <path d="M42 57.6 C45 55 48 55.4 50 57 C52 55.4 55 55 58 57.6 C55 58.9 52 58.6 50 58 C48 58.6 45 58.9 42 57.6 Z" />
+          </g>
+        );
+      case 4:
+        return (
+          <g fill={hair}>
+            <path d="M29 45 C28 68 39 79 50 79 C61 79 72 68 71 45 C68 58 61 63.5 50 63.5 C39 63.5 32 58 29 45 Z" />
+            <path d="M41 57.4 C45 54.6 48 55 50 56.8 C52 55 55 54.6 59 57.4 C55 59 52 58.6 50 58 C48 58.6 45 59 41 57.4 Z" />
+          </g>
+        );
+      default:
+        return null;
+    }
+  };
+
+  const glasses = () => {
+    if (!L.glasses) return null;
+    if (L.glasses === 1)
+      return (
+        <g fill="none" stroke={INK} strokeWidth="1.8">
+          <circle cx="42" cy="49" r="6" fill="#ffffff" fillOpacity="0.12" />
+          <circle cx="58" cy="49" r="6" fill="#ffffff" fillOpacity="0.12" />
+          <path d="M48 48.4 Q50 47 52 48.4 M36 48 L30 46.5 M64 48 L70 46.5" />
+        </g>
+      );
+    if (L.glasses === 2)
+      return (
+        <g fill="none" stroke={INK} strokeWidth="1.9">
+          <rect x="35.5" y="44" width="13" height="10" rx="3" fill="#ffffff" fillOpacity="0.12" />
+          <rect x="51.5" y="44" width="13" height="10" rx="3" fill="#ffffff" fillOpacity="0.12" />
+          <path d="M48.5 48 H51.5 M35.5 47.5 L30 46.5 M64.5 47.5 L70 46.5" />
+        </g>
+      );
+    return (
+      <g>
+        <rect x="35" y="44.2" width="13.6" height="10" rx="4" fill={INK} />
+        <rect x="51.4" y="44.2" width="13.6" height="10" rx="4" fill={INK} />
+        <path d="M48.6 47.6 H51.4 M35 47.5 L30 46.5 M65 47.5 L70 46.5" stroke={INK} strokeWidth="1.9" />
+        <path d="M37.5 46.4 L41 46.4 M53.9 46.4 L57.4 46.4" stroke="#fff" strokeOpacity="0.55" strokeWidth="1.3" strokeLinecap="round" />
+      </g>
+    );
+  };
+
+  const hat = () => {
+    const hatColor = shade(top, 0.06);
+    switch (L.hat) {
+      case 1:
+        return (
+          <g>
+            <path d="M27 40 C27 23 37 14 50 14 C63 14 73 23 73 40 Z" fill={hatColor} />
+            <rect x="26" y="35" width="48" height="8" rx="4" fill={shade(top, -0.18)} />
+            <circle cx="50" cy="12" r="4.5" fill={shade(top, 0.25)} />
+          </g>
+        );
+      case 2:
+        return (
+          <g>
+            <path d="M28 38 C28 24 38 16 50 16 C62 16 72 24 72 38 Z" fill={hatColor} />
+            <path d="M48 35 C60 33.5 75 35 82 39.5 C75 42 61 41.5 48 40 Z" fill={shade(top, -0.18)} />
+            <circle cx="50" cy="16.5" r="1.8" fill={shade(top, -0.25)} />
+          </g>
+        );
+      case 3:
+        return (
+          <g>
+            <path d="M27 47 C27 21 73 21 73 47" stroke="#2b3140" strokeWidth="4" fill="none" strokeLinecap="round" />
+            <rect x="21" y="40" width="10" height="16" rx="5" fill="#2b3140" />
+            <rect x="69" y="40" width="10" height="16" rx="5" fill="#2b3140" />
+            <rect x="23.5" y="43" width="5" height="10" rx="2.5" fill={top} />
+            <rect x="71.5" y="43" width="5" height="10" rx="2.5" fill={top} />
+          </g>
+        );
+      case 4:
+        return (
+          <g fill="#ffcf3f">
+            <circle cx="29" cy="56" r="2" />
+            <circle cx="71" cy="56" r="2" />
+          </g>
+        );
+      default:
+        return null;
+    }
+  };
+
+  const clothes = () => {
+    switch (L.top) {
+      case 1:
+        return (
+          <>
+            <path d="M35 77 C37 70 63 70 65 77 C60 82 40 82 35 77 Z" fill={topDark} />
+            <path d="M46 80 V90 M54 80 V90" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
+          </>
+        );
+      case 2:
+        return (
+          <>
+            <path d="M41 76 L50 84.5 L45.5 75.5 Z M59 76 L50 84.5 L54.5 75.5 Z" fill="#fff" />
+            <circle cx="50" cy="89" r="1.1" fill={topDark} />
+            <circle cx="50" cy="95" r="1.1" fill={topDark} />
+          </>
+        );
+      case 3:
+        return <path d="M41 76 Q50 82.5 59 76 L59.5 79.5 Q50 86 40.5 79.5 Z" fill={topDark} />;
+      case 4:
+        return (
+          <>
+            <path d="M44 76.5 L50 92 L56 76.5 Z" fill="#fff" />
+            <path d="M44 76.5 L50 92 L39 82 Z M56 76.5 L50 92 L61 82 Z" fill={topDark} />
+          </>
+        );
+      default:
+        return <path d="M42 77 Q50 83 58 77" stroke={topDark} strokeWidth="2.2" fill="none" strokeLinecap="round" />;
+    }
+  };
+
+  return (
+    <span
+      role="img"
+      aria-label={name}
+      className={cn("relative inline-grid shrink-0 place-items-center rounded-full", ring && "p-[3px] [background:var(--grad-brand)] glow", className)}
+      style={{ width: size, height: size }}
+    >
+      <svg viewBox="0 0 100 100" className="size-full rounded-full" aria-hidden>
+        <defs>
+          <clipPath id={`${id}c`}>
+            <circle cx="50" cy="50" r="50" />
+          </clipPath>
+        </defs>
+        <g clipPath={`url(#${id}c)`}>
+          <rect width="100" height="100" fill={bg} />
+          <circle cx="50" cy="40" r="34" fill="#fff" opacity={L.bg >= 7 ? 0.06 : 0.35} />
+          {scarf ? null : back[L.style]}
+          {/* top and neck */}
+          <path d="M16 100 C16 86 30 77 50 77 C70 77 84 86 84 100 Z" fill={top} />
+          <path d="M70 82 C78 86 84 93 84 100 H70 Z" fill={topDark} opacity="0.35" />
+          {clothes()}
+          <path d="M43 61 H57 V76.5 C57 80 53.5 82 50 82 C46.5 82 43 80 43 76.5 Z" fill={skin} />
+          <path d="M43 61 H57 V66 C53 68.5 47 68.5 43 66 Z" fill={skinDark} />
+          {scarf ? <path d="M24 50 C22 28 35 15 50 15 C65 15 78 28 76 50 L80 84 C70 90 30 90 20 84 Z" fill={hair} /> : null}
+          {/* head */}
+          {scarf ? null : (
+            <>
+              <ellipse cx="29.5" cy="50" rx="4.6" ry="6" fill={skin} />
+              <ellipse cx="70.5" cy="50" rx="4.6" ry="6" fill={skin} />
+              <ellipse cx="29.8" cy="50.4" rx="2" ry="3" fill={skinDark} />
+              <ellipse cx="70.2" cy="50.4" rx="2" ry="3" fill={skinDark} />
+            </>
+          )}
+          <path d="M29 46 C29 31 38 22 50 22 C62 22 71 31 71 46 C71 60 62 70 50 70 C38 70 29 60 29 46 Z" fill={skin} />
+          <path d="M60 66 C66 62 70 55 71 46 C71 55 68 62 62 67 Z" fill={skinDark} opacity="0.6" />
+          <circle cx="37.5" cy="56.5" r="3.6" fill="#ff8a5c" opacity="0.18" />
+          <circle cx="62.5" cy="56.5" r="3.6" fill="#ff8a5c" opacity="0.18" />
+          {L.style === 4 ? <path d="M38 27 C42 24.5 47 24 50 24.2" stroke="#fff" strokeOpacity="0.35" strokeWidth="2.2" strokeLinecap="round" fill="none" /> : null}
+          {brow(42, false)}
+          {brow(58, true)}
+          {eye(42, L.eyes, "l")}
+          {eye(58, L.eyes, "r")}
+          <path d="M50.5 51 Q48.4 55.2 50.8 55.6" stroke={shade(skin, -0.3)} strokeWidth="1.7" fill="none" strokeLinecap="round" />
+          {facial()}
+          {mouth()}
+          {scarf ? (
+            <path
+              fillRule="evenodd"
+              d="M26 50 C26 30 37 19 50 19 C63 19 74 30 74 50 C74 64 65 75 50 75 C35 75 26 64 26 50 Z M50 26 C39 26 32.5 34 32.5 46 C32.5 58 40 67.5 50 67.5 C60 67.5 67.5 58 67.5 46 C67.5 34 61 26 50 26 Z"
+              fill={hair}
+            />
+          ) : (
+            front[L.style]
+          )}
+          {glasses()}
+          {hat()}
+        </g>
+      </svg>
+    </span>
+  );
+}
+
+/* Editor ------------------------------------------------------------------ */
+
+type Part = keyof AvatarLook;
+type Tab = { id: string; label: string; rows: { part: Part; label: string; names?: string[]; colors?: string[] }[] };
+
+const TABS: Tab[] = [
+  { id: "face", label: "Face", rows: [{ part: "skin", label: "Skin", colors: skins }, { part: "eyes", label: "Eyes", names: eyeNames }, { part: "brows", label: "Eyebrows", names: browNames }, { part: "mouth", label: "Mouth", names: mouthNames }] },
+  { id: "hair", label: "Hair", rows: [{ part: "style", label: "Style", names: styleNames }, { part: "hair", label: "Colour", colors: hairs }, { part: "facial", label: "Facial hair", names: facialNames }] },
+  { id: "extras", label: "Extras", rows: [{ part: "glasses", label: "Glasses", names: glassesNames }, { part: "hat", label: "Headwear", names: hatNames }] },
+  { id: "clothes", label: "Clothes", rows: [{ part: "top", label: "Top", names: topNames }, { part: "shirt", label: "Colour", colors: shirts }] },
+  { id: "bg", label: "Background", rows: [{ part: "bg", label: "Background", colors: backgrounds }] },
+];
+
+/** Full avatar builder: a big live preview and every part as a picture to tap. */
+export function AvatarEditor({ name, value, onChange }: { name: string; value: AvatarLook; onChange: (look: AvatarLook) => void }) {
+  const [tab, setTab] = useState(TABS[0].id);
+  const current = TABS.find((t) => t.id === tab)!;
+  const L = resolveLook(name || "You", value);
+  const set = (part: Part, i: number) => onChange({ ...L, [part]: i });
+  const shuffle = () => {
+    const r = (n: number) => Math.floor(Math.random() * n);
+    onChange({
+      style: r(styleNames.length),
+      skin: r(skins.length),
+      hair: r(8),
+      shirt: r(shirts.length),
+      top: r(topNames.length),
+      eyes: r(eyeNames.length),
+      brows: r(browNames.length),
+      mouth: r(mouthNames.length),
+      facial: Math.random() < 0.3 ? r(facialNames.length) : 0,
+      glasses: Math.random() < 0.3 ? r(glassesNames.length) : 0,
+      hat: Math.random() < 0.25 ? r(hatNames.length) : 0,
+      bg: r(backgrounds.length),
+    });
+  };
+  return (
+    <div className="grid gap-5 lg:grid-cols-[220px_1fr]">
+      <div className="flex flex-col items-center gap-3">
+        <PersonAvatar name={name || "You"} look={L} size={180} ring />
+        <button type="button" onClick={shuffle} className="inline-flex h-10 items-center gap-2 rounded-xl border-2 border-line px-4 text-small font-bold transition-colors hover:border-line-strong">
+          <Shuffle className="size-4" aria-hidden /> Surprise me
+        </button>
+      </div>
+      <div className="min-w-0">
+        <div role="tablist" aria-label="Avatar parts" className="mb-4 flex flex-wrap gap-1.5">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setTab(t.id)}
+              className={cn("h-9 rounded-full px-4 text-small font-bold transition-colors", tab === t.id ? "bg-brand text-white" : "bg-subtle text-fg-2 hover:text-fg")}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div role="tabpanel" className="grid gap-4">
+          {current.rows.map((row) => (
+            <div key={row.part} className="grid gap-2">
+              <p className="text-small font-bold text-fg-2">{row.label}</p>
+              <div role="radiogroup" aria-label={row.label} className="flex flex-wrap gap-2">
+                {row.colors
+                  ? row.colors.map((c, i) => (
+                      <button
+                        key={c}
+                        type="button"
+                        role="radio"
+                        aria-checked={L[row.part] === i}
+                        aria-label={`${row.label} ${i + 1}`}
+                        onClick={() => set(row.part, i)}
+                        className={cn("size-9 rounded-full border-2 transition-transform hover:scale-110", L[row.part] === i ? "border-fg ring-2 ring-ink ring-offset-2 ring-offset-canvas" : "border-line")}
+                        style={{ background: c }}
+                      />
+                    ))
+                  : row.names!.map((n, i) => (
+                      <button
+                        key={n}
+                        type="button"
+                        role="radio"
+                        aria-checked={L[row.part] === i}
+                        onClick={() => set(row.part, i)}
+                        className={cn("flex w-[76px] flex-col items-center gap-1 rounded-xl border-2 p-1.5 text-caption font-bold transition-colors", L[row.part] === i ? "border-ink bg-ink-soft" : "border-line hover:border-line-strong")}
+                      >
+                        <PersonAvatar name={name || "You"} look={{ ...L, [row.part]: i }} size={52} />
+                        <span className="truncate">{n}</span>
+                      </button>
+                    ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

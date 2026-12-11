@@ -2,79 +2,86 @@ import { useId } from "react";
 import { cn } from "@/lib/cn";
 import { brand } from "@/lib/brand";
 
+/** The mark's artwork in a 64 × 64 box, shared by the emblem, the favicon and install icons. */
+export function markParts(id: string) {
+  return {
+    defs: (
+      <>
+        <linearGradient id={`${id}bg`} x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#4a3cff" />
+          <stop offset="0.55" stopColor="#2f5bff" />
+          <stop offset="1" stopColor="#0d8fe8" />
+        </linearGradient>
+        <linearGradient id={`${id}sun`} x1="0" y1="18" x2="0" y2="38" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#fff3b8" />
+          <stop offset="0.5" stopColor="#ffcf3f" />
+          <stop offset="1" stopColor="#ffa21a" />
+        </linearGradient>
+        <linearGradient id={`${id}page`} x1="0" y1="36" x2="0" y2="52" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="1" stopColor="#e6ecff" />
+        </linearGradient>
+        <linearGradient id={`${id}shine`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.28" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+      </>
+    ),
+    body: (
+      <>
+        <rect x="2" y="2" width="60" height="60" rx="16" fill={`url(#${id}bg)`} />
+        <path d="M18 2 H46 C55 2 62 9 62 18 V24 C46 28 18 28 2 22 V18 C2 9 9 2 18 2 Z" fill={`url(#${id}shine)`} />
+        {/* The sun rising out of an open book: learning that begins every morning. */}
+        <g stroke={`url(#${id}sun)`} strokeWidth="2.8" strokeLinecap="round">
+          <line x1="32" y1="10.5" x2="32" y2="14.5" />
+          <line x1="19.5" y1="16" x2="22.3" y2="18.8" />
+          <line x1="44.5" y1="16" x2="41.7" y2="18.8" />
+          <line x1="14.5" y1="28" x2="18.5" y2="28" />
+          <line x1="49.5" y1="28" x2="45.5" y2="28" />
+        </g>
+        <circle cx="32" cy="31" r="10" fill={`url(#${id}sun)`} />
+        <path d="M9.5 41.5 C17 36.8 25 36.6 32 40.6 C39 36.6 47 36.8 54.5 41.5 V53 C47 48.6 39 48.6 32 52.6 C25 48.6 17 48.6 9.5 53 Z" fill="#1c2a9e" opacity="0.35" transform="translate(0 2.2)" />
+        <path d="M9.5 41.5 C17 36.8 25 36.6 32 40.6 V52.6 C25 48.6 17 48.6 9.5 53 Z" fill={`url(#${id}page)`} />
+        <path d="M54.5 41.5 C47 36.8 39 36.6 32 40.6 V52.6 C39 48.6 47 48.6 54.5 53 Z" fill={`url(#${id}page)`} />
+        <path d="M32 40.6 V52.6" stroke="#9fb2ff" strokeWidth="1" />
+        <rect x="2.5" y="2.5" width="59" height="59" rx="15.5" fill="none" stroke="#ffffff" strokeOpacity="0.22" />
+      </>
+    ),
+  };
+}
+
 /**
- * The Wisdawn mark: dawn over still water. A sun rises on the horizon inside a
- * round badge, the last star of the night still shining above it and the light
- * reflected below. Night turning into day, every day: learning that rises with you.
+ * The Wisdawn mark: a sun rising out of an open book, on an electric-blue tile.
+ * Wisdom and dawn: every day a page turns and something new rises.
  */
 export function Emblem({ size = 48, className, glow = true }: { size?: number; className?: string; glow?: boolean }) {
   const id = useId().replace(/:/g, "");
+  const m = markParts(id);
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" className={cn("shrink-0 overflow-visible", className)} aria-hidden focusable="false">
       <defs>
-        <linearGradient id={`${id}sky`} x1="0" y1="4" x2="0" y2="40" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#24137a" />
-          <stop offset="0.45" stopColor="#5a2fe0" />
-          <stop offset="0.8" stopColor="#2f8cff" />
-          <stop offset="1" stopColor="#ff8a6a" />
-        </linearGradient>
-        <linearGradient id={`${id}sun`} x1="0" y1="22" x2="0" y2="40" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#fff7cc" />
-          <stop offset="0.5" stopColor="#ffd45a" />
-          <stop offset="1" stopColor="#ff9a2e" />
-        </linearGradient>
-        <linearGradient id={`${id}sea`} x1="0" y1="40" x2="0" y2="62" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#3b22b8" />
-          <stop offset="1" stopColor="#170c55" />
-        </linearGradient>
-        <radialGradient id={`${id}glow`} cx="32" cy="40" r="22" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#ffd45a" stopOpacity="0.75" />
-          <stop offset="1" stopColor="#ffd45a" stopOpacity="0" />
-        </radialGradient>
-        <clipPath id={`${id}c`}>
-          <circle cx="32" cy="32" r="29" />
-        </clipPath>
+        {m.defs}
         {glow ? (
           <filter id={`${id}f`} x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="3" stdDeviation="3.5" floodColor="#6a35f0" floodOpacity="0.5" />
+            <feDropShadow dx="0" dy="3" stdDeviation="3.5" floodColor="#2f5bff" floodOpacity="0.45" />
           </filter>
         ) : null}
       </defs>
-      <g filter={glow ? `url(#${id}f)` : undefined}>
-        <g clipPath={`url(#${id}c)`}>
-          <rect x="0" y="0" width="64" height="41" fill={`url(#${id}sky)`} />
-          <circle cx="32" cy="40" r="22" fill={`url(#${id}glow)`} />
-          <path d="M18 40 A14 14 0 0 1 46 40 Z" fill={`url(#${id}sun)`} />
-          <rect x="0" y="40" width="64" height="24" fill={`url(#${id}sea)`} />
-          <g stroke="#ffd45a" strokeLinecap="round">
-            <line x1="21" y1="44.5" x2="43" y2="44.5" strokeWidth="2.4" opacity="0.95" />
-            <line x1="25" y1="49.5" x2="39" y2="49.5" strokeWidth="2.2" opacity="0.7" />
-            <line x1="28.5" y1="54.5" x2="35.5" y2="54.5" strokeWidth="2" opacity="0.45" />
-          </g>
-          <path d="M17 13.5 L18.2 17 L21.7 18.2 L18.2 19.4 L17 22.9 L15.8 19.4 L12.3 18.2 L15.8 17 Z" fill="#ffffff" />
-          <circle cx="25.5" cy="11" r="1" fill="#ffffff" opacity="0.8" />
-          <circle cx="44" cy="15" r="0.9" fill="#ffffff" opacity="0.6" />
-        </g>
-        <circle cx="32" cy="32" r="29" fill="none" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="1.2" />
-      </g>
+      <g filter={glow ? `url(#${id}f)` : undefined}>{m.body}</g>
     </svg>
   );
 }
 
 /** App icon: the mark on a soft tile, used for install icons and the favicon. */
 export function AppIcon({ size = 64, className }: { size?: number; className?: string }) {
-  return (
-    <span className={cn("inline-grid shrink-0 place-items-center rounded-[28%] bg-[#120a3d]", className)} style={{ width: size, height: size }} aria-hidden>
-      <Emblem size={size * 0.8} glow={false} />
-    </span>
-  );
+  return <Emblem size={size} glow={false} className={className} />;
 }
 
 /** Lowercase rounded wordmark, solid colour so it reads crisply at every size. */
 export function Wordmark({ size = 28, className }: { size?: number; className?: string }) {
   return (
     <span
-      className={cn("font-display font-[700] lowercase leading-none tracking-[-0.03em] text-[#3b22c9] dark:text-white", className)}
+      className={cn("font-display font-[700] lowercase leading-none tracking-[-0.035em] text-[#2a3bd8] dark:text-white", className)}
       style={{ fontSize: size }}
     >
       {brand.name}

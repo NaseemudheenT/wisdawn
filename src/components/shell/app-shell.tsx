@@ -12,7 +12,8 @@ import { Logo } from "@/components/brand/logo";
 import { Dialog } from "@/components/ui/overlays";
 import { PersonAvatar } from "@/components/art/objects";
 import { ProgressBar } from "@/components/ui/primitives";
-import { ThemeToggle } from "./preview";
+import { ThemeToggle, useTheme } from "./preview";
+import { AmbientButton } from "@/components/studio/ambient";
 
 export function StatPills({ className }: { className?: string }) {
   const s = useLearner();
@@ -144,12 +145,21 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
             </div>
           </div>
         ))}
-        <div className="flex items-center justify-between rounded-md bg-subtle px-3 py-2">
-          <span className="text-small font-semibold">Night mode</span>
-          <ThemeToggle />
-        </div>
+        <ThemeRow />
       </div>
     </Dialog>
+  );
+}
+
+/** In the More menu: the night switch only when the theme is set by hand. */
+function ThemeRow() {
+  const { theme } = useTheme();
+  if (theme === "auto") return null;
+  return (
+    <div className="flex items-center justify-between rounded-md bg-subtle px-3 py-2">
+      <span className="text-small font-semibold">Night mode</span>
+      <ThemeToggle />
+    </div>
   );
 }
 
@@ -223,6 +233,7 @@ function TopBar({ onMore }: { onMore: () => void }) {
           />
         </form>
         <StatPills className="ml-auto" />
+        <AmbientButton className="hidden sm:grid" />
         <ThemeToggle className="hidden sm:block" />
         <Link href="/notifications" className="relative grid size-10 place-items-center rounded-full text-fg-2 hover:bg-subtle hover:text-fg" aria-label={ready ? `Notifications, ${ready} rewards ready` : "Notifications"}>
           <Bell className="size-5" aria-hidden />

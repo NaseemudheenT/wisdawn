@@ -43,9 +43,10 @@ function PathNode({ lesson, colour, offset, open, onOpen }: { lesson: LessonRef;
   const current = lesson.status === "current";
   const big = lesson.kind === "exam" || lesson.kind === "mastery";
   const size = big ? 84 : 72;
+  // Glass buttons: tinted, see-through colour with a 3D edge underneath, as on Duolingo's path.
   const bg = locked
-    ? "radial-gradient(circle at 32% 26%, var(--elevated) 0%, var(--muted) 55%, var(--line-strong) 100%)"
-    : `radial-gradient(circle at 32% 26%, ${colour.hi} 0%, ${colour.to} 30%, ${colour.from} 66%, ${colour.edge} 100%)`;
+    ? "linear-gradient(180deg, color-mix(in srgb, var(--elevated) 92%, transparent), color-mix(in srgb, var(--muted) 92%, transparent))"
+    : `linear-gradient(180deg, color-mix(in srgb, ${colour.hi} 70%, transparent) 0%, color-mix(in srgb, ${colour.to} 82%, transparent) 38%, color-mix(in srgb, ${colour.from} 92%, transparent) 100%)`;
 
   useEffect(() => {
     if (current) ref.current?.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
@@ -75,11 +76,13 @@ function PathNode({ lesson, colour, offset, open, onOpen }: { lesson: LessonRef;
           background: bg,
           ["--tw-ring-color" as string]: current ? `color-mix(in srgb, ${colour.to} 45%, transparent)` : undefined,
           boxShadow: locked
-            ? "inset 0 -5px 10px rgb(0 0 0 / 0.12), inset 0 2px 3px rgb(255 255 255 / 0.5), 0 5px 0 var(--line-strong), 0 14px 22px -10px rgb(0 0 0 / 0.35)"
-            : `inset 0 0 0 2px rgb(255 255 255 / 0.16), inset 0 -7px 12px rgb(0 0 0 / 0.28), inset 0 3px 6px rgb(255 255 255 / 0.35), 0 5px 0 ${colour.edge}, 0 16px 26px -10px rgb(0 0 0 / 0.55)`,
+            ? "inset 0 2px 0 rgb(255 255 255 / 0.45), inset 0 -4px 8px rgb(0 0 0 / 0.1), 0 6px 0 var(--line-strong), 0 14px 22px -10px rgb(0 0 0 / 0.35)"
+            : `inset 0 2px 0 rgb(255 255 255 / 0.55), inset 0 0 0 1.5px rgb(255 255 255 / 0.28), inset 0 -8px 14px ${colour.edge}88, 0 6px 0 ${colour.edge}, 0 0 26px -4px ${colour.to}aa, 0 18px 26px -12px rgb(0 0 0 / 0.5)`,
+          backdropFilter: "blur(10px) saturate(160%)",
+          WebkitBackdropFilter: "blur(10px) saturate(160%)",
         }}
       >
-        {locked ? null : <span className="pointer-events-none absolute left-[18%] top-[10%] h-[34%] w-[52%] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgb(255_255_255/0.45),transparent_70%)]" aria-hidden />}
+        <span className="pointer-events-none absolute inset-x-[12%] top-[6%] h-[42%] rounded-[50%] bg-[linear-gradient(180deg,rgb(255_255_255/0.62),rgb(255_255_255/0.05))]" aria-hidden />
         <span className="drop-shadow-[0_2px_2px_rgb(0_0_0/0.35)]">
           <NodeIcon lesson={lesson} />
         </span>
