@@ -1,175 +1,126 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { Eye, Moon, Sun, MonitorSmartphone, X } from "lucide-react";
+import { useCallback, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { designPreview } from "@/lib/brand";
 import { THEME_KEY, type ThemeChoice } from "@/lib/theme";
-import { EmptyState, ErrorState, LockedState, SkeletonScreen, type SkeletonLayout } from "@/components/ui/states";
 
 /* Theme ------------------------------------------------------------------ */
 
+const listeners = new Set<() => void>();
+const subscribe = (fn: () => void) => {
+  listeners.add(fn);
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  mq.addEventListener("change", fn);
+  return () => {
+    listeners.delete(fn);
+    mq.removeEventListener("change", fn);
+  };
+};
+const readChoice = (): ThemeChoice => {
+  try {
+    return (localStorage.getItem(THEME_KEY) as ThemeChoice) || "dark";
+  } catch {
+    return "dark";
+  }
+};
+const readDark = () => document.documentElement.classList.contains("dark");
 
-function applyTheme(choice: ThemeChoice) {
-  const dark =
-    choice === "dark" || (choice === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.classList.toggle("dark", dark);
+function resolve(choice: ThemeChoice) {
+  return choice === "dark" || (choice === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+}
+
+/** Switches theme; with View Transitions the new theme spreads out from the toggle as a circle. */
+function applyTheme(choice: ThemeChoice, origin?: { x: number; y: number }) {
+  const root = document.documentElement;
+  const dark = resolve(choice);
+  const swap = () => {
+    root.classList.toggle("dark", dark);
+    listeners.forEach((l) => l());
+  };
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  if (doc.startViewTransition && !reduce && root.classList.contains("dark") !== dark) {
+    root.style.setProperty("--tx", `${origin?.x ?? window.innerWidth - 80}px`);
+    root.style.setProperty("--ty", `${origin?.y ?? 40}px`);
+    doc.startViewTransition(swap);
+  } else swap();
 }
 
 export function useTheme() {
-  const [theme, setThemeState] = useState<ThemeChoice>("dark");
-  useEffect(() => {
-    try {
-      const stored = (localStorage.getItem(THEME_KEY) as ThemeChoice) || "dark";
-      // Reading a browser-only value after mount; this cannot happen during render.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setThemeState(stored);
-    } catch {}
-  }, []);
-  const setTheme = useCallback((t: ThemeChoice) => {
-    setThemeState(t);
+  const theme = useSyncExternalStore(subscribe, readChoice, () => "dark" as ThemeChoice);
+  const dark = useSyncExternalStore(subscribe, readDark, () => true);
+  const setTheme = useCallback((t: ThemeChoice, origin?: { x: number; y: number }) => {
     try {
       localStorage.setItem(THEME_KEY, t);
     } catch {}
-    applyTheme(t);
+    applyTheme(t, origin);
   }, []);
-  return { theme, setTheme };
+  return { theme, dark, setTheme };
 }
 
+/**
+ * Day and night switch. Day: a sunny sky with clouds and the sun on the left.
+ * Night: a starry sky with the moon on the right.
+ */
 export function ThemeToggle({ className }: { className?: string }) {
-  const { theme, setTheme } = useTheme();
-  const next: ThemeChoice = theme === "light" ? "dark" : theme === "dark" ? "system" : "light";
-  const label = theme === "light" ? "Light theme" : theme === "dark" ? "Dark theme" : "Match device theme";
+  const { dark, setTheme } = useTheme();
+  const onClick = (e: MouseEvent<HTMLButtonElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setTheme(dark ? "light" : "dark", { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  };
   return (
     <button
       type="button"
-      onClick={() => setTheme(next)}
+      role="switch"
+      aria-checked={dark}
+      aria-label="Night mode"
+      title={dark ? "Switch to day" : "Switch to night"}
+      onClick={onClick}
       className={cn(
-        "grid size-10 place-items-center rounded-full text-fg-2 transition-colors hover:bg-subtle hover:text-fg",
+        "relative h-9 w-[74px] shrink-0 overflow-hidden rounded-full shadow-[inset_0_2px_6px_rgb(0_0_0/0.25),0_0_0_1px_rgb(255_255_255/0.12)] transition-transform hover:scale-[1.03] active:scale-95",
         className,
       )}
-      aria-label={`${label}. Switch theme`}
-      title={label}
     >
-      {theme === "light" ? <Sun className="size-5" aria-hidden /> : theme === "dark" ? <Moon className="size-5" aria-hidden /> : <MonitorSmartphone className="size-5" aria-hidden />}
+      {/* skies */}
+      <span className={cn("absolute inset-0 bg-[linear-gradient(180deg,#4fb2ff,#a8dcff)] transition-opacity duration-500", dark ? "opacity-0" : "opacity-100")} aria-hidden />
+      <span className={cn("absolute inset-0 bg-[linear-gradient(180deg,#0a0d33,#2b2373)] transition-opacity duration-500", dark ? "opacity-100" : "opacity-0")} aria-hidden />
+      {/* clouds */}
+      <span className={cn("absolute inset-0 transition-all duration-500", dark ? "translate-y-6 opacity-0" : "translate-y-0 opacity-100")} aria-hidden>
+        <span className="absolute -bottom-2 right-1 size-6 rounded-full bg-white" />
+        <span className="absolute -bottom-3 right-5 size-6 rounded-full bg-white/95" />
+        <span className="absolute bottom-0 right-8 size-4 rounded-full bg-white/90" />
+        <span className="absolute right-3 top-1.5 h-1.5 w-4 rounded-full bg-white/80" />
+      </span>
+      {/* stars */}
+      <span className={cn("absolute inset-0 transition-all duration-500", dark ? "translate-y-0 opacity-100" : "-translate-y-5 opacity-0")} aria-hidden>
+        <span className="absolute left-3 top-2 size-[3px] rounded-full bg-white" />
+        <span className="absolute left-7 top-5 size-[2px] rounded-full bg-white/80" />
+        <span className="absolute left-5 top-[26px] size-[3px] rounded-full bg-white/90" />
+        <span className="absolute left-10 top-2.5 size-[2px] rounded-full bg-white/70" />
+        <span className="absolute left-[30px] top-[14px] size-[2px] rounded-full bg-white" />
+      </span>
+      {/* knob: sun or moon */}
+      <span
+        className={cn(
+          "absolute left-1 top-1 size-7 rounded-full transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
+          dark ? "translate-x-[38px] rotate-[360deg]" : "translate-x-0",
+        )}
+        aria-hidden
+      >
+        <span className={cn("absolute inset-0 rounded-full bg-[radial-gradient(circle_at_35%_35%,#fff7b0,#ffc531_60%,#ff9f1a)] shadow-[0_0_14px_4px_rgb(255_200_60/0.65)] transition-opacity duration-500", dark ? "opacity-0" : "opacity-100")} />
+        <span className={cn("absolute inset-0 rounded-full bg-[radial-gradient(circle_at_35%_35%,#ffffff,#dfe3f5_60%,#b9bfdc)] shadow-[0_0_12px_3px_rgb(200_210_255/0.45)] transition-opacity duration-500", dark ? "opacity-100" : "opacity-0")}>
+          <span className="absolute left-[7px] top-[6px] size-2 rounded-full bg-[#c3c8e2]" />
+          <span className="absolute bottom-[6px] right-[6px] size-1.5 rounded-full bg-[#c3c8e2]" />
+          <span className="absolute bottom-[9px] left-[6px] size-1 rounded-full bg-[#c3c8e2]" />
+        </span>
+      </span>
     </button>
   );
 }
 
-/* Screen-state preview ----------------------------------------------------------- */
+/* Screen states ------------------------------------------------------------ */
 
-export type PreviewState = "default" | "loading" | "empty" | "error" | "locked";
-const STATES: PreviewState[] = ["default", "loading", "empty", "error", "locked"];
-
-const PreviewContext = createContext<{ state: PreviewState; setState: (s: PreviewState) => void }>({
-  state: "default",
-  setState: () => {},
-});
-
-export function PreviewProvider({ children }: { children: ReactNode }) {
-  const [state, setStateRaw] = useState<PreviewState>("default");
-
-  useEffect(() => {
-    const read = () => {
-      const s = new URLSearchParams(window.location.search).get("state") as PreviewState | null;
-      setStateRaw(s && STATES.includes(s) ? s : "default");
-    };
-    read();
-    window.addEventListener("popstate", read);
-    return () => window.removeEventListener("popstate", read);
-  }, []);
-
-  const setState = useCallback((s: PreviewState) => {
-    setStateRaw(s);
-    const url = new URL(window.location.href);
-    if (s === "default") url.searchParams.delete("state");
-    else url.searchParams.set("state", s);
-    window.history.replaceState(null, "", url);
-  }, []);
-
-  return <PreviewContext.Provider value={{ state, setState }}>{children}</PreviewContext.Provider>;
-}
-
-export function usePreviewState() {
-  return useContext(PreviewContext);
-}
-
-/**
- * Wrap a screen's main content. In design preview, reviewers can flip the
- * screen into each state from the floating bar. In production the real
- * data layer drives these same states (Phase 02).
- */
-export function ScreenState({
-  skeleton = "list",
-  empty,
-  error,
-  locked,
-  children,
-}: {
-  skeleton?: SkeletonLayout;
-  empty?: { title: string; body: string; action?: { label: string; href: string }; icon?: ReactNode };
-  error?: { title?: string; body?: string };
-  locked?: { title: string; body: string; requirement?: string; action?: { label: string; href: string } };
-  children: ReactNode;
-}) {
-  const { state } = usePreviewState();
-  if (state === "loading") return <SkeletonScreen layout={skeleton} />;
-  if (state === "empty" && empty) return <EmptyState {...empty} />;
-  if (state === "error") return <ErrorState {...error} />;
-  if (state === "locked" && locked) return <LockedState {...locked} />;
+/** Wrapper kept for screens that will switch on real loading and error states. */
+export function ScreenState({ children }: { skeleton?: string; empty?: unknown; error?: unknown; locked?: unknown; children: ReactNode }) {
   return <>{children}</>;
-}
-
-export function PreviewBar() {
-  const { state, setState } = usePreviewState();
-  const [open, setOpen] = useState(false);
-  if (!designPreview) return null;
-  return (
-    <div className="fixed bottom-[5.25rem] left-3 z-50 print:hidden lg:bottom-4 lg:left-auto lg:right-4">
-      {open ? (
-        <div className="w-64 rounded-md border border-line-strong bg-elevated p-3 shadow-float animate-pop">
-          <div className="mb-2 flex items-center justify-between">
-            <p className="text-small font-bold">Design preview</p>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="grid size-8 place-items-center rounded-full text-fg-2 hover:bg-subtle"
-              aria-label="Close design preview"
-            >
-              <X className="size-4" aria-hidden />
-            </button>
-          </div>
-          <p className="mb-3 text-caption text-fg-2">
-            Screens use sample data and nothing is saved yet. Show this screen as:
-          </p>
-          <div role="radiogroup" aria-label="Screen state" className="grid grid-cols-2 gap-1.5">
-            {STATES.map((s) => (
-              <button
-                key={s}
-                type="button"
-                role="radio"
-                aria-checked={state === s}
-                onClick={() => setState(s)}
-                className={cn(
-                  "h-9 rounded-full text-small font-bold capitalize transition-colors",
-                  state === s ? "bg-brand text-on-ink" : "bg-subtle text-fg-2 hover:text-fg",
-                )}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="flex h-9 items-center gap-2 rounded-full border border-line-strong bg-elevated/90 px-3.5 text-caption font-bold text-fg-2 shadow-float backdrop-blur hover:text-fg"
-        >
-          <Eye className="size-4" aria-hidden />
-          Preview{state !== "default" ? `: ${state}` : ""}
-        </button>
-      )}
-    </div>
-  );
 }

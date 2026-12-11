@@ -10,118 +10,272 @@ function rng(seed: number) {
   };
 }
 
-/** Night city with a clock tower, Ferris wheel and bridge over a river. Original artwork. */
-export function CityNight({ className, height = 320 }: { className?: string; height?: number | string }) {
-  const id = useId().replace(/:/g, "");
-  const r = rng(7);
-  const stars = Array.from({ length: 70 }, () => ({ x: r() * 1200, y: r() * 170, s: r() * 1.4 + 0.3, o: r() * 0.7 + 0.2 }));
-  // background towers
-  const far = Array.from({ length: 34 }, (_, i) => ({ x: i * 36 + r() * 10, w: 24 + r() * 22, h: 50 + r() * 70 }));
-  const near: { x: number; w: number; h: number }[] = [];
-  let x = 0;
-  while (x < 1200) {
-    const w = 40 + r() * 60;
-    near.push({ x, w, h: 40 + r() * 80 });
-    x += w + 4;
+type Palette = {
+  sky: [string, string, string];
+  far: string;
+  mid: string;
+  near: string;
+  trim: string;
+  window: string;
+  windowOdds: number;
+  river: [string, string];
+  shimmer: string;
+  eye: [string, string];
+  capsule: string;
+  clock: string;
+};
+
+const palettes: Record<"night" | "day", Palette> = {
+  night: {
+    sky: ["#1a1060", "#4b2a9e", "#c15fd8"],
+    far: "#2f1e78",
+    mid: "#24155f",
+    near: "#190f47",
+    trim: "#3b2894",
+    window: "#ffd77a",
+    windowOdds: 0.5,
+    river: ["#5b37c8", "#0b0b2e"],
+    shimmer: "#ffd27a",
+    eye: ["#ff8fe3", "#7d8bff"],
+    capsule: "#ffd2f5",
+    clock: "#ffe7a8",
+  },
+  day: {
+    sky: ["#bcd7ff", "#d9e6ff", "#ffd9c2"],
+    far: "#c9c3f1",
+    mid: "#a69ee4",
+    near: "#8378cf",
+    trim: "#b3aaea",
+    window: "#ffffff",
+    windowOdds: 0.82,
+    river: ["#a9c8ff", "#e9f1ff"],
+    shimmer: "#ffffff",
+    eye: ["#ffffff", "#c7d2ff"],
+    capsule: "#ffffff",
+    clock: "#fff6de",
+  },
+};
+
+/**
+ * London skyline: Palace of Westminster with the Elizabeth Tower, Westminster
+ * Bridge with a red bus, the London Eye, St Paul's, the Gherkin, the Shard and
+ * Tower Bridge over the Thames. Night has stars and a moon; morning has a low
+ * sun, clouds and birds. Original artwork.
+ */
+export function London({ time, className, height = 320 }: { time: "night" | "day"; className?: string; height?: number | string }) {
+  const id = useId().replace(/:/g, "") + time;
+  const p = palettes[time];
+  const night = time === "night";
+  const r = rng(11);
+  const stars = Array.from({ length: 80 }, () => ({ x: r() * 1440, y: r() * 190, s: r() * 1.3 + 0.3, o: r() * 0.7 + 0.2 }));
+  const blocks: { x: number; w: number; h: number }[] = [];
+  let x = 640;
+  while (x < 1460) {
+    const w = 26 + r() * 38;
+    blocks.push({ x, w, h: 34 + r() * 74 });
+    x += w + 3;
   }
-  const windows = near.flatMap((b) =>
-    Array.from({ length: Math.floor((b.w * b.h) / 420) }, () => ({
-      x: b.x + 6 + r() * (b.w - 14),
-      y: 300 - b.h + 8 + r() * (b.h - 18),
-      on: r() > 0.45,
-    })),
+  const lit = blocks.flatMap((b) =>
+    Array.from({ length: Math.floor((b.w * b.h) / 260) }, () => ({ x: b.x + 4 + r() * (b.w - 9), y: 330 - b.h + 6 + r() * (b.h - 14), on: r() < p.windowOdds })),
   );
-  const spokes = Array.from({ length: 16 }, (_, i) => (i / 16) * Math.PI * 2);
+  const spokes = Array.from({ length: 24 }, (_, i) => (i / 24) * Math.PI * 2);
+  const spires = Array.from({ length: 15 }, (_, i) => 108 + i * 18);
   return (
-    <svg viewBox="0 0 1200 380" preserveAspectRatio="xMidYMax slice" className={cn("block w-full", className)} style={{ height }} aria-hidden>
+    <svg viewBox="0 0 1440 400" preserveAspectRatio="xMidYMax slice" className={cn("block w-full", className)} style={{ height }} aria-hidden>
       <defs>
         <linearGradient id={`${id}sky`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1a1060" stopOpacity="0" />
-          <stop offset="0.55" stopColor="#4b2a9e" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#c15fd8" stopOpacity="0.75" />
+          <stop offset="0" stopColor={p.sky[0]} stopOpacity="0" />
+          <stop offset="0.55" stopColor={p.sky[1]} stopOpacity={night ? 0.55 : 0.7} />
+          <stop offset="1" stopColor={p.sky[2]} stopOpacity={night ? 0.75 : 0.95} />
         </linearGradient>
-        <radialGradient id={`${id}moon`} cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#ffe9b8" />
-          <stop offset="0.4" stopColor="#ffd2f0" stopOpacity="0.6" />
-          <stop offset="1" stopColor="#ff9be0" stopOpacity="0" />
+        <radialGradient id={`${id}glow`} cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor={night ? "#ffe9b8" : "#fff1c4"} />
+          <stop offset="0.35" stopColor={night ? "#ffd2f0" : "#ffc98a"} stopOpacity="0.6" />
+          <stop offset="1" stopColor={night ? "#ff9be0" : "#ffb070"} stopOpacity="0" />
         </radialGradient>
         <linearGradient id={`${id}river`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#6a3fd0" stopOpacity="0.8" />
-          <stop offset="1" stopColor="#0b0b2e" />
+          <stop offset="0" stopColor={p.river[0]} stopOpacity="0.9" />
+          <stop offset="1" stopColor={p.river[1]} />
         </linearGradient>
-        <linearGradient id={`${id}wheel`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ff8fe3" />
-          <stop offset="1" stopColor="#7d8bff" />
+        <linearGradient id={`${id}eye`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor={p.eye[0]} />
+          <stop offset="1" stopColor={p.eye[1]} />
         </linearGradient>
         <filter id={`${id}blur`} x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="3" />
         </filter>
       </defs>
-      <rect width="1200" height="380" fill={`url(#${id}sky)`} />
-      {stars.map((s, i) => (
-        <circle key={i} cx={s.x} cy={s.y} r={s.s} fill="#fff" opacity={s.o} />
+
+      <rect width="1440" height="400" fill={`url(#${id}sky)`} />
+
+      {night ? (
+        <g>
+          {stars.map((s, i) => (
+            <circle key={i} cx={s.x} cy={s.y} r={s.s} fill="#fff" opacity={s.o} />
+          ))}
+          <circle cx="1010" cy="96" r="92" fill={`url(#${id}glow)`} />
+          <circle cx="1010" cy="96" r="25" fill="#fff4d6" opacity="0.95" />
+        </g>
+      ) : (
+        <g>
+          <circle cx="1010" cy="120" r="120" fill={`url(#${id}glow)`} />
+          <circle cx="1010" cy="120" r="32" fill="#ffe08a" />
+          <g fill="#fff" className="cloud-drift">
+            <g opacity="0.95">
+              <ellipse cx="230" cy="78" rx="58" ry="17" />
+              <ellipse cx="262" cy="64" rx="34" ry="21" />
+              <ellipse cx="205" cy="68" rx="25" ry="15" />
+            </g>
+            <g opacity="0.85">
+              <ellipse cx="760" cy="58" rx="70" ry="16" />
+              <ellipse cx="792" cy="44" rx="36" ry="20" />
+            </g>
+            <g opacity="0.9">
+              <ellipse cx="1290" cy="92" rx="62" ry="16" />
+              <ellipse cx="1262" cy="80" rx="32" ry="18" />
+            </g>
+          </g>
+          <path d="M460 112 q6 -6 12 0 q6 -6 12 0 M500 96 q5 -5 10 0 q5 -5 10 0 M432 128 q4 -4 8 0 q4 -4 8 0" stroke="#6b62b8" strokeWidth="2" fill="none" strokeLinecap="round" opacity="0.6" />
+        </g>
+      )}
+
+      {/* City blocks behind the landmarks */}
+      <g fill={p.far} opacity="0.85">
+        {blocks.map((b, i) => (
+          <rect key={i} x={b.x} y={330 - b.h} width={b.w} height={b.h} />
+        ))}
+      </g>
+      {lit.map((w, i) => (w.on ? <rect key={i} x={w.x} y={w.y} width="3" height="4" fill={p.window} opacity={night ? 0.85 : 0.6} /> : null))}
+
+      {/* St Paul's Cathedral */}
+      <g fill={p.mid}>
+        <rect x="738" y="288" width="64" height="42" />
+        <rect x="752" y="266" width="36" height="24" />
+        <path d="M748 268 A22 24 0 0 1 792 268 Z" />
+        <rect x="767" y="232" width="6" height="14" />
+        <path d="M770 222 v12 M765 227 h10" stroke={p.mid} strokeWidth="2" />
+      </g>
+      {/* The Gherkin */}
+      <path d="M884 330 C880 284 888 250 902 234 C916 250 924 284 920 330 Z" fill={p.mid} />
+      <path d="M889 300 L915 284 M887 276 L917 262 M890 254 L912 246" stroke={p.trim} strokeWidth="1.5" opacity="0.7" />
+      {/* The Shard */}
+      <path d="M1012 330 L1038 140 L1041 132 L1046 140 L1072 330 Z" fill={p.mid} />
+      <path d="M1041 132 L1041 330" stroke={p.trim} strokeWidth="1.5" opacity="0.6" />
+
+      {/* Palace of Westminster */}
+      <g fill={p.near}>
+        <rect x="60" y="210" width="44" height="120" />
+        <path d="M58 210 h48 l-4 -8 h-40 Z" />
+        {[62, 74, 86, 98].map((px) => (
+          <path key={px} d={`M${px} 202 l2 -10 l2 10 Z`} />
+        ))}
+        <rect x="104" y="266" width="196" height="64" />
+        {spires.map((sx) => (
+          <path key={sx} d={`M${sx} 266 l3 -14 l3 14 Z`} />
+        ))}
+        {/* Elizabeth Tower */}
+        <rect x="300" y="150" width="36" height="180" />
+        <rect x="295" y="158" width="46" height="40" rx="2" />
+        <rect x="302" y="122" width="32" height="36" />
+        <path d="M298 124 L318 68 L338 124 Z" />
+        <rect x="317" y="52" width="2" height="18" />
+        <path d="M296 160 l2 -10 l2 10 Z M336 160 l2 -10 l2 10 Z" />
+      </g>
+      <g>
+        {night ? <circle cx="318" cy="178" r="20" fill={p.clock} opacity="0.35" filter={`url(#${id}blur)`} /> : null}
+        <circle cx="318" cy="178" r="14" fill={p.clock} stroke={p.trim} strokeWidth="2" />
+        <path d="M318 178 L318 168 M318 178 L325 181" stroke={p.near} strokeWidth="2" strokeLinecap="round" />
+      </g>
+      {/* Palace windows */}
+      {Array.from({ length: 9 }, (_, i) => (
+        <rect key={i} x={116 + i * 20} y="284" width="5" height="12" rx="2" fill={p.window} opacity={night ? 0.7 : 0.45} />
       ))}
-      <circle cx="860" cy="120" r="90" fill={`url(#${id}moon)`} />
-      <circle cx="860" cy="120" r="26" fill="#fff4d6" opacity="0.9" />
-      {/* far skyline */}
-      <g fill="#3a2382" opacity="0.75">
-        {far.map((b, i) => (
-          <rect key={i} x={b.x} y={300 - b.h - 30} width={b.w} height={b.h + 30} />
+
+      {/* London Eye */}
+      <g transform="translate(590 205)">
+        <path d="M0 0 L-34 125 M0 0 L-6 125" stroke={p.near} strokeWidth="5" strokeLinecap="round" />
+        <g className="eye-spin">
+          {night ? <circle r="106" fill="none" stroke={`url(#${id}eye)`} strokeWidth="5" filter={`url(#${id}blur)`} opacity="0.75" /> : null}
+          <circle r="106" fill="none" stroke={`url(#${id}eye)`} strokeWidth="3" />
+          <circle r="96" fill="none" stroke={p.eye[1]} strokeOpacity="0.45" strokeWidth="1" />
+          {spokes.map((a, i) => (
+            <g key={i}>
+              <line x1="0" y1="0" x2={Math.cos(a) * 106} y2={Math.sin(a) * 106} stroke={p.eye[1]} strokeOpacity="0.4" strokeWidth="1" />
+              <ellipse cx={Math.cos(a) * 112} cy={Math.sin(a) * 112} rx="5" ry="4" fill={p.capsule} opacity="0.95" />
+            </g>
+          ))}
+        </g>
+        <circle r="9" fill={p.near} />
+        <circle r="4" fill={p.capsule} />
+      </g>
+
+      {/* Tower Bridge */}
+      <g fill={p.near}>
+        <path d="M1110 318 Q1160 300 1188 214" stroke={p.near} strokeWidth="4" fill="none" />
+        <path d="M1394 214 Q1420 300 1450 318" stroke={p.near} strokeWidth="4" fill="none" />
+        <rect x="1184" y="196" width="48" height="134" />
+        <rect x="1350" y="196" width="48" height="134" />
+        <path d="M1180 198 L1208 150 L1236 198 Z M1346 198 L1374 150 L1402 198 Z" />
+        {[1182, 1226, 1348, 1392].map((tx) => (
+          <path key={tx} d={`M${tx} 198 v-22 l4 -8 l4 8 v22 Z`} />
+        ))}
+        <rect x="1232" y="204" width="118" height="7" />
+        <rect x="1232" y="216" width="118" height="5" />
+        <rect x="1232" y="296" width="118" height="8" />
+        <rect x="1100" y="304" width="350" height="6" />
+      </g>
+      {[1196, 1214, 1362, 1380].map((wx) => (
+        <rect key={wx} x={wx} y="232" width="6" height="16" rx="3" fill={p.window} opacity={night ? 0.75 : 0.5} />
+      ))}
+
+      {/* Westminster Bridge and a red bus */}
+      <g fill={p.near}>
+        <rect x="336" y="308" width="230" height="8" />
+        {[352, 404, 456, 508].map((ax) => (
+          <path key={ax} d={`M${ax} 316 h44 v14 a22 12 0 0 0 -44 0 Z`} />
         ))}
       </g>
-      {/* Ferris wheel */}
-      <g transform="translate(960 190)">
-        <circle r="84" fill="none" stroke={`url(#${id}wheel)`} strokeWidth="4" filter={`url(#${id}blur)`} opacity="0.8" />
-        <circle r="84" fill="none" stroke={`url(#${id}wheel)`} strokeWidth="2.5" />
-        <circle r="66" fill="none" stroke="#c9a8ff" strokeOpacity="0.4" strokeWidth="1" />
-        {spokes.map((a, i) => (
-          <g key={i}>
-            <line x1="0" y1="0" x2={Math.cos(a) * 84} y2={Math.sin(a) * 84} stroke="#c9a8ff" strokeOpacity="0.45" strokeWidth="1.2" />
-            <circle cx={Math.cos(a) * 84} cy={Math.sin(a) * 84} r="4" fill="#ffd2f5" />
-          </g>
+      <g className="bus-drive">
+        <rect x="380" y="280" width="54" height="28" rx="5" fill="#e3342f" />
+        <rect x="380" y="292" width="54" height="2" fill="#b4231f" />
+        {[384, 396, 408, 420].map((bx) => (
+          <rect key={bx} x={bx} y="283" width="9" height="6" rx="1.5" fill={night ? "#ffe39a" : "#dff1ff"} />
         ))}
-        <circle r="7" fill="#ffd2f5" />
-        <path d="M-6 0 L-40 112 M6 0 L40 112" stroke="#2a1966" strokeWidth="6" />
-      </g>
-      {/* clock tower */}
-      <g transform="translate(250 0)">
-        <rect x="-26" y="120" width="52" height="200" fill="#25145e" />
-        <rect x="-32" y="112" width="64" height="16" fill="#2d1a6e" />
-        <rect x="-22" y="70" width="44" height="46" fill="#2d1a6e" />
-        <circle cx="0" cy="93" r="16" fill="#ffe8a8" />
-        <circle cx="0" cy="93" r="22" fill="#ffd36e" opacity="0.35" filter={`url(#${id}blur)`} />
-        <path d="M0 93 L0 82 M0 93 L8 97" stroke="#3a2370" strokeWidth="2.4" strokeLinecap="round" />
-        <path d="M-24 70 L0 18 L24 70 Z" fill="#2a1868" />
-        <path d="M0 18 L0 4" stroke="#2a1868" strokeWidth="3" />
-        {[140, 175, 210, 245, 280].map((yy) => (
-          <g key={yy}>
-            <rect x="-15" y={yy} width="8" height="18" fill="#ffd36e" opacity="0.8" />
-            <rect x="7" y={yy} width="8" height="18" fill="#ffd36e" opacity="0.55" />
-          </g>
+        {[384, 396, 408, 420].map((bx) => (
+          <rect key={bx + 1} x={bx} y="296" width="9" height="6" rx="1.5" fill={night ? "#ffe39a" : "#dff1ff"} />
         ))}
-        <rect x="-110" y="200" width="84" height="120" fill="#23135a" />
-        <path d="M-110 200 L-68 168 L-26 200 Z" fill="#23135a" />
+        <circle cx="391" cy="309" r="4" fill="#1b1340" />
+        <circle cx="423" cy="309" r="4" fill="#1b1340" />
       </g>
-      {/* near skyline */}
-      <g fill="#170c45">
-        {near.map((b, i) => (
-          <rect key={i} x={b.x} y={300 - b.h} width={b.w} height={b.h + 10} />
-        ))}
-      </g>
-      {windows.map((w, i) => (w.on ? <rect key={i} x={w.x} y={w.y} width="4" height="5" fill="#ffd77a" opacity="0.85" /> : null))}
-      {/* bridge */}
-      <g stroke="#2b1a6e" strokeWidth="5" fill="none">
-        <path d="M380 300 Q470 250 560 300 Q650 250 740 300" />
-      </g>
-      <rect x="360" y="296" width="400" height="8" fill="#2b1a6e" />
-      {/* river */}
-      <rect y="300" width="1200" height="80" fill={`url(#${id}river)`} />
-      <g opacity="0.5">
-        {Array.from({ length: 40 }, (_, i) => (
-          <rect key={i} x={(i * 97) % 1200} y={312 + ((i * 13) % 50)} width={20 + ((i * 7) % 40)} height="2" fill="#ffd2f5" opacity={0.3 + ((i * 3) % 5) / 10} />
+
+      {/* The Thames */}
+      <rect x="0" y="328" width="1440" height="6" fill={p.trim} />
+      <rect x="0" y="334" width="1440" height="66" fill={`url(#${id}river)`} />
+      <g stroke={p.shimmer} strokeLinecap="round" opacity={night ? 0.45 : 0.7}>
+        {[
+          [300, 346, 36],
+          [560, 352, 60],
+          [600, 368, 30],
+          [1000, 348, 44],
+          [1260, 360, 70],
+          [1360, 376, 34],
+          [140, 372, 52],
+          [820, 380, 40],
+        ].map(([sx, sy, len], i) => (
+          <line key={i} x1={sx} y1={sy} x2={sx + len} y2={sy} strokeWidth="2" />
         ))}
       </g>
     </svg>
+  );
+}
+
+/** The London skyline that follows the theme: night in dark mode, morning in light mode. */
+export function CityNight({ className, height = 320 }: { className?: string; height?: number | string }) {
+  return (
+    <>
+      <London time="night" height={height} className={cn("hidden dark:block", className)} />
+      <London time="day" height={height} className={cn("dark:hidden", className)} />
+    </>
   );
 }
 

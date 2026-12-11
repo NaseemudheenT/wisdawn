@@ -262,12 +262,34 @@ function StarLayer({ stars, className }: { stars: typeof STARS.far; className: s
   );
 }
 
-/* Live star field behind the app in the dark theme: two layers drift and react to the pointer. */
+const CLOUDS = [
+  { top: "8%", w: 220, dur: 140, delay: -20, o: 0.75 },
+  { top: "22%", w: 160, dur: 110, delay: -70, o: 0.6 },
+  { top: "5%", w: 280, dur: 170, delay: -120, o: 0.55 },
+  { top: "34%", w: 140, dur: 125, delay: -40, o: 0.45 },
+];
+
+/* Live sky behind the app: drifting, twinkling stars at night; slow clouds in the morning. Both react to the pointer. */
 export function Starfield() {
   return (
-    <div className="pointer-events-none fixed inset-0 -z-10 hidden overflow-hidden dark:block" aria-hidden>
-      <StarLayer stars={STARS.far} className="parallax-far absolute -inset-8" />
-      <StarLayer stars={STARS.near} className="parallax-near absolute -inset-8" />
-    </div>
+    <>
+      <div className="pointer-events-none fixed inset-0 -z-10 hidden overflow-hidden dark:block" aria-hidden>
+        <StarLayer stars={STARS.far} className="parallax-far absolute -inset-8" />
+        <StarLayer stars={STARS.near} className="parallax-near absolute -inset-8" />
+      </div>
+      <div className="parallax-far pointer-events-none fixed inset-0 -z-10 overflow-hidden dark:hidden" aria-hidden>
+        {CLOUDS.map((c, i) => (
+          <div
+            key={i}
+            className="absolute left-0"
+            style={{ top: c.top, width: c.w, height: c.w * 0.32, opacity: c.o, animation: `sky-cloud ${c.dur}s linear ${c.delay}s infinite` }}
+          >
+            <span className="absolute inset-x-0 bottom-0 h-1/2 rounded-full bg-white blur-[2px]" />
+            <span className="absolute bottom-[25%] left-[18%] h-[75%] w-[38%] rounded-full bg-white blur-[2px]" />
+            <span className="absolute bottom-[25%] left-[45%] h-full w-[34%] rounded-full bg-white blur-[2px]" />
+          </div>
+        ))}
+      </div>
+    </>
   );
 }

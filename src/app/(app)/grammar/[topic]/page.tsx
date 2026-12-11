@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Check, X } from "lucide-react";
-import { DEMO_LESSON_ID } from "@/data/curriculum";
 import { grammarTopics, presentSimple as g } from "@/data/library";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, LevelBadge, levelIdFromCode, PageHeader } from "@/components/ui/primitives";
@@ -31,7 +30,7 @@ export default async function GrammarTopicPage({ params }: PageProps<"/grammar/[
         {!full ? (
           <EmptyState
             title="This topic is being written"
-            body="Every grammar topic follows the same structure as the present simple page: uses, form, spelling, exceptions, common mistakes and practice. Content arrives in Phase 04."
+            body="This topic is being written and will appear here soon."
             action={{ label: "See the present simple", href: "/grammar/present-simple" }}
           />
         ) : (
@@ -108,7 +107,7 @@ export default async function GrammarTopicPage({ params }: PageProps<"/grammar/[
 
             <div className="flex flex-col gap-3 rounded-lg bg-subtle p-5 sm:flex-row sm:items-center">
               <p className="flex-1 text-fg-2">Guided practice, then a 5-question test. Pass it to mark this topic as mastered.</p>
-              <ButtonLink href={`/lesson/${DEMO_LESSON_ID}`}>Practise this rule</ButtonLink>
+              <ButtonLink href="/practice-session/grammar">Practise grammar</ButtonLink>
             </div>
           </div>
         )}

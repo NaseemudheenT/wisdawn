@@ -2,7 +2,7 @@
 
 Generated from `src/data/screens.ts`. Do not edit by hand; run `npm run docs:inventory`.
 
-**79 screens** in 11 areas. Every screen is implemented in the Phase 01 build with sample data. Append `?state=loading`, `?state=empty`, `?state=error` or `?state=locked` to any route to see that state, or use the Preview control.
+**71 screens** in 11 areas. Every screen is implemented in the Phase 01 build with sample data. Append `?state=loading`, `?state=empty`, `?state=error` or `?state=locked` to any route to see that state, or use the Preview control.
 
 - [A. Start and setup](#a-start-and-setup)
 - [B. Onboarding](#b-onboarding)
@@ -35,12 +35,12 @@ Generated from `src/data/screens.ts`. Do not edit by hand; run `npm run docs:inv
 | Responsive | Centred column on every size; the city crops from the centre on phones |
 | Navigates to | /setup |
 
-### Quick setup
+### Profile setup
 
 | | |
 |---|---|
 | Route | `/setup` |
-| Purpose | Three questions on one page: level, goals, daily time. No account or password. |
+| Purpose | Shown once: name, avatar, language, country, age, level, goals and daily goal. Saved on the device; no account or password. |
 | Layout | Logo, title, three numbered glass cards, Let's go button |
 | Components | Level radio cards, goal checkboxes with icon tiles, daily-time options |
 | Buttons and actions | Choose level, goals and time; Let's go; Take a short placement test |
@@ -245,28 +245,11 @@ Generated from `src/data/screens.ts`. Do not edit by hand; run `npm run docs:inv
 | Responsive | Phone: single column, top bar and bottom tabs. Tablet: wider column. Desktop: sidebar, content column, right rail from 1280px |
 | Navigates to | /lesson/…, /learn/unit/…/exam |
 
-### Unit examination
-
-| | |
-|---|---|
-| Route | `/learn/unit/pre-a1-u1/exam` |
-| Purpose | Explain exam rules, show results, and gate the exam until the unit is finished. |
-| Layout | Header; result card (if passed) or locked card; how it works; what happens if you don't pass; actions |
-| Components | Per-section scores, rules list, retake policy |
-| Buttons and actions | Start exam / Retake exam, Review this unit first |
-| Empty state | Not applicable |
-| Loading state | Skeleton title, text lines and panel |
-| Error state | Inline error card with plain reason and Try again; cached content stays visible offline |
-| Success state | Passed with per-skill scores |
-| Locked state | “Finish the unit first” with lessons left |
-| Responsive | Phone: single column, top bar and bottom tabs. Tablet: wider column. Desktop: sidebar, content column, right rail from 1280px |
-| Navigates to | /lesson/…, /review |
-
 ### Locked lesson
 
 | | |
 |---|---|
-| Route | `/lesson/l17` |
+| Route | `/lesson/l20` |
 | Purpose | Explain why a lesson can't be opened yet. |
 | Layout | Centred locked state |
 | Components | Locked state with requirement |
@@ -691,6 +674,23 @@ Generated from `src/data/screens.ts`. Do not edit by hand; run `npm run docs:inv
 | Responsive | Phone: single column, top bar and bottom tabs. Tablet: wider column. Desktop: sidebar, content column, right rail from 1280px |
 | Navigates to | /lesson/… |
 
+### Practice session
+
+| | |
+|---|---|
+| Route | `/practice-session` |
+| Purpose | Ten mixed questions drawn from finished lessons; each skill lab filters by skill. |
+| Layout | Same player as lessons |
+| Components | Lesson player, completion summary |
+| Buttons and actions | Answer, check, continue, practise again |
+| Empty state | Shown until a lesson is finished |
+| Loading state | Skeleton title, text lines and panel |
+| Error state | Inline error card with plain reason and Try again; cached content stays visible offline |
+| Success state | Not applicable |
+| Locked state | Not applicable |
+| Responsive | Single column; outline panel on wide screens |
+| Navigates to | /learn, /mistakes |
+
 ### Speak hub
 
 | | |
@@ -795,40 +795,6 @@ Generated from `src/data/screens.ts`. Do not edit by hand; run `npm run docs:inv
 | Responsive | Phone: single column, top bar and bottom tabs. Tablet: wider column. Desktop: sidebar, content column, right rail from 1280px |
 | Navigates to | /speak |
 
-### Daily challenges
-
-| | |
-|---|---|
-| Route | `/challenges` |
-| Purpose | Today's challenge and all challenge modes. |
-| Layout | App shell with page header and content column |
-| Components | Daily challenge card, mode rows |
-| Buttons and actions | Start challenge |
-| Empty state | Not applicable |
-| Loading state | Skeleton rows matching the list |
-| Error state | Inline error card with plain reason and Try again; cached content stays visible offline |
-| Success state | Not applicable |
-| Locked state | Mixed-skill exam opens at A1 |
-| Responsive | Phone: single column, top bar and bottom tabs. Tablet: wider column. Desktop: sidebar, content column, right rail from 1280px |
-| Navigates to | /lesson/… |
-
-### Revision centre
-
-| | |
-|---|---|
-| Route | `/review` |
-| Purpose | What's due, what's coming, and what to re-check. |
-| Layout | App shell with page header and content column |
-| Components | Due count, 7-day schedule chart, re-check rows |
-| Buttons and actions | Start review, re-check topics, Mistake notebook, Flashcards |
-| Empty state | Nothing to review today |
-| Loading state | Skeleton hero, stat row and panels |
-| Error state | Inline error card with plain reason and Try again; cached content stays visible offline |
-| Success state | Not applicable |
-| Locked state | Not applicable |
-| Responsive | Phone: single column, top bar and bottom tabs. Tablet: wider column. Desktop: sidebar, content column, right rail from 1280px |
-| Navigates to | /lesson/…, /mistakes, /flashcards |
-
 ### Mistake notebook
 
 | | |
@@ -859,23 +825,6 @@ Generated from `src/data/screens.ts`. Do not edit by hand; run `npm run docs:inv
 | Loading state | Skeleton title, text lines and panel |
 | Error state | Inline error card with plain reason and Try again; cached content stays visible offline |
 | Success state | Not applicable |
-| Locked state | Not applicable |
-| Responsive | Phone: single column, top bar and bottom tabs. Tablet: wider column. Desktop: sidebar, content column, right rail from 1280px |
-| Navigates to | — |
-
-### Flashcards
-
-| | |
-|---|---|
-| Route | `/flashcards` |
-| Purpose | Quick recall with spaced-repetition ratings. |
-| Layout | App shell with page header and content column |
-| Components | Deck cards, flip card, Again/Hard/Good/Easy |
-| Buttons and actions | Show meaning, rate |
-| Empty state | No cards yet |
-| Loading state | Skeleton cards in the same grid |
-| Error state | Inline error card with plain reason and Try again; cached content stays visible offline |
-| Success state | Deck finished summary |
 | Locked state | Not applicable |
 | Responsive | Phone: single column, top bar and bottom tabs. Tablet: wider column. Desktop: sidebar, content column, right rail from 1280px |
 | Navigates to | — |
@@ -913,23 +862,6 @@ Generated from `src/data/screens.ts`. Do not edit by hand; run `npm run docs:inv
 | Locked state | Not applicable |
 | Responsive | Phone: single column, top bar and bottom tabs. Tablet: wider column. Desktop: sidebar, content column, right rail from 1280px |
 | Navigates to | /lesson/… |
-
-### Vocabulary notebook
-
-| | |
-|---|---|
-| Route | `/notebook` |
-| Purpose | Saved words, rules and personal notes. |
-| Layout | App shell with page header and content column |
-| Components | Tabs, word rows with strength meter, rule cards, notes editor |
-| Buttons and actions | Play word, add note, delete note |
-| Empty state | Notebook empty |
-| Loading state | Skeleton rows matching the list |
-| Error state | Inline error card with plain reason and Try again; cached content stays visible offline |
-| Success state | Not applicable |
-| Locked state | Not applicable |
-| Responsive | Phone: single column, top bar and bottom tabs. Tablet: wider column. Desktop: sidebar, content column, right rail from 1280px |
-| Navigates to | — |
 
 ## H. Gamification
 
@@ -984,7 +916,7 @@ Generated from `src/data/screens.ts`. Do not edit by hand; run `npm run docs:inv
 | Responsive | Phone: single column, top bar and bottom tabs. Tablet: wider column. Desktop: sidebar, content column, right rail from 1280px |
 | Navigates to | — |
 
-### Rewards
+### Shop
 
 | | |
 |---|---|
@@ -1017,23 +949,6 @@ Generated from `src/data/screens.ts`. Do not edit by hand; run `npm run docs:inv
 | Locked state | Leagues open after the first lesson |
 | Responsive | Phone: single column, top bar and bottom tabs. Tablet: wider column. Desktop: sidebar, content column, right rail from 1280px |
 | Navigates to | /settings/privacy |
-
-### Friends and challenge invitations
-
-| | |
-|---|---|
-| Route | `/friends` |
-| Purpose | Study with friends and accept challenges. |
-| Layout | App shell with page header and content column |
-| Components | Invite dialog, invitation cards, friend rows |
-| Buttons and actions | Invite a friend, Accept, Decline |
-| Empty state | Learning is easier together |
-| Loading state | Skeleton rows matching the list |
-| Error state | Inline error card with plain reason and Try again; cached content stays visible offline |
-| Success state | Not applicable |
-| Locked state | Not applicable |
-| Responsive | Phone: single column, top bar and bottom tabs. Tablet: wider column. Desktop: sidebar, content column, right rail from 1280px |
-| Navigates to | — |
 
 ### Certificates
 
@@ -1122,23 +1037,6 @@ Generated from `src/data/screens.ts`. Do not edit by hand; run `npm run docs:inv
 | Responsive | Phone: single column, top bar and bottom tabs. Tablet: wider column. Desktop: sidebar, content column, right rail from 1280px |
 | Navigates to | — |
 
-### Notification settings
-
-| | |
-|---|---|
-| Route | `/settings/notifications` |
-| Purpose | Choose which reminders arrive and when. |
-| Layout | App shell with page header and content column |
-| Components | Selects and switches; security alerts always on |
-| Buttons and actions | — |
-| Empty state | Not applicable |
-| Loading state | Skeleton fields and button |
-| Error state | Inline error card with plain reason and Try again; cached content stays visible offline |
-| Success state | Not applicable |
-| Locked state | Not applicable |
-| Responsive | Phone: single column, top bar and bottom tabs. Tablet: wider column. Desktop: sidebar, content column, right rail from 1280px |
-| Navigates to | — |
-
 ### Notifications inbox
 
 | | |
@@ -1150,40 +1048,6 @@ Generated from `src/data/screens.ts`. Do not edit by hand; run `npm run docs:inv
 | Buttons and actions | Mark all as read, Settings |
 | Empty state | No notifications |
 | Loading state | Skeleton rows matching the list |
-| Error state | Inline error card with plain reason and Try again; cached content stays visible offline |
-| Success state | Not applicable |
-| Locked state | Not applicable |
-| Responsive | Phone: single column, top bar and bottom tabs. Tablet: wider column. Desktop: sidebar, content column, right rail from 1280px |
-| Navigates to | — |
-
-### Privacy
-
-| | |
-|---|---|
-| Route | `/settings/privacy` |
-| Purpose | Visibility, leagues, recordings and data. |
-| Layout | App shell with page header and content column |
-| Components | Visibility select, switches, recordings control with delete dialog, data and deletion |
-| Buttons and actions | Delete all recordings, Leave leagues, Download my data, Delete account |
-| Empty state | Not applicable |
-| Loading state | Skeleton fields and button |
-| Error state | Inline error card with plain reason and Try again; cached content stays visible offline |
-| Success state | Not applicable |
-| Locked state | Not applicable |
-| Responsive | Phone: single column, top bar and bottom tabs. Tablet: wider column. Desktop: sidebar, content column, right rail from 1280px |
-| Navigates to | — |
-
-### Subscription management
-
-| | |
-|---|---|
-| Route | `/settings/subscription` |
-| Purpose | Current plan, what Plus adds, billing history. |
-| Layout | App shell with page header and content column |
-| Components | Plan cards, billing empty state |
-| Buttons and actions | — |
-| Empty state | No payments yet |
-| Loading state | Skeleton title, text lines and panel |
 | Error state | Inline error card with plain reason and Try again; cached content stays visible offline |
 | Success state | Not applicable |
 | Locked state | Not applicable |

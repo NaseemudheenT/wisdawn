@@ -12,4 +12,3 @@ export const brand = {
 } as const;
 
 /** Shown on every screen while Phase 01 screens run on sample data. */
-export const designPreview = process.env.NEXT_PUBLIC_DESIGN_PREVIEW !== "false";

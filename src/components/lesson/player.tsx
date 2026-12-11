@@ -16,11 +16,15 @@ import {
   Turtle,
   Volume2,
   X,
+  Zap,
+  Gem,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { canSpeak, getRecognition, normalize, speak } from "@/lib/speech";
 import type { Exercise, LessonContent } from "@/data/types";
-import { learner } from "@/data/learner";
+import { dailyXpGoal } from "@/lib/progress";
+import { readLearner, recordLesson, type LessonSummary } from "@/lib/learner-store";
+import { playSfx } from "@/lib/sfx";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/overlays";
 import { MarkedWord, ProgressRing } from "@/components/ui/primitives";
@@ -35,8 +39,24 @@ type Answer = number | number[] | string | string[] | null;
 type Result = { correct: boolean; practised?: boolean; heard?: string; checks?: { label: string; ok: boolean }[] };
 type Phase = "answering" | "feedback" | "done";
 
-/** Reward rule shown in Phase 01. Formal, server-validated rules arrive in Phases 03 and 06. */
 const XP = { completion: 10, perFirstTry: 1, perfectBonus: 5 };
+
+function answerText(ex: Exercise, a: Answer): string {
+  if (a === null) return "";
+  if (ex.kind === "choice") return ex.options[a as number] ?? "";
+  if (ex.kind === "multi") return (a as number[]).map((i) => ex.options[i]).join(", ");
+  if (Array.isArray(a)) return a.join(" ");
+  return String(a);
+}
+
+function promptText(ex: Exercise): string {
+  if (ex.kind === "blank") return `${ex.before} ___ ${ex.after}`.trim();
+  if (ex.kind === "spell") return `Type what you hear: “${ex.answer}”`;
+  if (ex.kind === "speak") return `Say: ${ex.target}`;
+  if (ex.kind === "teach") return ex.title;
+  if ("prompt" in ex) return ex.prompt;
+  return ex.instruction;
+}
 
 function correctAnswerText(ex: Exercise): string {
   switch (ex.kind) {
@@ -217,6 +237,7 @@ function TeachView({ ex }: { ex: Extract<Exercise, { kind: "teach" }> }) {
             <span className="font-display text-display font-[750] tracking-[-0.02em]">
               <MarkedWord text={e.text} mark={e.mark} />
             </span>
+            {e.note ? <span className="text-lead text-fg-2">{e.note}</span> : null}
             {e.ipa ? <span className="ipa ml-auto text-lead text-fg-2">{e.ipa}</span> : null}
           </li>
         ))}
@@ -618,6 +639,9 @@ function Completion({
   questions,
   seconds,
   missed,
+  xp,
+  summary,
+  goal,
   onRestart,
 }: {
   lesson: LessonContent;
@@ -625,80 +649,76 @@ function Completion({
   questions: number;
   seconds: number;
   missed: number;
+  xp: number;
+  summary: LessonSummary | null;
+  goal: number;
   onRestart: () => void;
 }) {
-  const perfect = firstTry === questions;
-  const xp = XP.completion + firstTry * XP.perFirstTry + (perfect ? XP.perfectBonus : 0);
   const accuracy = questions ? Math.round((firstTry / questions) * 100) : 100;
-  const newToday = learner.xpToday + xp;
-  const goalMet = newToday >= learner.dailyGoalXp;
+  const xpToday = summary?.xpToday ?? xp;
+  const goalMet = xpToday >= goal;
   const mm = Math.floor(seconds / 60);
   const ss = String(seconds % 60).padStart(2, "0");
+  const headline = accuracy === 100 ? "Perfect lesson!" : accuracy >= 80 ? "Lesson complete!" : "Good effort!";
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col items-center px-5 py-12 text-center sm:py-16">
       <div className="animate-pop"><Trophy size={150} className="animate-float" /></div>
-      <h1 className="mt-4 font-display text-display font-[700] animate-rise">
-        <span aria-hidden>🎉 </span>Congratulations!
-      </h1>
-      <p className="mt-1 text-lead font-semibold text-fg">You completed the lesson</p>
-      <p className="mt-3 bg-[linear-gradient(135deg,#ffe27a,#ffa62b)] bg-clip-text font-display text-[3.5rem] font-[800] leading-none text-transparent tabular">
-        +{xp} <span className="text-h2">XP</span>
-      </p>
-      <p className="mt-2 max-w-[48ch] text-lead text-fg-2">
-        You can now hear, say and spell short <span className="ipa font-bold text-fg">/æ/</span> and short{" "}
-        <span className="ipa font-bold text-fg">/e/</span>.
-      </p>
+      <h1 className="mt-4 font-display text-display font-[700] animate-rise">{headline}</h1>
+      <p className="mt-1 text-lead font-semibold text-fg-2">{lesson.title}</p>
 
-      <dl className="mt-8 grid w-full grid-cols-3 gap-3">
-        <div className="glass rounded-lg p-4">
-          <dt className="flex items-center justify-center gap-1.5 text-small font-semibold text-fg-2">
-            <Check className="size-4" aria-hidden /> Correct
-          </dt>
-          <dd className="mt-1 font-display text-h1 font-[750] tabular">
-            {firstTry}/{questions}
+      <dl className="mt-8 grid w-full grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-lg border-2 border-[#ffbf2e] bg-[#ffbf2e]/10 p-3">
+          <dt className="text-caption font-bold uppercase text-[#e0a000] dark:text-[#ffd25e]">Total XP</dt>
+          <dd className="mt-1 flex items-center justify-center gap-1 font-display text-h1 font-[700] tabular">
+            <Zap className="size-6 text-[#ffbf2e]" fill="currentColor" aria-hidden />
+            {xp}
           </dd>
         </div>
-        <div className="glass rounded-lg p-4">
-          <dt className="flex items-center justify-center gap-1.5 text-small font-semibold text-fg-2">
-            <Target className="size-4" aria-hidden /> Accuracy
-          </dt>
-          <dd className="mt-1 font-display text-h1 font-[750] tabular">{accuracy}%</dd>
+        <div className="rounded-lg border-2 border-ok-strong bg-ok-soft p-3">
+          <dt className="text-caption font-bold uppercase text-ok">Accuracy</dt>
+          <dd className="mt-1 flex items-center justify-center gap-1 font-display text-h1 font-[700] tabular">
+            <Target className="size-6 text-ok" aria-hidden />
+            {accuracy}%
+          </dd>
         </div>
-        <div className="glass rounded-lg p-4">
-          <dt className="flex items-center justify-center gap-1.5 text-small font-semibold text-fg-2">
-            <Clock className="size-4" aria-hidden /> Time
-          </dt>
-          <dd className="mt-1 font-display text-h1 font-[750] tabular">
+        <div className="rounded-lg border-2 border-[#3fa9ff] bg-[#3fa9ff]/10 p-3">
+          <dt className="text-caption font-bold uppercase text-[#2b8fe0] dark:text-[#7cc4ff]">Time</dt>
+          <dd className="mt-1 flex items-center justify-center gap-1 font-display text-h1 font-[700] tabular">
+            <Clock className="size-6 text-[#3fa9ff]" aria-hidden />
             {mm}:{ss}
+          </dd>
+        </div>
+        <div className="rounded-lg border-2 border-quill bg-quill-soft p-3">
+          <dt className="text-caption font-bold uppercase text-quill">Gems</dt>
+          <dd className="mt-1 flex items-center justify-center gap-1 font-display text-h1 font-[700] tabular">
+            <Gem className="size-6 text-quill" aria-hidden />+{summary?.quillsEarned ?? 0}
           </dd>
         </div>
       </dl>
 
       <div className="glass mt-4 flex w-full items-center gap-4 rounded-lg p-4 text-left">
-        <ProgressRing value={Math.min(newToday, learner.dailyGoalXp)} max={learner.dailyGoalXp} size={52} stroke={6} label="Daily goal" color="var(--hl-strong)">
+        <ProgressRing value={Math.min(xpToday, goal)} max={goal} size={52} stroke={6} label="Daily goal" color="var(--hl-strong)">
           {goalMet ? <Check className="size-5 text-ok" strokeWidth={3} aria-hidden /> : null}
         </ProgressRing>
         <div className="min-w-0 flex-1">
-          <p className="font-bold">
-            {goalMet ? "Daily goal met" : `${learner.dailyGoalXp - newToday} XP to your daily goal`}
-          </p>
+          <p className="font-bold">{goalMet ? "Daily goal reached" : `${goal - xpToday} XP to your daily goal`}</p>
           <p className="text-small text-fg-2">
-            {goalMet
-              ? `Your streak is now ${learner.streak + 1} days.`
-              : "One more short lesson or a review session will do it."}
+            {summary?.streakExtended
+              ? `Streak: ${summary.streakAfter} ${summary.streakAfter === 1 ? "day" : "days"}`
+              : `${xpToday} XP today`}
           </p>
         </div>
-        {goalMet ? <Flame className="size-7 text-flame" fill="currentColor" aria-hidden /> : null}
+        {summary?.streakExtended ? (
+          <span className="flex items-center gap-1 font-display text-h2 font-[700] text-flame tabular">
+            <Flame className="size-7" fill="currentColor" aria-hidden />
+            {summary.streakAfter}
+          </span>
+        ) : null}
       </div>
 
-      <p className="mt-3 text-caption text-fg-3">
-        XP: {XP.completion} for finishing, {XP.perFirstTry} for each first-try answer
-        {perfect ? `, ${XP.perfectBonus} perfect-lesson bonus` : ""}. Saved once accounts are connected.
-      </p>
-
       <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
-        <ButtonLink href="/learn" size="lg">
+        <ButtonLink href="/learn" size="lg" className="sm:min-w-48">
           Continue
         </ButtonLink>
         {missed > 0 ? (
@@ -722,7 +742,7 @@ function Completion({
 /* ------------------------------------------------------------------------- */
 
 const kindName: Record<Exercise["kind"], string> = {
-  teach: "New sound",
+  teach: "Learn",
   choice: "Choose",
   multi: "Select all",
   spell: "Spelling",
@@ -789,6 +809,10 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
   const [quitOpen, setQuitOpen] = useState(false);
   const [started, setStarted] = useState(0);
   const [elapsed, setElapsed] = useState(0);
+  const [summary, setSummary] = useState<LessonSummary | null>(null);
+  const [earned, setEarned] = useState(0);
+  const mistakes = useRef<{ lessonId: string; prompt: string; yours: string; correct: string; why: string }[]>([]);
+  const goal = dailyXpGoal(readLearner().profile);
 
   useEffect(() => {
     // Timing starts on the client; never during prerender.
@@ -809,13 +833,23 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
       const firstAttempt = !attempted.has(ex.id);
       setAttempted((s) => new Set(s).add(ex.id));
       if (r.correct && firstAttempt && !r.practised) setFirstTry((s) => new Set(s).add(ex.id));
+      playSfx(r.correct ? "correct" : "wrong");
+      if (!r.correct && firstAttempt && ex.kind !== "teach") {
+        mistakes.current.push({
+          lessonId: lesson.id,
+          prompt: promptText(ex),
+          yours: r.heard ?? answerText(ex, answer),
+          correct: correctAnswerText(ex),
+          why: "explanation" in ex ? ex.explanation : "",
+        });
+      }
       if (!r.correct) {
         setMissed((s) => new Set(s).add(ex.id));
         // Missed questions come back once at the end of the lesson.
         if (firstAttempt) setQueue((q) => [...q, ex]);
       }
     },
-    [ex, attempted],
+    [ex, attempted, answer, lesson.id],
   );
 
   const check = useCallback(() => {
@@ -826,7 +860,20 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
 
   const next = useCallback(() => {
     if (index + 1 >= queue.length) {
-      setElapsed(started ? Math.round((Date.now() - started) / 1000) : 0);
+      const secs = started ? Math.round((Date.now() - started) / 1000) : 0;
+      const scored = questions - skipped.size;
+      const right = firstTry.size;
+      const xp = XP.completion + right * XP.perFirstTry + (scored > 0 && right === scored ? XP.perfectBonus : 0);
+      setElapsed(secs);
+      setEarned(xp);
+      setSummary(
+        recordLesson(
+          { lessonId: lesson.id, title: lesson.title, xp, correct: right, answered: scored, seconds: secs, words: lesson.words ?? [], mistakes: mistakes.current },
+          goal,
+        ),
+      );
+      mistakes.current = [];
+      playSfx("complete");
       setPhase("done");
       return;
     }
@@ -835,7 +882,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
     setResult(null);
     setShowWhy(false);
     setPhase("answering");
-  }, [index, queue.length, started]);
+  }, [index, queue.length, started, questions, skipped, firstTry, lesson, goal]);
 
   const skip = useCallback(() => {
     // Skipping audio or speaking costs nothing; the question isn't scored.
@@ -845,6 +892,8 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
   }, [next, ex]);
 
   const restart = () => {
+    mistakes.current = [];
+    setSummary(null);
     setQueue(lesson.exercises);
     setIndex(0);
     setAnswer(null);
@@ -891,6 +940,9 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
         questions={questions - skipped.size}
         seconds={elapsed}
         missed={missed.size}
+        xp={earned}
+        summary={summary}
+        goal={goal}
         onRestart={restart}
       />
     );
@@ -945,11 +997,11 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
             {"prompt" in ex && ex.kind !== "write" ? (
               <h1 className="mt-3 font-display text-h1 font-[700]">{ex.prompt}</h1>
             ) : ex.kind === "write" ? (
-              <h1 className="mt-3 font-display text-h1 font-[700]">Use a short a or short e word</h1>
+              <h1 className="mt-3 font-display text-h1 font-[700]">{ex.prompt}</h1>
             ) : null}
           </div>
         ) : (
-          <p className="mb-4 inline-flex rounded-full bg-gold px-3 py-1 text-caption font-bold">New sound</p>
+          <p className="mb-4 inline-flex rounded-full bg-gold px-3 py-1 text-caption font-bold">{ex.sound ? "New sound" : "Learn"}</p>
         )}
         <ExerciseView
           key={`${ex.id}-${index}`}

@@ -7,9 +7,9 @@ quills, notifications and the avatar sit in the top bar.
 
 ```mermaid
 flowchart TD
-  Start["/ Cinematic start (no sign-in)"] -->|Start| Setup["/setup: level, goals, daily time"]
-  Setup -->|Let's go| Home
-  Setup -.->|Not sure of level| Plc["/onboarding/placement"] --> Home
+  Start["/ Cinematic start (no sign-in)"] -->|Start, first visit| Setup["/setup: profile, shown once"]
+  Start -->|Continue, returning| Home
+  Setup -->|Start learning| Home
 
   subgraph Primary
     Home["/home"]
@@ -20,15 +20,15 @@ flowchart TD
   end
 
   Home --> Lesson["/lesson/:id"]
-  Home --> Review["/review"] & Quests["/quests"] & Stats["/profile/stats"] & Levels["/learn/levels"]
+  Home --> Mistakes["/mistakes"] & Quests["/quests"] & Stats["/profile/stats"] & Levels["/learn/levels"]
   Learn --> Levels & Unit["/learn/unit/:id"] --> Exam["/learn/unit/:id/exam"]
   Unit --> Lesson
   Exam --> Lesson
   Lesson -->|finish or leave| Learn
   Practice --> Lab["/practice/:lab"] --> Lesson
-  Practice --> Challenges["/challenges"]
+  Practice --> Session["/practice-session and /practice-session/[skill]"]
   Speak --> Tutor["/speak/tutor"] & Conv["/speak/conversation/:id"]
-  Profile --> Stats & History["/profile/history"] & Ach["/achievements"] & Cert["/certificates"] & Friends["/friends"] & Settings["/settings"]
+  Profile --> Stats & History["/profile/history"] & Ach["/achievements"] & Cert["/certificates"] & Shop["/rewards"] & Settings["/settings"]
   Settings --> SN["/settings/notifications"] & SP["/settings/privacy"] & SS["/settings/subscription"]
 
   subgraph More["More sheet and sidebar"]
@@ -55,4 +55,4 @@ flowchart TD
 ```
 
 Back navigation: detail pages show a back link in the page header; the lesson's close button asks before leaving;
-onboarding has a back arrow on every step. Every route also works as a direct link.
+setup can be reopened from Profile with Edit profile. Every route also works as a direct link.

@@ -3,7 +3,6 @@ import {
   BookOpenText,
   Check,
   Dumbbell,
-  Gift,
   GraduationCap,
   Lock,
   Play,
@@ -110,21 +109,6 @@ export function UnitSpine({ unit }: { unit: Unit }) {
           </ol>
         </div>
       ))}
-      <div className="relative mt-2 flex items-center gap-4 p-3">
-        <span
-          className={cn(
-            "grid size-14 shrink-0 place-items-center rounded-full",
-            unit.status === "done" ? "bg-ok-strong text-white dark:text-canvas" : "border-2 border-dashed border-line-strong bg-canvas text-fg-3",
-          )}
-          aria-hidden
-        >
-          <Gift className="size-6" />
-        </span>
-        <span>
-          <span className="block text-small font-semibold text-fg-2">Milestone reward</span>
-          <span className="block font-bold">{unit.milestone}</span>
-        </span>
-      </div>
     </div>
   );
 }

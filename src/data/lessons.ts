@@ -1,5 +1,8 @@
 import { DEMO_LESSON_ID } from "./curriculum";
-import type { LessonContent } from "./types";
+import type { Exercise, LessonContent } from "./types";
+import { preA1 } from "./content/pre-a1";
+import type { Draft } from "./content/builders";
+import { course } from "@/lib/progress";
 
 /**
  * The demo lesson exercises every question type the lesson player supports.
@@ -94,15 +97,6 @@ export const demoLesson: LessonContent = {
       explanation: "English sentences usually go subject (The cat), then verb (is), then the rest (on the bed). Red is not needed here.",
     },
     {
-      kind: "translate",
-      id: "q7",
-      instruction: "Write this in English",
-      source: "बिल्ली लाल है।",
-      sourceLanguage: "Hindi",
-      accepted: ["the cat is red", "a cat is red", "the cat's red"],
-      explanation: "बिल्ली means cat and लाल means red, so the sentence is “The cat is red.” In English the verb is comes before the describing word.",
-    },
-    {
       kind: "speak",
       id: "q8",
       instruction: "Say it out loud",
@@ -123,7 +117,40 @@ export const demoLesson: LessonContent = {
   ],
 };
 
-export function getLessonContent(id: string): LessonContent {
-  // Phase 01: every lesson opens the demo lesson so each screen can be reviewed.
-  return id === demoLesson.id ? demoLesson : { ...demoLesson, id };
+const toExercises = (lessonId: string, items: Draft[]): Exercise[] => items.map((e, i) => ({ ...e, id: `${lessonId}-${i}` }) as Exercise);
+
+function draftFor(title: string, lessonId: string): Exercise[] {
+  if (lessonId === DEMO_LESSON_ID) return demoLesson.exercises;
+  const d = preA1[title];
+  return d ? toExercises(lessonId, d.items) : [];
+}
+
+/** Evenly sample questions from a set of lessons for a mastery challenge or exam. */
+function sample(lessonIds: { id: string; title: string }[], count: number, offset: number): Exercise[] {
+  const pool = lessonIds.flatMap((l) => draftFor(l.title, l.id).filter((e) => e.kind !== "teach" && e.kind !== "write"));
+  if (pool.length <= count) return pool;
+  const step = pool.length / count;
+  return Array.from({ length: count }, (_, i) => pool[Math.floor(i * step + offset) % pool.length]);
+}
+
+export function getLessonContent(id: string): LessonContent | null {
+  const ref = course.find((l) => l.id === id);
+  if (!ref) return null;
+  const base = { id, title: ref.title, unitId: ref.unit.id, levelId: ref.unit.levelId };
+  if (id === DEMO_LESSON_ID) return { ...demoLesson, words: ["cat", "map", "bag", "bed", "pen", "red", "ten", "hat"] };
+
+  if (ref.kind === "exam" || ref.kind === "mastery") {
+    const final = ref.unit.id === "pre-a1-u8" && ref.kind === "exam";
+    const scope = course.filter((l) => (final ? true : l.unit.id === ref.unit.id) && l.kind !== "exam" && l.kind !== "mastery");
+    const questions = sample(scope, final ? 20 : ref.kind === "exam" ? 12 : 10, ref.kind === "exam" ? 1 : 0).map((e, i) => ({ ...e, id: `${id}-${i}` }));
+    return {
+      ...base,
+      objective: final ? "Show everything you have learned in Pre-A1." : ref.kind === "exam" ? `Show what you learned in Unit ${ref.unit.number}.` : "Answer quickly and accurately to prove mastery.",
+      exercises: questions,
+    };
+  }
+
+  const d = preA1[ref.title];
+  if (!d) return null;
+  return { ...base, objective: d.objective, exercises: toExercises(id, d.items), words: d.words };
 }

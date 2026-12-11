@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Check, Lock } from "lucide-react";
 import { levelColor, levels } from "@/data/curriculum";
 import { ButtonLink } from "@/components/ui/button";
-import { Badge, PageHeader, ProgressBar } from "@/components/ui/primitives";
+import { Badge, PageHeader } from "@/components/ui/primitives";
 import { ScreenState } from "@/components/shell/preview";
 import { LevelPath } from "@/components/learn/level-path";
 
@@ -14,7 +14,7 @@ export default function LevelsPage() {
       <PageHeader
         back={{ href: "/learn", label: "Back to course" }}
         title="From first letter to fluent"
-        description="Seven levels, mapped to the Common European Framework of Reference (CEFR). Each level ends with an assessment that checks every skill separately."
+        description="Seven levels mapped to the CEFR, the international scale for language ability."
       />
       <ScreenState skeleton="list">
         <section aria-label="Your learning path" className="glass mb-8 rounded-xl p-5 sm:p-6">
@@ -24,7 +24,7 @@ export default function LevelsPage() {
         </section>
         <h2 className="mb-4 font-display text-h2 font-[700]">What you can do at each level</h2>
         <ol className="relative flex flex-col gap-4">
-          {levels.map((lv, i) => (
+          {levels.map((lv) => (
             <li key={lv.id}>
               <section
                 aria-labelledby={`${lv.id}-h`}
@@ -48,9 +48,7 @@ export default function LevelsPage() {
                         {lv.name}
                       </h2>
                       {lv.status === "current" ? <Badge tone="hl">Your level</Badge> : null}
-                      {lv.status === "locked" ? (
-                        <Badge icon={<Lock aria-hidden />}>Locked</Badge>
-                      ) : null}
+                      {lv.status === "locked" ? <Badge icon={<Lock aria-hidden />}>Coming soon</Badge> : null}
                     </div>
                     <p className="mt-1 text-fg-2">{lv.summary}</p>
                     <ul className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -64,20 +62,13 @@ export default function LevelsPage() {
                     <div className="mt-5 flex flex-wrap items-center gap-4">
                       {lv.status === "current" ? (
                         <>
-                          <ProgressBar value={lv.progress} color={levelColor[lv.id]} className="max-w-xs" label={`${lv.code} progress`} />
-                          <span className="text-small font-bold tabular">{lv.progress}%</span>
                           <ButtonLink href="/learn" size="sm" className="ml-auto">
                             Continue
                           </ButtonLink>
                         </>
                       ) : (
                         <>
-                          <span className="text-small text-fg-3">{lv.plannedUnits} units planned</span>
-                          {i === 1 ? (
-                            <ButtonLink href="/onboarding/placement" size="sm" variant="secondary" className="ml-auto">
-                              Test out of Pre-A1
-                            </ButtonLink>
-                          ) : null}
+                          <span className="text-small text-fg-3">{lv.plannedUnits} units, opening soon</span>
                         </>
                       )}
                     </div>

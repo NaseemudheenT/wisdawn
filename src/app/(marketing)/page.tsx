@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { ArrowRight } from "lucide-react";
 import { brand } from "@/lib/brand";
-import { ButtonLink } from "@/components/ui/button";
+import { StartButton } from "@/components/setup/start-button";
+import { ThemeToggle } from "@/components/shell/preview";
 import { Emblem } from "@/components/art/brand";
 import { CityNight } from "@/components/art/scenes";
 
@@ -17,6 +17,9 @@ export default function StartPage() {
     <main id="main" className="relative flex min-h-dvh flex-col overflow-hidden">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[85%] animate-halo bg-[radial-gradient(ellipse_45%_50%_at_50%_42%,rgb(124_77_255/0.42),rgb(60_108_242/0.14)_55%,transparent_100%)]" aria-hidden />
 
+      <div className="absolute right-5 top-5 z-30 animate-cine-up" style={{ animationDelay: "0.4s" }}>
+        <ThemeToggle />
+      </div>
       <div className="relative z-20 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 pb-4 pt-12 text-center">
         <div className="parallax-tilt">
           <div className="animate-cine-emblem">
@@ -26,29 +29,23 @@ export default function StartPage() {
           </div>
         </div>
 
-        <h1 className="mt-6 font-display text-[clamp(3.5rem,12vw,7rem)] font-[700] leading-none tracking-[-0.04em] [perspective:600px]">
+        <h1 className="mt-6 font-display text-[clamp(4rem,13vw,8rem)] font-[700] lowercase leading-none tracking-[-0.03em] [perspective:600px] dark:[text-shadow:0_8px_40px_rgb(124_77_255/0.55)]">
           <span className="sr-only">{brand.name}</span>
           <span aria-hidden className="inline-flex">
             {letters.map((ch, i) => (
-              <span key={i} className="text-gradient inline-block animate-cine-letter" style={{ animationDelay: `${1.3 + i * 0.08}s` }}>
+              <span key={i} className="inline-block animate-cine-letter text-[#4b2fe0] dark:text-white" style={{ animationDelay: `${1.3 + i * 0.08}s` }}>
                 {ch}
               </span>
             ))}
           </span>
         </h1>
 
-        <p className="mt-4 animate-cine-up font-display text-lead font-[500] tracking-wide text-fg-2" style={{ animationDelay: "2.3s" }}>
-          Learn · Practice · Speak · Achieve
-        </p>
-        <p className="mt-5 max-w-[32ch] animate-cine-up text-[1.25rem] leading-relaxed text-fg" style={{ animationDelay: "2.6s" }}>
-          Your complete English journey, from your very first letter to full fluency.
+        <p className="mt-5 max-w-[30ch] animate-cine-up text-[1.3rem] font-semibold leading-relaxed text-fg-2" style={{ animationDelay: "2.4s" }}>
+          English, from your first letter to full fluency.
         </p>
 
-        <div className="mt-10 w-full max-w-xs animate-cine-up" style={{ animationDelay: "3.05s" }}>
-          <ButtonLink href="/setup" size="lg" block iconRight={<ArrowRight aria-hidden />} className="h-16 text-h3 shadow-[0_18px_50px_-12px_rgb(110_82_255/0.95)] hover:-translate-y-0.5">
-            Start
-          </ButtonLink>
-          <p className="mt-4 text-small text-fg-3">No sign-up. Three quick questions, then your first lesson.</p>
+        <div className="mt-10 w-full max-w-xs animate-cine-up" style={{ animationDelay: "2.8s" }}>
+          <StartButton />
         </div>
       </div>
 

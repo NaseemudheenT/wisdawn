@@ -1,11 +1,17 @@
+"use client";
+
 import Link from "next/link";
-import { Check, Lock, Star } from "lucide-react";
+import { Check, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { levelColor, levels } from "@/data/curriculum";
+import { useLearner } from "@/lib/learner-store";
+import { levelProgress } from "@/lib/progress";
 
 /** Vertical CEFR journey, C2 at the top and Pre-A1 at the bottom, as in the reference design. */
 export function LevelPath({ className, compact }: { className?: string; compact?: boolean }) {
-  const ordered = [...levels].reverse();
+  const s = useLearner();
+  const pre = s ? levelProgress(s) : 0;
+  const ordered = [...levels].reverse().map((lv) => (lv.id === "pre-a1" ? { ...lv, progress: pre } : lv));
   return (
     <ol className={cn("relative flex flex-col gap-2.5", className)} aria-label="Levels from C2 down to Pre-A1">
       <span className="absolute bottom-6 left-[1.2rem] top-6 w-0.5 rounded-full bg-gradient-to-b from-[#ff7fc8]/50 via-[#8f88ff]/60 to-[#3fe0c5]/70" aria-hidden />
@@ -36,9 +42,9 @@ export function LevelPath({ className, compact }: { className?: string; compact?
                   {lv.code}
                 </span>
                 <span className="block truncate font-semibold">{lv.name}</span>
-                {!compact ? <span className="block text-caption text-fg-3">{current ? `${lv.progress}% complete` : done ? "Complete" : `${lv.plannedUnits} units`}</span> : null}
+                {!compact ? <span className="block text-caption text-fg-3">{current ? `${lv.progress}% complete` : done ? "Complete" : `${lv.plannedUnits} units, opening soon`}</span> : null}
               </span>
-              {lv.status === "locked" ? <Lock className="size-4 shrink-0 text-fg-3" aria-label="Locked" /> : <span className="font-display text-small font-[700] tabular">{lv.progress}%</span>}
+              {lv.status === "locked" ? <span className="shrink-0 text-caption font-bold text-fg-3">Soon</span> : <span className="font-display text-small font-[700] tabular">{lv.progress}%</span>}
             </Link>
           </li>
         );

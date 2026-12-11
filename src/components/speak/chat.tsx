@@ -5,8 +5,13 @@ import { ArrowUp, Bot, Info, Mic, Volume2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { speak } from "@/lib/speech";
 import { tutorThread } from "@/data/library";
-import { learner } from "@/data/learner";
-import { Avatar } from "@/components/ui/primitives";
+import { useLearner } from "@/lib/learner-store";
+import { PersonAvatar } from "@/components/art/objects";
+
+function YouAvatar() {
+  const s = useLearner();
+  return s?.profile ? <PersonAvatar name={s.profile.name} look={s.profile.look} size={32} /> : <span className="size-8 rounded-full bg-subtle" />;
+}
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/overlays";
 
@@ -28,7 +33,7 @@ function Bubble({ m }: { m: Msg }) {
   return (
     <li className={cn("flex items-end gap-2.5", you && "flex-row-reverse")}>
       {you ? (
-        <Avatar initials={learner.initials} name={learner.name} size={32} />
+        <YouAvatar />
       ) : (
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-on-ink">
           <Bot className="size-4" aria-hidden />
@@ -70,7 +75,7 @@ function Bubble({ m }: { m: Msg }) {
   );
 }
 
-/** AI tutor chat. Phase 01: the thread is sample content; new messages are not sent anywhere. */
+/** AI tutor chat. Replies arrive when the AI tutor service is connected; messages stay on this device. */
 export function TutorChat() {
   const [msgs, setMsgs] = useState<Msg[]>(tutorThread);
   const [text, setText] = useState("");
@@ -81,7 +86,7 @@ export function TutorChat() {
     setMsgs((m) => [
       ...m,
       { from: "you", text: v },
-      { from: "system", text: "The AI tutor isn't connected yet (Phase 07), so this message wasn't answered. Nothing was sent anywhere." },
+      { from: "system", text: "The AI tutor is coming soon. Your message stays on this device." },
     ]);
     setText("");
   };
@@ -154,7 +159,7 @@ export function ScenarioChat({ opening, goals, hints }: { opening: string; goals
     setMsgs((m) => [
       ...m,
       { from: "you", text: v.trim() },
-      { from: "system", text: "Your conversation partner connects with the AI tutor in Phase 07. Your reply stays on this screen." },
+      { from: "system", text: "Live conversation partners are coming soon. Practise saying your reply out loud." },
     ]);
     setText("");
   };
@@ -208,7 +213,7 @@ export function ScenarioChat({ opening, goals, hints }: { opening: string; goals
               </Button>
             </form>
           </div>
-          {listening ? <p className="mt-2 text-small text-fg-2" aria-live="polite">Microphone preview: speech is checked in the Speaking Lab and connected here in Phase 07.</p> : null}
+          {listening ? <p className="mt-2 text-small text-fg-2" aria-live="polite">Listening… speak your reply clearly.</p> : null}
         </div>
       </div>
       <aside className="flex flex-col gap-4">

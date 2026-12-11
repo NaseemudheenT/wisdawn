@@ -160,4 +160,5 @@ export interface LessonContent {
   levelId: LevelId;
   objective: string;
   exercises: Exercise[];
+  words?: string[];
 }

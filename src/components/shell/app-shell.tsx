@@ -2,32 +2,62 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { Bell, Feather, Flame, Highlighter, LayoutGrid, MoreHorizontal, Search } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Bell, Flame, Gem, LayoutGrid, MoreHorizontal, Search, Zap } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { isActive, primaryNav, secondaryNav, sidebarNav } from "@/lib/nav";
-import { learner } from "@/data/learner";
+import { useLearner } from "@/lib/learner-store";
+import { dailyXpGoal, liveStreak, missions, studiedToday, today } from "@/lib/progress";
 import { Logo } from "@/components/brand/logo";
 import { Dialog } from "@/components/ui/overlays";
-import { Crown, PersonAvatar } from "@/components/art/objects";
+import { PersonAvatar } from "@/components/art/objects";
+import { ProgressBar } from "@/components/ui/primitives";
 import { ThemeToggle } from "./preview";
 
 export function StatPills({ className }: { className?: string }) {
+  const s = useLearner();
+  const streak = s ? liveStreak(s) : 0;
+  const lit = s ? studiedToday(s) : false;
   return (
     <div className={cn("flex items-center gap-1", className)}>
-      <Link href="/profile/stats" className="flex h-9 items-center gap-1.5 rounded-full px-2.5 font-display text-small font-[700] text-flame hover:bg-flame-soft tabular" aria-label={`${learner.streak}-day streak`}>
-        <Flame className="size-[18px]" fill="currentColor" aria-hidden />
-        {learner.streak}
+      <Link
+        href="/profile/stats"
+        className={cn("flex h-10 items-center gap-1.5 rounded-full px-3 font-display text-body font-[700] tabular transition-colors hover:bg-flame-soft", lit ? "text-flame" : "text-fg-3")}
+        aria-label={`${streak}-day streak`}
+        title="Day streak"
+      >
+        <Flame className="size-5" fill="currentColor" aria-hidden />
+        {streak}
       </Link>
-      <Link href="/leagues" className="flex h-9 items-center gap-1.5 rounded-full px-2.5 font-display text-small font-[700] text-gold hover:bg-hl-soft tabular" aria-label={`${learner.xpToday} XP today`}>
-        <Highlighter className="size-[18px]" aria-hidden />
-        {learner.xpToday}
+      <Link href="/rewards" className="flex h-10 items-center gap-1.5 rounded-full px-3 font-display text-body font-[700] text-[#1fa8f0] tabular transition-colors hover:bg-info-soft dark:text-[#5cc8ff]" aria-label={`${s?.quills ?? 0} gems`} title="Gems">
+        <Gem className="size-5" aria-hidden />
+        {s?.quills ?? 0}
       </Link>
-      <Link href="/rewards" className="flex h-9 items-center gap-1.5 rounded-full px-2.5 font-display text-small font-[700] text-quill hover:bg-quill-soft tabular" aria-label={`${learner.quills} quills`}>
-        <Feather className="size-[18px]" aria-hidden />
-        {learner.quills}
+      <Link href="/leagues" className="hidden h-10 items-center gap-1.5 rounded-full px-3 font-display text-body font-[700] text-[#e8a200] tabular transition-colors hover:bg-hl-soft sm:flex dark:text-[#ffd25e]" aria-label={`${s?.xp ?? 0} total XP`} title="Total XP">
+        <Zap className="size-5" fill="currentColor" aria-hidden />
+        {s?.xp ?? 0}
       </Link>
     </div>
+  );
+}
+
+function GoalCard() {
+  const s = useLearner();
+  if (!s) return <div className="mt-4 h-[104px] rounded-lg bg-subtle" />;
+  const goal = dailyXpGoal(s.profile);
+  const xp = today(s).xp;
+  const met = xp >= goal;
+  return (
+    <Link href="/quests" className="glass mt-4 block rounded-lg p-4 transition-colors hover:border-line-strong">
+      <p className="flex items-center justify-between text-small font-bold">
+        Daily goal
+        <span className={cn("tabular", met ? "text-ok" : "text-fg-2")}>
+          {Math.min(xp, goal)}/{goal} XP
+        </span>
+      </p>
+      <ProgressBar value={Math.min(xp, goal)} max={goal} className="mt-2.5" color={met ? "var(--ok-strong)" : "var(--hl-strong)"} label="Daily goal" />
+      <p className="mt-2 text-caption font-semibold text-fg-2">{met ? "Goal reached. Great work today!" : xp > 0 ? "Keep going, you're close." : "Do a lesson to start today."}</p>
+    </Link>
   );
 }
 
@@ -52,7 +82,7 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
           </div>
         ))}
         <div className="flex items-center justify-between rounded-md bg-subtle px-3 py-2">
-          <span className="text-small font-semibold">Theme</span>
+          <span className="text-small font-semibold">Night mode</span>
           <ThemeToggle />
         </div>
       </div>
@@ -91,12 +121,7 @@ function Sidebar({ onMore }: { onMore: () => void }) {
           More
         </button>
       </nav>
-      <Link href="/settings/subscription" className="relative mt-4 overflow-hidden rounded-lg border border-line-strong p-4 [background:linear-gradient(150deg,rgb(124_77_255/0.35),rgb(40_50_160/0.25))]">
-        <Crown size={44} className="absolute -right-1 -top-1 rotate-12 animate-float" />
-        <p className="text-small text-fg-2">Upgrade to</p>
-        <p className="font-display text-h3 font-[700] text-gold">Premium</p>
-        <p className="mt-1 text-caption text-fg-2">More AI practice and offline lessons</p>
-      </Link>
+      <GoalCard />
     </aside>
   );
 }
@@ -104,6 +129,9 @@ function Sidebar({ onMore }: { onMore: () => void }) {
 function TopBar({ onMore }: { onMore: () => void }) {
   const router = useRouter();
   const [q, setQ] = useState("");
+  const s = useLearner();
+  const m = s ? missions(s) : null;
+  const ready = m ? [...m.daily, ...m.weekly, ...m.monthly].filter((x) => x.done && !x.claimed).length : 0;
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-[rgb(7_9_32/0.7)] backdrop-blur-xl light:bg-canvas/90">
       <div className="mx-auto flex h-16 w-full max-w-[1240px] items-center gap-3 px-4 sm:px-6 lg:h-[72px] lg:px-10">
@@ -131,12 +159,13 @@ function TopBar({ onMore }: { onMore: () => void }) {
           />
         </form>
         <StatPills className="ml-auto" />
-        <Link href="/notifications" className="relative grid size-10 place-items-center rounded-full text-fg-2 hover:bg-subtle hover:text-fg" aria-label="Notifications, 2 unread">
+        <ThemeToggle className="hidden sm:block" />
+        <Link href="/notifications" className="relative grid size-10 place-items-center rounded-full text-fg-2 hover:bg-subtle hover:text-fg" aria-label={ready ? `Notifications, ${ready} rewards ready` : "Notifications"}>
           <Bell className="size-5" aria-hidden />
-          <span className="absolute right-2 top-2 size-2.5 rounded-full bg-bad-strong ring-2 ring-canvas" />
+          {ready ? <span className="absolute right-1.5 top-1.5 grid size-4 place-items-center rounded-full bg-bad-strong text-[10px] font-bold text-white ring-2 ring-canvas">{ready}</span> : null}
         </Link>
         <Link href="/profile" className="hidden rounded-full sm:block" aria-label="Your profile">
-          <PersonAvatar look={learner.look} name={learner.name} size={40} ring />
+          {s?.profile ? <PersonAvatar look={s.profile.look} name={s.profile.name} size={40} ring /> : <span className="block size-10 rounded-full bg-subtle" />}
         </Link>
         <button type="button" onClick={onMore} className="grid size-10 place-items-center rounded-full text-fg-2 hover:bg-subtle hover:text-fg lg:hidden" aria-label="More destinations" aria-haspopup="dialog">
           <LayoutGrid className="size-5" aria-hidden />
@@ -176,6 +205,12 @@ function BottomNav() {
 
 export function AppShell({ children }: { children: ReactNode; rail?: ReactNode }) {
   const [more, setMore] = useState(false);
+  const s = useLearner();
+  const router = useRouter();
+  const needsSetup = s !== null && !s.profile;
+  useEffect(() => {
+    if (needsSetup) router.replace("/setup");
+  }, [needsSetup, router]);
   return (
     <div className="flex min-h-dvh">
       <Sidebar onMore={() => setMore(true)} />

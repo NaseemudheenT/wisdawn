@@ -2,21 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandLockup } from "@/components/art/brand";
 import { SetupForm } from "@/components/setup/setup-form";
+import { ThemeToggle } from "@/components/shell/preview";
 
-export const metadata: Metadata = { title: "Quick setup" };
+export const metadata: Metadata = { title: "Your profile" };
 
 export default function SetupPage() {
   return (
-    <div className="min-h-dvh px-4 pb-16 pt-8">
-      <header className="mx-auto flex max-w-3xl justify-center">
+    <div className="min-h-dvh px-4 pb-16 pt-6">
+      <header className="mx-auto flex max-w-4xl items-center justify-between">
         <Link href="/" className="rounded-md" aria-label="Englora, back to the start">
-          <BrandLockup size={36} />
+          <BrandLockup size={38} />
         </Link>
+        <ThemeToggle />
       </header>
-      <main id="main" className="mx-auto mt-6 max-w-3xl">
-        <h1 className="animate-cine-up text-center font-display text-h1 font-[700] sm:text-display">Let&apos;s set up your course</h1>
+      <main id="main" className="mx-auto mt-8 max-w-4xl">
+        <h1 className="animate-cine-up text-center font-display text-h1 font-[600] sm:text-display">Set up your profile</h1>
         <p className="mx-auto mt-2 max-w-[44ch] animate-cine-up text-center text-lead text-fg-2" style={{ animationDelay: "0.05s" }}>
-          Three quick questions. No account, no password.
+          It takes a minute and stays on this device.
         </p>
         <div className="mt-8">
           <SetupForm />

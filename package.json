@@ -8,13 +8,16 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm run lint && node scripts/check-tokens.mjs && node scripts/check-contrast.mjs",
+    "check": "npm run typecheck && npm run lint && node scripts/check-tokens.mjs && node scripts/check-contrast.mjs && npm run check:content",
     "smoke": "node scripts/smoke.mjs",
-    "docs:inventory": "node --experimental-strip-types scripts/build-inventory.mts"
+    "docs:inventory": "node --experimental-strip-types scripts/build-inventory.mts",
+    "check:content": "tsx --tsconfig tsconfig.json scripts/check-content.mts"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "@fontsource-variable/nunito": "^5.3.1",
     "@fontsource/poppins": "^5.3.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.89.0",
@@ -31,6 +34,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   },
   "engines": {

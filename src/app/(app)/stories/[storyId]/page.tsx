@@ -30,7 +30,7 @@ export default async function StoryPage({ params }: PageProps<"/stories/[storyId
         ) : (
           <EmptyState
             title="This story is still being written"
-            body="Its outline is ready and the full text, audio and questions are added with the curriculum content in Phase 04."
+            body="This story is being written and will appear here soon."
             action={{ label: "Read “Ben's first day”", href: "/stories/bens-first-day" }}
           />
         )}

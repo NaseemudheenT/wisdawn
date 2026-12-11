@@ -3,79 +3,71 @@ import { cn } from "@/lib/cn";
 import { brand } from "@/lib/brand";
 
 /**
- * Englora emblem: an open book whose pages lift like wings, with a guiding
- * star above it. Learning that takes off. Original artwork.
+ * The Englora mark: a speech bubble with a bold rounded E inside and a gold
+ * spark at its corner. Speaking English, lit up. Chunky base edge gives it a
+ * tactile, pressable look in the same family as the app's buttons.
  */
 export function Emblem({ size = 48, className, glow = true }: { size?: number; className?: string; glow?: boolean }) {
   const id = useId().replace(/:/g, "");
+  const bubble =
+    "M22 5 H42 A17 17 0 0 1 59 22 V33 A17 17 0 0 1 42 50 H28 L15.5 59 V49 A17 17 0 0 1 5 33 V22 A17 17 0 0 1 22 5 Z";
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" className={cn("shrink-0 overflow-visible", className)} aria-hidden focusable="false">
       <defs>
-        <linearGradient id={`${id}l`} x1="4" y1="18" x2="32" y2="46" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#b48cff" />
-          <stop offset="1" stopColor="#6a4dff" />
+        <linearGradient id={`${id}f`} x1="6" y1="4" x2="58" y2="56" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#9a6bff" />
+          <stop offset="0.55" stopColor="#6a4dff" />
+          <stop offset="1" stopColor="#3f7bff" />
         </linearGradient>
-        <linearGradient id={`${id}r`} x1="60" y1="18" x2="32" y2="46" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#5fb8ff" />
-          <stop offset="1" stopColor="#4a5cff" />
+        <linearGradient id={`${id}s`} x1="52" y1="0" x2="60" y2="16" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#fff2a8" />
+          <stop offset="1" stopColor="#ffb21f" />
         </linearGradient>
-        <linearGradient id={`${id}s`} x1="32" y1="0" x2="32" y2="22" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#fff3b0" />
-          <stop offset="1" stopColor="#ffb42e" />
+        <linearGradient id={`${id}h`} x1="32" y1="5" x2="32" y2="30" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
-        <filter id={`${id}g`} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="2.4" result="b" />
-          <feMerge>
-            <feMergeNode in="b" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
+        {glow ? (
+          <filter id={`${id}g`} x="-40%" y="-40%" width="180%" height="180%">
+            <feDropShadow dx="0" dy="3" stdDeviation="3.5" floodColor="#6a4dff" floodOpacity="0.55" />
+          </filter>
+        ) : null}
       </defs>
       <g filter={glow ? `url(#${id}g)` : undefined}>
-        {/* back pages */}
-        <path d="M32 50 C24 43 13 41 5 43 L4 22 C13 20 24 22 32 30 Z" fill="#3b2ba8" opacity="0.85" />
-        <path d="M32 50 C40 43 51 41 59 43 L60 22 C51 20 40 22 32 30 Z" fill="#23409e" opacity="0.85" />
-        {/* front pages */}
-        <path d="M32 47 C24 39.5 13 37.5 6 39.5 L6 19.5 C14 17.5 24 19.5 32 27 Z" fill={`url(#${id}l)`} />
-        <path d="M32 47 C40 39.5 51 37.5 58 39.5 L58 19.5 C50 17.5 40 19.5 32 27 Z" fill={`url(#${id}r)`} />
-        {/* page lines */}
-        <path d="M11 26.5 C17 25.8 22.5 27 27 30.5 M11 32 C17 31.3 22.5 32.5 27 36" stroke="#fff" strokeOpacity="0.55" strokeWidth="1.6" strokeLinecap="round" fill="none" />
-        <path d="M53 26.5 C47 25.8 41.5 27 37 30.5 M53 32 C47 31.3 41.5 32.5 37 36" stroke="#fff" strokeOpacity="0.55" strokeWidth="1.6" strokeLinecap="round" fill="none" />
-        <path d="M32 27 L32 47" stroke="#fff" strokeOpacity="0.7" strokeWidth="1.4" />
-        {/* star */}
-        <path d="M32 2 L34.6 9.4 L42 12 L34.6 14.6 L32 22 L29.4 14.6 L22 12 L29.4 9.4 Z" fill={`url(#${id}s)`} />
-        <circle cx="32" cy="12" r="1.8" fill="#fff" />
+        {/* base edge for depth */}
+        <path d={bubble} fill="#3523b8" transform="translate(0 3.2)" />
+        <path d={bubble} fill={`url(#${id}f)`} />
+        <path d="M22 5 H42 A17 17 0 0 1 58.6 18.5 C46 23 22 24 5.4 18.5 A17 17 0 0 1 22 5 Z" fill={`url(#${id}h)`} />
+        {/* the E */}
+        <g fill="#fff">
+          <rect x="21" y="15.5" width="7" height="25" rx="3.5" />
+          <rect x="21" y="15.5" width="22" height="7" rx="3.5" />
+          <rect x="21" y="24.5" width="17" height="7" rx="3.5" />
+          <rect x="21" y="33.5" width="22" height="7" rx="3.5" />
+        </g>
+        {/* spark */}
+        <path d="M54 -1 L56.3 5.7 L63 8 L56.3 10.3 L54 17 L51.7 10.3 L45 8 L51.7 5.7 Z" fill={`url(#${id}s)`} stroke="#fff" strokeOpacity="0.6" strokeWidth="0.8" />
       </g>
     </svg>
   );
 }
 
-/** App icon: the emblem on a deep tile with a lit edge. */
+/** App icon: the mark on a soft tile, used for install icons and the favicon. */
 export function AppIcon({ size = 64, className }: { size?: number; className?: string }) {
-  const id = useId().replace(/:/g, "");
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" className={cn("shrink-0", className)} aria-hidden>
-      <defs>
-        <linearGradient id={`${id}bg`} x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#1d1660" />
-          <stop offset="1" stopColor="#0a0b2c" />
-        </linearGradient>
-        <linearGradient id={`${id}edge`} x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#a98bff" />
-          <stop offset="1" stopColor="#3c6cf2" />
-        </linearGradient>
-      </defs>
-      <rect x="1" y="1" width="62" height="62" rx="16" fill={`url(#${id}bg)`} stroke={`url(#${id}edge)`} strokeWidth="1.5" />
-      <g transform="translate(8 8) scale(0.75)">
-        <Emblem size={64} glow />
-      </g>
-    </svg>
+    <span className={cn("inline-grid shrink-0 place-items-center rounded-[28%] bg-elevated shadow-[inset_0_0_0_1px_var(--line)]", className)} style={{ width: size, height: size }} aria-hidden>
+      <Emblem size={size * 0.72} glow={false} />
+    </span>
   );
 }
 
+/** Lowercase rounded wordmark, solid colour so it reads crisply at every size. */
 export function Wordmark({ size = 28, className }: { size?: number; className?: string }) {
   return (
-    <span className={cn("text-gradient font-display font-[700] leading-none tracking-[-0.025em]", className)} style={{ fontSize: size }}>
+    <span
+      className={cn("font-display font-[700] lowercase leading-none tracking-[-0.03em] text-[#4b2fe0] dark:text-white", className)}
+      style={{ fontSize: size }}
+    >
       {brand.name}
     </span>
   );
@@ -83,9 +75,9 @@ export function Wordmark({ size = 28, className }: { size?: number; className?: 
 
 export function BrandLockup({ size = 36, className, stacked }: { size?: number; className?: string; stacked?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center", stacked ? "flex-col gap-3" : "gap-2.5", className)}>
+    <span className={cn("inline-flex items-center", stacked ? "flex-col gap-3" : "gap-2", className)}>
       <Emblem size={size} />
-      <Wordmark size={size * (stacked ? 1.2 : 0.66)} />
+      <Wordmark size={size * (stacked ? 1.2 : 0.78)} />
     </span>
   );
 }

@@ -84,7 +84,7 @@ export const screens: ScreenSpec[] = [
     responsive: "Centred column on every size; the city crops from the centre on phones",
     navigatesTo: "/setup",
   }),
-  s(A, "Quick setup", "/setup", "Three questions on one page: level, goals, daily time. No account or password.", {
+  s(A, "Profile setup", "/setup", "Shown once: name, avatar, language, country, age, level, goals and daily goal. Saved on the device; no account or password.", {
     layout: "Logo, title, three numbered glass cards, Let's go button",
     components: "Level radio cards, goal checkboxes with icon tiles, daily-time options",
     actions: "Choose level, goals and time; Let's go; Take a short placement test",
@@ -145,15 +145,7 @@ export const screens: ScreenSpec[] = [
     load: "detail",
     navigatesTo: "/lesson/…, /learn/unit/…/exam",
   }),
-  s(D, "Unit examination", "/learn/unit/pre-a1-u1/exam", "Explain exam rules, show results, and gate the exam until the unit is finished.", {
-    layout: "Header; result card (if passed) or locked card; how it works; what happens if you don't pass; actions",
-    components: "Per-section scores, rules list, retake policy",
-    actions: "Start exam / Retake exam, Review this unit first",
-    states: { success: "Passed with per-skill scores", locked: "“Finish the unit first” with lessons left" },
-    load: "detail",
-    navigatesTo: "/lesson/…, /review",
-  }),
-  s(D, "Locked lesson", "/lesson/l17", "Explain why a lesson can't be opened yet.", {
+  s(D, "Locked lesson", "/lesson/l20", "Explain why a lesson can't be opened yet.", {
     layout: "Centred locked state",
     components: "Locked state with requirement",
     actions: "Go to your current lesson",
@@ -211,6 +203,15 @@ export const screens: ScreenSpec[] = [
       navigatesTo: "/lesson/…",
     }),
   ),
+  s(F, "Practice session", "/practice-session", "Ten mixed questions drawn from finished lessons; each skill lab filters by skill.", {
+    layout: "Same player as lessons",
+    components: "Lesson player, completion summary",
+    actions: "Answer, check, continue, practise again",
+    states: { empty: "Shown until a lesson is finished" },
+    load: "detail",
+    responsive: "Single column; outline panel on wide screens",
+    navigatesTo: "/learn, /mistakes",
+  }),
   s(F, "Speak hub", "/speak", "Entry to the AI tutor, conversation scenarios and sound practice.", {
     layout: "Tutor banner; scenarios by band; sound pairs; stats and recording privacy note",
     components: "Scenario rows with level, sound cards",
@@ -242,14 +243,6 @@ export const screens: ScreenSpec[] = [
     navigatesTo: "/stories",
   }),
   s(G, "Real-world situations", "/situations", "Seventeen practical modules from home to international business.", { components: "Situation cards with level range and mission count", actions: "Open situation", load: "grid", navigatesTo: "/speak" }),
-  s(G, "Daily challenges", "/challenges", "Today's challenge and all challenge modes.", { components: "Daily challenge card, mode rows", actions: "Start challenge", states: { locked: "Mixed-skill exam opens at A1" }, navigatesTo: "/lesson/…" }),
-  s(G, "Revision centre", "/review", "What's due, what's coming, and what to re-check.", {
-    components: "Due count, 7-day schedule chart, re-check rows",
-    actions: "Start review, re-check topics, Mistake notebook, Flashcards",
-    states: { empty: "Nothing to review today" },
-    load: "dash",
-    navigatesTo: "/lesson/…, /mistakes, /flashcards",
-  }),
   s(G, "Mistake notebook", "/mistakes", "Every wrong answer with the right one and why.", { components: "Skill tabs, mistake cards", actions: "Practise these, filter by skill", states: { empty: "No mistakes to fix" }, navigatesTo: "/lesson/…" }),
   s(G, "Dictionary", "/dictionary", "Look up meaning, pronunciation, forms and examples.", {
     components: "Search with suggestions, entry with UK/US audio, senses, family, collocations, confusing words",
@@ -257,7 +250,6 @@ export const screens: ScreenSpec[] = [
     states: { empty: "No results guidance" },
     load: "detail",
   }),
-  s(G, "Flashcards", "/flashcards", "Quick recall with spaced-repetition ratings.", { components: "Deck cards, flip card, Again/Hard/Good/Easy", actions: "Show meaning, rate", states: { empty: "No cards yet", success: "Deck finished summary" }, load: "grid" }),
   s(G, "Grammar reference library", "/grammar", "Every grammar topic by group and level.", { components: "Grouped topic rows with level and status", actions: "Open topic", navigatesTo: "/grammar/…" }),
   s(G, "Grammar topic", "/grammar/present-simple", "Full explanation with uses, form, spelling, mistakes and practice.", {
     components: "Prerequisites, use cards, form table, spelling rules, mistake pairs",
@@ -266,24 +258,19 @@ export const screens: ScreenSpec[] = [
     load: "detail",
     navigatesTo: "/lesson/…",
   }),
-  s(G, "Vocabulary notebook", "/notebook", "Saved words, rules and personal notes.", { components: "Tabs, word rows with strength meter, rule cards, notes editor", actions: "Play word, add note, delete note", states: { empty: "Notebook empty" } }),
   // H
   s(H, "Missions and quests", "/quests", "Daily and weekly missions with rewards.", { components: "Mission rows with progress and quill reward", actions: "—", states: { empty: "New quests at midnight", success: "Completed missions turn mint" } }),
   s(H, "XP and streaks", "/profile/stats", "Weekly XP and the streak calendar (see Learning statistics).", { components: "XP bars, streak calendar with freezes", load: "dash" }),
   s(H, "Achievements", "/achievements", "Earned and upcoming achievements by category.", { components: "Achievement cards with criteria, progress and reward", load: "grid", states: { empty: "First achievement is one lesson away" } }),
-  s(H, "Rewards", "/rewards", "Spend quills on streak freezes and cosmetics.", { components: "Filter, reward cards, confirm dialog, balance", actions: "Get it, Spend quills", states: { success: "Toast and Owned state" }, load: "grid" }),
+  s(H, "Shop", "/rewards", "Spend quills on streak freezes and cosmetics.", { components: "Filter, reward cards, confirm dialog, balance", actions: "Get it, Spend quills", states: { success: "Toast and Owned state" }, load: "grid" }),
   s(H, "Leagues and leaderboard", "/leagues", "Weekly ranking with promotion and demotion zones.", { components: "Tier strip, ranked rows, zone notes, privacy link", actions: "Leave leagues", states: { locked: "Leagues open after the first lesson" }, navigatesTo: "/settings/privacy" }),
-  s(H, "Friends and challenge invitations", "/friends", "Study with friends and accept challenges.", { components: "Invite dialog, invitation cards, friend rows", actions: "Invite a friend, Accept, Decline", states: { empty: "Learning is easier together" } }),
   s(H, "Certificates", "/certificates", "Level certificates and what they certify.", { components: "Certificate rows with requirement, sample certificate", load: "grid", states: { locked: "Future levels locked" } }),
   // I
   s(I, "Profile", "/profile", "Who you are and headline progress.", { components: "Avatar, stats, earned achievements, links", actions: "Edit profile", load: "dash", navigatesTo: "/settings, /profile/stats, /profile/history, /certificates, /achievements" }),
   s(I, "Learning statistics", "/profile/stats", "Per-skill scores, accuracy, time and streak.", { components: "Skill bars with trend, stat tiles, weekly chart, calendar", load: "dash", states: { empty: "Statistics appear after a few lessons" } }),
   s(I, "Course history", "/profile/history", "Every finished activity with result and XP.", { components: "Accessible data table", load: "table", states: { empty: "No history yet" } }),
   s(I, "Settings", "/settings", "Account, learning, appearance and data.", { components: "Links to sub-settings, account fields, learning selects and switches, theme and text size, data and deletion", actions: "Save changes, Change password, Download my data, Log out, Delete account", load: "form" }),
-  s(I, "Notification settings", "/settings/notifications", "Choose which reminders arrive and when.", { components: "Selects and switches; security alerts always on", load: "form" }),
   s(I, "Notifications inbox", "/notifications", "Recent reminders, achievements and security notices.", { components: "Notification rows with unread state", actions: "Mark all as read, Settings", states: { empty: "No notifications" } }),
-  s(I, "Privacy", "/settings/privacy", "Visibility, leagues, recordings and data.", { components: "Visibility select, switches, recordings control with delete dialog, data and deletion", actions: "Delete all recordings, Leave leagues, Download my data, Delete account", load: "form" }),
-  s(I, "Subscription management", "/settings/subscription", "Current plan, what Plus adds, billing history.", { components: "Plan cards, billing empty state", load: "detail", states: { empty: "No payments yet" } }),
   // J
   ...[
     ["Admin dashboard", "/admin", "KPIs, active learners, system health and content quality."],

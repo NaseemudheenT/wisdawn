@@ -20,3 +20,16 @@ Next: Phase 11 (visual assets) per the agreed order, once Phase 01 is reviewed.
 - Start screen is a timed sequence: emblem turns into view, name rises letter by letter, tagline, then the Start button (about 3 s; instant with Reduce motion).
 - Live 3D across the site: two drifting, twinkling star layers with pointer parallax, cards that tilt toward the pointer, floating illustrations.
 - Desktop focus: lesson outline panel on wide screens, Learn hero with progress ring, laptop-width fixes.
+
+## 2026-12-11: Real product pass
+
+- New brand mark (speech bubble with a rounded E and a gold spark), lowercase rounded wordmark, favicon.
+- Duolingo-style rounded type: Fredoka for headings, Nunito for text.
+- London everywhere: night and morning skylines; the day/night switch shows a sun or moon and the new theme spreads out from it.
+- Profile setup is now shown once and asks for name, avatar, language, country, age, level, goals and daily goal.
+- Real tracking stored on the device (`src/lib/learner-store.ts`): XP, streak, freezes, gems, lessons, words, mistakes, history, missions, achievements, league, certificate.
+- Learn page rebuilt as a winding lesson path with unit banners, start bubble, popovers and unit chests.
+- Wrote the full Pre-A1 course: 50 lessons, 468 exercises, unit exams and a final assessment (`src/data/content/pre-a1.ts`), validated by `npm run check:content`.
+- Practice sessions and skill labs; real dictionary lookups.
+- Removed screens that could not work without a server (friends, challenges, subscription, flashcards, notebook) and the Preview control; internal tools are hidden from the public build.
+- Tested: type check, lint, contrast, content check, build, crawl, full browser journey.

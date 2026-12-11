@@ -4,7 +4,7 @@ import { ChevronRight, Mic, ShieldCheck, Volume2 } from "lucide-react";
 import { GlowIcon, TutorBot } from "@/components/art/objects";
 import { scenarios } from "@/data/library";
 import { ButtonLink } from "@/components/ui/button";
-import { Card, LevelBadge, levelIdFromCode, PageHeader, SectionTitle, Stat } from "@/components/ui/primitives";
+import { LevelBadge, levelIdFromCode, PageHeader, SectionTitle } from "@/components/ui/primitives";
 import { ScreenState } from "@/components/shell/preview";
 
 export const metadata: Metadata = { title: "Speak" };
@@ -69,7 +69,7 @@ export default function SpeakPage() {
               { pair: "/ɪ/ ship, /iː/ sheep", note: "Short and relaxed vs long and tense" },
               { pair: "/v/ vest, /w/ west", note: "Teeth on lip for /v/, round lips for /w/" },
             ].map((p) => (
-              <Link key={p.pair} href="/practice/pronunciation" className="flex items-center gap-4 rounded-lg border border-line bg-surface p-4 hover:border-line-strong">
+              <Link key={p.pair} href="/practice-session/pronunciation" className="glass flex items-center gap-4 rounded-xl p-4 hover:border-line-strong">
                 <Volume2 className="size-5 shrink-0 text-ink" aria-hidden />
                 <span>
                   <span className="ipa block font-display text-h3 font-[700]">{p.pair}</span>
@@ -80,18 +80,10 @@ export default function SpeakPage() {
           </div>
         </section>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Card className="p-5">
-            <Stat icon={<Mic aria-hidden />} tone="bad" value="14 min" label="Spoken this week, 3 sessions" />
-          </Card>
-          <Card className="flex items-start gap-3 p-5">
-            <ShieldCheck className="mt-0.5 size-5 shrink-0 text-ok" aria-hidden />
-            <p className="text-small text-fg-2">
-              Recordings are used only to give you feedback. Delete them any time in{" "}
-              <Link href="/settings/privacy" className="font-bold text-ink hover:underline">Privacy settings</Link>.
-            </p>
-          </Card>
-        </div>
+        <p className="flex items-start gap-3 text-small font-semibold text-fg-2">
+          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-ok" aria-hidden />
+          Your voice is checked in your browser and is never recorded or uploaded.
+        </p>
       </ScreenState>
     </>
   );

@@ -6,12 +6,12 @@ export const colorTokens: { group: string; tokens: { name: string; light: string
   {
     group: "Surfaces",
     tokens: [
-      { name: "canvas", light: "#f3f2fb", dark: "#070920", use: "Page background, under the nebula glow and stars" },
+      { name: "canvas", light: "#eef3ff", dark: "#070920", use: "Page background, under the nebula glow and stars" },
       { name: "surface", light: "rgb(255 255 255 / 0.82)", dark: "rgb(26 27 78 / 0.5)", use: "Glass cards and panels" },
       { name: "elevated", light: "#ffffff", dark: "#15173f", use: "Dialogs, toasts, popovers (solid)" },
-      { name: "subtle", light: "#ecebf8", dark: "rgb(255 255 255 / 0.05)", use: "Quiet fills, hovers, inputs" },
-      { name: "line", light: "#dcdaf0", dark: "rgb(150 134 255 / 0.2)", use: "Glowing glass borders" },
-      { name: "line-strong", light: "#bcb8e0", dark: "rgb(170 156 255 / 0.38)", use: "Emphasis borders" },
+      { name: "subtle", light: "#e8eefb", dark: "rgb(255 255 255 / 0.05)", use: "Quiet fills, hovers, inputs" },
+      { name: "line", light: "#d6def1", dark: "rgb(150 134 255 / 0.2)", use: "Glowing glass borders" },
+      { name: "line-strong", light: "#b5c0de", dark: "rgb(170 156 255 / 0.38)", use: "Emphasis borders" },
     ],
   },
   {
