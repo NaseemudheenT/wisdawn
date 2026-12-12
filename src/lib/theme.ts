@@ -136,7 +136,7 @@ export function resolveSky(choice: ThemeChoice, weatherChoice: WeatherChoice, pl
     season: seasonOn(now),
     clouds: cloudsAt(now, weather),
     wind: windOn(now),
-    festive: false,
+    festive: now.getMonth() === 11,
     rainbow: weather === "rain" && (phase === "morning" || phase === "day") && mod(localDayNumber(now), 3) !== 0,
     pos,
   };
@@ -197,11 +197,11 @@ if(p!==tp)hf=p==='morning'?8:p==='day'?13:p==='evening'?18.5:23.5;
 var r=document.documentElement,d=r.dataset,m=n.getMonth();
 var cl='many',q=M((day*8+Math.floor(h/3))*2654435761,97)/97;if(w==='clear'){cl=q<.6?'few':'some'}else if(w==='snow'||w==='fog'){cl=q<.5?'few':'some'}
 r.classList.toggle('dark',p==='evening'||p==='night');d.phase=p;d.weather=w;d.place=pl;d.clouds=cl;
-d.season=m===11||m<=1?'winter':m<=4?'spring':m<=7?'summer':'autumn';d.festive='0';
+d.season=m===11||m<=1?'winter':m<=4?'spring':m<=7?'summer':'autumn';d.festive=m===11?'1':'0';
 d.rainbow=w==='rain'&&(p==='morning'||p==='day')&&M(day,3)!==0?'1':'0';
 var SP={morning:[20,30],day:[74,13],evening:[82,36],night:[74,13]};var sp=SP[p];
 r.style.setProperty('--sun-x',sp[0]+'%');r.style.setProperty('--sun-y',sp[1]+'vh');
 r.style.setProperty('--moon-x','76%');r.style.setProperty('--moon-y','15vh');r.style.setProperty('--flare-dir',sp[0]<50?'1':'-1');
-r.classList.toggle('calm-motion',L.getItem('wisdawn-motion')==='1');r.classList.toggle('menu-mini',L.getItem('wisdawn-menu-open')!=='1');r.classList.toggle('text-large',L.getItem('wisdawn-text')==='1');
+r.classList.toggle('calm-motion',L.getItem('wisdawn-motion')==='1');r.classList.toggle('menu-mini',L.getItem('wisdawn-menu-open')!=='1');r.classList.toggle('text-large',L.getItem('wisdawn-text')==='1');r.classList.toggle('no-life',L.getItem('wisdawn-life')==='0');
 r.style.setProperty('--wind',(.7+M(day*40503,10)/10).toFixed(2));
 }catch(e){}})();`;

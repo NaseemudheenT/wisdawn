@@ -196,3 +196,13 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Age: `AudienceSync` sets `<html data-audience>`; `useAudience()` and `PRAISE` in `use-audience.ts`; `audience-corner.tsx` on the dashboard; age CSS at the end of `globals.css`.
 - Sound: `unlockAudio()` on first tap, `ctx.resume()` before each sound, new coin/pop/whoosh/switch/levelup sounds.
 - Checked: typecheck, lint, tokens, contrast, content (141 lessons, 0 problems), chess (14 lessons, 0 problems), build; screenshots of each age's dashboard and each course's city at different times of day, no page errors.
+
+## 13 Dec 2026 (later): island top panel, living background, learning plan
+
+- Top bar: `TopBar` in `app-shell.tsx` is a centred `w-fit` capsule; `.island-side` groups fold with max-width/opacity transitions (`data-compact`), entrance `island-open` clip-path animation (fill backwards so dropdowns are not clipped), conic rim `--rim-turn`.
+- Clouds: new side-view cumulus shader in `cloud-canvas.tsx` (decks of heaps from round puffs, lobe lighting, soft height cap), 10 fps. Tested on a standalone bench (`/tmp/cloudlab`) at four times of day and two weathers.
+- River: new wave model in `water.tsx`; reflection layers flipped around their centre with masks from the bottom (they used to flip out of the water).
+- `river-life.tsx` (boats per place, swans, lanterns), `street.tsx` (embankment per place + festive lights), sky details back in `sky.tsx`, places Edinburgh/Oxford/Cambridge restored from commit 16abde8 into `world.tsx`; `Scene` gained those three.
+- `scene-pref.ts` (`wisdawn-scene`, `wisdawn-life`), View tile in the Control Center; `no-life` class applied before paint.
+- `learning-plan.ts` + `learning-plan.tsx` + `data/course-foundations.ts`; the dashboard's old Up next list is now part of the plan. `/chess?lesson=<id>` opens a lesson.
+- Checked: typecheck, lint, content, chess, build; screenshots of all eight places day and night, the plan per course, the folded island, phone width (no overflow), no page errors.

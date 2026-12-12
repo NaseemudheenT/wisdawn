@@ -223,3 +223,14 @@ Design and animation (25)
 - [x] 114. Wisdawn AI: chat about any subject in any language, can be renamed, searches the web with sources, Listen, Copy, Stop; knows Wisdawn was founded by NN, Naseemudheen
 - [x] 115. The whole app adapts to the learner's age (child, teen, adult, senior): dashboard section (learning friends and stars, daily challenge, 10-minute plan, large read-aloud start), greetings, praise and correction in lessons, button style, text size and motion
 - [x] 116. Sound wakes on the first tap so every sound plays (also after the phone locks); new sounds for the time-of-day switch, XP coins and the Control Center
+
+## Living background, island top panel, learning plan (13 Dec 2026, later)
+
+- [x] 117. The top panel is one Dynamic Island in the middle: it opens out of the island on load, folds back into it while scrolling down, opens on scroll up, hover or keyboard; search opens inside it; a ring of colour runs round its edge
+- [x] 118. Real cumulus clouds: flat shaded bases, heaped sunlit tops, silver edges near the sun, gold at sunset, moonlit at night; smaller and hazier towards the horizon (no more cut-off cloud tops)
+- [x] 119. Real river: long swells, crossing waves and fine ripples, sky-bright wave faces, a glitter path under the sun or moon, and the city mirrored in the water (the reflection was hidden before; fixed)
+- [x] 120. Life on the river, different in every place: tour boat (London, Edinburgh, tech city), bateau-mouche (Paris), rowing boats (Madrid, Edinburgh), royal barge (castle), punts (Oxford, Cambridge), sail boats, swans, lanterns after dark, all bobbing with reflections and wakes
+- [x] 121. Each place has its own riverside: London dolphin lamps and red phone boxes; Paris lantern posts, book stalls and café umbrellas; Madrid three-globe lamps and orange trees; castle torches and banners; tech light bars and drones; Edinburgh gas lamps and post boxes; Oxford and Cambridge willows and bicycles
+- [x] 122. Restored: the plane (contrail by day, blinking lights at night), birds, shooting stars, Edinburgh, Oxford and Cambridge skylines, December festive lights along the river
+- [x] 123. Control Center View tile: choose the city behind the app (My course, London, Paris, Madrid, Royal castle, Tech city, Edinburgh, Oxford, Cambridge) and switch Live details on or off
+- [x] 124. Smart learning plan on Home for every course (English, French, Spanish, Chess, Coding): now learning, next lesson with what you will learn, why it matters and where you will use it, a schedule for the coming days at your own pace, and the ladder of units that builds the foundation

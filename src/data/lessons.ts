@@ -168,7 +168,7 @@ export function getLessonContent(id: string): LessonContent | null {
     objective: d.objective,
     exercises: ref.title === "Short vowels: a and e" ? demoLesson.exercises : toExercises(id, d.items),
     words: d.words,
-    brief: d.brief ?? { learn: d.objective, why: `It is a building block of ${ref.unit.title.toLowerCase()}.`, where: "In everyday conversations, reading and writing." },
+    brief: d.brief ?? { learn: d.objective, why: d.canDo ? `After it you can ${d.canDo}, and the next lessons build on that.` : `It is one of the building blocks of Unit ${ref.unit.number}: ${ref.unit.title}, and the next lessons build on it.`, where: "In everyday conversations, reading and writing." },
     canDo: d.canDo,
   };
 }

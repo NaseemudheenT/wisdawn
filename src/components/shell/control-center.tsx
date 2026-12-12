@@ -30,6 +30,7 @@ import { anyPasskey, lockNow } from "@/lib/accounts";
 import { BookA, Mic, RotateCcw, BookOpenText } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { playSfx } from "@/lib/sfx";
+import { SCENE_CHOICES, setLife, setScene, useLife, useScene } from "@/lib/scene-pref";
 import { useTheme } from "./preview";
 import { ThemeDial } from "./theme-dial";
 import { phaseNames, weatherNames, type WeatherChoice } from "@/lib/theme";
@@ -40,11 +41,12 @@ import { useLearner, setSound } from "@/lib/learner-store";
 import { useToast } from "@/components/ui/overlays";
 
 /* The tiles, and the learner's own arrangement of them (Edit: move, remove, add back). */
-type ModId = "sky" | "weather" | "focus" | "today" | "music" | "comfort" | "shortcuts" | "lock";
+type ModId = "sky" | "weather" | "focus" | "view" | "today" | "music" | "comfort" | "shortcuts" | "lock";
 const MODULES: { id: ModId; name: string; span: string }[] = [
   { id: "sky", name: "Sky and theme", span: "col-span-2 row-span-2" },
   { id: "weather", name: "Weather", span: "col-span-2" },
   { id: "focus", name: "Focus timer", span: "col-span-2" },
+  { id: "view", name: "View and city", span: "col-span-4" },
   { id: "today", name: "Today", span: "col-span-4" },
   { id: "music", name: "Calm music", span: "col-span-4" },
   { id: "comfort", name: "Comfort", span: "col-span-4" },
@@ -189,6 +191,8 @@ function Slider({
 /** Mac-style Control Center: sky, weather, place, calm music, focus timer, comfort settings and today. */
 export function ControlCenter() {
   const [open, setOpen] = useState(false);
+  const scene = useScene();
+  const life = useLife();
   const panel = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const { theme, setTheme, phase, weather, weatherChoice, setWeather } =
@@ -341,6 +345,61 @@ export function ControlCenter() {
                       </span>
                     </span>
                   </button>
+                </Tile>
+        );
+      case "view":
+        return (
+                <Tile className="grid gap-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0">
+                      <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">
+                        View
+                      </span>
+                      <span className="block truncate font-bold">
+                        {scene === "auto" ? "Follows your course" : SCENE_CHOICES.find((c) => c.id === scene)?.name}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={life}
+                      onClick={() => {
+                        playSfx("switch");
+                        setLife(!life);
+                      }}
+                      className={cn(
+                        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-bold transition-colors",
+                        life ? "bg-brand text-white" : "cc-round",
+                      )}
+                      title="Boats, swans, birds, planes and lanterns"
+                    >
+                      <Sparkles className="size-3.5" aria-hidden />
+                      Live details
+                    </button>
+                  </div>
+                  <div role="radiogroup" aria-label="City behind the app" className="grid grid-cols-3 gap-1.5">
+                    {SCENE_CHOICES.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={scene === c.id}
+                        onClick={() => {
+                          playSfx("tap");
+                          setScene(c.id);
+                        }}
+                        className={cn(
+                          "flex h-10 min-w-0 items-center gap-1.5 rounded-xl px-2 text-left text-[12px] font-bold transition-colors",
+                          scene === c.id ? "bg-brand text-white shadow-[0_6px_16px_-8px_rgb(51_70_255/0.9)]" : "cc-round hover:brightness-105",
+                        )}
+                      >
+                        <span className="text-[15px] leading-none" aria-hidden>
+                          {c.icon}
+                        </span>
+                        <span className="truncate">{c.name}</span>
+                      </button>
+                    ))}
+                  </div>
                 </Tile>
         );
       case "focus":

@@ -3,20 +3,20 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Clouds as they look in a photograph of a real sky, drawn by a small WebGL shader.
+ * Clouds as they look in a photograph of a fair-weather sky, drawn by a small WebGL shader.
  *
- * - Shape: billowy masses from domain-warped fractal noise that slowly change as they drift
- *   with the wind; smaller, flatter and paler towards the horizon (perspective and haze).
- * - Light: each point looks a little way towards the sun (or the moon at night). Cloud in
- *   that direction shades it (Beer's law), so faces towards the light are bright, the far
- *   sides and bases are blue-grey, and thin edges near the sun glow silver.
- * - Colour follows the time of day (white by day, gold and rose at sunrise and sunset,
- *   moonlit blue-grey at night) and the weather (more, greyer cloud on cloudy, rainy and
- *   stormy days). A faint layer of high, thin cirrus streaks sits above.
+ * - Shape: decks of cumulus seen from the side, from small hazy heaps on the horizon to large ones
+ *   higher up. Each cloud has a flat base and a heaped top built from round billows on billows, with
+ *   soft, fluffy edges that slowly change as it drifts with the wind.
+ * - Light: tops are bright and bases shaded; the side facing the sun (or moon) is brighter, each
+ *   billow catches the light, and thin edges near the light glow silver.
+ * - Colour follows the time of day (white by day, gold and rose at sunrise and sunset, moonlit
+ *   blue-grey at night) and the weather (more, greyer cloud on cloudy, rainy and stormy days).
+ *   A faint layer of high, thin cirrus sits behind.
  *
  * It sits behind the city and in front of the sun, moon and stars, so clouds pass over them.
- * It renders at reduced resolution, about 25 frames a second, stops when the tab is hidden and
- * draws one still frame with Calm motion. Without WebGL the CSS clouds underneath stay.
+ * Clouds move slowly, so it draws about 10 frames a second at reduced resolution, stops when the
+ * tab is hidden and draws one still frame with Calm motion. Without WebGL the CSS clouds stay.
  */
 
 const VERT = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
@@ -33,62 +33,98 @@ float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*f*(f*(f*6.-15.)+10.);
  return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),u.x),u.y);}
 const mat2 R=mat2(1.6,1.2,-1.2,1.6);
-float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*noise(p);p=R*p+vec2(1.7,9.2);a*=.5;}return v;}
-float fbm4(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p=R*p+vec2(1.7,9.2);a*=.5;}return v;}
 float fbm3(vec2 p){float v=0.,a=.5;for(int i=0;i<3;i++){v+=a*noise(p);p=R*p+vec2(8.3,2.8);a*=.5;}return v;}
-// Billows: folded noise gives the cauliflower texture of cumulus tops.
-float billow(vec2 p){float v=0.,a=.5;for(int i=0;i<3;i++){v+=a*abs(noise(p)*2.-1.);p=R*p+vec2(3.1,7.7);a*=.5;}return v;}
-vec2 warp(vec2 p,float t){return vec2(fbm3(p*.55+vec2(0.,t*.012)),fbm3(p*.55+vec2(5.2,1.3)-vec2(t*.009,0.)));}
-float dens(vec2 p,vec2 w){
- float n=fbm(p+w*1.35);
- n-=(1.-billow(p*2.6+w))*.13;
- return smoothstep(uCut,uCut+uSoft,n);
+float fbm4(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p=R*p+vec2(1.7,9.2);a*=.5;}return v;}
+// Round puffs along a line: the domes that make the outline of a cumulus.
+float puffs(float x,float k,float s){
+ float xi=x*k;float i=floor(xi);float best=0.;
+ for(int j=-1;j<=1;j++){
+  float c=i+float(j);
+  float cx=c+.5+(hash(vec2(c,s))-.5)*.5;
+  float r=.5+.5*hash(vec2(c,s+1.7));
+  float dx=xi-cx;
+  best=max(best,sqrt(max(0.,r*r-dx*dx)));
+ }
+ return best/k;
 }
-// A cheaper look-up for the light samples, with the same warp.
-float densL(vec2 p,vec2 w){return smoothstep(uCut,uCut+uSoft,fbm4(p+w*1.35)-.03);}
+// The outline of one deck of cloud: how high the heap stands at x (0 where there is no cloud).
+float heap(float x,float s,float cover){
+ float m=fbm3(vec2(x*.22,s*3.1));
+ float mass=smoothstep(cover,cover+.2,m);
+ if(mass<=0.)return 0.;
+ // Rounded ends, a gently heaped body, then billows on billows.
+ float env=sqrt(mass);
+ float dome=fbm3(vec2(x*.5,s+7.));
+ float body=.12+.4*smoothstep(.3,.8,dome);
+ return env*(body+puffs(x,.7,s)*.95+puffs(x,1.7,s+4.)*.5+puffs(x,3.9,s+8.)*.24);
+}
+// One deck of cumulus seen from the side: flat, shaded bases and rounded, sunlit tops.
+// Returns colour (rgb) and coverage (a), premultiplied.
+vec4 deck(vec2 uv,float asp,float base,float size,float speed,float s,float cover,float haze){
+ float x=uv.x*asp/size+uTime*speed*uWind*.012+s*17.;
+ float lift=(noise(vec2(x*.045,s+9.))-.5)*1.6;
+ float y=(uv.y-base)/size-lift;
+ if(y<-.5||y>5.2)return vec4(0.);
+ float hp=heap(x,s,cover);
+ float top=hp/(1.+hp*.22);
+ if(top<.01)return vec4(0.);
+ float bot=(noise(vec2(x*.7,s+2.))-.5)*.1;
+ float f=min(top-y,(y-bot)*1.6);
+ // Soft, fluffy edges, strongest on the heaped tops.
+ vec2 q=vec2(x*2.4,y*2.6)+vec2(uTime*.006,s);
+ float fl=fbm4(q+fbm3(q*.6)*.8)-.5;
+ f+=fl*.2*smoothstep(-.1,.4,y);
+ float d=smoothstep(0.,.05+uSoft*.2,f)*smoothstep(-.1,.22,y-bot)*smoothstep(.04,.4,top);
+ if(d<.003)return vec4(0.);
+ // Light: tops bright, bases in shadow; the side facing the sun is brighter.
+ float h=clamp(y/max(top,.08),0.,1.);
+ float e=.12;
+ float dt=(heap(x+e,s,cover)-heap(x-e,s,cover))/(2.*e);
+ vec2 n=normalize(vec2(-dt*.6,1.));
+ vec2 toL=(uLight-uv)*vec2(asp,1.);
+ float dist=length(toL);
+ vec2 L=toL/max(dist,1e-3);
+ float diff=dot(n,L)*.5+.5;
+ // Lobes: each billow catches the light on top and shades underneath.
+ vec2 q2=vec2(x*3.1,y*3.4)+vec2(uTime*.004,s*2.);
+ float lobe=fbm3(q2)-fbm3(q2-vec2(L.x,-L.y)*.35);
+ float amt=mix(.42,1.,smoothstep(.0,.75,h));
+ amt*=.84+.3*diff;
+ amt+=lobe*.9*smoothstep(.1,.6,h);
+ amt+=fl*.2*h;
+ // Thin edges near the light glow silver.
+ float rim=(1.-smoothstep(0.,.3,f))*exp(-dist*2.2)*uGlow;
+ vec3 col=mix(uShade,uLit,clamp(amt,0.,1.));
+ col+=uLit*rim*.55;
+ col=mix(col,uHaze,haze);
+ float a=d*uAlpha*(1.-haze*.35);
+ return vec4(col*a,a);
+}
+vec4 over(vec4 front,vec4 back){return front+back*(1.-front.a);}
 void main(){
  vec2 uv=gl_FragCoord.xy/uRes;
  float asp=uRes.x/uRes.y;
- float h=uv.y-uHorizon;
- if(h<=0.){gl_FragColor=vec4(0.);return;}
- float t=uTime;
- // A sky plane seen in perspective: far away near the horizon, overhead at the top.
- float z=1./(h*1.9+.16);
- vec2 p=vec2((uv.x-.5)*asp*z*.85,z*1.7);
- p+=vec2(t*.011*uWind,0.);
- vec2 w=warp(p,t);
- float d=dens(p,w);
- // Light from the sun or moon: look a little way towards it through the cloud.
- vec2 ls=(uLight-uv)*vec2(asp,1.);
- float ld=length(ls);
- vec2 L=ls/max(ld,1e-3);
- vec2 Lp=vec2(L.x,-L.y)*z*.12;
- float a1=densL(p+Lp*.5,w);
- float a2=densL(p+Lp*1.4,w);
- float lit=exp(-(a1*1.3+a2*1.)*1.55);
- // Bases are darker than tops: the lower edge of each mass faces away from the sky.
- float base=densL(p+vec2(0.,z*.05),w);
- lit*=1.-base*.18;
- vec3 col=mix(uShade,uLit,lit);
- // Thin edges near the light glow silver (forward scattering).
- float near=exp(-ld*2.6)*uGlow;
- col+=uLit*near*d*(1.-d)*3.2;
- // Haze: far cloud takes on the colour of the sky at the horizon and softens.
- float far=1.-smoothstep(0.,.32,h);
- col=mix(col,uHaze,far*.6);
- float alpha=d*uAlpha*smoothstep(0.,.07,h)*(1.-far*.35);
- // High, thin cirrus streaks.
+ if(uv.y<uHorizon-.01){gl_FragColor=vec4(0.);return;}
+ float cover=uCut*.92-.03;
+ vec4 acc=vec4(0.);
+ // High, thin cirrus streaks behind everything.
  if(uCirrus>0.){
-  vec2 q=vec2(uv.x*asp*1.4+t*.004*uWind,uv.y*7.);
+  vec2 q=vec2(uv.x*asp*1.4+uTime*.004*uWind,uv.y*7.);
   float c=fbm3(q*vec2(1.,.9)+vec2(fbm3(q*.5)*1.4,0.));
-  c=smoothstep(.55,.85,c)*smoothstep(.35,.75,uv.y)*uCirrus;
+  c=smoothstep(.55,.85,c)*smoothstep(.45,.8,uv.y)*uCirrus*.7;
   vec3 cc=mix(uHaze,uLit,.7);
-  float ca=c*(1.-alpha);
-  col=(col*alpha+cc*ca)/max(alpha+ca,1e-3);
-  alpha+=ca;
+  acc=vec4(cc*c,c);
  }
- gl_FragColor=vec4(col*alpha,alpha);
-}`;
+ // Far to near: small hazy heaps on the horizon, larger ones higher up.
+ acc=over(deck(uv,asp,uHorizon+.01,.045,.35,1.,cover,.5),acc);
+ acc=over(deck(uv,asp,uHorizon+.08,.075,.55,2.,cover+.02,.3),acc);
+ acc=over(deck(uv,asp,uHorizon+.2,.11,.8,3.,cover+.04,.12),acc);
+ acc=over(deck(uv,asp,uHorizon+.38,.15,1.1,4.,cover+.07,.0),acc);
+ // Fade into the city haze just above the horizon.
+ acc*=smoothstep(uHorizon-.01,uHorizon+.03,uv.y);
+ gl_FragColor=acc;
+}
+`;
 
 type Look = {
   lit: number[];
@@ -125,7 +161,7 @@ const LOOK: Record<string, Look> = {
     lit: [0.6, 0.66, 0.84],
     shade: [0.09, 0.11, 0.22],
     haze: [0.17, 0.2, 0.36],
-    alpha: 0.72,
+    alpha: 0.6,
     glow: 0.9,
   },
 };
@@ -136,7 +172,7 @@ const WEATHER: Record<
   { cut: number; soft: number; grey: number; dark: number; cirrus: number }
 > = {
   clear: { cut: 0.58, soft: 0.15, grey: 0, dark: 0, cirrus: 0.45 },
-  cloudy: { cut: 0.44, soft: 0.2, grey: 0.35, dark: 0.12, cirrus: 0.15 },
+  cloudy: { cut: 0.47, soft: 0.18, grey: 0.18, dark: 0.08, cirrus: 0.15 },
   rain: { cut: 0.38, soft: 0.28, grey: 0.6, dark: 0.32, cirrus: 0 },
   snow: { cut: 0.4, soft: 0.3, grey: 0.45, dark: 0.08, cirrus: 0 },
   fog: { cut: 0.36, soft: 0.42, grey: 0.5, dark: 0.1, cirrus: 0 },
@@ -280,7 +316,7 @@ export function CloudCanvas() {
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
       if (document.hidden || still) return;
-      if (now - last < 40) return;
+      if (now - last < 100) return;
       last = now;
       draw(now);
     };
