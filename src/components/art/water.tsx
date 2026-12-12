@@ -155,7 +155,9 @@ export function WaterCanvas() {
       ro.disconnect();
       probe.remove();
       canvas.parentElement?.removeAttribute("data-gl");
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      // Keep the context (not force-lost), so a remount of the same canvas can draw again.
+      gl.deleteProgram(prog);
+      gl.deleteBuffer(buf);
     };
   }, []);
   return <canvas ref={ref} className="water-gl absolute inset-0 size-full" aria-hidden />;
