@@ -366,9 +366,22 @@ type BoardLook = {
   light: () => P;
   dark: () => P;
   frame: () => P;
+  /** An outer band round the frame (gold on Metal Premium), or none. */
+  band?: () => P;
   letters: string;
   rim: number;
+  /** How strongly the thin rim round the squares shows by day (it always glows at night). */
+  rimDay: number;
+  /** Glowing grid lines between the squares (Futuristic Neon). */
+  grid?: number;
 };
+
+const GLASS = {
+  transmission: 1,
+  thickness: 0.16,
+  ior: 1.5,
+  metalness: 0,
+} as const;
 
 function boardLook(theme: BoardTheme): BoardLook {
   switch (theme) {
@@ -376,79 +389,104 @@ function boardLook(theme: BoardTheme): BoardLook {
       return {
         light: () => ({
           color: 0xffffff,
-          map: woodTexture("#e2c28f", "#9a6a3a", 1),
-          roughness: 0.48,
-          clearcoat: 0.35,
+          map: woodTexture("#e3c79a", "#a9773f", 1),
+          roughness: 0.46,
+          clearcoat: 0.4,
         }),
         dark: () => ({
           color: 0xffffff,
-          map: woodTexture("#7a4628", "#2e160a", 2),
-          roughness: 0.45,
-          clearcoat: 0.35,
+          map: woodTexture("#6e3f22", "#2a1206", 2),
+          roughness: 0.42,
+          clearcoat: 0.4,
         }),
         frame: () => ({
           color: 0xffffff,
-          map: woodTexture("#4a2a17", "#1f0f06", 3),
-          roughness: 0.42,
-          clearcoat: 0.5,
+          map: woodTexture("#5a3218", "#1f0d04", 3),
+          roughness: 0.4,
+          clearcoat: 0.6,
         }),
-        letters: "#f1d7a8",
+        letters: "#f3dfb6",
         rim: 0xffb45c,
+        rimDay: 0,
+      };
+    case "glass":
+      return {
+        light: () => ({ ...GLASS, color: 0xf4fbff, roughness: 0.14 }),
+        dark: () => ({
+          ...GLASS,
+          color: 0x4a5560,
+          roughness: 0.22,
+          transmission: 0.75,
+        }),
+        frame: () => ({
+          ...GLASS,
+          color: 0xe6fbff,
+          roughness: 0.03,
+          thickness: 0.3,
+          attenuationColor: new THREE.Color(0x7fe3f2),
+          attenuationDistance: 1.2,
+        }),
+        letters: "#ffffff",
+        rim: 0x8ff0ff,
+        rimDay: 0.55,
       };
     case "marble":
       return {
         light: () => ({
           color: 0xffffff,
-          map: marbleTexture("#efede7", "#7d8589", 4),
+          map: marbleTexture("#f3f1ec", "#8b9196", 4),
           roughness: 0.24,
           clearcoat: 0.5,
         }),
         dark: () => ({
           color: 0xffffff,
-          map: marbleTexture("#2b3535", "#9fb0ad", 5),
+          map: marbleTexture("#1c1f23", "#c9ced1", 5),
           roughness: 0.22,
-          clearcoat: 0.5,
+          clearcoat: 0.6,
         }),
         frame: () => ({
           color: 0xffffff,
-          map: marbleTexture("#1c2224", "#6f7d7d", 6),
-          roughness: 0.2,
-          clearcoat: 0.9,
+          map: marbleTexture("#eeece6", "#7c8287", 6),
+          roughness: 0.26,
+          clearcoat: 0.5,
         }),
-        letters: "#d9dfdc",
-        rim: 0x9fe3d4,
+        letters: "#2b2e33",
+        rim: 0xe9c060,
+        rimDay: 0,
+      };
+    case "minimal":
+      return {
+        light: () => ({ color: 0x8d9097, roughness: 0.62 }),
+        dark: () => ({ color: 0x2c2e33, roughness: 0.6 }),
+        frame: () => ({ color: 0x141518, roughness: 0.7 }),
+        letters: "#c9cbd0",
+        rim: 0xbfc6d4,
+        rimDay: 0,
       };
     case "metal":
       return {
         light: () => ({
           color: 0xffffff,
-          map: brushedTexture("#c9cdd3", 7),
+          map: brushedTexture("#d9aa45", 7),
           metalness: 1,
-          roughness: 0.32,
+          roughness: 0.3,
         }),
-        dark: () => ({
-          color: 0xffffff,
-          map: brushedTexture("#4a4f58", 8),
-          metalness: 1,
-          roughness: 0.36,
-        }),
-        frame: () => ({ color: 0x2c3038, metalness: 1, roughness: 0.4 }),
-        letters: "#e8ecf2",
-        rim: 0x9ec5ff,
+        dark: () => ({ color: 0x0b0b0d, roughness: 0.18, clearcoat: 1 }),
+        frame: () => ({ color: 0x0e0e10, roughness: 0.3, clearcoat: 0.8 }),
+        band: () => ({ color: 0xd9aa45, metalness: 1, roughness: 0.26 }),
+        letters: "#e2b54a",
+        rim: 0xffc43a,
+        rimDay: 0.9,
       };
-    case "midnight":
+    case "neon":
       return {
-        light: () => ({
-          color: 0x1c2350,
-          roughness: 0.2,
-          clearcoat: 1,
-          emissive: new THREE.Color(0x0c1440),
-          emissiveIntensity: 0.5,
-        }),
-        dark: () => ({ color: 0x070a1e, roughness: 0.15, clearcoat: 1 }),
-        frame: () => ({ color: 0x05070f, roughness: 0.3, clearcoat: 1 }),
-        letters: "#7fb2ff",
-        rim: 0x5b8cff,
+        light: () => ({ color: 0x07101f, roughness: 0.55, clearcoat: 0.15 }),
+        dark: () => ({ color: 0x050b16, roughness: 0.55, clearcoat: 0.15 }),
+        frame: () => ({ color: 0x02050b, roughness: 0.75 }),
+        letters: "#4fc3ff",
+        rim: 0x33bbff,
+        rimDay: 1,
+        grid: 0x33bbff,
       };
     default:
       return {
@@ -472,12 +510,80 @@ function boardLook(theme: BoardTheme): BoardLook {
         }),
         letters: "#e9c060",
         rim: 0xffc43a,
+        rimDay: 0,
       };
   }
 }
 
 function pieceLook(set: PieceSet, white: boolean): P {
   switch (set) {
+    case "classic":
+      return white
+        ? {
+            color: 0xe2d5b8,
+            roughness: 0.32,
+            clearcoat: 0.7,
+            clearcoatRoughness: 0.2,
+          }
+        : {
+            color: 0x0d0d0f,
+            roughness: 0.24,
+            clearcoat: 1,
+            clearcoatRoughness: 0.1,
+          };
+    case "glass":
+      return white
+        ? {
+            color: 0xffffff,
+            transmission: 0.8,
+            thickness: 0.9,
+            ior: 1.52,
+            roughness: 0.07,
+            clearcoat: 1,
+            attenuationColor: new THREE.Color(0xe6f6ff),
+            attenuationDistance: 2.5,
+          }
+        : {
+            color: 0x3a4048,
+            transmission: 0.85,
+            thickness: 0.9,
+            ior: 1.52,
+            roughness: 0.05,
+            clearcoat: 1,
+            attenuationColor: new THREE.Color(0x0a0c10),
+            attenuationDistance: 0.35,
+          };
+    case "gold":
+      return white
+        ? { color: 0xe3b04b, metalness: 1, roughness: 0.22 }
+        : {
+            color: 0x0c0c0e,
+            roughness: 0.2,
+            clearcoat: 1,
+            clearcoatRoughness: 0.08,
+          };
+    case "matte":
+      return white
+        ? { color: 0xd6d6d1, roughness: 0.55 }
+        : { color: 0x1b1b1e, roughness: 0.5 };
+    case "neon":
+      return white
+        ? {
+            color: 0x9fd8ff,
+            transmission: 0.6,
+            thickness: 0.8,
+            ior: 1.45,
+            roughness: 0.18,
+            emissive: new THREE.Color(0x2a9ee8),
+            emissiveIntensity: 0.3,
+          }
+        : {
+            color: 0x0e2342,
+            roughness: 0.2,
+            clearcoat: 1,
+            emissive: new THREE.Color(0x0b3a7a),
+            emissiveIntensity: 0.3,
+          };
     case "wood":
       return white
         ? {
@@ -508,32 +614,6 @@ function pieceLook(set: PieceSet, white: boolean): P {
             roughness: 0.14,
             clearcoat: 1,
           };
-    case "metal":
-      return white
-        ? { color: 0xdfe3e9, metalness: 1, roughness: 0.2 }
-        : { color: 0x8a6438, metalness: 1, roughness: 0.28 };
-    case "glass":
-      return white
-        ? {
-            color: 0xffffff,
-            transmission: 1,
-            thickness: 0.9,
-            ior: 1.52,
-            roughness: 0.02,
-            clearcoat: 1,
-            attenuationColor: new THREE.Color(0xdff0ff),
-            attenuationDistance: 2.5,
-          }
-        : {
-            color: 0x9fb4d8,
-            transmission: 0.96,
-            thickness: 0.9,
-            ior: 1.52,
-            roughness: 0.05,
-            clearcoat: 1,
-            attenuationColor: new THREE.Color(0x2a3c66),
-            attenuationDistance: 0.55,
-          };
     default:
       return white
         ? {
@@ -551,29 +631,33 @@ function pieceLook(set: PieceSet, white: boolean): P {
   }
 }
 
+/** A studio backdrop: charcoal by day like a photo studio, deep night blue after dark. */
 function backdrop(night: boolean) {
   return canvasTexture(512, (x) => {
     const grd = x.createRadialGradient(256, 200, 20, 256, 256, 420);
-    grd.addColorStop(0, night ? "#1b2150" : "#3a4572");
-    grd.addColorStop(1, night ? "#03040c" : "#0b0f24");
+    grd.addColorStop(0, night ? "#1b2150" : "#4a4d55");
+    grd.addColorStop(1, night ? "#03040c" : "#0e0f12");
     x.fillStyle = grd;
     x.fillRect(0, 0, 512, 512);
   });
 }
 
-function lettersTexture(color: string) {
+/** Engraved square names on the frame, as on a real board: A–H along the bottom, 1–8 on the left. */
+function lettersTexture(color: string, glow: boolean) {
   return canvasTexture(1024, (x) => {
     x.fillStyle = color;
-    x.font = "600 30px Georgia, serif";
+    x.font = "600 34px Georgia, 'Times New Roman', serif";
     x.textAlign = "center";
     x.textBaseline = "middle";
+    if (glow) {
+      x.shadowColor = color;
+      x.shadowBlur = 14;
+    }
     const cell = 1024 / 9.4;
     for (let i = 0; i < 8; i++) {
       const at = (i - 3.5) * cell + 512;
-      x.fillText(FILES[i], at, 1024 - cell * 0.34);
-      x.fillText(FILES[i], at, cell * 0.34);
+      x.fillText(FILES[i].toUpperCase(), at, 1024 - cell * 0.34);
       x.fillText(String(8 - i), cell * 0.34, at);
-      x.fillText(String(8 - i), 1024 - cell * 0.34, at);
     }
   });
 }
@@ -587,7 +671,7 @@ export function Board3D({
   hint,
   onSquare,
   board = "wood",
-  pieces: pieceSet = "wood",
+  pieces: pieceSet = "classic",
   night = false,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
@@ -616,8 +700,8 @@ export function Board3D({
     const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
-    controls.minDistance = 14;
-    controls.maxDistance = 24;
+    controls.minDistance = 15;
+    controls.maxDistance = 26;
     controls.minPolarAngle = 0.15;
     controls.maxPolarAngle = 1.2;
 
@@ -677,6 +761,28 @@ export function Board3D({
     frame.receiveShadow = true;
     frame.castShadow = true;
     scene.add(frame);
+    // An outer band, shown only on boards that have one (gold on Metal Premium).
+    const bandMat = new THREE.MeshPhysicalMaterial();
+    const band = new THREE.Mesh(new THREE.BoxGeometry(9.7, 0.26, 9.7), bandMat);
+    band.position.y = -0.225;
+    band.visible = false;
+    scene.add(band);
+    // Glowing grid lines between the squares (Futuristic Neon).
+    const gridMat = new THREE.MeshBasicMaterial({
+      color: 0x33bbff,
+      transparent: true,
+      opacity: 0.95,
+    });
+    const grid = new THREE.Group();
+    for (let i = 1; i < 8; i++) {
+      const a = new THREE.Mesh(new THREE.BoxGeometry(8, 0.012, 0.028), gridMat);
+      a.position.set(0, 0.004, i - 4);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.012, 8), gridMat);
+      b.position.set(i - 4, 0.004, 0);
+      grid.add(a, b);
+    }
+    grid.visible = false;
+    scene.add(grid);
     const lettersMat = new THREE.MeshBasicMaterial({
       transparent: true,
       depthWrite: false,
@@ -777,6 +883,8 @@ export function Board3D({
     controls.addEventListener("change", render);
 
     let styled = ["", "", ""];
+    let rimDay = 0;
+    let neonBoard = false;
     const style = (b: BoardTheme, ps: PieceSet, n: boolean) => {
       const next = [b, ps, String(n)];
       if (next.join("|") === styled.join("|")) return;
@@ -786,6 +894,7 @@ export function Board3D({
           [lightMat, look.light()],
           [darkMat, look.dark()],
           [frameMat, look.frame()],
+          [bandMat, look.band?.() ?? {}],
         ] as const) {
           mat.map?.dispose();
           mat.setValues({
@@ -793,19 +902,29 @@ export function Board3D({
             metalness: 0,
             roughness: 0.4,
             clearcoat: 0,
+            transmission: 0,
+            thickness: 0,
+            ior: 1.5,
+            attenuationColor: new THREE.Color(0xffffff),
+            attenuationDistance: Infinity,
             emissive: new THREE.Color(0x000000),
             emissiveIntensity: 0,
             ...params,
           });
           // At night the light squares are dimmed, so the glow, not the glare, stands out.
-          if (n && mat !== darkMat)
+          if (n && (mat === lightMat || mat === frameMat))
             mat.color.multiplyScalar(mat === lightMat ? 0.62 : 0.8);
           mat.needsUpdate = true;
         }
         lettersMat.map?.dispose();
-        lettersMat.map = lettersTexture(look.letters);
+        lettersMat.map = lettersTexture(look.letters, Boolean(look.grid));
         lettersMat.needsUpdate = true;
         rimMat.color.setHex(look.rim);
+        band.visible = Boolean(look.band);
+        grid.visible = Boolean(look.grid);
+        if (look.grid) gridMat.color.setHex(look.grid);
+        rimDay = look.rimDay;
+        neonBoard = Boolean(look.grid);
       }
       if (styled[1] !== ps || styled[2] !== String(n)) {
         whiteBody.map?.dispose();
@@ -813,8 +932,10 @@ export function Board3D({
         whiteBody.dispose();
         blackBody.dispose();
         whiteBody = new THREE.MeshPhysicalMaterial(pieceLook(ps, true));
+        // Glass and neon pieces stand on the board itself: no felt showing through.
+        felt.visible = ps !== "glass" && ps !== "neon";
         blackBody = new THREE.MeshPhysicalMaterial(pieceLook(ps, false));
-        if (n && ps !== "glass" && ps !== "metal")
+        if (n && ps !== "glass" && ps !== "gold" && ps !== "neon")
           whiteBody.color.multiplyScalar(0.68);
         if (n && ps === "glass") {
           whiteBody.emissive.setHex(0x3a6cff);
@@ -824,34 +945,35 @@ export function Board3D({
         }
       }
       styled = next;
-      rimMat.opacity = n || b === "midnight" ? 0.75 : 0;
+      rimMat.opacity = n ? Math.max(0.75, rimDay) : rimDay;
       trim.emissive.setHex(n ? 0x8a5a00 : 0x000000);
       trim.emissiveIntensity = n ? 0.7 : 0;
       hemi.intensity = n ? 0.22 : 0.5;
-      key.intensity = n ? 150 : 260;
+      key.intensity = n ? 150 : 215;
       glowA.intensity = n ? 2.5 : 0;
       glowB.intensity = n ? 2.5 : 0;
       renderer.toneMappingExposure = n ? 0.85 : 1;
-      scene.environmentIntensity = n ? 0.35 : 0.8;
+      scene.environmentIntensity = n ? 0.35 : 0.7;
       (scene.background as THREE.Texture | null)?.dispose();
       scene.background = backdrop(n);
-      glowing = n;
+      glowing = n || neonBoard || ps === "neon";
     };
 
     let flipped: boolean | null = null;
     let anim = 0;
     const update = (p: Omit<Props, "onSquare">) => {
-      style(p.board ?? "wood", p.pieces ?? "wood", Boolean(p.night));
+      style(p.board ?? "wood", p.pieces ?? "classic", Boolean(p.night));
       if (flipped !== p.flip) {
         flipped = p.flip;
-        camera.position.set(0, 10.8, p.flip ? -13.6 : 13.6);
+        // A high, three-quarter view, like a photograph of a set on a table.
+        camera.position.set(0, 15.4, p.flip ? -12 : 12);
         controls.target.set(0, -0.2, 0);
         controls.update();
       }
       pieces.forEach((g) => scene.remove(g));
       pieces = new Map();
       const game = new Chess(p.fen);
-      const royal = (p.pieces ?? "wood") === "royal";
+      const royal = (p.pieces ?? "classic") === "royal";
       let king: string | null = null;
       game.board().forEach((row) =>
         row.forEach((c) => {

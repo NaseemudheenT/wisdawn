@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useId,
   useSyncExternalStore,
 } from "react";
 import dynamic from "next/dynamic";
@@ -16,20 +17,13 @@ import { playSfx } from "@/lib/sfx";
 import { logActivity } from "@/lib/learner-store";
 import { useToast } from "@/components/ui/overlays";
 import { confetti } from "@/lib/confetti";
+import { PieceSvg } from "./piece-svg";
 
 /**
  * Wisdawn Chess: the full rules (castling, en passant, promotion, check, mate, stalemate)
  * from chess.js, a board in the Wisdawn style, and a computer opponent with three levels.
  */
 
-const GLYPH: Record<string, string> = {
-  k: "♚",
-  q: "♛",
-  r: "♜",
-  b: "♝",
-  n: "♞",
-  p: "♟",
-};
 const VALUE: Record<string, number> = {
   p: 100,
   n: 320,
@@ -132,6 +126,7 @@ import {
   DEFAULT_PIECES,
   isBoardTheme,
   isPieceSet,
+  matchingPieces,
   type BoardTheme,
   type PieceSet,
 } from "./board-3d-themes";
@@ -186,6 +181,7 @@ export function ChessGame({
   });
   const show3d = view3d && canGl;
   const { dark: night } = useTheme();
+  const uid = useId().replace(/:/g, "");
   const [boardStyle, setBoardStyle] = useState<BoardTheme>(() => {
     try {
       const saved = localStorage.getItem("wisdawn-chess-board");
@@ -202,11 +198,18 @@ export function ChessGame({
       return DEFAULT_PIECES;
     }
   });
+  /** Choosing a set brings its own pieces; pieces can then be changed on their own. */
   const pickStyle = (kind: "board" | "pieces", v: string) => {
-    if (kind === "board" && isBoardTheme(v)) setBoardStyle(v);
-    else if (kind === "pieces" && isPieceSet(v)) setPieceStyle(v);
     try {
-      localStorage.setItem(`wisdawn-chess-${kind}`, v);
+      if (kind === "board" && isBoardTheme(v)) {
+        setBoardStyle(v);
+        setPieceStyle(matchingPieces(v));
+        localStorage.setItem("wisdawn-chess-board", v);
+        localStorage.setItem("wisdawn-chess-pieces", matchingPieces(v));
+      } else if (kind === "pieces" && isPieceSet(v)) {
+        setPieceStyle(v);
+        localStorage.setItem("wisdawn-chess-pieces", v);
+      }
     } catch {}
   };
   const you = flip ? "b" : "w";
@@ -371,8 +374,8 @@ export function ChessGame({
           >
             {(
               [
-                [true, "Royal 3D"],
-                [false, "Classic 2D"],
+                [true, "3D board"],
+                [false, "2D board"],
               ] as const
             ).map(([v, label]) => (
               <button
@@ -411,67 +414,95 @@ export function ChessGame({
           />
         ) : (
           <div
-            className="chess-board relative aspect-square w-full overflow-hidden rounded-2xl"
+            className="chess-frame relative aspect-square w-full rounded-2xl"
+            data-board={boardStyle}
             role="grid"
             aria-label="Chess board"
           >
-            {[...ranks].map((r, ri) =>
-              [...files].map((f, fi) => {
-                const sq = `${f}${r}` as Square;
-                const p = view.get(sq);
-                const dark = (ri + fi) % 2 === 1;
-                const isTarget = targets.has(sq);
-                const isLast = last && (last.from === sq || last.to === sq);
-                const isHint = hint && (hint.from === sq || hint.to === sq);
-                const inCheck =
-                  p?.type === "k" && p.color === view.turn() && view.inCheck();
-                return (
-                  <button
-                    key={sq}
-                    type="button"
-                    role="gridcell"
-                    aria-label={`${sq}${p ? `, ${p.color === "w" ? "white" : "black"} ${({ k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" } as Record<string, string>)[p.type]}` : ""}`}
-                    onClick={() => click(sq)}
-                    className={cn(
-                      "chess-sq absolute grid place-items-center",
-                      dark ? "chess-dark" : "chess-light",
-                      selected === sq && "chess-sel",
-                      isLast && "chess-last",
-                      isHint && "chess-hint",
-                      inCheck && "chess-check",
-                    )}
-                    style={{
-                      left: `${fi * 12.5}%`,
-                      top: `${ri * 12.5}%`,
-                      width: "12.5%",
-                      height: "12.5%",
-                    }}
-                  >
-                    {fi === 0 ? (
-                      <span className="chess-coord left-1 top-0.5">{r}</span>
-                    ) : null}
-                    {ri === 7 ? (
-                      <span className="chess-coord bottom-0.5 right-1">
-                        {f}
-                      </span>
-                    ) : null}
-                    {p ? (
-                      <span
-                        className={cn(
-                          "chess-piece",
-                          p.color === "w" ? "chess-white" : "chess-black",
-                        )}
-                      >
-                        {GLYPH[p.type]}
-                      </span>
-                    ) : null}
-                    {isTarget ? (
-                      <span className={p ? "chess-capture" : "chess-dot"} />
-                    ) : null}
-                  </button>
-                );
-              }),
-            )}
+            {[...ranks].map((r, ri) => (
+              <span
+                key={`r${r}`}
+                className="chess-label"
+                aria-hidden
+                style={{
+                  left: 0,
+                  width: "7%",
+                  top: `${3 + ri * 11.25}%`,
+                  height: "11.25%",
+                }}
+              >
+                {r}
+              </span>
+            ))}
+            {[...files].map((f, fi) => (
+              <span
+                key={`f${f}`}
+                className="chess-label"
+                aria-hidden
+                style={{
+                  bottom: 0,
+                  height: "7%",
+                  left: `${7 + fi * 11.25}%`,
+                  width: "11.25%",
+                }}
+              >
+                {f.toUpperCase()}
+              </span>
+            ))}
+            <div
+              className="chess-squares absolute"
+              style={{ left: "7%", top: "3%", right: "3%", bottom: "7%" }}
+            >
+              {[...ranks].map((r, ri) =>
+                [...files].map((f, fi) => {
+                  const sq = `${f}${r}` as Square;
+                  const p = view.get(sq);
+                  const dark = (ri + fi) % 2 === 1;
+                  const isTarget = targets.has(sq);
+                  const isLast = last && (last.from === sq || last.to === sq);
+                  const isHint = hint && (hint.from === sq || hint.to === sq);
+                  const inCheck =
+                    p?.type === "k" &&
+                    p.color === view.turn() &&
+                    view.inCheck();
+                  return (
+                    <button
+                      key={sq}
+                      type="button"
+                      role="gridcell"
+                      aria-label={`${sq}${p ? `, ${p.color === "w" ? "white" : "black"} ${({ k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" } as Record<string, string>)[p.type]}` : ""}`}
+                      onClick={() => click(sq)}
+                      className={cn(
+                        "chess-sq absolute grid place-items-center",
+                        dark ? "chess-dark" : "chess-light",
+                        selected === sq && "chess-sel",
+                        isLast && "chess-last",
+                        isHint && "chess-hint",
+                        inCheck && "chess-check",
+                      )}
+                      style={{
+                        left: `${fi * 12.5}%`,
+                        top: `${ri * 12.5}%`,
+                        width: "12.5%",
+                        height: "12.5%",
+                      }}
+                    >
+                      {p ? (
+                        <PieceSvg
+                          type={p.type}
+                          white={p.color === "w"}
+                          set={pieceStyle}
+                          id={uid}
+                        />
+                      ) : null}
+                      {isTarget ? (
+                        <span className={p ? "chess-capture" : "chess-dot"} />
+                      ) : null}
+                    </button>
+                  );
+                }),
+              )}
+            </div>
           </div>
         )}
         <p className="mt-3 text-center font-bold" role="status">
@@ -479,82 +510,92 @@ export function ChessGame({
         </p>
       </div>
       <div className="grid content-start gap-4">
-        {show3d ? (
-          <div className="glass grid gap-3 rounded-2xl p-4">
-            <p className="font-bold">Your board</p>
-            <div
-              role="radiogroup"
-              aria-label="Board style"
-              className="grid grid-cols-2 gap-2"
-            >
-              {boardThemes.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={boardStyle === t.id}
-                  onClick={() => pickStyle("board", t.id)}
-                  className={cn(
-                    "flex items-center gap-2 rounded-xl border-2 p-2 text-left text-small font-bold",
-                    boardStyle === t.id
-                      ? "border-[#d9a42c] bg-hl-soft"
-                      : "border-line",
-                  )}
+        <div className="glass grid gap-3 rounded-2xl p-4">
+          <p className="font-bold">Chess set</p>
+          <div
+            role="radiogroup"
+            aria-label="Chess set"
+            className="grid grid-cols-2 gap-2"
+          >
+            {boardThemes.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="radio"
+                aria-checked={boardStyle === t.id}
+                onClick={() => pickStyle("board", t.id)}
+                className={cn(
+                  "flex items-center gap-2 rounded-xl border-2 p-1.5 text-left text-small font-bold transition-colors",
+                  boardStyle === t.id
+                    ? "border-[#d9a42c] bg-hl-soft"
+                    : "border-line hover:border-line-strong",
+                )}
+              >
+                <span
+                  className="chess-thumb relative grid size-10 shrink-0 grid-cols-2 overflow-hidden rounded-lg"
+                  data-board={t.id}
+                  aria-hidden
                 >
-                  <span
-                    className="grid size-7 shrink-0 grid-cols-2 overflow-hidden rounded-md"
-                    aria-hidden
-                  >
-                    <span style={{ background: t.swatch[0] }} />
-                    <span style={{ background: t.swatch[1] }} />
-                    <span style={{ background: t.swatch[1] }} />
-                    <span style={{ background: t.swatch[0] }} />
+                  <span className="chess-light" />
+                  <span className="chess-dark" />
+                  <span className="chess-dark" />
+                  <span className="chess-light" />
+                  <span className="absolute inset-0.5">
+                    <PieceSvg type="k" white set={t.pieces} id={`${uid}t`} />
                   </span>
-                  {t.name}
-                </button>
-              ))}
-            </div>
-            <p className="font-bold">Your pieces</p>
-            <div
-              role="radiogroup"
-              aria-label="Piece style"
-              className="grid grid-cols-3 gap-2"
-            >
-              {pieceSets.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={pieceStyle === t.id}
-                  onClick={() => pickStyle("pieces", t.id)}
-                  className={cn(
-                    "flex flex-col items-center gap-1 rounded-xl border-2 p-2 text-caption font-bold",
-                    pieceStyle === t.id
-                      ? "border-[#d9a42c] bg-hl-soft"
-                      : "border-line",
-                  )}
-                >
-                  <span className="flex gap-1" aria-hidden>
-                    <span
-                      className="size-4 rounded-full border border-black/10"
-                      style={{ background: t.swatch[0] }}
-                    />
-                    <span
-                      className="size-4 rounded-full border border-black/10"
-                      style={{ background: t.swatch[1] }}
-                    />
-                  </span>
-                  {t.name}
-                </button>
-              ))}
-            </div>
-            {night ? (
-              <p className="text-caption font-semibold text-fg-2">
-                Night: the board is glowing.
-              </p>
-            ) : null}
+                </span>
+                <span className="leading-tight">{t.name}</span>
+              </button>
+            ))}
           </div>
-        ) : null}
+          <p className="font-bold">Pieces</p>
+          <div
+            role="radiogroup"
+            aria-label="Pieces"
+            className="grid grid-cols-4 gap-2"
+          >
+            {pieceSets.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="radio"
+                aria-checked={pieceStyle === t.id}
+                aria-label={t.name}
+                title={t.name}
+                onClick={() => pickStyle("pieces", t.id)}
+                className={cn(
+                  "grid justify-items-center gap-0.5 rounded-xl border-2 p-1.5 text-[11px] font-bold leading-tight transition-colors",
+                  pieceStyle === t.id
+                    ? "border-[#d9a42c] bg-hl-soft"
+                    : "border-line hover:border-line-strong",
+                )}
+              >
+                <span
+                  className="flex h-8 items-end rounded-md bg-[#6b6f78] px-0.5"
+                  aria-hidden
+                >
+                  <span className="size-7">
+                    <PieceSvg type="n" white set={t.id} id={`${uid}p`} />
+                  </span>
+                  <span className="size-7">
+                    <PieceSvg
+                      type="n"
+                      white={false}
+                      set={t.id}
+                      id={`${uid}p`}
+                    />
+                  </span>
+                </span>
+                <span className="text-center">{t.name}</span>
+              </button>
+            ))}
+          </div>
+          {night ? (
+            <p className="text-caption font-semibold text-fg-2">
+              Night: the board glows softly.
+            </p>
+          ) : null}
+        </div>
         {!puzzle ? (
           <div className="glass grid gap-3 rounded-2xl p-4">
             <p className="font-bold">Computer level</p>
