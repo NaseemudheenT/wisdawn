@@ -907,3 +907,8 @@ html.calm-motion .finish-rays { animation: none; }
 .is-playing .rh-stone { animation: rh-fall 2.2s ease-in infinite; }
 @keyframes rh-fall { 0%, 40% { transform: none; } 80% { transform: translateY(24px) rotate(30deg); opacity: 1; } 100% { transform: translateY(28px) rotate(40deg); opacity: 0; } }
 html.calm-motion :is(.rh-twinkle, .rh-bigstar, .rh-bob, .rh-wave, .rh-stone) { animation: none; }
+
+/* Royal castle banners stir gently in the wind */
+.castle-flag { fill: #e8b23a; transform-box: fill-box; transform-origin: left center; animation: flag-wave 4s ease-in-out infinite alternate; }
+@keyframes flag-wave { from { transform: skewY(-4deg) scaleX(0.94); } to { transform: skewY(3deg) scaleX(1); } }
+html.calm-motion .castle-flag { animation: none; }

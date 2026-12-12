@@ -1,8 +1,9 @@
 "use client";
 
 import { WaterCanvas } from "./water";
-import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
-import type { Place } from "@/lib/theme";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { courseFor, type Scene } from "@/lib/courses";
 
 /**
  * London on the horizon of every page and the Thames in front of it, coloured by the
@@ -18,17 +19,6 @@ function rng(seed: number) {
     return s / 4294967296;
   };
 }
-
-const usePlace = () =>
-  useSyncExternalStore(
-    (fn) => {
-      const mo = new MutationObserver(fn);
-      mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-place"] });
-      return () => mo.disconnect();
-    },
-    () => (document.documentElement.dataset.place as Place) || "london",
-    () => "london" as Place,
-  );
 
 /** Background blocks: the ordinary city between the landmarks. */
 function Blocks({ seed, from, to, min, max }: { seed: number; from: number; to: number; min: number; max: number }) {
@@ -162,7 +152,9 @@ function London({ id }: { id: string }) {
       <g className="w-glow">
         <circle cx="318" cy="148" r="13" />
       </g>
-      <path d="M318 148 L318 139 M318 148 L324 151" className="w-hands" strokeWidth="2" strokeLinecap="round" />
+      {/* The clock on the Elizabeth Tower shows the learner's real time */}
+      <line x1="318" y1="148" x2="318" y2="141.5" className="w-hands" strokeWidth="2.2" strokeLinecap="round" style={{ transform: "rotate(var(--clock-h, 0deg))", transformOrigin: "318px 148px", transformBox: "view-box" }} />
+      <line x1="318" y1="148" x2="318" y2="138" className="w-hands" strokeWidth="1.5" strokeLinecap="round" style={{ transform: "rotate(var(--clock-m, 0deg))", transformOrigin: "318px 148px", transformBox: "view-box" }} />
       <g className="w-win">
         {Array.from({ length: 9 }, (_, i) => (
           <rect key={i} x={116 + i * 20} y="254" width="5" height="12" rx="2" />
@@ -203,7 +195,107 @@ function London({ id }: { id: string }) {
   );
 }
 
-const DRAW: Record<Place, (p: { id: string }) => ReactNode> = { london: London };
+/** Chess: a royal castle above a still lake, with forests and hills behind it. */
+function Castle({ id }: { id: string }) {
+  const r = rng(77);
+  const trees = Array.from({ length: 70 }, (_, i) => ({ x: -1500 + i * 64 + r() * 40, s: 14 + r() * 16 }));
+  const merlons = (x0: number, x1: number, y: number) => Array.from({ length: Math.floor((x1 - x0) / 12) }, (_, i) => <rect key={`${x0}-${i}`} x={x0 + i * 12} y={y - 8} width="7" height="8" />);
+  return (
+    <>
+      <path fill={`url(#${id}far)`} opacity="0.85" d="M-1500 300 V236 Q-1100 196 -700 228 T100 214 T900 206 T1700 222 T2940 214 V300 Z" />
+      <g fill={`url(#${id}mid)`}>
+        {trees.map((t, i) => (
+          <path key={i} d={`M${t.x} 300 V${284 - t.s} l${t.s / 2} -${t.s} l${t.s / 2} ${t.s} V300 Z`} />
+        ))}
+        {/* The chapel on the hill */}
+        <rect x="1040" y="226" width="40" height="74" />
+        <path d="M1036 228 L1060 196 L1084 228 Z" />
+        <rect x="1086" y="190" width="14" height="110" />
+        <path d="M1083 192 L1093 150 L1103 192 Z" />
+      </g>
+      <g fill={`url(#${id}near)`}>
+        {/* Curtain wall with battlements */}
+        <rect x="520" y="226" width="420" height="74" />
+        {merlons(520, 940, 226)}
+        {/* Round corner towers with pointed roofs and banners */}
+        {[506, 902].map((tx) => (
+          <g key={tx}>
+            <rect x={tx} y="168" width="52" height="132" />
+            <path d={`M${tx - 6} 170 L${tx + 26} 104 L${tx + 58} 170 Z`} />
+            <rect x={tx + 25} y="78" width="2" height="28" />
+            <path d={`M${tx + 27} 80 l18 6 l-18 6 Z`} className="castle-flag" />
+          </g>
+        ))}
+        {/* The great keep */}
+        <rect x="660" y="120" width="140" height="180" />
+        {merlons(660, 800, 120)}
+        <rect x="700" y="70" width="60" height="54" />
+        {merlons(700, 760, 70)}
+        <rect x="729" y="20" width="2" height="44" />
+        <path d="M731 22 l26 8 l-26 8 Z" className="castle-flag" />
+        {/* Gate */}
+        <path d="M710 300 V262 a20 20 0 0 1 40 0 V300 Z" fill="#0b1030" opacity="0.55" />
+      </g>
+      <g className="w-win">
+        {[690, 720, 750, 780].map((wx) => (
+          <rect key={wx} x={wx - 4} y="150" width="7" height="14" rx="3.5" />
+        ))}
+        {[716, 744].map((wx) => (
+          <rect key={wx} x={wx - 3} y="88" width="6" height="12" rx="3" />
+        ))}
+        {[528, 924].map((wx) => (
+          <rect key={wx} x={wx} y="196" width="6" height="12" rx="3" />
+        ))}
+      </g>
+    </>
+  );
+}
+
+/** French: Paris along the Seine. Ready for the French course. */
+function Paris({ id }: { id: string }) {
+  return (
+    <>
+      <g fill={`url(#${id}far)`} opacity="0.9">
+        <Blocks seed={41} from={-1500} to={2940} min={30} max={70} />
+        {/* Sacré-Cœur on Montmartre */}
+        <path d="M120 300 V214 Q200 190 280 214 V300 Z" />
+        <rect x="180" y="176" width="40" height="40" />
+        <path d="M176 178 A24 30 0 0 1 224 178 Z" />
+        <rect x="198" y="132" width="4" height="18" />
+      </g>
+      <g fill={`url(#${id}mid)`}>
+        {/* Arc de Triomphe */}
+        <path d="M380 300 V196 H500 V300 H462 V256 A22 22 0 0 0 418 256 V300 Z" />
+        <rect x="376" y="188" width="128" height="10" />
+        {/* Notre-Dame: two square towers and the nave */}
+        <rect x="780" y="196" width="34" height="104" />
+        <rect x="846" y="196" width="34" height="104" />
+        <rect x="814" y="226" width="32" height="74" />
+        <rect x="880" y="232" width="120" height="68" />
+        <path d="M940 232 L944 176 L948 232 Z" />
+      </g>
+      <g fill={`url(#${id}near)`}>
+        {/* The Eiffel Tower */}
+        <path d="M1086 300 C1110 250 1130 190 1144 90 L1150 30 L1156 90 C1170 190 1190 250 1214 300 H1186 C1172 270 1162 260 1150 260 C1138 260 1128 270 1114 300 Z" />
+        <rect x="1118" y="196" width="64" height="7" />
+        <rect x="1136" y="124" width="28" height="5" />
+        <rect x="1149" y="10" width="2" height="22" />
+        {/* Pont Neuf */}
+        <rect x="560" y="280" width="200" height="8" />
+        {[576, 640, 704].map((ax) => (
+          <path key={ax} d={`M${ax} 288 h48 v12 a24 12 0 0 0 -48 0 Z`} />
+        ))}
+      </g>
+      <g className="w-win">
+        {[1146].map((x) => (
+          <rect key={x} x={x} y="60" width="8" height="6" rx="3" />
+        ))}
+      </g>
+    </>
+  );
+}
+
+const DRAW: Record<Scene, (p: { id: string }) => ReactNode> = { london: London, paris: Paris, castle: Castle };
 
 /**
  * On very wide screens "slice" would crop the top of the skyline (the London Eye and the
@@ -223,7 +315,7 @@ function useFit(ref: React.RefObject<SVGSVGElement | null>) {
   }, [ref]);
 }
 
-export function PlaceSkyline({ place, className }: { place: Place; className?: string }) {
+export function PlaceSkyline({ place, className }: { place: Scene; className?: string }) {
   const id = useId().replace(/:/g, "");
   const Draw = DRAW[place];
   const ref = useRef<SVGSVGElement>(null);
@@ -268,8 +360,25 @@ function Ripples() {
   );
 }
 
+/** Keeps the tower clock on the learner's own time. */
+function useTowerClock() {
+  useEffect(() => {
+    const set = () => {
+      const n = new Date();
+      const m = n.getMinutes() + n.getSeconds() / 60;
+      document.documentElement.style.setProperty("--clock-m", `${m * 6}deg`);
+      document.documentElement.style.setProperty("--clock-h", `${((n.getHours() % 12) + m / 60) * 30}deg`);
+    };
+    set();
+    const id = window.setInterval(set, 10000);
+    return () => window.clearInterval(id);
+  }, []);
+}
+
 export function World() {
-  const place = usePlace();
+  useTowerClock();
+  // The place follows the course: London for English, the royal castle for Chess.
+  const place = courseFor(usePathname()).scene;
   const lamps = Array.from({ length: 10 }, (_, i) => i * 10 + 5);
   return (
     <div className="world pointer-events-none absolute inset-x-0 bottom-0" aria-hidden>

@@ -7,6 +7,7 @@ import { Bell, Check, ChevronDown, LayoutGrid, MoreHorizontal, PanelLeftClose, P
 import { MENU_KEY, setPref, usePref } from "@/lib/prefs";
 import { CreditIcon, StreakIcon, XpIcon } from "@/components/art/symbols";
 import { cn } from "@/lib/cn";
+import { courseFor, courses } from "@/lib/courses";
 import { isActive, primaryNav, secondaryNav, sidebarNav } from "@/lib/nav";
 import { useLearner } from "@/lib/learner-store";
 import { dailyXpGoal, liveStreak, missions, studiedToday, today } from "@/lib/progress";
@@ -45,17 +46,12 @@ export function StatPills({ className }: { className?: string }) {
   );
 }
 
-const courses = [
-  { id: "english", flag: "🇬🇧", name: "English", note: "Your course", live: true },
-  { id: "spanish", flag: "🇪🇸", name: "Spanish", note: "Coming soon", live: false },
-  { id: "french", flag: "🇫🇷", name: "French", note: "Coming soon", live: false },
-  { id: "chess", flag: "♟️", name: "Chess", note: "Play and puzzles", live: true, href: "/chess" },
-  { id: "coding", flag: "💻", name: "Coding", note: "Coming soon", live: false },
-];
+
 
 /** Wisdawn grows course by course: English first, then more languages, chess and coding. */
 function CourseSwitcher() {
   const [open, setOpen] = useState(false);
+  const current = courseFor(usePathname());
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -80,11 +76,11 @@ function CourseSwitcher() {
         className="flex h-12 w-full items-center gap-3 rounded-xl border-2 border-line bg-subtle px-3 text-left transition-colors hover:border-line-strong"
       >
         <span className="text-xl" aria-hidden>
-          🇬🇧
+          {current.flag}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-caption font-bold text-fg-3">Course</span>
-          <span className="block truncate font-display font-[600] leading-tight">English</span>
+          <span className="block truncate font-display font-[600] leading-tight">{current.name}</span>
         </span>
         <ChevronDown className={cn("size-4 text-fg-3 transition-transform", open && "rotate-180")} aria-hidden />
       </button>
@@ -92,8 +88,8 @@ function CourseSwitcher() {
         <ul role="menu" className="absolute inset-x-0 top-[calc(100%+6px)] z-50 animate-rise overflow-hidden rounded-xl border border-line-strong bg-elevated p-1.5 shadow-float">
           {courses.map((c) => (
             <li key={c.id} role="none">
-              {"href" in c && c.href ? (
-                <Link href={c.href} role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-subtle">
+              {c.live && c.id !== current.id ? (
+                <Link href={c.href ?? "/learn"} role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-subtle">
                   <span className="text-xl" aria-hidden>
                     {c.flag}
                   </span>
@@ -103,7 +99,7 @@ function CourseSwitcher() {
                   </span>
                 </Link>
               ) : (
-                <div role="menuitem" aria-disabled={!c.live || undefined} className={cn("flex items-center gap-3 rounded-lg px-2.5 py-2", c.live ? "bg-ink-soft" : "opacity-70")}>
+                <div role="menuitem" aria-disabled={!c.live || undefined} aria-current={c.id === current.id || undefined} className={cn("flex items-center gap-3 rounded-lg px-2.5 py-2", c.id === current.id ? "bg-ink-soft" : "opacity-70")}>
                   <span className="text-xl" aria-hidden>
                     {c.flag}
                   </span>
@@ -111,7 +107,7 @@ function CourseSwitcher() {
                     <span className="block font-bold leading-tight">{c.name}</span>
                     <span className="block text-caption font-semibold text-fg-2">{c.note}</span>
                   </span>
-                  {c.live ? <Check className="size-4 text-ink" strokeWidth={3} aria-hidden /> : null}
+                  {c.id === current.id ? <Check className="size-4 text-ink" strokeWidth={3} aria-hidden /> : null}
                 </div>
               )}
             </li>

@@ -143,6 +143,17 @@ function Motif({ kind, color }: { kind: Book["cover"]["motif"]; color: string })
  */
 export function BookCover({ book, width = 150, flat, className }: { book: Book; width?: number; flat?: boolean; className?: string }) {
   const id = useId().replace(/:/g, "");
+  // Titles wrap onto up to three lines and shrink to fit inside the gold frame.
+  const titleLines = (() => {
+    const out: string[] = [];
+    for (const w of book.title.toUpperCase().split(" ")) {
+      const last = out[out.length - 1];
+      if (last && (last + " " + w).length <= 13) out[out.length - 1] = `${last} ${w}`;
+      else out.push(w);
+    }
+    return out.length > 3 ? [out.slice(0, out.length - 2).join(" "), ...out.slice(-2)] : out;
+  })();
+  const titleSize = Math.min(9, 66 / (Math.max(...titleLines.map((l) => l.length)) * 0.68));
   const h = width * 1.45;
   const { from, to, ink } = book.cover;
   const front = (
@@ -177,8 +188,12 @@ export function BookCover({ book, width = 150, flat, className }: { book: Book; 
       <g transform="translate(1 18)">
         <Motif kind={book.cover.motif} color={ink} />
       </g>
-      <text x="51" y="26" textAnchor="middle" fontFamily="Literata Variable, Georgia, serif" fontWeight="700" fontSize={book.title.length > 18 ? 7.4 : 9} fill={`url(#${id}g)`}>
-        {book.title.toUpperCase()}
+      <text x="51" y={titleLines.length > 1 ? 21 : 26} textAnchor="middle" fontFamily="Literata Variable, Georgia, serif" fontWeight="700" fontSize={titleSize} fill={`url(#${id}g)`}>
+        {titleLines.map((l, i) => (
+          <tspan key={i} x="51" dy={i ? titleSize * 1.12 : 0}>
+            {l}
+          </tspan>
+        ))}
       </text>
       <text x="51" y="124" textAnchor="middle" fontFamily="Literata Variable, Georgia, serif" fontStyle="italic" fontSize="6.4" fill={ink} opacity="0.92">
         {book.author}

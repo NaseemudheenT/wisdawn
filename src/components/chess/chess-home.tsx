@@ -4,30 +4,31 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ChessGame } from "./chess-game";
-
-const PUZZLES = [
-  { fen: "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", title: "The back rank", goal: "White to move. The black king is trapped behind its own pawns. Find checkmate in one." },
-  { fen: "6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1", title: "Smothered", goal: "White to move. The king has no squares left. Which piece can jump in to give checkmate?" },
-  { fen: "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1", title: "The weak square", goal: "White to move. One square next to the black king is defended only by the king. Checkmate in one." },
-  { fen: "k7/8/1K6/8/8/8/8/7R w - - 0 1", title: "Rook and king", goal: "White to move. Your king takes away the escape squares. Finish it with the rook." },
-  { fen: "7k/8/6K1/8/8/8/8/Q7 w - - 0 1", title: "The queen's reach", goal: "White to move. There are two ways to checkmate with the queen. Find one." },
-];
-
-const PIECES = [
-  ["♚", "King", "One square in any direction. Keep him safe: if he is trapped in check, the game is over."],
-  ["♛", "Queen", "Any distance in a straight line or diagonal. The strongest piece."],
-  ["♜", "Rook", "Any distance up, down, left or right."],
-  ["♝", "Bishop", "Any distance diagonally. Each bishop stays on its own colour."],
-  ["♞", "Knight", "In an L: two squares one way, then one to the side. The only piece that can jump."],
-  ["♟", "Pawn", "Forward one square (two on its first move), captures diagonally, and becomes a queen on the last row."],
-];
+import { LESSONS, PUZZLES } from "@/data/chess";
 
 export function ChessHome() {
-  const [tab, setTab] = useState<"play" | "puzzles" | "learn">("play");
+  const [tab, setTab] = useState<"play" | "puzzles" | "learn">("learn");
   const [p, setP] = useState(0);
+  const [openLesson, setOpenLesson] = useState<string | null>(null);
+  const [done, setDone] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("wisdawn-chess-lessons") ?? "[]") as string[];
+    } catch {
+      return [];
+    }
+  });
+  const markRead = (id: string) => {
+    const next = Array.from(new Set([...done, id]));
+    setDone(next);
+    try {
+      localStorage.setItem("wisdawn-chess-lessons", JSON.stringify(next));
+    } catch {}
+  };
   const [solved, setSolved] = useState<number[]>(() => {
     try {
-      return JSON.parse(localStorage.getItem("wisdawn-chess-solved") ?? "[]") as number[];
+      return JSON.parse(
+        localStorage.getItem("wisdawn-chess-solved") ?? "[]",
+      ) as number[];
     } catch {
       return [];
     }
@@ -41,15 +42,29 @@ export function ChessHome() {
   };
   return (
     <div className="grid gap-6">
-      <div role="tablist" aria-label="Chess" className="glass inline-flex w-fit gap-1 rounded-2xl p-1">
+      <div
+        role="tablist"
+        aria-label="Chess"
+        className="glass inline-flex w-fit gap-1 rounded-2xl p-1"
+      >
         {(
           [
+            ["learn", "Learn chess"],
             ["play", "Play"],
             ["puzzles", "Puzzles"],
-            ["learn", "How pieces move"],
           ] as const
         ).map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("h-10 rounded-xl px-4 font-bold", tab === k ? "bg-brand text-white" : "text-fg-2")}>
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={cn(
+              "h-10 rounded-xl px-4 font-bold",
+              tab === k ? "bg-brand text-white" : "text-fg-2",
+            )}
+          >
             {label}
           </button>
         ))}
@@ -59,29 +74,89 @@ export function ChessHome() {
         <div className="grid gap-4">
           <div className="flex flex-wrap gap-2">
             {PUZZLES.map((z, i) => (
-              <button key={z.title} type="button" onClick={() => setP(i)} className={cn("inline-flex h-10 items-center gap-2 rounded-full px-4 text-small font-bold", p === i ? "bg-brand text-white" : "glass text-fg-2")}>
-                {solved.includes(i) ? <Check className="size-4" aria-hidden /> : null}
+              <button
+                key={z.title}
+                type="button"
+                onClick={() => setP(i)}
+                className={cn(
+                  "inline-flex h-10 items-center gap-2 rounded-full px-4 text-small font-bold",
+                  p === i ? "bg-brand text-white" : "glass text-fg-2",
+                )}
+              >
+                {solved.includes(i) ? (
+                  <Check className="size-4" aria-hidden />
+                ) : null}
                 {i + 1}. {z.title}
               </button>
             ))}
           </div>
-          <ChessGame key={p} startFen={PUZZLES[p].fen} puzzleGoal={PUZZLES[p].goal} onSolved={() => markSolved(p)} />
+          <ChessGame
+            key={p}
+            startFen={PUZZLES[p].fen}
+            puzzleGoal={PUZZLES[p].goal}
+            onSolved={() => markSolved(p)}
+          />
         </div>
       ) : null}
       {tab === "learn" ? (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {PIECES.map(([g, name, body]) => (
-            <li key={name} className="glass flex gap-4 rounded-2xl p-4">
-              <span className="chess-white text-[44px] leading-none" aria-hidden>
-                {g}
-              </span>
-              <span>
-                <span className="block font-display text-h3 font-[600]">{name}</span>
-                <span className="block text-fg-2">{body}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <div className="grid gap-4">
+          <p className="text-fg-2">
+            {done.length} of {LESSONS.length} lessons read. Open a lesson, then practise it with a puzzle.
+          </p>
+          <ul className="grid gap-3 md:grid-cols-2">
+            {LESSONS.map((l) => {
+              const isOpen = openLesson === l.id;
+              const read = done.includes(l.id);
+              return (
+                <li key={l.id} className={cn("glass overflow-hidden rounded-2xl transition-shadow", isOpen && "md:col-span-2 shadow-[0_0_0_2px_#d9a42c]")}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => {
+                      setOpenLesson(isOpen ? null : l.id);
+                      if (!read) markRead(l.id);
+                    }}
+                    className="flex w-full items-center gap-4 p-4 text-left"
+                  >
+                    <span className="chess-white grid size-12 shrink-0 place-items-center rounded-xl bg-[linear-gradient(160deg,#2a3aa8,#121a5c)] text-[28px] leading-none text-[#ffd86b]" aria-hidden>
+                      {l.icon}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-display text-h3 font-[600]">{l.title}</span>
+                      {!isOpen ? <span className="block truncate text-small text-fg-2">{l.body}</span> : null}
+                    </span>
+                    {read ? <Check className="size-5 text-ok" aria-label="Read" /> : null}
+                  </button>
+                  {isOpen ? (
+                    <div className="grid gap-3 px-4 pb-5">
+                      <p className="text-[1.05rem] leading-relaxed">{l.body}</p>
+                      <ul className="grid gap-1.5">
+                        {l.points.map((pt) => (
+                          <li key={pt} className="flex gap-2 font-semibold">
+                            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[#d9a42c]" aria-hidden />
+                            {pt}
+                          </li>
+                        ))}
+                      </ul>
+                      {l.practice !== undefined ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setP(l.practice!);
+                            setTab("puzzles");
+                          }}
+                          className="mt-1 inline-flex h-11 items-center gap-2 justify-self-start rounded-xl bg-brand px-5 font-bold text-white"
+                        >
+                          Practise: {PUZZLES[l.practice].title}
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       ) : null}
     </div>
   );

@@ -26,6 +26,8 @@ export type AvatarLook = {
   bg?: number;
   /** 0 child, 1 teen, 2 adult, 3 senior: set from the date of birth, and can be changed. */
   age?: number;
+  /** A famous building behind the avatar; English learners start with the Elizabeth Tower. */
+  scene?: number;
 };
 
 export const skins = [
@@ -103,6 +105,68 @@ export const glassesNames = ["None", "Round", "Square", "Sunglasses"];
 export const hatNames = ["None", "Beanie", "Cap", "Headphones", "Earrings"];
 export const topNames = ["T-shirt", "Hoodie", "Shirt", "Jumper", "Blazer"];
 export const ageNames = ["Child", "Teen", "Adult", "Senior"];
+export const sceneNames = ["Plain", "Elizabeth Tower", "Tower Bridge", "London Eye", "Royal castle", "Eiffel Tower"];
+
+/** Landmark silhouettes for the avatar background, in the 100 × 100 avatar box. */
+function Landmark({ kind, color }: { kind: number; color: string }) {
+  const f = { fill: color };
+  switch (kind) {
+    case 1:
+      return (
+        <g {...f}>
+          <rect x="74" y="34" width="10" height="66" />
+          <rect x="72.5" y="36" width="13" height="11" rx="1" />
+          <path d="M73 36 L79 20 L85 36 Z" />
+          <rect x="78.6" y="15" width="0.9" height="6" />
+          <rect x="8" y="70" width="30" height="30" />
+          <rect x="16" y="58" width="8" height="12" />
+        </g>
+      );
+    case 2:
+      return (
+        <g {...f}>
+          <rect x="14" y="44" width="12" height="56" />
+          <rect x="74" y="44" width="12" height="56" />
+          <path d="M12 45 L20 32 L28 45 Z M72 45 L80 32 L88 45 Z" />
+          <rect x="26" y="48" width="48" height="3" />
+          <path d="M0 76 Q8 68 14 54 M86 54 Q92 68 100 76" stroke={color} strokeWidth="2" fill="none" />
+        </g>
+      );
+    case 3:
+      return (
+        <g fill="none" stroke={color}>
+          <circle cx="76" cy="46" r="22" strokeWidth="2" />
+          {Array.from({ length: 12 }, (_, i) => {
+            const a = (i / 12) * Math.PI * 2;
+            return <line key={i} x1="76" y1="46" x2={76 + Math.cos(a) * 22} y2={46 + Math.sin(a) * 22} strokeWidth="0.6" />;
+          })}
+          <path d="M76 46 L68 100 M76 46 L82 100" strokeWidth="2" />
+        </g>
+      );
+    case 4:
+      return (
+        <g {...f}>
+          <rect x="6" y="54" width="14" height="46" />
+          <path d="M4 55 L13 40 L22 55 Z" />
+          <rect x="78" y="48" width="16" height="52" />
+          <path d="M76 49 L86 32 L96 49 Z" />
+          <rect x="20" y="68" width="58" height="32" />
+          {[22, 30, 38, 46, 54, 62, 70].map((x) => (
+            <rect key={x} x={x} y="64" width="4" height="4" />
+          ))}
+        </g>
+      );
+    case 5:
+      return (
+        <g {...f}>
+          <path d="M66 100 C72 84 76 66 79 40 L80 22 L81 40 C84 66 88 84 94 100 H88 C86 94 83 90 80 90 C77 90 74 94 72 100 Z" />
+          <rect x="72" y="70" width="16" height="2" />
+        </g>
+      );
+    default:
+      return null;
+  }
+}
 
 const INK = "#1f1a2e";
 
@@ -147,6 +211,7 @@ export function resolveLook(name: string, look?: AvatarLook) {
     hat: pick(look?.hat ?? 0, 1, hatNames.length, 0),
     bg: pick(look?.bg, 6, backgrounds.length, 21),
     age: pick(look?.age ?? 2, 4, ageNames.length, 0),
+    scene: pick(look?.scene ?? 1, 1, sceneNames.length, 0),
   };
 }
 
@@ -644,6 +709,9 @@ export function PersonAvatar({
             fill="#fff"
             opacity={L.bg >= 7 ? 0.06 : 0.35}
           />
+          <g opacity={L.bg >= 7 ? 0.22 : 0.5}>
+            <Landmark kind={L.scene} color={L.bg >= 7 ? "#ffffff" : shade(bg, -0.22)} />
+          </g>
           <g transform="translate(50 60) scale(1.08) translate(-50 -58)">
             {scarf ? null : back[L.style]}
             {/* top and neck */}
@@ -813,7 +881,10 @@ const TABS: Tab[] = [
   {
     id: "bg",
     label: "Background",
-    rows: [{ part: "bg", label: "Background", colors: backgrounds }],
+    rows: [
+      { part: "scene", label: "Famous place", names: sceneNames },
+      { part: "bg", label: "Colour", colors: backgrounds },
+    ],
   },
 ];
 

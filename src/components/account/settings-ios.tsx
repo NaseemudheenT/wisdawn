@@ -29,6 +29,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ageFrom } from "@/lib/audience";
+import { useAccounts } from "@/lib/accounts";
+import { NotificationsGroup, PrivacyGroup } from "./settings-extra";
 import { PersonAvatar } from "@/components/art/avatar";
 import { useTheme } from "@/components/shell/preview";
 import { useToast, Dialog } from "@/components/ui/overlays";
@@ -144,6 +146,7 @@ const weatherUntil = () => weatherChangesOn(new Date()).toLocaleDateString("en-G
 
 export function SettingsView() {
   const s = useLearner();
+  const accounts = useAccounts();
   const router = useRouter();
   const { toast } = useToast();
   const { theme, setTheme, phase, weather, weatherChoice, setWeather } = useTheme();
@@ -163,6 +166,7 @@ export function SettingsView() {
   const toggle = (id: string) => setOpen(open === id ? null : id);
   const joined = new Date(p.joined).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 
+  const myHandle = accounts.list.find((a) => a.id === accounts.current)?.handle;
   return (
     <div className="mx-auto grid max-w-2xl gap-7 pb-10">
       {/* Profile card, like an Apple ID card */}
@@ -170,6 +174,7 @@ export function SettingsView() {
         <PersonAvatar name={p.name} look={p.look} size={68} ring />
         <span className="min-w-0 flex-1">
           <span className="block font-display text-h2 font-[600] leading-tight">{p.name}</span>
+          {myHandle ? <span className="block truncate text-small font-bold text-ink">@{myHandle}</span> : null}
           <span className="block truncate text-small font-semibold text-fg-2">
             {p.birthDate ? `${ageFrom(p.birthDate)} years old · ` : ""}
             {p.country || "Avatar, name, country and goals"}
@@ -246,6 +251,9 @@ export function SettingsView() {
         <Row icon={BookOpen} color="#b8862a" label="Books and My books" href="/books" />
         <Row icon={BadgeCheck} color="#14a38b" label="Verify a certificate" href="/verify" />
       </Group>
+
+      <NotificationsGroup />
+      <PrivacyGroup />
 
       <Group title="Your data" footer="Your progress and your books are saved in this browser on this device. Download a copy to keep it safe.">
         <a href={exportHref} download="wisdawn-progress.json" className="ios-cell ios-row flex min-h-[52px] items-center gap-3 px-4 py-2 font-semibold hover:bg-subtle">

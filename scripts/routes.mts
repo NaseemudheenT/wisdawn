@@ -9,6 +9,6 @@ for (const u of units) out.add(`/learn/unit/${u.id}`);
 for (const l of course.filter((c) => c.ready)) out.add(`/lesson/${l.id}`);
 out.add("/books");
 out.add("/studio");
-for (const r of ["/tools", "/placement", "/tools/daily", "/tools/lightning", "/tools/mock-exam", "/review", "/words", "/handbook", "/pronunciation", "/dictation", "/notebook", "/verify", "/books/my", "/royal", "/chess", "/owner", "/rhymes"]) out.add(r);
+for (const r of ["/tools", "/placement", "/tools/daily", "/tools/lightning", "/tools/mock-exam", "/review", "/words", "/handbook", "/pronunciation", "/dictation", "/notebook", "/verify", "/books/my", "/royal", "/chess", "/owner", "/rhymes", "/privacy", "/terms"]) out.add(r);
 for (const b of books) out.add(`/books/${b.id}`);
 console.log([...out].join("\n"));

@@ -23,6 +23,8 @@ import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { GlowIcon, type GlowTone } from "@/components/art/objects";
 import { AvatarEditor, type AvatarLook } from "@/components/art/avatar";
+import { addPasskey, currentAccountId, ensureAccounts, handleError, passkeySupported, setHandle as setAccountHandle, suggestHandle, useAccounts } from "@/lib/accounts";
+import { FaceIdGlyph } from "@/components/account/face-id";
 import {
   dayKey,
   saveProfile,
@@ -263,6 +265,17 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
   const [day, setDay] = useState(bd ? String(Number(bd)) : "");
   const [gender, setGender] = useState<Gender | "">(initial?.gender ?? "");
   const [lookTouched, setLookTouched] = useState(Boolean(initial));
+  const accounts = useAccounts();
+  const me = accounts.list.find((a) => a.id === accounts.current);
+  const [handle, setHandle] = useState(me?.handle ?? (initial?.name ? suggestHandle(initial.name) : ""));
+  const [handleEdited, setHandleEdited] = useState(Boolean(me?.handle));
+  const handleProblem = handleError(handle);
+  const hasPasskey = Boolean(me?.passkey);
+  const [passkeyOk, setPasskeyOk] = useState(false);
+  const [protect, setProtect] = useState(true);
+  useEffect(() => {
+    void passkeySupported().then(setPasskeyOk);
+  }, []);
   const [native, setNative] = useState(initial?.nativeLanguage ?? "");
   const [country, setCountry] = useState(initial?.country ?? "");
   const [level, setLevel] = useState<StartLevel | "">(initial?.level ?? "");
@@ -321,8 +334,17 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
     );
   };
 
-  const finish = () => {
+  const finish = async () => {
     if (!ready) return;
+    const acct = currentAccountId() || ensureAccounts()[0].id;
+    setAccountHandle(acct, handle, name.trim());
+    if (protect && passkeyOk && !hasPasskey) {
+      try {
+        await addPasskey(acct);
+      } catch {
+        // The learner closed the Face ID prompt: they can add a passkey later in Settings.
+      }
+    }
     saveProfile({
       name: name.trim(),
       look,
@@ -344,7 +366,7 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
       className="grid gap-5"
       onSubmit={(e) => {
         e.preventDefault();
-        finish();
+        void finish();
       }}
     >
       <Section title="Your avatar" delay="0.1s">
@@ -366,12 +388,47 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
               <input
                 className={field}
                 value={name}
-                onChange={(e) => setName(e.target.value.slice(0, 24))}
+                onChange={(e) => {
+                  setName(e.target.value.slice(0, 24));
+                  if (!handleEdited) setHandle(e.target.value.trim() ? suggestHandle(e.target.value) : "");
+                }}
                 autoComplete="given-name"
                 placeholder="Your first name"
                 required
               />
             </label>
+            <label className="grid gap-1.5 sm:col-span-2">
+              <span className="text-small font-bold">Your Wisdawn ID</span>
+              <span className="flex items-center gap-2 rounded-md border-2 border-line bg-subtle px-4 focus-within:border-ink">
+                <span className="font-bold text-ink" aria-hidden>
+                  @
+                </span>
+                <input
+                  className="h-11 min-w-0 flex-1 bg-transparent text-body font-bold text-fg outline-none"
+                  value={handle}
+                  onChange={(e) => {
+                    setHandle(e.target.value.toLowerCase().replace(/\s+/g, ".").slice(0, 24));
+                    setHandleEdited(true);
+                  }}
+                  aria-describedby="id-help"
+                  autoComplete="username"
+                  spellCheck={false}
+                />
+              </span>
+              <span id="id-help" className={cn("text-small", handle && handleProblem ? "font-bold text-bad" : "text-fg-3")}>
+                {handle && handleProblem ? handleProblem : "Made from your name. Letters and . _ - ~ only, no numbers. Your name is your identity."}
+              </span>
+            </label>
+            {passkeyOk && !hasPasskey ? (
+              <label className="flex items-center gap-3 rounded-xl border-2 border-line bg-subtle p-3 sm:col-span-2">
+                <FaceIdGlyph state="idle" size={40} />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold">Sign in with Face ID or a passkey</span>
+                  <span className="block text-small text-fg-2">Your face, fingerprint or device PIN becomes your key. No password to remember.</span>
+                </span>
+                <input type="checkbox" checked={protect} onChange={(e) => setProtect(e.target.checked)} className="size-6 accent-[#3552f0]" />
+              </label>
+            ) : null}
             <label className="grid gap-1.5">
               <span className="text-small font-bold">Your language</span>
               <select

@@ -8,7 +8,7 @@
  */
 import { useSyncExternalStore } from "react";
 
-export type Account = { id: string; name: string; created: string; passkey?: string; owner?: boolean };
+export type Account = { id: string; name: string; created: string; passkey?: string; owner?: boolean; handle?: string };
 
 const LIST = "wisdawn-accounts";
 const CURRENT = "wisdawn-account-current";
@@ -134,12 +134,12 @@ export async function addPasskey(accountId: string, owner = false) {
     publicKey: {
       challenge: random(32),
       rp: { name: "Wisdawn", id: location.hostname },
-      user: { id: new TextEncoder().encode(`${accountId}${owner ? ":owner" : ""}`), name: `${acct.name}${owner ? " (owner)" : ""}`, displayName: acct.name },
+      user: { id: new TextEncoder().encode(`${accountId}${owner ? ":owner" : ""}`), name: `${acct.handle ? `@${acct.handle}` : acct.name}${owner ? " (owner)" : ""}`, displayName: acct.name },
       pubKeyCredParams: [
         { type: "public-key", alg: -7 },
         { type: "public-key", alg: -257 },
       ],
-      authenticatorSelection: { userVerification: "required", residentKey: "preferred" },
+      authenticatorSelection: { userVerification: "required", residentKey: "required", requireResidentKey: true },
       timeout: 60000,
     },
   })) as PublicKeyCredential | null;
@@ -174,4 +174,71 @@ export function isUnlocked(accountId: string) {
 export function lockNow() {
   sessionStorage.removeItem(`wisdawn-unlocked-${currentAccountId()}`);
   emit();
+}
+
+/* Wisdawn ID ------------------------------------------------------------------------------- */
+
+const ROYAL = ["crown", "dawn", "star", "sky", "royal", "sun", "moon", "river", "lion", "rose", "pearl", "oak"];
+
+/** A Wisdawn ID is built from the learner's name: letters and the marks . _ - ~, never numbers. */
+export function handleError(h: string) {
+  if (!h) return "Choose your Wisdawn ID.";
+  if (/\d/.test(h)) return "A Wisdawn ID uses letters, not numbers.";
+  if (!/^[a-z][a-z._~-]{2,23}$/.test(h)) return "Use 3 to 24 letters; you may add . _ - or ~ between them.";
+  const cur = currentAccountId();
+  if (ensureAccounts().some((a) => a.handle === h && a.id !== cur)) return "That ID is already used on this device.";
+  return "";
+}
+
+export function suggestHandle(name: string) {
+  const base = name
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^a-z\s]/g, "")
+    .trim()
+    .replace(/\s+/g, ".")
+    .slice(0, 16) || "learner";
+  const cur = currentAccountId();
+  const taken = new Set(ensureAccounts().filter((a) => a.id !== cur).map((a) => a.handle));
+  if (base.length >= 3 && !taken.has(base)) return base;
+  for (const w of ROYAL) if (!taken.has(`${base}.${w}`)) return `${base}.${w}`;
+  return `${base}.${ROYAL[0]}~${ROYAL[1]}`;
+}
+
+export function setHandle(accountId: string, handle: string, name?: string) {
+  write(ensureAccounts().map((a) => (a.id === accountId ? { ...a, handle, ...(name ? { name } : {}) } : a)));
+}
+
+/**
+ * Sign in with a passkey: the device shows its own Face ID, Touch ID or PIN prompt and tells
+ * us which Wisdawn account on this device the passkey belongs to.
+ */
+export async function signInWithPasskey() {
+  const got = (await navigator.credentials.get({ publicKey: { challenge: random(32), rpId: location.hostname, userVerification: "required", timeout: 60000 } })) as PublicKeyCredential | null;
+  const handle = (got?.response as AuthenticatorAssertionResponse | undefined)?.userHandle;
+  if (!got || !handle) return false;
+  const id = new TextDecoder().decode(handle).replace(/:owner$/, "");
+  const acct = ensureAccounts().find((a) => a.id === id);
+  if (!acct) throw new Error("This passkey belongs to a Wisdawn account on another device.");
+  sessionStorage.setItem(`wisdawn-unlocked-${id}`, "1");
+  if (id === currentAccountId()) {
+    emit();
+    window.location.assign("/home");
+  } else {
+    saveCurrentSlot();
+    const data = localStorage.getItem(slot(id));
+    if (data) localStorage.setItem(LEARNER, data);
+    localStorage.setItem(CURRENT, id);
+    emit();
+    window.location.assign(data ? "/home" : "/setup");
+  }
+  return true;
+}
+
+export function anyPasskey() {
+  try {
+    return read().some((a) => a.passkey);
+  } catch {
+    return false;
+  }
 }
