@@ -20,10 +20,10 @@ export const subscribeClock = (fn: () => void) => {
 };
 export const readClock = () => {
   const n = new Date();
-  return `${n.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true })}|${n.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}`;
+  return `${n.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })}|${n.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}`;
 };
 
-/** Top-bar clock: the learner's live local time (12-hour, with seconds), today's date and the weather. */
+/** Top-bar clock: the learner's live local time (12-hour), today's date and the weather. */
 export function SkyChip() {
   const { weather, phase } = useTheme();
   const now = useSyncExternalStore(subscribeClock, readClock, () => "");

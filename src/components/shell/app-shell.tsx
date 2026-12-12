@@ -4,8 +4,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
+  Bell,
   Check,
   ChevronDown,
+  LayoutGrid,
+  MoreHorizontal,
   Search,
 } from "lucide-react";
 import { MENU_KEY, setPref, usePref } from "@/lib/prefs";
@@ -21,7 +24,6 @@ import {
   studiedToday,
   today,
 } from "@/lib/progress";
-import { AppTile, PageTile, tileFor } from "@/components/art/app-icons";
 import { Logo } from "@/components/brand/logo";
 import { GlassLogo } from "@/components/brand/glass-logo";
 import { Wordmark } from "@/components/art/brand";
@@ -227,18 +229,21 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
         {secondaryNav.map((g) => (
           <div key={g.group}>
             <p className="mb-2 text-small font-bold text-fg-3">{g.group}</p>
-            <div className="grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-6">
-              {g.items.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={onClose}
-                  className="launch-item group flex flex-col items-center gap-1.5 rounded-xl p-1.5 text-center outline-none"
-                >
-                  <PageTile href={item.href} icon={item.icon} size={52} className="launch-tile" />
-                  <span className="line-clamp-2 text-[12px] font-semibold leading-tight text-fg-2 group-hover:text-fg">{item.label}</span>
-                </Link>
-              ))}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {g.items.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={onClose}
+                    className="flex items-center gap-3 rounded-md border border-line bg-subtle p-3 font-semibold hover:border-line-strong"
+                  >
+                    <Icon className="size-5 shrink-0 text-ink" aria-hidden />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         ))}
@@ -290,7 +295,6 @@ function useDockIndicator(key: string) {
   return { nav, marker };
 }
 
-
 /**
  * The macOS dock effect: icons near the pointer grow (a smooth cosine bump) and their neighbours slide apart, so the
  * icon under the pointer stays where it is. Pointer devices only; off with Reduce motion or Calm motion.
@@ -312,8 +316,8 @@ function useMagnify(ref: RefObject<HTMLElement | null>, enabled: boolean) {
       const items = Array.from(box.querySelectorAll<HTMLElement>("[data-mag]"));
       const on = inside && !calm();
       const grow = items.map((el) => {
-        const tile = el.querySelector<HTMLElement>(".app-tile");
-        const size = tile?.offsetWidth ?? 40;
+        const tile = el.querySelector<HTMLElement>(".mag-icon");
+        const size = tile?.offsetWidth ?? 36;
         const c = el.offsetTop + el.offsetHeight / 2;
         const k = on ? Math.cos((Math.min(Math.abs(y - c) / RANGE, 1) * Math.PI) / 2) : 0;
         const sc = 1 + MAX * k;
@@ -369,7 +373,8 @@ function Sidebar({ onMore }: { onMore: () => void }) {
   const full = open;
   const { nav, marker } = useDockIndicator(`${pathname}|${full}`);
   useMagnify(nav, !full);
-  const item = "dock-item flex shrink-0 items-center gap-3 whitespace-nowrap text-body font-semibold transition-colors";
+  const item =
+    "dock-item flex h-10 shrink-0 items-center gap-3 whitespace-nowrap text-body font-semibold transition-colors";
   return (
     <div
       className={cn(
@@ -404,12 +409,15 @@ function Sidebar({ onMore }: { onMore: () => void }) {
         <nav
           ref={nav}
           aria-label="Main"
-          className={cn("relative mt-1 flex min-h-0 flex-col scrollbar-none", full ? "gap-0.5 overflow-y-auto" : "gap-1.5 overflow-visible")}
+          className={cn(
+            "relative mt-1 flex min-h-0 flex-col gap-0.5 scrollbar-none",
+            full ? "overflow-y-auto" : "overflow-visible",
+          )}
         >
           <span ref={marker} className="dock-indicator" aria-hidden />
           {sidebarNav.map((n) => {
             const active = isActive(pathname, n.href);
-            const tile = tileFor(n.href);
+            const Icon = n.icon;
             return (
               <Link
                 key={n.href}
@@ -418,11 +426,26 @@ function Sidebar({ onMore }: { onMore: () => void }) {
                 onClick={bounce}
                 aria-current={active ? "page" : undefined}
                 title={full ? undefined : n.label}
-                className={cn(item, "dock-mag", full ? "h-11 px-2.5" : "h-12 justify-center px-0", !active && "text-fg-2")}
+                className={cn(
+                  item,
+                  full ? "px-3.5" : "justify-center px-0",
+                  !active && "text-fg-2",
+                )}
               >
-                {tile ? <AppTile id={tile} size={full ? 30 : 40} /> : <n.icon className="size-5" aria-hidden />}
-                <span className={full ? "animate-[fade-in_0.25s_ease-out]" : "sr-only"}>{n.label}</span>
-                {full ? null : <span className="dock-dot" aria-hidden />}
+                <span className="mag-icon grid shrink-0 place-items-center">
+                  <Icon
+                    className={cn("size-[20px] shrink-0", !active && "icon-glow")}
+                    strokeWidth={active ? 2.5 : 2.2}
+                    aria-hidden
+                  />
+                </span>
+                <span
+                  className={
+                    full ? "animate-[fade-in_0.25s_ease-out]" : "sr-only"
+                  }
+                >
+                  {n.label}
+                </span>
                 {full ? null : (
                   <span className="dock-tip" aria-hidden>
                     {n.label}
@@ -439,10 +462,20 @@ function Sidebar({ onMore }: { onMore: () => void }) {
               onMore();
             }}
             title={full ? undefined : "More"}
-            className={cn(item, "dock-mag text-fg-2", full ? "h-11 px-2.5" : "h-12 justify-center px-0")}
+            className={cn(
+              item,
+              "text-fg-2",
+              full ? "px-3.5" : "justify-center px-0",
+            )}
           >
-            <AppTile id="more" size={full ? 30 : 40} />
-            <span className={full ? "animate-[fade-in_0.25s_ease-out]" : "sr-only"}>More</span>
+            <span className="mag-icon grid shrink-0 place-items-center">
+              <MoreHorizontal className="icon-glow size-[20px] shrink-0" strokeWidth={2.2} aria-hidden />
+            </span>
+            <span
+              className={full ? "animate-[fade-in_0.25s_ease-out]" : "sr-only"}
+            >
+              More
+            </span>
             {full ? null : (
               <span className="dock-tip" aria-hidden>
                 More
@@ -493,7 +526,7 @@ function TopBar({ onMore }: { onMore: () => void }) {
       data-compact={hidden}
       className="top-glass top-island sticky top-3 z-40 mx-3 mt-3 rounded-full lg:ml-4"
     >
-      <div className="mx-auto flex h-[52px] w-full max-w-[1240px] items-center gap-2.5 px-2 sm:px-3 lg:h-[54px] lg:pl-2 lg:pr-2">
+      <div className="mx-auto flex h-[48px] w-full max-w-[1240px] items-center gap-2 px-1.5 sm:px-2 lg:h-[50px]">
         <Link
           href="/home"
           className="rounded-md lg:hidden"
@@ -536,14 +569,14 @@ function TopBar({ onMore }: { onMore: () => void }) {
         <ControlCenter />
         <Link
           href="/notifications"
-          className="tile-btn"
+          className="dock-icon"
           aria-label={
             ready ? `Notifications, ${ready} rewards ready` : "Notifications"
           }
         >
-          <AppTile id="bell" size={34} />
+          <Bell className="size-5" aria-hidden />
           {ready ? (
-            <span className="absolute -right-1 -top-1 z-10 grid size-4 place-items-center rounded-full bg-bad-strong text-[10px] font-bold text-white ring-2 ring-canvas">
+            <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-bad-strong text-[10px] font-bold text-white ring-2 ring-canvas">
               {ready}
             </span>
           ) : null}
@@ -567,11 +600,11 @@ function TopBar({ onMore }: { onMore: () => void }) {
         <button
           type="button"
           onClick={onMore}
-          className="tile-btn lg:hidden"
+          className="dock-icon lg:hidden"
           aria-label="More destinations"
           aria-haspopup="dialog"
         >
-          <AppTile id="more" size={34} />
+          <LayoutGrid className="size-5" aria-hidden />
         </button>
       </div>
     </header>
@@ -601,11 +634,11 @@ function BottomNav() {
               !active && "text-fg-2",
             )}
           >
-            {tileFor(item.href) ? (
-              <AppTile id={tileFor(item.href)!} size={27} className="dock-phone-tile" />
-            ) : (
-              <Icon className="size-[19px]" strokeWidth={active ? 2.4 : 2} aria-hidden />
-            )}
+            <Icon
+              className="size-[19px]"
+              strokeWidth={active ? 2.4 : 2}
+              aria-hidden
+            />
             {item.label}
           </Link>
         );

@@ -9,8 +9,10 @@
  * British city on a river: London, Edinburgh, Oxford and Cambridge.
  */
 
-export type ThemeChoice = "auto" | "light" | "dark";
 export type Phase = "morning" | "day" | "evening" | "night";
+/** auto follows the clock; light and dark pick day and night; or a time of day chosen outright. */
+export type ThemeChoice = "auto" | "light" | "dark" | Phase;
+export const PHASES: Phase[] = ["morning", "day", "evening", "night"];
 export type Weather = "clear" | "cloudy" | "rain" | "snow" | "fog" | "storm";
 export type WeatherChoice = "auto" | Weather;
 export type Place = "london";
@@ -116,8 +118,9 @@ export type SkyState = {
 export function resolveSky(choice: ThemeChoice, weatherChoice: WeatherChoice, placeChoice: PlaceChoice, now: Date): SkyState {
   const timePhase = phaseAt(now.getHours());
   let phase: Phase = timePhase;
-  if (choice === "light") phase = timePhase === "morning" ? "morning" : "day";
-  if (choice === "dark") phase = timePhase === "evening" ? "evening" : "night";
+  if (choice === "light") phase = "day";
+  else if (choice === "dark") phase = "night";
+  else if (choice !== "auto") phase = choice;
   const dark = phase === "evening" || phase === "night";
   const weather = weatherChoice === "auto" ? weatherOn(now) : weatherChoice;
   const place = placeChoice === "auto" ? placeOn(now) : placeChoice;
@@ -148,7 +151,7 @@ export function readChoices(): { choice: ThemeChoice; weatherChoice: WeatherChoi
     const t = localStorage.getItem(THEME_KEY);
     const w = localStorage.getItem(WEATHER_KEY);
     const p = localStorage.getItem(PLACE_KEY);
-    const choice: ThemeChoice = t === "light" || t === "dark" ? t : "auto";
+    const choice: ThemeChoice = t === "light" || t === "dark" || (PHASES as string[]).includes(t ?? "") ? (t as ThemeChoice) : "auto";
     const weatherChoice = (w && (w === "auto" || w in weatherNames) ? w : "auto") as WeatherChoice;
     const placeChoice = (p && (p === "auto" || p in placeNames) ? p : "auto") as PlaceChoice;
     return { choice, weatherChoice, placeChoice };
@@ -179,19 +182,17 @@ export function applySky(s: SkyState) {
 /** Runs before paint so the page never flashes the wrong sky. A compact copy of resolveSky above. */
 export const themeScript = `(function(){try{
 var L=localStorage,V='${THEME_VERSION}';if(L.getItem('${THEME_VERSION_KEY}')!==V){L.setItem('${THEME_KEY}','auto');L.setItem('${THEME_VERSION_KEY}',V);}
-var t=L.getItem('${THEME_KEY}');if(t!=='light'&&t!=='dark')t='auto';
+var t=L.getItem('${THEME_KEY}');if(['light','dark','morning','day','evening','night'].indexOf(t)<0)t='auto';
 var w=L.getItem('${WEATHER_KEY}')||'auto',pl=L.getItem('${PLACE_KEY}')||'auto';
 var n=new Date(),h=n.getHours(),hf=h+n.getMinutes()/60;
 var p=h>=5&&h<11?'morning':h>=11&&h<17?'day':h>=17&&h<20?'evening':'night',tp=p;
-if(t==='light')p=p==='morning'?'morning':'day';
-if(t==='dark')p=p==='evening'?'evening':'night';
+if(t==='light')p='day';else if(t==='dark')p='night';else if(t!=='auto')p=t;
 var M=function(a,b){return((a%b)+b)%b};
 var day=Math.floor(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5);
 var P=${JSON.stringify(WEATHER_PATTERN)},Q=${JSON.stringify(PLACE_ORDER)};
 var mo=n.getMonth(),win=mo===11||mo<=1;if(w==='auto'||P.indexOf(w)<0){w=P[M(Math.floor(day/2),P.length)];if(w==='snow'&&!win)w='clear';}
 if(pl==='auto'||Q.indexOf(pl)<0)pl=Q[M(day,Q.length)];
-if(t==='light'&&(tp==='evening'||tp==='night'))hf=13;
-if(t==='dark'&&(tp==='morning'||tp==='day'))hf=23.5;
+if(p!==tp)hf=p==='morning'?8:p==='day'?13:p==='evening'?18.5:23.5;
 
 var r=document.documentElement,d=r.dataset,m=n.getMonth();
 var cl='many',q=M((day*8+Math.floor(h/3))*2654435761,97)/97;if(w==='clear'){cl=q<.6?'few':'some'}else if(w==='snow'||w==='fog'){cl=q<.5?'few':'some'}

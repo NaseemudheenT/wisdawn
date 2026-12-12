@@ -19,6 +19,7 @@ import { GlowIcon, type GlowTone } from "@/components/art/objects";
 import { LevelPath } from "@/components/learn/level-path";
 import { LeagueCard, MissionsCard, StreakCard } from "./rail";
 import { TodayCards } from "./today-cards";
+import { AudienceCorner } from "./audience-corner";
 
 /** The greeting speaks to each age in its own way. */
 function greeting(p: Profile) {
@@ -116,7 +117,7 @@ export function HomeDashboard() {
                   <Star className="size-full" fill="currentColor" aria-hidden />
                 </GlowIcon>
                 <div className="min-w-0 flex-1">
-                  <p className="font-display text-h3 font-[700] text-white">{firstVisit ? "Start your first lesson" : "Continue learning"}</p>
+                  <p className="font-display text-h3 font-[700] text-white">{audienceOf(p) === "child" ? (firstVisit ? "Start your first adventure" : "Next adventure") : audienceOf(p) === "teen" ? (firstVisit ? "Start your first lesson" : "Keep the run going") : firstVisit ? "Start your first lesson" : "Continue learning"}</p>
                   <p className="truncate text-small font-semibold text-white/85">
                     {next.title}, Unit {next.unit.number} lesson {posInUnit} of {unitLessons.length}
                   </p>
@@ -136,6 +137,8 @@ export function HomeDashboard() {
             )}
           </div>
         </section>
+
+        <AudienceCorner s={s} />
 
         {/* Numbers */}
         <section aria-label="Your numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">

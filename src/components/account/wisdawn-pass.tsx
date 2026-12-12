@@ -20,13 +20,8 @@ export type PassData = {
   name: string;
   handle?: string;
   look?: AvatarLook;
-  levelCode: string;
-  levelName: string;
+  country?: string;
   since: string;
-  streak: number;
-  xp: number;
-  lessons: number;
-  courses: string[];
   serial: string;
   link: string;
 };
@@ -67,7 +62,7 @@ const GUILLOCHE = (() => {
 const SHARDS = (() => {
   const r = seeded(20261212);
   let polys = "";
-  for (let i = 0; i < 64; i++) {
+  for (let i = 0; i < 40; i++) {
     const cx = r() * 340;
     const cy = r() * 214;
     const s = 5 + r() * 15;
@@ -103,6 +98,51 @@ function QrMark({ text, className }: { text: string; className?: string }) {
       {cells.on.map(([x, y]) => (
         <rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} fill="#160f3a" />
       ))}
+    </svg>
+  );
+}
+
+/** The card's artwork: night turning to dawn over calm water, the sun just risen, its path on the sea. */
+function PassScene() {
+  return (
+    <svg viewBox="0 0 340 214" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden>
+      <defs>
+        <linearGradient id="pass-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#0c1250" />
+          <stop offset="0.45" stopColor="#2a1f86" />
+          <stop offset="0.72" stopColor="#7a4fc4" />
+          <stop offset="0.86" stopColor="#ff9c8a" />
+          <stop offset="0.9" stopColor="#ffc98f" />
+        </linearGradient>
+        <linearGradient id="pass-sea" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#3b3aa8" />
+          <stop offset="1" stopColor="#120e48" />
+        </linearGradient>
+        <linearGradient id="pass-sun" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#ffe8a6" />
+          <stop offset="1" stopColor="#f7961f" />
+        </linearGradient>
+      </defs>
+      <rect width="340" height="192" fill="url(#pass-sky)" />
+      <circle cx="196" cy="180" r="19" fill="url(#pass-sun)" />
+      <rect y="186" width="340" height="28" fill="url(#pass-sea)" />
+      <path d="M0 186.5H340" stroke="#ffd9b0" strokeOpacity=".7" strokeWidth=".8" />
+      <g stroke="#ffc94f" strokeLinecap="round" strokeOpacity=".75">
+        <path d="M174 192h44" strokeWidth="1.6" />
+        <path d="M181 198h30" strokeWidth="1.3" />
+        <path d="M188 204h16" strokeWidth="1.1" />
+      </g>
+      <g stroke="#ffffff" strokeOpacity=".14" strokeLinecap="round" strokeWidth=".8">
+        <path d="M18 194h34M70 201h44M150 196h30M196 206h22M310 199h20" />
+      </g>
+      <g fill="#ffffff">
+        <circle cx="40" cy="26" r=".9" opacity=".8" />
+        <circle cx="96" cy="14" r=".7" opacity=".6" />
+        <circle cx="160" cy="34" r="1" opacity=".7" />
+        <circle cx="214" cy="18" r=".7" opacity=".55" />
+        <circle cx="300" cy="40" r=".8" opacity=".5" />
+        <circle cx="126" cy="60" r=".6" opacity=".45" />
+      </g>
     </svg>
   );
 }
@@ -157,7 +197,7 @@ export function WisdawnPass({ data, className }: { data: PassData; className?: s
     py.set(0.5);
   };
 
-  const holoShards = useTransform(holo, (h) => h * 0.75);
+  const holoShards = useTransform(holo, (h) => h * 0.42);
   const holoCrests = useTransform(holo, (h) => h * 0.45);
   const holoBack = useTransform(holo, (h) => h * 0.4);
   const foil = (mask: string, size: string, opacity: typeof holo) => (
@@ -187,15 +227,16 @@ export function WisdawnPass({ data, className }: { data: PassData; className?: s
           transition={{ type: "spring", stiffness: 120, damping: 17 }}
           style={{ transformStyle: "preserve-3d" }}
         >
-          {/* Front */}
+          {/* Front: identity only, set in the Wisdawn dawn over the sea. */}
           <span className="pass-face pass-front absolute inset-0 overflow-hidden rounded-[22px]">
+            <PassScene />
             <svg viewBox="0 0 340 214" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden>
-              <g fill="none" stroke="#f3d48b" strokeWidth=".45" strokeOpacity=".16">
-                {GUILLOCHE.waves.map((d, i) => (
+              <g fill="none" stroke="#f3d48b" strokeWidth=".4" strokeOpacity=".12">
+                {GUILLOCHE.waves.slice(0, 14).map((d, i) => (
                   <path key={i} d={d} />
                 ))}
               </g>
-              <g fill="none" stroke="#c9b6ff" strokeWidth=".4" strokeOpacity=".22">
+              <g fill="none" stroke="#c9b6ff" strokeWidth=".35" strokeOpacity=".16">
                 {GUILLOCHE.rosette.map((d, i) => (
                   <path key={i} d={d} />
                 ))}
@@ -204,31 +245,27 @@ export function WisdawnPass({ data, className }: { data: PassData; className?: s
             {foil(SHARDS, "100% 100%", holoShards)}
             {foil(CRESTS, "84px 44px", holoCrests)}
             <span className="relative flex size-full flex-col justify-between p-[6%]">
-              <span className="flex items-start justify-between gap-3">
+              <span className="flex items-center justify-between gap-3">
                 <span className="flex items-center gap-2">
-                  <Emblem size={26} />
+                  <Emblem size={26} glow={false} />
                   <span className="font-display text-[15px] font-[700] tracking-[0.14em] text-white">WISDAWN</span>
                 </span>
-                <span className="text-right">
-                  <span className="block text-[10px] font-bold tracking-[0.18em] text-[#f3d48b]">LEARNER PASS</span>
-                  <span className="block text-[11px] font-semibold text-white/70">{data.levelCode} · {data.levelName}</span>
-                </span>
+                <span className="rounded-full bg-white/12 px-2.5 py-1 text-[9.5px] font-extrabold tracking-[0.16em] text-[#f3d48b] ring-1 ring-white/15">MEMBER</span>
               </span>
               <span className="flex items-center gap-[5%]">
-                <span className="pass-avatar relative shrink-0 rounded-full">
-                  <PersonAvatar name={data.name} look={data.look} size={74} />
+                <span className="avatar-ring shrink-0 rounded-full p-[3px]">
+                  <PersonAvatar name={data.name} look={data.look} size={76} />
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate font-display text-[clamp(18px,6.2cqw,26px)] font-[700] leading-tight text-white">{data.name}</span>
-                  <span className="block truncate text-[13px] font-bold text-[#c9b6ff]">{data.handle ? `@${data.handle}` : "No Wisdawn ID yet"}</span>
+                  <span className="block truncate font-display text-[clamp(18px,7cqw,28px)] font-[700] leading-tight text-white [text-shadow:0_2px_10px_rgb(10_8_40/0.45)]">{data.name}</span>
+                  <span className="block truncate text-[14px] font-bold text-[#d9ccff]">{data.handle ? `@${data.handle}` : "No Wisdawn ID yet"}</span>
+                  <span className="mt-1 block truncate text-[11px] font-semibold text-white/70">
+                    {data.country ? `${data.country} · ` : ""}since {data.since}
+                  </span>
                 </span>
               </span>
               <span className="flex items-end justify-between gap-3">
-                <span className="flex gap-4 text-white">
-                  <Stat label="Streak" value={data.streak} />
-                  <Stat label="XP" value={data.xp.toLocaleString("en-GB")} />
-                  <Stat label="Lessons" value={data.lessons} />
-                </span>
+                <span className="font-mono text-[10.5px] font-bold tracking-[0.22em] text-[#2a1a6e]/80">{data.serial}</span>
                 <SealChip />
               </span>
             </span>
@@ -236,33 +273,24 @@ export function WisdawnPass({ data, className }: { data: PassData; className?: s
             <span aria-hidden className="pass-edge pointer-events-none absolute inset-0 rounded-[22px]" />
           </span>
 
-          {/* Back */}
+          {/* Back: a QR code that adds you as a friend, and your signature. */}
           <span className="pass-face pass-back absolute inset-0 overflow-hidden rounded-[22px]">
             {foil(CRESTS, "84px 44px", holoBack)}
-            <span className="relative flex size-full gap-[5%] p-[6%]">
-              <span className="flex min-w-0 flex-1 flex-col justify-between">
-                <span>
-                  <span className="block text-[10px] font-bold tracking-[0.18em] text-[#f3d48b]">MEMBER SINCE</span>
-                  <span className="block text-[14px] font-bold text-white">{data.since}</span>
-                </span>
-                <span>
-                  <span className="block text-[10px] font-bold tracking-[0.18em] text-[#f3d48b]">LEARNING</span>
-                  <span className="mt-1 flex flex-wrap gap-1">
-                    {data.courses.map((c) => (
-                      <span key={c} className="rounded-full bg-white/12 px-2 py-0.5 text-[11px] font-bold text-white ring-1 ring-white/15">
-                        {c}
-                      </span>
-                    ))}
-                  </span>
-                </span>
-                <span>
-                  <span className="pass-sign block truncate font-serif-book text-[20px] italic text-white/90">{data.name}</span>
-                  <span className="block font-mono text-[10px] tracking-[0.2em] text-white/55">{data.serial}</span>
-                </span>
+            <span className="relative flex size-full items-center gap-[6%] p-[6%]">
+              <span className="flex w-[40%] shrink-0 flex-col items-center gap-1.5">
+                <QrMark text={data.link} className="w-full rounded-xl shadow-[0_8px_24px_rgb(0_0_0/0.4)]" />
+                <span className="text-center text-[10px] font-bold leading-tight text-white/75">Scan to add me</span>
               </span>
-              <span className="flex w-[36%] shrink-0 flex-col items-center justify-center gap-1.5">
-                <QrMark text={data.link} className="w-full rounded-lg shadow-[0_6px_20px_rgb(0_0_0/0.35)]" />
-                <span className="text-center text-[10px] font-semibold leading-tight text-white/70">Scan to see this pass</span>
+              <span className="flex min-w-0 flex-1 flex-col justify-between self-stretch">
+                <span>
+                  <span className="block text-[10px] font-extrabold tracking-[0.18em] text-[#f3d48b]">WISDAWN PASS</span>
+                  <span className="mt-1 block truncate font-display text-[20px] font-[700] text-white">{data.handle ? `@${data.handle}` : data.name}</span>
+                  <span className="mt-0.5 block text-[11px] font-semibold leading-snug text-white/65">Learning together, anywhere in the world.</span>
+                </span>
+                <span>
+                  <span className="pass-sign block truncate font-serif-book text-[22px] italic text-white/90">{data.name}</span>
+                  <span className="mt-0.5 block border-t border-white/20 pt-1 font-mono text-[9.5px] tracking-[0.2em] text-white/55">{data.serial}</span>
+                </span>
               </span>
             </span>
             <motion.span aria-hidden className="pointer-events-none absolute inset-0 mix-blend-overlay" style={{ background: glare }} />
@@ -271,15 +299,6 @@ export function WisdawnPass({ data, className }: { data: PassData; className?: s
         </motion.button>
       </motion.div>
     </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string | number }) {
-  return (
-    <span className="leading-none">
-      <span className="block font-display text-[17px] font-[700]">{value}</span>
-      <span className="mt-1 block text-[9px] font-bold tracking-[0.16em] text-white/60">{label.toUpperCase()}</span>
-    </span>
   );
 }
 
@@ -293,33 +312,16 @@ export function passSerial(id: string) {
 
 /** The Pass for whoever is signed in on this device. */
 export function passFor(
-  s: { profile?: { name: string; look?: AvatarLook; joined: string } | null; xp: number; lessons: Record<string, unknown> },
-  extra: { handle?: string; accountId: string; levelCode: string; levelName: string; streak: number; lessons: number; origin: string },
+  s: { profile?: { name: string; look?: AvatarLook; joined: string; country?: string } | null },
+  extra: { handle?: string; accountId: string; origin: string },
 ): PassData {
   const p = s.profile!;
-  const ids = Object.keys(s.lessons);
-  const courses = ["English"];
-  if (ids.some((i) => i.startsWith("fr-"))) courses.push("French");
-  if (ids.some((i) => i.startsWith("es-"))) courses.push("Spanish");
-  if (ids.some((i) => i.startsWith("code-"))) courses.push("Coding");
   const [y, m] = p.joined.split("-").map(Number);
-  const since = new Date(y, (m || 1) - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const since = new Date(y, (m || 1) - 1, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
   const serial = passSerial(extra.accountId);
   // Kept short so the QR code stays easy to scan.
-  const q = new URLSearchParams({ n: p.name, l: extra.levelCode, s: since, x: String(s.xp), k: String(extra.streak), d: String(extra.lessons), c: courses.join(","), id: serial.replace(/ /g, "") });
+  const q = new URLSearchParams({ n: p.name, s: since, id: serial.replace(/ /g, "") });
   if (extra.handle) q.set("h", extra.handle);
-  return {
-    name: p.name,
-    handle: extra.handle,
-    look: p.look,
-    levelCode: extra.levelCode,
-    levelName: extra.levelName,
-    since,
-    streak: extra.streak,
-    xp: s.xp,
-    lessons: extra.lessons,
-    courses,
-    serial,
-    link: `${extra.origin}/card?${q.toString()}`,
-  };
+  if (p.country) q.set("c", p.country);
+  return { name: p.name, handle: extra.handle, look: p.look, country: p.country, since, serial, link: `${extra.origin}/card?${q.toString()}` };
 }

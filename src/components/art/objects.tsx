@@ -1,5 +1,5 @@
 import { Character } from "./characters";
-import { useId, type CSSProperties, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /* Small original illustrations used across the app. */
@@ -194,12 +194,22 @@ const tones = {
 export type GlowTone = keyof typeof tones;
 
 /** Glossy gradient icon tile: the colourful icon style used for labs, stats and menus. */
-/** A coloured icon on a glass-coated app tile (the same look as the Wisdawn app icons). */
 export function GlowIcon({ tone = "violet", size = 48, children, className }: { tone?: GlowTone; size?: number; children: ReactNode; className?: string }) {
   const [a, b] = tones[tone];
   return (
-    <span className={cn("app-tile text-white", className)} style={{ width: size, height: size, "--t1": a, "--t2": b } as CSSProperties} aria-hidden>
-      <span className="app-glyph grid place-items-center" style={{ width: size * 0.52, height: size * 0.52 }}>
+    <span
+      className={cn("relative inline-grid shrink-0 place-items-center overflow-hidden text-white [&_svg]:drop-shadow-[0_2px_3px_rgb(0_0_0/0.35)]", className)}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size * 0.3,
+        background: `linear-gradient(145deg, ${a}, ${b})`,
+        boxShadow: `0 8px 22px -8px ${b}, inset 0 1px 0 rgb(255 255 255 / 0.45)`,
+      }}
+      aria-hidden
+    >
+      <span className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/30 to-transparent" />
+      <span className="relative grid place-items-center" style={{ width: size * 0.5, height: size * 0.5 }}>
         {children}
       </span>
     </span>

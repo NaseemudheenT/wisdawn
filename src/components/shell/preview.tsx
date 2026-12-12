@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { playSfx } from "@/lib/sfx";
 import { applySky, PLACE_KEY, readChoices, resolveSky, THEME_KEY, WEATHER_KEY, type Phase, type Place, type PlaceChoice, type ThemeChoice, type Weather, type WeatherChoice } from "@/lib/theme";
 
 /* Theme, time of day and weather ------------------------------------------ */
@@ -89,62 +90,64 @@ export function SkyClock() {
   return null;
 }
 
+const NEXT: Record<Phase, Phase> = { morning: "day", day: "evening", evening: "night", night: "morning" };
+const PHASE_NAME: Record<Phase, string> = { morning: "Morning", day: "Day", evening: "Evening", night: "Night" };
+const PHASE_SKY: Record<Phase, string> = {
+  morning: "linear-gradient(180deg,#7cc4ff,#ffd2a8)",
+  day: "linear-gradient(180deg,#3fa6ff,#a8dcff)",
+  evening: "linear-gradient(180deg,#5b3fa8,#ff8a5c)",
+  night: "linear-gradient(180deg,#0a0d33,#2b2373)",
+};
+
 /**
- * Day and night switch. Day: a sunny sky with clouds and the sun on the left.
- * Night: a starry sky with the moon on the right.
- * Hidden while the theme is Auto: then the sky follows the learner's clock.
+ * The time-of-day switch: each tap moves on through morning, day, evening and night, and the whole app follows.
+ * The sun rises on the left, stands high, sets, and the moon comes out. Auto (the clock) is in the Control Center.
  */
 export function ThemeToggle({ className }: { className?: string }) {
-  const { theme, dark, setTheme } = useTheme();
-  if (theme === "auto") return null;
+  const { phase, setTheme } = useTheme();
+  const next = NEXT[phase];
+  const at = ["morning", "day", "evening", "night"].indexOf(phase);
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    setTheme(dark ? "light" : "dark", { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    playSfx("switch");
+    setTheme(next, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
   };
   return (
     <button
       type="button"
-      role="switch"
-      aria-checked={dark}
-      aria-label="Night mode"
-      title={dark ? "Switch to day" : "Switch to night"}
+      aria-label={`Time of day: ${PHASE_NAME[phase]}. Switch to ${PHASE_NAME[next].toLowerCase()}`}
+      title={`${PHASE_NAME[phase]}: tap for ${PHASE_NAME[next].toLowerCase()}`}
       onClick={onClick}
       className={cn(
-        "relative h-9 w-[74px] shrink-0 overflow-hidden rounded-full shadow-[inset_0_2px_6px_rgb(0_0_0/0.25),0_0_0_1px_rgb(255_255_255/0.12)] transition-transform hover:scale-[1.03] active:scale-95",
+        "relative h-9 w-[86px] shrink-0 overflow-hidden rounded-full shadow-[inset_0_2px_6px_rgb(0_0_0/0.25),0_0_0_1px_rgb(255_255_255/0.12)] transition-transform hover:scale-[1.03] active:scale-95",
         className,
       )}
     >
-      {/* skies */}
-      <span className={cn("absolute inset-0 bg-[linear-gradient(180deg,#4fb2ff,#a8dcff)] opacity-100 transition-opacity duration-500 dark:opacity-0")} aria-hidden />
-      <span className={cn("absolute inset-0 bg-[linear-gradient(180deg,#0a0d33,#2b2373)] opacity-0 transition-opacity duration-500 dark:opacity-100")} aria-hidden />
-      {/* clouds */}
-      <span className={cn("absolute inset-0 translate-y-0 opacity-100 transition-all duration-500 dark:translate-y-6 dark:opacity-0")} aria-hidden>
-        <span className="absolute -bottom-2 right-1 size-6 rounded-full bg-white" />
-        <span className="absolute -bottom-3 right-5 size-6 rounded-full bg-white/95" />
-        <span className="absolute bottom-0 right-8 size-4 rounded-full bg-white/90" />
-        <span className="absolute right-3 top-1.5 h-1.5 w-4 rounded-full bg-white/80" />
+      {(Object.keys(PHASE_SKY) as Phase[]).map((p) => (
+        <span key={p} className={cn("absolute inset-0 transition-opacity duration-700", p === phase ? "opacity-100" : "opacity-0")} style={{ background: PHASE_SKY[p] }} aria-hidden />
+      ))}
+      {/* clouds by day, stars by night */}
+      <span className={cn("absolute inset-0 transition-all duration-500", phase === "night" ? "translate-y-6 opacity-0" : "opacity-100")} aria-hidden>
+        <span className="absolute -bottom-2 right-1 size-6 rounded-full bg-white/95" />
+        <span className="absolute -bottom-3 right-5 size-6 rounded-full bg-white/90" />
+        <span className="absolute bottom-0 right-8 size-4 rounded-full bg-white/80" />
       </span>
-      {/* stars */}
-      <span className={cn("absolute inset-0 -translate-y-5 opacity-0 transition-all duration-500 dark:translate-y-0 dark:opacity-100")} aria-hidden>
-        <span className="absolute left-3 top-2 size-[3px] rounded-full bg-white" />
-        <span className="absolute left-7 top-5 size-[2px] rounded-full bg-white/80" />
-        <span className="absolute left-5 top-[26px] size-[3px] rounded-full bg-white/90" />
-        <span className="absolute left-10 top-2.5 size-[2px] rounded-full bg-white/70" />
-        <span className="absolute left-[30px] top-[14px] size-[2px] rounded-full bg-white" />
+      <span className={cn("absolute inset-0 transition-all duration-500", phase === "night" ? "opacity-100" : "-translate-y-5 opacity-0")} aria-hidden>
+        <span className="absolute right-4 top-2 size-[3px] rounded-full bg-white" />
+        <span className="absolute right-8 top-5 size-[2px] rounded-full bg-white/80" />
+        <span className="absolute right-12 top-[26px] size-[3px] rounded-full bg-white/90" />
+        <span className="absolute right-[22px] top-[14px] size-[2px] rounded-full bg-white" />
       </span>
-      {/* knob: sun or moon */}
+      {/* the knob: rising sun, high sun, setting sun, moon */}
       <span
-        className={cn(
-          "absolute left-1 top-1 size-7 rounded-full transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
-          "translate-x-0 dark:translate-x-[38px] dark:rotate-[360deg]",
-        )}
+        className="absolute left-1 top-1 size-7 rounded-full transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
+        style={{ transform: `translateX(${at * 16.7}px) rotate(${at * 90}deg)` }}
         aria-hidden
       >
-        <span className={cn("absolute inset-0 rounded-full bg-[radial-gradient(circle_at_35%_35%,#fff7b0,#ffc531_60%,#ff9f1a)] shadow-[0_0_14px_4px_rgb(255_200_60/0.65)] opacity-100 transition-opacity duration-500 dark:opacity-0")} />
-        <span className={cn("absolute inset-0 rounded-full bg-[radial-gradient(circle_at_35%_35%,#ffffff,#dfe3f5_60%,#b9bfdc)] shadow-[0_0_12px_3px_rgb(200_210_255/0.45)] opacity-0 transition-opacity duration-500 dark:opacity-100")}>
+        <span className={cn("absolute inset-0 rounded-full transition-opacity duration-500", phase === "night" ? "opacity-0" : "opacity-100")} style={{ background: phase === "evening" ? "radial-gradient(circle at 35% 35%,#ffe1a8,#ff9a3c 60%,#f0642a)" : "radial-gradient(circle at 35% 35%,#fff7b0,#ffc531 60%,#ff9f1a)", boxShadow: "0 0 14px 4px rgb(255 190 60 / 0.6)" }} />
+        <span className={cn("absolute inset-0 rounded-full bg-[radial-gradient(circle_at_35%_35%,#ffffff,#dfe3f5_60%,#b9bfdc)] shadow-[0_0_12px_3px_rgb(200_210_255/0.45)] transition-opacity duration-500", phase === "night" ? "opacity-100" : "opacity-0")}>
           <span className="absolute left-[7px] top-[6px] size-2 rounded-full bg-[#c3c8e2]" />
           <span className="absolute bottom-[6px] right-[6px] size-1.5 rounded-full bg-[#c3c8e2]" />
-          <span className="absolute bottom-[9px] left-[6px] size-1 rounded-full bg-[#c3c8e2]" />
         </span>
       </span>
     </button>

@@ -26,6 +26,8 @@ import {
   Crown,
   ShieldCheck,
   Wrench,
+  Users,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 
@@ -52,6 +54,7 @@ export const sidebarNav: NavItem[] = [
   { href: "/learn", label: "Learn", icon: MapIcon },
   { href: "/practice", label: "Practice", icon: Dumbbell },
   { href: "/speak", label: "Speak", icon: Mic },
+  { href: "/assistant", label: "Wisdawn AI", icon: Sparkles },
   { href: "/books", label: "Library", icon: Library },
   { href: "/tools", label: "Tools", icon: Wrench },
 ];
@@ -193,6 +196,12 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/profile/stats", label: "Progress", icon: BarChart3 },
       { href: "/profile/history", label: "History", icon: History },
+      {
+        href: "/friends",
+        label: "Friends",
+        icon: Users,
+        description: "Find people by Wisdawn ID",
+      },
       { href: "/notifications", label: "Notifications", icon: Bell },
       { href: "/settings", label: "Settings", icon: Settings },
       {

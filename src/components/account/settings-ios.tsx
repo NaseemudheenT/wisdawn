@@ -381,7 +381,7 @@ export function SettingsView() {
         footer={
           theme === "auto"
             ? `Auto follows your clock (${zone}). Now: ${phaseNames[phase].toLowerCase()} in London.`
-            : "Turn the dial for day or night, or choose Auto to follow your clock."
+            : "Choose morning, day, evening or night, turn the dial, or choose Auto to follow your clock."
         }
       >
         <Row
@@ -389,7 +389,7 @@ export function SettingsView() {
           color="#5856d6"
           label="Sky and theme"
           value={
-            theme === "auto" ? "Auto" : theme === "light" ? "Day" : "Night"
+            theme === "auto" ? "Auto" : phaseNames[phase]
           }
           onClick={() => toggle("theme")}
           open={open === "theme"}
@@ -402,8 +402,10 @@ export function SettingsView() {
             value={theme}
             options={[
               { value: "auto", label: "Auto" },
-              { value: "light", label: "Day" },
-              { value: "dark", label: "Night" },
+              { value: "morning", label: "Morning" },
+              { value: "day", label: "Day" },
+              { value: "evening", label: "Evening" },
+              { value: "night", label: "Night" },
             ]}
             onChange={(t) => setTheme(t)}
           />

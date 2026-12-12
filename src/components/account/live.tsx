@@ -6,6 +6,7 @@ import { CreditIcon } from "@/components/art/symbols";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Award,
+  Users,
   BarChart3,
   Bell,
   BookA,
@@ -127,6 +128,7 @@ export function ProfileView() {
   const earned = achievements(s).filter((a) => a.earned);
   const menu: { href: string; label: string; icon: typeof Bell; tone: GlowTone }[] = [
     { href: "/profile/stats", label: "Progress", icon: BarChart3, tone: "blue" },
+    { href: "/friends", label: "Friends", icon: Users, tone: "cyan" },
     { href: "/profile/history", label: "History", icon: History, tone: "violet" },
     { href: "/quests", label: "Missions", icon: ListChecks, tone: "gold" },
     { href: "/achievements", label: "Achievements", icon: Medal, tone: "orange" },

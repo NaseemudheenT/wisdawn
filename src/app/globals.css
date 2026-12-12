@@ -923,21 +923,36 @@ html.dark {
 .library-board { display: block; width: 172px; height: 14px; margin-top: -12px; border-radius: 3px; background: linear-gradient(180deg, #a8743c, #6b4219 60%, #4a2b10); box-shadow: 0 6px 10px -2px rgb(0 0 0 / 0.55); }
 @keyframes ch-talk { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-3deg); } }
 
-/* The chess-set gallery: a dark studio wall, like a printed catalogue of sets. */
-.chess-gallery { background: radial-gradient(ellipse at 50% 0%, #3a3d44, #17181b 70%); }
-
-/* Wisdawn chess boards (2D): seven sets, each a frame with engraved names, squares and pieces. */
-.chess-frame { --line: transparent; background: var(--frame); box-shadow: var(--edge); }
-.chess-frame .chess-light, .chess-thumb .chess-light { background: var(--light); }
-.chess-frame .chess-dark, .chess-thumb .chess-dark { background: var(--dark); }
+/* Wisdawn chess boards (2D): seven sets, each a frame with engraved names, squares and pieces. The frame and the
+   squares are partly see-through, so the Wisdawn sky always shows behind the board (no black backgrounds). */
+.chess-frame { --line: transparent; isolation: isolate; box-shadow: var(--edge); -webkit-backdrop-filter: blur(8px) saturate(1.15); backdrop-filter: blur(8px) saturate(1.15); }
+.chess-frame::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--frame); opacity: 0.4; z-index: -1; }
+.chess-sq { isolation: isolate; }
+.chess-sq::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.7; pointer-events: none; }
+.chess-sq::after { content: none; position: absolute; inset: 0; pointer-events: none; }
+.chess-squares :is(.chess-last, .chess-check, .chess-mark, .chess-wrong)::after { content: ""; }
+.chess-sq > .chess-svg { position: relative; z-index: 1; }
+.chess-sq > :is(.chess-dot, .chess-capture) { z-index: 2; }
+.chess-frame .chess-light::before { background: var(--light); }
+.chess-frame .chess-dark::before { background: var(--dark); opacity: 0.66; }
+.chess-small { border-radius: 14px; }
+.chess-squares .chess-mark::after { background: radial-gradient(circle, rgb(255 205 70 / 0.8) 0 26%, rgb(255 205 70 / 0.28) 28% 70%, transparent 72%); }
+.chess-squares .chess-wrong { animation: chess-shake 0.45s; }
+.chess-squares .chess-wrong::after { background: rgb(255 70 80 / 0.45); }
+@keyframes chess-shake { 20%, 60% { translate: -4px 0; } 40%, 80% { translate: 4px 0; } }
+/* Full screen: only the board and the sky. */
+html.chess-focus :is(header.top-island, aside.side-glass, nav.dock-bar) { display: none !important; }
+html.chess-focus main { visibility: hidden; }
+html.chess-focus .chess-stage-full { visibility: visible; position: fixed; inset: 0; z-index: 70; display: grid; place-content: center; justify-items: center; padding: 16px; }
+.chess-board-full { width: min(86vh, 94vw); }
 .chess-squares { box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25); }
 .chess-sq { box-shadow: inset 0 0 0 0.75px var(--line); transition: background-color 0.15s; }
 .chess-label { position: absolute; display: grid; place-items: center; pointer-events: none; font: 600 clamp(9px, 1.5vw, 14px) / 1 Georgia, "Times New Roman", serif; letter-spacing: 0.02em; color: var(--label); text-shadow: var(--label-glow, none); }
 .chess-svg { width: 104%; height: 104%; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35)); pointer-events: none; }
 .chess-squares .chess-sel { box-shadow: inset 0 0 0 4px #3d5cff; }
-.chess-squares .chess-last { background-image: linear-gradient(rgb(255 210 63 / 0.42), rgb(255 210 63 / 0.42)); }
+.chess-squares .chess-last::after { background: rgb(255 210 63 / 0.42); }
 .chess-squares .chess-hint { box-shadow: inset 0 0 0 4px #22c55e; }
-.chess-squares .chess-check { background-image: radial-gradient(circle, rgb(255 60 60 / 0.85), rgb(255 60 60 / 0) 70%); }
+.chess-squares .chess-check::after { background: radial-gradient(circle, rgb(255 60 60 / 0.85), rgb(255 60 60 / 0) 70%); }
 [data-board="wood"] {
   --frame: repeating-linear-gradient(90deg, rgb(0 0 0 / 0.07) 0 1px, transparent 1px 5px), repeating-linear-gradient(90deg, rgb(255 255 255 / 0.04) 0 2px, transparent 2px 11px), linear-gradient(135deg, #6b3d1f, #4a2812 55%, #3a1e0d);
   --edge: inset 0 0 0 1px rgb(255 220 170 / 0.18), 0 30px 60px -24px rgb(0 0 0 / 0.7);
@@ -1078,16 +1093,12 @@ html.calm-motion .castle-flag { animation: none; }
 
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
-/* With the WebGL sky engine running, it draws the air, clouds, sun, moon, stars and river; the CSS sky steps aside. */
-.sky-gl { opacity: 0; }
-.sky[data-gl-sky] .sky-gl { opacity: 1; }
-.sky[data-gl-sky] :is(.sky-grad, .sun-glow, .stars, .sun-pos, .moon-pos, .clouds, .wx-clouds, .cirrus, .wx-fog) { display: none; }
-.sky[data-gl-sky] .wx-overcast { opacity: 0.35; }
-.sky[data-gl-sky] .water { background: transparent; }
-.sky[data-gl-sky] .water :is(.water-ripples, .glitter, .water-sky) { display: none; }
-.sky[data-gl-sky] .water-reflection { opacity: 0.32; mix-blend-mode: multiply; filter: blur(1.4px) saturate(0.8); }
-.sky[data-gl-sky] .water-reflection-2 { opacity: 0.16; }
-html.dark .sky[data-gl-sky] .water-reflection { mix-blend-mode: screen; opacity: 0.42; }
+/* With the WebGL clouds running, the SVG clouds step aside. */
+.sky[data-gl-clouds] :is(.clouds, .wx-clouds, .cirrus) { display: none; }
+.water[data-gl] :is(.water-ripples, .glitter, .water-sky) { display: none; }
+.water[data-gl] .water-reflection { opacity: 0.3; mix-blend-mode: luminosity; }
+.water[data-gl] .water-reflection-2 { opacity: 0.14; }
+html.dark .water[data-gl] .water-reflection { mix-blend-mode: screen; opacity: 0.5; }
 
 /* The Wisdawn Pass: a royal holographic member card (wisdawn-pass.tsx). */
 .pass-stage { perspective: 1100px; }
@@ -1108,49 +1119,14 @@ html.dark .sky[data-gl-sky] .water-reflection { mix-blend-mode: screen; opacity:
 @media (prefers-reduced-motion: reduce) { .pass-tilt { transform: none !important; } }
 html.calm-motion .pass-tilt { transform: none !important; }
 
-/* Wisdawn app icons (app-icons.tsx): glossy squircle tiles, like icons on a phone home screen or a Mac dock. */
-.app-tile {
-  position: relative; display: inline-grid; place-items: center; flex-shrink: 0; border-radius: 23.5%; isolation: isolate; overflow: hidden;
-  background: radial-gradient(115% 85% at 26% 4%, color-mix(in oklab, var(--t1) 62%, white) 0%, transparent 56%), linear-gradient(162deg, var(--t1) 0%, var(--t2) 100%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -2px 4px rgb(0 0 0 / 0.16), inset 0 0 0 0.5px rgb(255 255 255 / 0.25), 0 1px 1.5px rgb(0 0 0 / 0.18), 0 7px 16px -7px color-mix(in oklab, var(--t2) 85%, black);
-}
-/* The glass coat: a bright rim of light (strongest top-left), a frosted sheen across the face and a soft reflection
-   low down, over the coloured tile, like a glass-coated icon on a phone. */
-.app-tile::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 2; pointer-events: none;
-  background: linear-gradient(150deg, rgb(255 255 255 / 0.42) 0%, rgb(255 255 255 / 0.12) 34%, rgb(255 255 255 / 0) 52%, rgb(255 255 255 / 0.04) 78%, rgb(255 255 255 / 0.18) 100%);
-  box-shadow: inset 0 0 0 0.75px rgb(255 255 255 / 0.42), inset 1.4px 1.6px 1px -0.6px rgb(255 255 255 / 0.95), inset -1.2px -1.4px 1px -0.7px rgb(255 255 255 / 0.4); }
-.app-tile::after { content: ""; position: absolute; inset: auto 12% 5% 12%; height: 22%; border-radius: 50%; z-index: 2; pointer-events: none; background: radial-gradient(closest-side, rgb(255 255 255 / 0.22), transparent); filter: blur(1px); }
-.app-glyph { position: relative; z-index: 1; width: 62%; height: 62%; filter: drop-shadow(0 1.2px 1.4px rgb(0 0 0 / 0.28)); }
-html.dark .app-tile { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -2px 4px rgb(0 0 0 / 0.25), inset 0 0 0 0.5px rgb(255 255 255 / 0.2), 0 1px 1.5px rgb(0 0 0 / 0.4), 0 8px 18px -7px color-mix(in oklab, var(--t2) 70%, black); }
-
-/* The side dock magnifies like the macOS dock (useMagnify in app-shell.tsx). */
-.dock-mag { transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-.dock-mag .app-tile { transform-origin: 0% 50%; transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s; }
-[data-full="false"] .dock-mag { overflow: visible; }
-[data-full="false"] .dock-mag .app-tile { transform-origin: 12% 50%; }
-[data-full="false"] .dock-indicator { display: none; }
-[data-full="false"] .dock-item:not([aria-current="page"]):hover { background: transparent; }
-[data-full="false"] .dock-tip { translate: var(--mag-x, 0px) -50%; transition: translate 150ms; }
-.dock-dot { position: absolute; left: -3px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 9999px; background: var(--fg); opacity: 0; box-shadow: 0 0 6px 1px color-mix(in oklab, var(--ink) 70%, transparent); }
-.dock-item[aria-current="page"] .dock-dot { opacity: 0.85; }
-[data-full="false"] .dock-item[aria-current="page"] .app-tile { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -2px 4px rgb(0 0 0 / 0.16), 0 0 0 2px var(--elevated), 0 0 0 3.5px color-mix(in oklab, var(--t2) 75%, white), 0 8px 20px -6px var(--t2); }
-.dock-hop .app-tile { animation: dock-hop 0.75s cubic-bezier(0.3, 0.7, 0.4, 1); }
-@keyframes dock-hop { 0%, 100% { translate: 0 0; } 25% { translate: 12px 0; } 50% { translate: 0 0; } 70% { translate: 5px 0; } }
-.dock-bar .dock-hop .app-tile { animation-name: dock-hop-up; }
-@keyframes dock-hop-up { 0%, 100% { translate: 0 0; } 25% { translate: 0 -9px; } 50% { translate: 0 0; } 70% { translate: 0 -4px; } }
-
-/* Phone dock: small tiles, the open one lifts. */
-.dock-phone-tile { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.25s; }
-.dock-bar .dock-item:not([aria-current="page"]) .dock-phone-tile { filter: saturate(0.75) brightness(0.98); }
-.dock-bar .dock-item[aria-current="page"] .dock-phone-tile { transform: translateY(-1px) scale(1.08); }
-
-/* More menu as a launcher grid. */
-.launch-item:focus-visible .launch-tile { outline: 3px solid color-mix(in oklab, var(--ink) 60%, transparent); outline-offset: 3px; }
-.launch-tile { transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.launch-item:hover .launch-tile { transform: translateY(-2px) scale(1.05); }
-.launch-item:active .launch-tile { transform: scale(0.94); }
-@media (prefers-reduced-motion: reduce) { .dock-mag, .dock-mag .app-tile, .launch-tile { transition: none; } .dock-hop .app-tile { animation: none; } }
-html.calm-motion .dock-hop .app-tile { animation: none; }
+/* The side rail magnifies its icons like the macOS dock (useMagnify in app-shell.tsx). */
+[data-mag] { transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+[data-mag] .mag-icon { transform-origin: 50% 50%; transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+[data-full="false"] [data-mag] .dock-tip { translate: var(--mag-x, 0px) -50%; transition: translate 150ms; }
+.dock-hop .mag-icon { animation: dock-hop 0.75s cubic-bezier(0.3, 0.7, 0.4, 1); }
+@keyframes dock-hop { 0%, 100% { translate: 0 0; } 25% { translate: 8px 0; } 50% { translate: 0 0; } 70% { translate: 3px 0; } }
+@media (prefers-reduced-motion: reduce) { [data-mag], [data-mag] .mag-icon { transition: none; } .dock-hop .mag-icon { animation: none; } }
+html.calm-motion .dock-hop .mag-icon { animation: none; }
 
 /* Avatars: a living ring of light around every round avatar, and the full-body figure. */
 .avatar-ring { border-radius: 9999px; background: conic-gradient(from var(--ring-a, 0deg), #ffd36b, #ff7eb3, #9a86ff, #62e0ff, #6ff3c4, #ffd36b); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.5), 0 0 14px 2px rgb(154 134 255 / 0.55), 0 0 34px 6px rgb(98 224 255 / 0.25); animation: ring-turn 9s linear infinite; }
@@ -1169,7 +1145,7 @@ html.calm-motion :is(.avatar-ring, .avatar-halo, .figure-breathe, .avatar-figure
 /* The Wisdawn Island (dynamic-island.tsx): a live capsule in the top bar. */
 :root { interpolate-size: allow-keywords; }
 .island {
-  background: radial-gradient(120% 140% at 30% 0%, rgb(124 77 255 / 0.35), transparent 60%), linear-gradient(180deg, #17123a, #0b0822);
+  background: radial-gradient(120% 160% at 20% 0%, rgb(255 255 255 / 0.28), transparent 55%), linear-gradient(118deg, #7a4dff 0%, #5a5cff 50%, #2f9bff 100%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 6px 18px -6px rgb(20 10 70 / 0.55), 0 0 0 1px rgb(10 8 34 / 0.4);
 }
 .island.is-burst { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 0 0 1px rgb(255 211 107 / 0.6), 0 0 22px 4px rgb(255 190 80 / 0.45), 0 6px 18px -6px rgb(20 10 70 / 0.55); }
@@ -1177,7 +1153,7 @@ html.calm-motion :is(.avatar-ring, .avatar-halo, .figure-breathe, .avatar-figure
 @keyframes island-shine { to { background-position: -200% 0; } }
 .island-dot { width: 8px; height: 8px; border-radius: 9999px; background: #6ff3c4; box-shadow: 0 0 0 3px rgb(111 243 196 / 0.25), 0 0 10px #6ff3c4; animation: island-pulse 2s ease-in-out infinite; }
 @keyframes island-pulse { 50% { box-shadow: 0 0 0 6px rgb(111 243 196 / 0), 0 0 14px #6ff3c4; } }
-.island-panel { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 30px 60px -18px rgb(10 6 40 / 0.7), 0 10px 24px -10px rgb(10 6 40 / 0.5); }
+.island-panel { background: radial-gradient(120% 80% at 20% 0%, rgb(255 255 255 / 0.2), transparent 55%), linear-gradient(160deg, #6a45f5 0%, #4553e0 55%, #2a72dc 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 30px 60px -18px rgb(10 6 40 / 0.7), 0 10px 24px -10px rgb(10 6 40 / 0.5); }
 .island-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 18px; background: rgb(255 255 255 / 0.07); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07); text-align: center; }
 .island-go { background: linear-gradient(120deg, #7146ff, #4f5bff 55%, #3b8cf0); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 8px 20px -8px #5a4cf2; }
 .island-go:hover { filter: brightness(1.08); }
@@ -1196,9 +1172,29 @@ html.calm-motion :is(.avatar-ring, .avatar-halo, .figure-breathe, .avatar-figure
    no glow, like a printed mark. */
 .sun-dot { position: absolute; left: 0.1406em; top: 0.075em; width: 0.165em; height: 0.165em; translate: -50% 0; border-radius: 9999px; background: radial-gradient(circle at 38% 34%, #ffe9a6 0%, #ffc43a 52%, #f59a1e 100%); box-shadow: inset 0 -0.012em 0.02em rgb(150 70 0 / 0.35); }
 
-/* Top-bar buttons are glass app tiles that press like a key. */
-.tile-btn { position: relative; display: inline-grid; place-items: center; border-radius: 26%; transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.2s; }
-.tile-btn:hover { transform: translateY(-1px) scale(1.05); }
-.tile-btn:active { transform: scale(0.93); }
-.tile-btn.is-on .app-tile { box-shadow: 0 0 0 2px var(--elevated), 0 0 0 3.5px color-mix(in oklab, var(--t2) 70%, white), 0 8px 18px -6px var(--t2); }
-.tile-btn:focus-visible { outline: 3px solid color-mix(in oklab, var(--ink) 55%, transparent); outline-offset: 2px; }
+/* The island's colour rim: a thin ring of our colours that turns very slowly. */
+.island-rim { position: relative; isolation: isolate; }
+.island-rim::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; z-index: -1; background: conic-gradient(from var(--ring-a, 0deg), #ffd36b, #ff7eb3, #9a86ff, #62e0ff, #6ff3c4, #ffd36b); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: ring-turn 14s linear infinite; opacity: 0.85; }
+.island-rim > * { position: relative; }
+@media (prefers-reduced-motion: reduce) { .island-rim::before { animation: none; } }
+html.calm-motion .island-rim::before { animation: none; }
+
+/* ── The app adapts to who is learning (set on <html data-audience>) ── */
+/* Children: rounder, bigger touch targets, bouncy buttons and friendly wobble on the learning friends. */
+html[data-audience="child"] button,
+html[data-audience="child"] a[href] { -webkit-tap-highlight-color: transparent; }
+html[data-audience="child"] .rounded-xl { border-radius: 1.25rem; }
+html[data-audience="child"] .bg-brand { transition: transform 0.2s cubic-bezier(.34,1.56,.64,1); }
+html[data-audience="child"] .bg-brand:active { transform: scale(0.94); }
+html[data-audience="child"] .kid-friend:hover { animation: kid-wobble 0.6s ease-in-out; }
+@keyframes kid-wobble { 0%,100% { rotate: 0deg; } 25% { rotate: -2.5deg; } 75% { rotate: 2.5deg; } }
+/* Teens: a little extra colour and energy on the main buttons. */
+html[data-audience="teen"] .bg-brand { background-image: linear-gradient(120deg, #6b2cff, #b23bff 60%, #ff4f9a); }
+/* Seniors: larger text, calmer motion, clearer outlines. */
+html[data-audience="senior"] { font-size: 112.5%; }
+html[data-audience="senior"] .animate-float,
+html[data-audience="senior"] .animate-bounce { animation: none !important; }
+html[data-audience="senior"] :focus-visible { outline-width: 3px; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-audience] .kid-friend:hover { animation: none; }
+}

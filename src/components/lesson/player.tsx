@@ -27,6 +27,7 @@ import {
   Zap,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { PRAISE, useAudience } from "@/lib/use-audience";
 import { CreditIcon } from "@/components/art/symbols";
 import { canSpeak, getRecognition, normalize, speak } from "@/lib/speech";
 import { isInfo, type Exercise, type LessonContent } from "@/data/types";
@@ -1434,13 +1435,6 @@ function Outline({
   );
 }
 
-const praise = [
-  "Correct",
-  "That's right",
-  "Exactly",
-  "Well done",
-  "Nicely done",
-];
 
 export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
   return (
@@ -1453,6 +1447,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
 }
 
 function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
+  const audience = useAudience();
   const router = useRouter();
   const [queue, setQueue] = useState<Exercise[]>(lesson.exercises);
   const [index, setIndex] = useState(0);
@@ -1809,8 +1804,8 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
                     {result.practised
                       ? "Practised"
                       : result.correct
-                        ? praise[index % praise.length]
-                        : "Not quite"}
+                        ? PRAISE[audience].right[index % PRAISE[audience].right.length]
+                        : PRAISE[audience].wrong}
                   </p>
                   {!result.correct ? (
                     <p className="mt-0.5 text-fg">

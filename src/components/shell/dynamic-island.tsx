@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CreditIcon, StreakIcon } from "@/components/art/symbols";
 import { cn } from "@/lib/cn";
+import { playSfx } from "@/lib/sfx";
 import { useLearner } from "@/lib/learner-store";
 import { currentLesson, dailyXpGoal, liveStreak, missions, studiedToday } from "@/lib/progress";
 import { dayKey } from "@/lib/dates";
@@ -38,7 +39,7 @@ export function DynamicIsland({ className }: { className?: string }) {
   const now = useSyncExternalStore(subscribeClock, readClock, () => "");
   const [time, date] = now.split("|");
   const [clock, ampm] = (time ?? "").split(" ");
-  const short = clock ? clock.replace(/:\d\d$/, "") : "";
+  const short = clock ?? "";
   const [index, setIndex] = useState(0);
   const [hover, setHover] = useState(false);
   const [open, setOpen] = useState(false);
@@ -66,7 +67,7 @@ export function DynamicIsland({ className }: { className?: string }) {
     text: (
       <span className="tabular">
         {short}
-        <span className="ml-1 text-[10.5px] font-extrabold opacity-70">{ampm}</span>
+        <span className="ml-0.5 text-[10px] font-extrabold opacity-70">{ampm}</span>
       </span>
     ),
     label: `${time}, ${weatherNames[weather]}`,
@@ -90,6 +91,8 @@ export function DynamicIsland({ className }: { className?: string }) {
   });
   if (next) activities.push({ key: "next", lead: <span className="island-dot" aria-hidden />, text: <span className="max-w-[150px] truncate">{next.title}</span>, label: `Next lesson: ${next.title}` });
 
+  // On hover the island opens out a little and shows the time, today's goal and the streak together.
+  const wide = hover && !burst && !open;
   const shown = burst
     ? { key: `burst-${burst.n}`, lead: <span className="text-[15px]">✨</span>, text: <span className="island-burst-text">+{burst.xp} XP</span>, label: `You earned ${burst.xp} XP` }
     : activities[index % activities.length];
@@ -110,7 +113,10 @@ export function DynamicIsland({ className }: { className?: string }) {
     lastXp.current = xp;
     if (prev === null || xp === null || xp <= prev) return;
     const gained = xp - prev;
-    const t1 = window.setTimeout(() => setBurst({ xp: gained, n: Date.now() }), 0);
+    const t1 = window.setTimeout(() => {
+      setBurst({ xp: gained, n: Date.now() });
+      playSfx("coin");
+    }, 0);
     const t2 = window.setTimeout(() => setBurst(null), 2800);
     return () => {
       window.clearTimeout(t1);
@@ -153,9 +159,38 @@ export function DynamicIsland({ className }: { className?: string }) {
         aria-expanded={open}
         aria-controls="island-panel"
         aria-label={`${shown.label}. Open the live panel`}
-        className={cn("island flex h-9 items-center gap-2 overflow-hidden rounded-full pl-2.5 pr-3.5 text-small font-bold text-white", burst && "is-burst")}
+        className={cn("island island-rim flex h-[38px] items-center gap-2 overflow-hidden rounded-full pl-3 pr-4 text-[14px] font-bold text-white", burst && "is-burst")}
       >
         <AnimatePresence mode="popLayout" initial={false}>
+          {wide ? (
+            <motion.span
+              key="wide"
+              className="flex items-center gap-3 whitespace-nowrap"
+              initial={{ opacity: 0, scale: 0.96, filter: "blur(4px)" }}
+              animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+              exit={{ opacity: 0, scale: 0.96, filter: "blur(4px)" }}
+              transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
+            >
+              <span className="flex items-center gap-1.5">
+                <span className="text-[15px] leading-none">{icon}</span>
+                <span className="tabular">
+                  {short}
+                  <span className="ml-0.5 text-[10px] font-extrabold opacity-70">{ampm}</span>
+                </span>
+              </span>
+              <span className="h-4 w-px bg-white/20" aria-hidden />
+              <span className="flex items-center gap-1.5 tabular">
+                <Ring value={today / goal} />
+                {today}
+                <span className="opacity-60">/{goal}</span>
+              </span>
+              <span className="h-4 w-px bg-white/20" aria-hidden />
+              <span className="flex items-center gap-1">
+                <StreakIcon lit={lit} />
+                {streak}
+              </span>
+            </motion.span>
+          ) : (
           <motion.span
             key={shown.key}
             className="flex items-center gap-2 whitespace-nowrap"
@@ -167,6 +202,7 @@ export function DynamicIsland({ className }: { className?: string }) {
             <span className="grid size-5 place-items-center">{shown.lead}</span>
             {shown.text}
           </motion.span>
+          )}
         </AnimatePresence>
       </motion.button>
 
@@ -187,7 +223,7 @@ export function DynamicIsland({ className }: { className?: string }) {
               <div>
                 <p className="font-display text-[34px] font-[700] leading-none tabular">
                   {short}
-                  <span className="ml-1 text-[14px] font-extrabold opacity-70">{ampm}</span>
+                  <span className="ml-0.5 text-[14px] font-extrabold opacity-70">{ampm}</span>
                 </p>
                 <p className="mt-1 text-small font-semibold text-white/65">{date}</p>
               </div>

@@ -1,4 +1,4 @@
-import type { PieceSet } from "./board-3d-themes";
+import type { PieceSet } from "./board-themes";
 
 /**
  * Wisdawn's own drawn Staunton pieces for the 2D board (45 × 45 units), with a finish for
