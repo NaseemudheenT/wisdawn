@@ -109,3 +109,13 @@ Learning tools (/tools)
 - Certificate codes with a checksum and a /verify page.
 
 Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 303 pages; 260 routes 0 problems; full learner journey and a new end-to-end test of every new feature (upload a book, read it, flashcards, notes, verify a certificate, shortcuts, mobile widths) with no page errors.
+
+## 2026-12-12: Chess set like a real one
+
+- The product owner asked for a real chess-set look (like Apple's Chess), with glass pieces, while keeping the app's night glow.
+- Rebuilt the 3D board: wood, marble and brushed-metal boards drawn with their own grain and veins (each square shows its own part), plus Royal and Midnight glow; the frame carries engraved letters and numbers.
+- Pieces: new Staunton shapes; knights are carved horse heads with a ridged mane and eyes; rooks have six battlements. Sets: Wood, Marble, Metal (silver and bronze), Glass (see-through, with refraction) and Royal (pearl and onyx with gold collars).
+- Studio backdrop, soft spotlight and shadows; camera moved back so the whole board and its edges are in view.
+- Night: light squares and light pieces are dimmed, gold and glass glow softly, lights moved so no bright flare spots show.
+- Saved board and piece choices are checked; old saved names fall back to Wood.
+- Checked: typecheck, lint, content (1,311 exercises, 0 problems), build, 274 routes 0 problems, setup journey, screenshots of all six main combinations by day and night.

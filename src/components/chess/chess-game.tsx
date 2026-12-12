@@ -128,6 +128,10 @@ type Level = "easy" | "medium" | "hard";
 import {
   boardThemes,
   pieceSets,
+  DEFAULT_BOARD,
+  DEFAULT_PIECES,
+  isBoardTheme,
+  isPieceSet,
   type BoardTheme,
   type PieceSet,
 } from "./board-3d-themes";
@@ -184,25 +188,23 @@ export function ChessGame({
   const { dark: night } = useTheme();
   const [boardStyle, setBoardStyle] = useState<BoardTheme>(() => {
     try {
-      return (
-        (localStorage.getItem("wisdawn-chess-board") as BoardTheme) || "royal"
-      );
+      const saved = localStorage.getItem("wisdawn-chess-board");
+      return isBoardTheme(saved) ? saved : DEFAULT_BOARD;
     } catch {
-      return "royal";
+      return DEFAULT_BOARD;
     }
   });
   const [pieceStyle, setPieceStyle] = useState<PieceSet>(() => {
     try {
-      return (
-        (localStorage.getItem("wisdawn-chess-pieces") as PieceSet) || "pearl"
-      );
+      const saved = localStorage.getItem("wisdawn-chess-pieces");
+      return isPieceSet(saved) ? saved : DEFAULT_PIECES;
     } catch {
-      return "pearl";
+      return DEFAULT_PIECES;
     }
   });
   const pickStyle = (kind: "board" | "pieces", v: string) => {
-    if (kind === "board") setBoardStyle(v as BoardTheme);
-    else setPieceStyle(v as PieceSet);
+    if (kind === "board" && isBoardTheme(v)) setBoardStyle(v);
+    else if (kind === "pieces" && isPieceSet(v)) setPieceStyle(v);
     try {
       localStorage.setItem(`wisdawn-chess-${kind}`, v);
     } catch {}
