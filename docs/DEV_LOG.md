@@ -135,3 +135,10 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Sets: Classic Wooden, Glass Premium, Marble Luxury, Modern Minimalist, Metal Premium (gold band), Futuristic Neon (glowing grid), Wisdawn Royal. Choosing a set brings its matching pieces; pieces can then be mixed.
 - 2D board rebuilt: a framed board with A–H and 1–8 engraved on the frame, and Wisdawn's own drawn Staunton pieces (SVG) in eight finishes, replacing the text symbols.
 - 3D: matching boards and pieces, a charcoal studio backdrop by day, higher three-quarter camera with the whole board in view, felt hidden under glass and neon pieces.
+
+## 2026-12-12: Chess sets closer to the owner's reference picture
+
+- Pieces rebuilt in tall tournament Staunton proportions (king about 1.6 squares high); slimmer knight head.
+- The 3D board is now a wide 4:3 view from about 45°, filling the frame like a photograph of a set; stepped frame lips on wood, marble and minimalist boards; walnut and maple wood; clear crystal glass pieces on polished glass tiles.
+- "Chess sets" gallery under the board, laid out like the reference sheet: pictures rendered from our own 3D board, serif captions between gold lines; choosing one changes the board and its pieces.
+- Checked: typecheck, lint, content, build, 274 routes 0 problems, setup journey, chess on desktop and phone, a move on the 2D board.

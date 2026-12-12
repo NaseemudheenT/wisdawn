@@ -160,3 +160,7 @@ Design and animation (25)
 - [x] 72. Wisdawn ID reserved for you across everyone
 - [x] 73. End-to-end locked cloud vault for progress (sync password, AES-256-GCM)
 - [x] 74. Owner console live numbers: accounts, new this week, synced today, Royal customers, latest sign-ups
+
+## Chess gallery (12 Dec 2026)
+
+- [x] 75. Chess sets gallery with rendered pictures of every set, like a printed catalogue

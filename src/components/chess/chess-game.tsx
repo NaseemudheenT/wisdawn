@@ -17,6 +17,7 @@ import { playSfx } from "@/lib/sfx";
 import { logActivity } from "@/lib/learner-store";
 import { useToast } from "@/components/ui/overlays";
 import { confetti } from "@/lib/confetti";
+import Image from "next/image";
 import { PieceSvg } from "./piece-svg";
 
 /**
@@ -364,7 +365,7 @@ export function ChessGame({
           : "Computer's move.";
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,560px)_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,640px)_1fr]">
       <div>
         {canGl ? (
           <div
@@ -511,43 +512,6 @@ export function ChessGame({
       </div>
       <div className="grid content-start gap-4">
         <div className="glass grid gap-3 rounded-2xl p-4">
-          <p className="font-bold">Chess set</p>
-          <div
-            role="radiogroup"
-            aria-label="Chess set"
-            className="grid grid-cols-2 gap-2"
-          >
-            {boardThemes.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="radio"
-                aria-checked={boardStyle === t.id}
-                onClick={() => pickStyle("board", t.id)}
-                className={cn(
-                  "flex items-center gap-2 rounded-xl border-2 p-1.5 text-left text-small font-bold transition-colors",
-                  boardStyle === t.id
-                    ? "border-[#d9a42c] bg-hl-soft"
-                    : "border-line hover:border-line-strong",
-                )}
-              >
-                <span
-                  className="chess-thumb relative grid size-10 shrink-0 grid-cols-2 overflow-hidden rounded-lg"
-                  data-board={t.id}
-                  aria-hidden
-                >
-                  <span className="chess-light" />
-                  <span className="chess-dark" />
-                  <span className="chess-dark" />
-                  <span className="chess-light" />
-                  <span className="absolute inset-0.5">
-                    <PieceSvg type="k" white set={t.pieces} id={`${uid}t`} />
-                  </span>
-                </span>
-                <span className="leading-tight">{t.name}</span>
-              </button>
-            ))}
-          </div>
           <p className="font-bold">Pieces</p>
           <div
             role="radiogroup"
@@ -692,6 +656,65 @@ export function ChessGame({
           </div>
         ) : null}
       </div>
+      <section aria-label="Chess sets" className="contents">
+        <div className="chess-gallery rounded-3xl px-4 pb-6 pt-6 text-center sm:px-8 lg:col-span-2">
+          <p className="font-serif-book text-[26px] font-[500] leading-tight text-white sm:text-[32px]">
+            Chess sets
+          </p>
+          <p className="mt-1 font-serif-book text-small text-white/70">
+            Classic · Modern · Premium · Timeless
+          </p>
+          <div
+            role="radiogroup"
+            aria-label="Chess set"
+            className="mx-auto mt-5 grid max-w-[1100px] grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-3"
+          >
+            {boardThemes.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="radio"
+                aria-checked={boardStyle === t.id}
+                onClick={() => pickStyle("board", t.id)}
+                className={cn(
+                  "group grid gap-2 rounded-xl text-white outline-none",
+                  t.id === "royal" &&
+                    "col-span-2 mx-auto w-[calc(50%-0.5rem)] md:col-span-1 md:col-start-2 md:w-auto",
+                )}
+              >
+                <span
+                  className={cn(
+                    "block overflow-hidden rounded-xl ring-2 transition-[box-shadow,transform] duration-200 group-hover:-translate-y-0.5 group-focus-visible:ring-[#e9c060]",
+                    boardStyle === t.id
+                      ? "ring-[#e9c060] shadow-[0_0_0_4px_rgb(233_192_96/0.25)]"
+                      : "ring-white/10",
+                  )}
+                >
+                  <Image
+                    src={`/chess/sets/${t.id}.webp`}
+                    alt=""
+                    width={640}
+                    height={480}
+                    className="block h-auto w-full"
+                  />
+                </span>
+                <span className="flex items-center gap-2 px-1">
+                  <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#c9a45c]" />
+                  <span
+                    className={cn(
+                      "font-serif-book text-[15px] leading-tight sm:text-[17px]",
+                      boardStyle === t.id ? "text-[#f1d48a]" : "text-white/90",
+                    )}
+                  >
+                    {t.name}
+                  </span>
+                  <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#c9a45c]" />
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

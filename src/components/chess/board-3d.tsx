@@ -116,17 +116,21 @@ const lathe = (points: [number, number][]) =>
     64,
   );
 
+/** The foot every piece shares: a wide, stepped Staunton base. */
 const BASE: [number, number][] = [
   [0, 0],
-  [0.38, 0],
-  [0.39, 0.025],
-  [0.38, 0.055],
-  [0.34, 0.075],
-  [0.345, 0.095],
-  [0.31, 0.115],
-  [0.27, 0.14],
-  [0.275, 0.16],
-  [0.23, 0.18],
+  [0.35, 0],
+  [0.36, 0.012],
+  [0.36, 0.045],
+  [0.345, 0.06],
+  [0.32, 0.068],
+  [0.32, 0.088],
+  [0.3, 0.1],
+  [0.27, 0.112],
+  [0.25, 0.125],
+  [0.255, 0.14],
+  [0.235, 0.155],
+  [0.205, 0.17],
 ];
 
 type Mats = {
@@ -136,6 +140,10 @@ type Mats = {
   cut: THREE.Material;
 };
 
+/**
+ * Tall, slender tournament Staunton proportions: king about 1.6 squares high, queen 1.45,
+ * bishop 1.3, knight 1.15, rook 0.95 and pawn 0.82, each on a broad weighted base.
+ */
 function buildPiece(type: string, white: boolean, m: Mats, royal: boolean) {
   const g = new THREE.Group();
   const add = (
@@ -151,78 +159,103 @@ function buildPiece(type: string, white: boolean, m: Mats, royal: boolean) {
     return mesh;
   };
   const accent = royal ? m.trim : m.body;
-  add(new THREE.CylinderGeometry(0.37, 0.37, 0.012, 48), m.felt, 0.006);
+  add(new THREE.CylinderGeometry(0.34, 0.34, 0.01, 48), m.felt, 0.005);
   const collar = (y: number, r: number) => {
     if (royal)
-      add(new THREE.TorusGeometry(r, 0.014, 10, 56), m.trim, y).rotation.x =
+      add(new THREE.TorusGeometry(r, 0.013, 10, 56), m.trim, y).rotation.x =
         Math.PI / 2;
   };
   if (type === "p") {
     add(
       lathe([
         ...BASE,
-        [0.16, 0.26],
-        [0.115, 0.35],
-        [0.19, 0.375],
-        [0.195, 0.4],
-        [0.11, 0.425],
-        [0, 0.43],
+        [0.17, 0.2],
+        [0.135, 0.26],
+        [0.115, 0.34],
+        [0.105, 0.42],
+        [0.1, 0.47],
+        [0.165, 0.49],
+        [0.175, 0.505],
+        [0.17, 0.52],
+        [0.105, 0.535],
+        [0.08, 0.56],
+        [0, 0.56],
       ]),
     );
-    add(new THREE.SphereGeometry(0.15, 40, 28), m.body, 0.55);
-    collar(0.39, 0.19);
+    add(new THREE.SphereGeometry(0.14, 40, 28), m.body, 0.68);
+    collar(0.505, 0.175);
   } else if (type === "r") {
     add(
       lathe([
         ...BASE,
-        [0.24, 0.22],
-        [0.215, 0.5],
-        [0.275, 0.56],
-        [0.285, 0.66],
-        [0.22, 0.66],
-        [0.22, 0.62],
-        [0, 0.62],
+        [0.2, 0.2],
+        [0.19, 0.3],
+        [0.175, 0.5],
+        [0.17, 0.62],
+        [0.2, 0.66],
+        [0.25, 0.7],
+        [0.255, 0.72],
+        [0.24, 0.735],
+        [0.245, 0.86],
+        [0.19, 0.86],
+        [0.19, 0.82],
+        [0, 0.82],
       ]),
     );
-    // Six battlements standing round the top, like a castle tower.
+    // Battlements round the top, like a castle tower.
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
-      const merlon = add(new THREE.BoxGeometry(0.12, 0.1, 0.075), m.body, 0.71);
-      merlon.position.x = Math.cos(a) * 0.235;
-      merlon.position.z = Math.sin(a) * 0.235;
+      const merlon = add(
+        new THREE.BoxGeometry(0.11, 0.09, 0.055),
+        m.body,
+        0.905,
+      );
+      merlon.position.x = Math.cos(a) * 0.217;
+      merlon.position.z = Math.sin(a) * 0.217;
       merlon.rotation.y = -a + Math.PI / 2;
     }
-    collar(0.52, 0.24);
+    collar(0.72, 0.255);
   } else if (type === "b") {
     add(
       lathe([
         ...BASE,
-        [0.17, 0.27],
-        [0.13, 0.42],
-        [0.2, 0.45],
-        [0.2, 0.48],
-        [0.12, 0.5],
-        [0, 0.5],
+        [0.19, 0.2],
+        [0.15, 0.3],
+        [0.125, 0.45],
+        [0.11, 0.6],
+        [0.105, 0.7],
+        [0.175, 0.725],
+        [0.185, 0.745],
+        [0.175, 0.765],
+        [0.12, 0.78],
+        [0.13, 0.8],
+        [0.11, 0.82],
+        [0.09, 0.835],
+        [0, 0.835],
       ]),
     );
     add(
       lathe([
-        [0, 0.5],
-        [0.13, 0.52],
-        [0.16, 0.6],
-        [0.15, 0.68],
-        [0.12, 0.75],
-        [0.07, 0.81],
-        [0, 0.835],
+        [0, 0.83],
+        [0.09, 0.835],
+        [0.13, 0.87],
+        [0.155, 0.93],
+        [0.16, 0.99],
+        [0.15, 1.05],
+        [0.125, 1.11],
+        [0.09, 1.16],
+        [0.05, 1.19],
+        [0.02, 1.205],
+        [0, 1.21],
       ]),
     );
-    add(new THREE.SphereGeometry(0.045, 20, 14), accent, 0.87);
-    const cut = add(new THREE.BoxGeometry(0.018, 0.14, 0.34), m.cut, 0.7);
+    add(new THREE.SphereGeometry(0.042, 20, 14), accent, 1.245);
+    const cut = add(new THREE.BoxGeometry(0.016, 0.16, 0.34), m.cut, 1.04);
     cut.rotation.z = 0.6;
     cut.castShadow = false;
-    collar(0.465, 0.2);
+    collar(0.745, 0.185);
   } else if (type === "n") {
-    add(lathe([...BASE, [0.26, 0.2], [0.27, 0.24], [0, 0.24]]));
+    add(lathe([...BASE, [0.24, 0.19], [0.25, 0.23], [0, 0.23]]));
     // A horse's head in profile: chest, throat, muzzle, forehead, ears and mane.
     const s = new THREE.Shape();
     s.moveTo(-0.22, 0);
@@ -311,50 +344,90 @@ function buildPiece(type: string, white: boolean, m: Mats, royal: boolean) {
       o.castShadow = true;
       o.receiveShadow = true;
     });
-    knight.position.y = 0.24;
+    knight.position.y = 0.23;
+    // A slimmer, taller head, as on a tournament set.
+    knight.scale.set(0.82, 1.18, 0.9);
     // Knights stand in profile to the players, turned a little toward the other side.
     knight.rotation.y = white ? 0.5 : Math.PI + 0.5;
     g.add(knight);
-    collar(0.25, 0.25);
-  } else {
-    const k = type === "k";
-    const t = k ? 0.06 : 0;
+    collar(0.23, 0.25);
+  } else if (type === "q") {
     add(
       lathe([
         ...BASE,
-        [0.19, 0.28],
-        [0.14, 0.5 + t],
-        [0.23, 0.55 + t],
-        [0.235, 0.59 + t],
-        [0.15, 0.615 + t],
-        [0.17, 0.66 + t],
-        [0.21, 0.76 + t],
-        [0.225, 0.8 + t],
-        [0.18, 0.82 + t],
-        [0, 0.83 + t],
+        [0.2, 0.2],
+        [0.155, 0.3],
+        [0.125, 0.48],
+        [0.11, 0.68],
+        [0.105, 0.86],
+        [0.18, 0.89],
+        [0.19, 0.91],
+        [0.18, 0.93],
+        [0.12, 0.945],
+        [0.13, 0.965],
+        [0.11, 0.985],
+        [0.12, 1.02],
+        [0.15, 1.1],
+        [0.18, 1.18],
+        [0.2, 1.23],
+        [0.195, 1.25],
+        [0.16, 1.25],
+        [0, 1.25],
       ]),
     );
-    collar(0.57 + t, 0.235);
-    if (!k) {
-      for (let i = 0; i < 9; i++) {
-        const a = (i / 9) * Math.PI * 2;
-        const ball = add(new THREE.SphereGeometry(0.034, 16, 12), accent, 0.84);
-        ball.position.x = Math.cos(a) * 0.19;
-        ball.position.z = Math.sin(a) * 0.19;
-      }
-      add(new THREE.SphereGeometry(0.065, 24, 18), accent, 0.9);
-    } else {
-      add(
-        lathe([
-          [0, 0.83 + t],
-          [0.12, 0.84 + t],
-          [0.08, 0.9 + t],
-          [0, 0.91 + t],
-        ]),
-      );
-      add(new THREE.BoxGeometry(0.055, 0.2, 0.055), accent, 1.0 + t);
-      add(new THREE.BoxGeometry(0.15, 0.055, 0.055), accent, 1.03 + t);
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      const ball = add(new THREE.SphereGeometry(0.03, 16, 12), accent, 1.275);
+      ball.position.x = Math.cos(a) * 0.175;
+      ball.position.z = Math.sin(a) * 0.175;
     }
+    add(
+      lathe([
+        [0, 1.25],
+        [0.13, 1.252],
+        [0.12, 1.3],
+        [0.08, 1.34],
+        [0, 1.355],
+      ]),
+    );
+    add(new THREE.SphereGeometry(0.055, 24, 18), accent, 1.4);
+    collar(0.91, 0.19);
+  } else {
+    add(
+      lathe([
+        ...BASE,
+        [0.2, 0.2],
+        [0.16, 0.3],
+        [0.13, 0.5],
+        [0.115, 0.72],
+        [0.11, 0.92],
+        [0.185, 0.95],
+        [0.195, 0.97],
+        [0.185, 0.99],
+        [0.125, 1.005],
+        [0.135, 1.025],
+        [0.115, 1.045],
+        [0.125, 1.08],
+        [0.155, 1.16],
+        [0.185, 1.25],
+        [0.2, 1.3],
+        [0.19, 1.32],
+        [0, 1.32],
+      ]),
+    );
+    add(
+      lathe([
+        [0, 1.32],
+        [0.15, 1.322],
+        [0.14, 1.37],
+        [0.1, 1.41],
+        [0.04, 1.43],
+        [0, 1.435],
+      ]),
+    );
+    add(new THREE.BoxGeometry(0.05, 0.22, 0.05), accent, 1.53);
+    add(new THREE.BoxGeometry(0.16, 0.05, 0.05), accent, 1.565);
+    collar(0.97, 0.195);
   }
   return g;
 }
@@ -389,20 +462,26 @@ function boardLook(theme: BoardTheme): BoardLook {
       return {
         light: () => ({
           color: 0xffffff,
-          map: woodTexture("#e3c79a", "#a9773f", 1),
+          map: woodTexture("#ead2a6", "#b48448", 1),
           roughness: 0.46,
           clearcoat: 0.4,
         }),
         dark: () => ({
           color: 0xffffff,
-          map: woodTexture("#6e3f22", "#2a1206", 2),
+          map: woodTexture("#4e2c1a", "#1e0d06", 2),
           roughness: 0.42,
           clearcoat: 0.4,
         }),
         frame: () => ({
           color: 0xffffff,
-          map: woodTexture("#5a3218", "#1f0d04", 3),
+          map: woodTexture("#43261a", "#1a0b05", 3),
           roughness: 0.4,
+          clearcoat: 0.6,
+        }),
+        band: () => ({
+          color: 0xffffff,
+          map: woodTexture("#4a2712", "#1a0a03", 12),
+          roughness: 0.42,
           clearcoat: 0.6,
         }),
         letters: "#f3dfb6",
@@ -410,13 +489,20 @@ function boardLook(theme: BoardTheme): BoardLook {
         rimDay: 0,
       };
     case "glass":
+      // Squares are polished glass tiles (opaque, so the clear pieces show them through);
+      // the slab underneath is real see-through glass.
       return {
-        light: () => ({ ...GLASS, color: 0xf4fbff, roughness: 0.14 }),
+        light: () => ({
+          color: 0xaebcc4,
+          roughness: 0.12,
+          clearcoat: 1,
+          clearcoatRoughness: 0.05,
+        }),
         dark: () => ({
-          ...GLASS,
-          color: 0x4a5560,
-          roughness: 0.22,
-          transmission: 0.75,
+          color: 0x1b2127,
+          roughness: 0.1,
+          clearcoat: 1,
+          clearcoatRoughness: 0.05,
         }),
         frame: () => ({
           ...GLASS,
@@ -450,6 +536,12 @@ function boardLook(theme: BoardTheme): BoardLook {
           roughness: 0.26,
           clearcoat: 0.5,
         }),
+        band: () => ({
+          color: 0xffffff,
+          map: marbleTexture("#e2dfd8", "#7c8287", 13),
+          roughness: 0.28,
+          clearcoat: 0.5,
+        }),
         letters: "#2b2e33",
         rim: 0xe9c060,
         rimDay: 0,
@@ -459,6 +551,7 @@ function boardLook(theme: BoardTheme): BoardLook {
         light: () => ({ color: 0x8d9097, roughness: 0.62 }),
         dark: () => ({ color: 0x2c2e33, roughness: 0.6 }),
         frame: () => ({ color: 0x141518, roughness: 0.7 }),
+        band: () => ({ color: 0x0c0d0f, roughness: 0.6 }),
         letters: "#c9cbd0",
         rim: 0xbfc6d4,
         rimDay: 0,
@@ -520,7 +613,7 @@ function pieceLook(set: PieceSet, white: boolean): P {
     case "classic":
       return white
         ? {
-            color: 0xe2d5b8,
+            color: 0xd8c7a2,
             roughness: 0.32,
             clearcoat: 0.7,
             clearcoatRoughness: 0.2,
@@ -535,13 +628,14 @@ function pieceLook(set: PieceSet, white: boolean): P {
       return white
         ? {
             color: 0xffffff,
-            transmission: 0.8,
-            thickness: 0.9,
-            ior: 1.52,
-            roughness: 0.07,
+            transmission: 1,
+            thickness: 0.6,
+            ior: 1.5,
+            roughness: 0.03,
             clearcoat: 1,
-            attenuationColor: new THREE.Color(0xe6f6ff),
-            attenuationDistance: 2.5,
+            specularIntensity: 1,
+            attenuationColor: new THREE.Color(0xeaf6ff),
+            attenuationDistance: 3,
           }
         : {
             color: 0x3a4048,
@@ -564,7 +658,7 @@ function pieceLook(set: PieceSet, white: boolean): P {
           };
     case "matte":
       return white
-        ? { color: 0xd6d6d1, roughness: 0.55 }
+        ? { color: 0xcfcfca, roughness: 0.5 }
         : { color: 0x1b1b1e, roughness: 0.5 };
     case "neon":
       return white
@@ -697,7 +791,7 @@ export function Board3D({
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
-    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(30, 4 / 3, 0.1, 100);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
     controls.minDistance = 15;
@@ -948,12 +1042,12 @@ export function Board3D({
       rimMat.opacity = n ? Math.max(0.75, rimDay) : rimDay;
       trim.emissive.setHex(n ? 0x8a5a00 : 0x000000);
       trim.emissiveIntensity = n ? 0.7 : 0;
-      hemi.intensity = n ? 0.22 : 0.5;
-      key.intensity = n ? 150 : 215;
+      hemi.intensity = n ? 0.22 : 0.32;
+      key.intensity = n ? 150 : 185;
       glowA.intensity = n ? 2.5 : 0;
       glowB.intensity = n ? 2.5 : 0;
       renderer.toneMappingExposure = n ? 0.85 : 1;
-      scene.environmentIntensity = n ? 0.35 : 0.7;
+      scene.environmentIntensity = n ? 0.35 : 0.55;
       (scene.background as THREE.Texture | null)?.dispose();
       scene.background = backdrop(n);
       glowing = n || neonBoard || ps === "neon";
@@ -966,8 +1060,8 @@ export function Board3D({
       if (flipped !== p.flip) {
         flipped = p.flip;
         // A high, three-quarter view, like a photograph of a set on a table.
-        camera.position.set(0, 15.4, p.flip ? -12 : 12);
-        controls.target.set(0, -0.2, 0);
+        camera.position.set(0, 13.1, p.flip ? -12.6 : 12.6);
+        controls.target.set(0, 0.1, p.flip ? -0.35 : 0.35);
         controls.update();
       }
       pieces.forEach((g) => scene.remove(g));
@@ -1090,7 +1184,7 @@ export function Board3D({
   return (
     <div
       ref={host}
-      className="chess-3d aspect-square w-full cursor-pointer overflow-hidden rounded-3xl shadow-[0_30px_70px_-30px_rgb(10_14_50/0.7)] ring-1 ring-white/10"
+      className="chess-3d aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-3xl shadow-[0_30px_70px_-30px_rgb(10_14_50/0.7)] ring-1 ring-white/10"
       role="img"
       aria-label="3D chess board. Use the classic 2D board for keyboard play."
     />
