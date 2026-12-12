@@ -4,12 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
-  Bell,
   Check,
   ChevronDown,
-  LayoutGrid,
-  PanelLeftClose,
-  PanelLeftOpen,
   Search,
 } from "lucide-react";
 import { MENU_KEY, setPref, usePref } from "@/lib/prefs";
@@ -27,6 +23,8 @@ import {
 } from "@/lib/progress";
 import { AppTile, PageTile, tileFor } from "@/components/art/app-icons";
 import { Logo } from "@/components/brand/logo";
+import { GlassLogo } from "@/components/brand/glass-logo";
+import { Wordmark } from "@/components/art/brand";
 import { Dialog } from "@/components/ui/overlays";
 import { PersonAvatar } from "@/components/art/objects";
 import { ProgressBar } from "@/components/ui/primitives";
@@ -386,24 +384,18 @@ function Sidebar({ onMore }: { onMore: () => void }) {
           full ? "w-[208px] overflow-x-clip px-3" : "w-[68px] px-2",
         )}
       >
-        <div className={cn("mb-3 flex items-center gap-2", !full && "flex-col")}>
-          <Link href="/home" className={cn("min-w-0 rounded-md", full ? "flex-1 px-2" : "px-1")} aria-label="Wisdawn home">
-            {full ? <Logo size={26} /> : <Logo size={34} wordmark={false} />}
-          </Link>
-          <button
-            type="button"
-            onClick={() => setPref(MENU_KEY, !open)}
-            className={cn(
-              "grid shrink-0 place-items-center rounded-full text-fg-2 hover:bg-[var(--dk-inner)] hover:text-fg",
-              full ? "size-9" : "mt-2 size-9",
-            )}
-            aria-label={open ? "Make the menu slim" : "Open the full menu"}
-            title={open ? "Make the menu slim" : "Open the full menu"}
-            aria-pressed={open}
-          >
-            {open ? <PanelLeftClose className="size-[18px]" aria-hidden /> : <PanelLeftOpen className="size-[18px]" aria-hidden />}
-          </button>
-        </div>
+        {/* Tap the Wisdawn icon to open the full menu, and again to make it slim. */}
+        <button
+          type="button"
+          onClick={() => setPref(MENU_KEY, !open)}
+          className={cn("mb-3 flex items-center gap-1 rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-ink/25", full ? "-ml-1 pr-2" : "justify-center")}
+          aria-expanded={open}
+          aria-label={open ? "Make the menu slim" : "Open the full menu"}
+          title={open ? "Make the menu slim" : "Open the full menu"}
+        >
+          <GlassLogo tile={36} className="-m-[9px] size-[64px] shrink-0" />
+          {full ? <Wordmark size={21} className="animate-[fade-in_0.25s_ease-out]" /> : null}
+        </button>
         {full ? (
           <div className="animate-[fade-in_0.25s_ease-out]">
             <CourseSwitcher />
@@ -544,14 +536,14 @@ function TopBar({ onMore }: { onMore: () => void }) {
         <ControlCenter />
         <Link
           href="/notifications"
-          className="dock-icon"
+          className="tile-btn"
           aria-label={
             ready ? `Notifications, ${ready} rewards ready` : "Notifications"
           }
         >
-          <Bell className="size-5" aria-hidden />
+          <AppTile id="bell" size={34} />
           {ready ? (
-            <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-bad-strong text-[10px] font-bold text-white ring-2 ring-canvas">
+            <span className="absolute -right-1 -top-1 z-10 grid size-4 place-items-center rounded-full bg-bad-strong text-[10px] font-bold text-white ring-2 ring-canvas">
               {ready}
             </span>
           ) : null}
@@ -575,11 +567,11 @@ function TopBar({ onMore }: { onMore: () => void }) {
         <button
           type="button"
           onClick={onMore}
-          className="dock-icon lg:hidden"
+          className="tile-btn lg:hidden"
           aria-label="More destinations"
           aria-haspopup="dialog"
         >
-          <LayoutGrid className="size-5" aria-hidden />
+          <AppTile id="more" size={34} />
         </button>
       </div>
     </header>

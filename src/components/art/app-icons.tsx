@@ -27,11 +27,12 @@ export type TileId =
   | "words"
   | "stories"
   | "review"
-  | "mistakes";
+  | "mistakes"
+  | "controls";
 
 const D = "var(--t2)";
 
-const GLYPHS: Record<TileId, { a: string; b: string; g: ReactNode }> = {
+const GLYPHS: Record<Exclude<TileId, "controls">, { a: string; b: string; g: ReactNode }> = {
   home: {
     a: "#ffc061",
     b: "#ff5f3a",
@@ -264,6 +265,23 @@ const GLYPHS: Record<TileId, { a: string; b: string; g: ReactNode }> = {
   },
 };
 
+const EXTRA: Partial<Record<TileId, { a: string; b: string; g: ReactNode }>> = {
+  controls: {
+    a: "#7c83a6",
+    b: "#2d3352",
+    g: (
+      <>
+        <rect x="3" y="4" width="8" height="16" rx="4" fill="#fff" fillOpacity=".28" />
+        <rect x="3" y="11" width="8" height="9" rx="4" fill="#fff" />
+        <rect x="13" y="4" width="8" height="16" rx="4" fill="#fff" fillOpacity=".28" />
+        <rect x="13" y="4" width="8" height="10" rx="4" fill="#ffd36b" />
+        <circle cx="7" cy="16" r="1.4" fill={D} />
+        <path d="M15.6 9.2a1.6 1.6 0 1 0 2.8 0" stroke={D} strokeWidth="1.2" fill="none" strokeLinecap="round" />
+      </>
+    ),
+  },
+};
+
 const BY_HREF: Record<string, TileId> = {
   "/home": "home",
   "/learn": "learn",
@@ -295,7 +313,7 @@ export function tileFor(href: string): TileId | null {
 }
 
 export function AppTile({ id, size = 40, className, style }: { id: TileId; size?: number; className?: string; style?: CSSProperties }) {
-  const t = GLYPHS[id];
+  const t = (GLYPHS as Partial<Record<TileId, { a: string; b: string; g: ReactNode }>>)[id] ?? EXTRA[id]!;
   return (
     <span
       className={cn("app-tile", className)}
