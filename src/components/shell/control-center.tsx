@@ -191,11 +191,11 @@ export function ControlCenter() {
         aria-label="Control Center"
         title="Control Center"
         className={cn(
-          "relative grid size-10 place-items-center rounded-full transition-colors hover:bg-subtle",
-          open ? "bg-subtle text-fg" : "text-fg-2 hover:text-fg",
+          "dock-icon transition-colors",
+          open && "!bg-[var(--dk-raised)] text-fg",
         )}
       >
-        <SlidersHorizontal className="size-5" aria-hidden />
+        <SlidersHorizontal className="size-[18px]" aria-hidden />
         {focus.mode !== "idle" ? (
           <span
             className="absolute right-1 top-1 size-2 animate-pulse rounded-full bg-warn"

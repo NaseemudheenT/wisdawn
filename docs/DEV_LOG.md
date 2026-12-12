@@ -163,3 +163,8 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - `src/components/shell/theme-dial.tsx` wraps it for the app theme; used in the Control Center sky tile (with an Auto chip) and in Settings → Appearance.
 - Liquid glass: new --lg-* tokens, the glass utility, the floating menu, top bar and Control Center, and liquid button variants in `button.tsx`.
 - Checked: typecheck, lint, content, build, 337 pages 0 problems, the setup journey, the dial switching day to night and back in the browser.
+
+## 2026-12-12: Menu panels in the owner's chosen style
+
+- Took only the menu design from the owner's reference: glossy glass rail with a light top-left edge and a shaded bottom-right edge, and a white pill that glides behind the current page (spring easing). Applied to the sidebar, the top bar (now a pill, with an iridescent orb in the search field and round glass icon buttons) and the phone dock (now floating). Tips show labels in the narrow sidebar.
+- Checked: typecheck, lint, build, 337 pages 0 problems, the pill lines up with the current page on desktop and phone, by day and night.
