@@ -269,15 +269,15 @@ function London({ id }: { id: string }) {
               <line
                 x1="0"
                 y1="0"
-                x2={Math.cos(a) * 106}
-                y2={Math.sin(a) * 106}
+                x2={(Math.cos(a) * 106).toFixed(2)}
+                y2={(Math.sin(a) * 106).toFixed(2)}
                 className="w-eye"
                 strokeOpacity="0.4"
                 strokeWidth="1"
               />
               <ellipse
-                cx={Math.cos(a) * 112}
-                cy={Math.sin(a) * 112}
+                cx={(Math.cos(a) * 112).toFixed(2)}
+                cy={(Math.sin(a) * 112).toFixed(2)}
                 rx="5"
                 ry="4"
                 className="w-capsule"
