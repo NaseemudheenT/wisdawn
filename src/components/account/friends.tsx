@@ -1,0 +1,235 @@
+"use client";
+
+import Link from "next/link";
+import { Check, Search, UserPlus, UserRoundX, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { PersonAvatar, type AvatarLook } from "@/components/art/avatar";
+import { Switch } from "@/components/ui/fields";
+import { acceptFriend, addFriend, findPeople, myFriends, publishProfile, removeFriend, useCloud, type Friend, type Person } from "@/lib/cloud";
+import { useLearner } from "@/lib/learner-store";
+import { estimatedLevel } from "@/lib/progress";
+
+const FIND_KEY = "wisdawn-findable";
+
+/** Friendly words for database errors (most often: the Wisdawn setup has not been run in Supabase yet). */
+function say(e: unknown) {
+  const m = e instanceof Error ? e.message : String(e);
+  if (/does not exist|schema cache|function .* not found|relation/i.test(m)) return "Friends are not switched on yet: the Wisdawn database setup still needs to be run.";
+  if (/fetch|network/i.test(m)) return "No connection. Check the internet and try again.";
+  return m;
+}
+
+function Row({ p, children }: { p: Person; children: React.ReactNode }) {
+  return (
+    <li className="flex items-center gap-3 rounded-2xl px-2 py-2 hover:bg-subtle">
+      <PersonAvatar name={p.display_name ?? p.handle} look={(p.look ?? undefined) as AvatarLook | undefined} size={44} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-bold">{p.display_name ?? p.handle}</span>
+        <span className="block truncate text-small text-fg-3">
+          @{p.handle}
+          {p.level ? ` · ${p.level}` : ""}
+          {p.country ? ` · ${p.country}` : ""}
+        </span>
+      </span>
+      <span className="flex shrink-0 gap-1.5">{children}</span>
+    </li>
+  );
+}
+
+/** Find people by Wisdawn ID or name, answer friend requests and see your friends. Needs a Wisdawn account. */
+export function FriendsPanel() {
+  const cloud = useCloud();
+  const s = useLearner();
+  const [q, setQ] = useState("");
+  const [found, setFound] = useState<Person[] | null>(null);
+  const [friends, setFriends] = useState<Friend[]>([]);
+  const [error, setError] = useState("");
+  const [asked, setAsked] = useState<Set<string>>(new Set());
+  const [findable, setFindable] = useState(() => (typeof window === "undefined" ? true : localStorage.getItem(FIND_KEY) !== "0"));
+  const published = useRef(false);
+  const signedIn = Boolean(cloud.email);
+
+  const refresh = () =>
+    myFriends()
+      .then(setFriends)
+      .catch((e) => setError(say(e)));
+
+  // Show your name, avatar, level and country to people who search (if you allow it), then load your friends.
+  useEffect(() => {
+    if (!signedIn || !s?.profile || published.current) return;
+    published.current = true;
+    const { working } = estimatedLevel(s);
+    publishProfile({ name: s.profile.name, look: s.profile.look, level: `${working.code} ${working.name}`, country: s.profile.country, discoverable: findable })
+      .catch((e) => setError(say(e)))
+      .finally(refresh);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn, s?.profile]);
+
+  // Search as you type (3 letters or more).
+  useEffect(() => {
+    if (!signedIn) return;
+    const term = q.trim();
+    if (term.length < 3) return;
+    const t = window.setTimeout(() => {
+      findPeople(term)
+        .then((r) => {
+          setFound(r);
+          setError("");
+        })
+        .catch((e) => setError(say(e)));
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, [q, signedIn]);
+
+  if (!cloud.configured) return <p className="text-fg-2">The Wisdawn cloud is not connected on this site yet.</p>;
+  if (!signedIn)
+    return (
+      <div className="rounded-2xl bg-subtle p-4">
+        <p className="font-bold">Sign in to find friends</p>
+        <p className="mt-1 text-small text-fg-2">Friends need a free Wisdawn account, so people can find you by your Wisdawn ID on any device.</p>
+        <Link href="/settings#account" className="liquid-btn liquid-brand mt-3 inline-flex h-10 items-center rounded-full px-4 text-small font-bold text-white">
+          Sign in or create an account
+        </Link>
+      </div>
+    );
+
+  const incoming = friends.filter((f) => f.status === "pending" && f.incoming);
+  const outgoing = friends.filter((f) => f.status === "pending" && !f.incoming);
+  const accepted = friends.filter((f) => f.status === "accepted");
+  const known = new Set(friends.map((f) => f.id));
+  const act = (fn: () => Promise<void>) => fn().then(refresh).catch((e) => setError(say(e)));
+
+  return (
+    <div className="grid gap-4">
+      <label className="relative block">
+        <span className="sr-only">Find people by Wisdawn ID or name</span>
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden />
+        <input
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            if (e.target.value.trim().length < 3) setFound(null);
+          }}
+          placeholder="Wisdawn ID or name, like @amira"
+          className="h-11 w-full rounded-full border border-line bg-subtle pl-10 pr-4 font-semibold outline-none focus:ring-4 focus:ring-ink/20"
+          autoComplete="off"
+        />
+      </label>
+      {error ? <p className="rounded-xl bg-bad-soft px-3 py-2 text-small font-semibold text-bad-strong">{error}</p> : null}
+      {found ? (
+        found.length ? (
+          <ul className="grid">
+            {found.map((p) => (
+              <Row key={p.id} p={p}>
+                {known.has(p.id) || asked.has(p.id) ? (
+                  <span className="inline-flex h-9 items-center gap-1 rounded-full bg-subtle px-3 text-small font-bold text-fg-2">
+                    <Check className="size-4" aria-hidden /> {accepted.some((a) => a.id === p.id) ? "Friends" : "Requested"}
+                  </span>
+                ) : (
+                  <button type="button" onClick={() => act(() => addFriend(p.id).then(() => setAsked((a) => new Set(a).add(p.id))))} className="liquid-btn liquid-brand inline-flex h-9 items-center gap-1 rounded-full px-3 text-small font-bold text-white">
+                    <UserPlus className="size-4" aria-hidden /> Add
+                  </button>
+                )}
+              </Row>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-small text-fg-2">Nobody found. Check the Wisdawn ID and try again.</p>
+        )
+      ) : null}
+
+      {incoming.length ? (
+        <section>
+          <h3 className="mb-1 text-small font-bold text-fg-3">Friend requests</h3>
+          <ul className="grid">
+            {incoming.map((p) => (
+              <Row key={p.id} p={p}>
+                <button type="button" onClick={() => act(() => acceptFriend(p.id))} className="liquid-btn liquid-green inline-flex h-9 items-center gap-1 rounded-full px-3 text-small font-bold text-white">
+                  <Check className="size-4" aria-hidden /> Accept
+                </button>
+                <button type="button" onClick={() => act(() => removeFriend(p.id))} aria-label={`Decline ${p.display_name ?? p.handle}`} className="grid size-9 place-items-center rounded-full bg-subtle text-fg-2">
+                  <X className="size-4" aria-hidden />
+                </button>
+              </Row>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section>
+        <h3 className="mb-1 text-small font-bold text-fg-3">Your friends {accepted.length ? `(${accepted.length})` : ""}</h3>
+        {accepted.length ? (
+          <ul className="grid">
+            {accepted.map((p) => (
+              <Row key={p.id} p={p}>
+                <button type="button" onClick={() => act(() => removeFriend(p.id))} aria-label={`Remove ${p.display_name ?? p.handle}`} className="grid size-9 place-items-center rounded-full bg-subtle text-fg-3 hover:text-bad-strong">
+                  <UserRoundX className="size-4" aria-hidden />
+                </button>
+              </Row>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-small text-fg-2">No friends yet. Search for someone above, or let them scan the QR code on the back of your pass.</p>
+        )}
+        {outgoing.length ? <p className="mt-2 text-small text-fg-3">Waiting for {outgoing.length} to accept.</p> : null}
+      </section>
+
+      <Switch
+        checked={findable}
+        onChange={(v) => {
+          setFindable(v);
+          localStorage.setItem(FIND_KEY, v ? "1" : "0");
+          if (s?.profile) {
+            const { working } = estimatedLevel(s);
+            publishProfile({ name: s.profile.name, look: s.profile.look, level: `${working.code} ${working.name}`, country: s.profile.country, discoverable: v }).catch((e) => setError(say(e)));
+          }
+        }}
+        label="Let people find me"
+        description="Shows your name, avatar, level and country to people who search for your Wisdawn ID. Never your progress or email."
+      />
+    </div>
+  );
+}
+
+/** "Add as friend" on a shared pass. */
+export function AddFromPass({ handle, name }: { handle: string; name: string }) {
+  const cloud = useCloud();
+  const [state, setState] = useState<"idle" | "busy" | "done" | "self">("idle");
+  const [error, setError] = useState("");
+  if (!cloud.configured) return null;
+  if (!cloud.email)
+    return (
+      <Link href="/settings#account" className="liquid-btn liquid-clear inline-flex h-11 items-center gap-2 rounded-full px-5 font-bold">
+        <UserPlus className="size-4" aria-hidden /> Sign in to add {name}
+      </Link>
+    );
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <button
+        type="button"
+        disabled={state !== "idle"}
+        onClick={() => {
+          setState("busy");
+          findPeople(handle)
+            .then((r) => {
+              const p = r.find((x) => x.handle === handle.toLowerCase());
+              if (!p) {
+                setState("self");
+                return;
+              }
+              return addFriend(p.id).then(() => setState("done"));
+            })
+            .catch((e) => {
+              setError(say(e));
+              setState("idle");
+            });
+        }}
+        className="liquid-btn liquid-brand inline-flex h-11 items-center gap-2 rounded-full px-5 font-bold text-white disabled:opacity-70"
+      >
+        {state === "done" ? <Check className="size-4" aria-hidden /> : <UserPlus className="size-4" aria-hidden />}
+        {state === "done" ? "Request sent" : state === "self" ? "This is your own pass" : `Add ${name} as a friend`}
+      </button>
+      {error ? <p className="text-small font-semibold text-bad-strong">{error}</p> : null}
+    </div>
+  );
+}

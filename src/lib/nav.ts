@@ -26,6 +26,7 @@ import {
   Crown,
   ShieldCheck,
   Wrench,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 
@@ -193,6 +194,12 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/profile/stats", label: "Progress", icon: BarChart3 },
       { href: "/profile/history", label: "History", icon: History },
+      {
+        href: "/friends",
+        label: "Friends",
+        icon: Users,
+        description: "Find people by Wisdawn ID",
+      },
       { href: "/notifications", label: "Notifications", icon: Bell },
       { href: "/settings", label: "Settings", icon: Settings },
       {

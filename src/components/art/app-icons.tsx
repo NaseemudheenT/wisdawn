@@ -305,6 +305,7 @@ const BY_HREF: Record<string, TileId> = {
   "/review": "review",
   "/practice-session": "practice",
   "/mistakes": "mistakes",
+  "/friends": "profile",
 };
 
 /** The tile for a page address, if it has one. */

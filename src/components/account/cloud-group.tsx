@@ -124,7 +124,7 @@ export function CloudGroup() {
     );
 
   return (
-    <section className="grid gap-2">
+    <section id="account" className="grid scroll-mt-24 gap-2">
       <h2 className="px-4 text-caption font-bold uppercase tracking-wide text-fg-3">
         Wisdawn account
       </h2>
