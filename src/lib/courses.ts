@@ -2,7 +2,7 @@
  * Wisdawn's courses. Each course lives in its own place: the sky, the skyline and the river
  * behind every page change to that place when the learner is in that course.
  */
-export type Scene = "london" | "paris" | "castle";
+export type Scene = "london" | "paris" | "castle" | "madrid" | "tech";
 
 export type Course = {
   id: string;
@@ -49,18 +49,20 @@ export const courses: Course[] = [
     id: "spanish",
     flag: "🇪🇸",
     name: "Spanish",
-    note: "Coming soon",
-    live: false,
-    scene: "london",
+    note: "A1 starter, in Madrid",
+    live: true,
+    href: "/spanish",
+    scene: "madrid",
     country: "Spain",
   },
   {
     id: "coding",
     flag: "💻",
     name: "Coding",
-    note: "Coming soon",
-    live: false,
-    scene: "london",
+    note: "Python basics",
+    live: true,
+    href: "/coding",
+    scene: "tech",
     country: "Online",
   },
 ];
@@ -71,6 +73,10 @@ export function courseFor(pathname: string): Course {
     ? "chess"
     : pathname.startsWith("/french") || pathname.startsWith("/lesson/fr/")
       ? "french"
-      : "english";
+      : pathname.startsWith("/spanish") || pathname.startsWith("/lesson/es/")
+        ? "spanish"
+        : pathname.startsWith("/coding") || pathname.startsWith("/lesson/code/")
+          ? "coding"
+          : "english";
   return courses.find((c) => c.id === id) ?? courses[0];
 }

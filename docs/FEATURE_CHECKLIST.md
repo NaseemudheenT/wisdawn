@@ -171,3 +171,12 @@ Design and animation (25)
 - [x] 77. Lessons speak and listen in French (fr-FR voice and speech recognition), with pronunciation hints
 - [x] 78. French lessons open one at a time; a unit review must be passed (70%) to open the next unit
 - [x] 79. The course switcher opens French, and the Paris skyline shows behind the French course and its lessons
+
+## Spanish and Coding (12 Dec 2026)
+
+- [x] 80. Spanish A1 starter course: 4 units, 16 lessons and 4 unit reviews (172 questions), set in Madrid, with a Spanish voice (es-ES)
+- [x] 81. Madrid skyline: Cuatro Torres, Royal Palace, Almudena, Puerta de Alcalá, Metropolis
+- [x] 82. Coding course, Python basics: 4 units, 16 lessons and 4 unit reviews (138 questions); every "what does it show?" answer checked by running real Python
+- [x] 83. Code lessons show code in a typewriter face with indentation kept, and programs to put in order line by line
+- [x] 84. Tech city skyline for Coding: glass towers, data dome, cable bridge
+- [x] 85. All short courses share one engine: lessons open one at a time, unit reviews (70%) open the next unit, each course has its own guide character

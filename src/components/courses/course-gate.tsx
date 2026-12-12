@@ -2,29 +2,33 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import type { LessonContent } from "@/data/types";
+import { shortCourses } from "@/data/short-courses";
 import { useLearner } from "@/lib/learner-store";
-import { frenchCurrent, frenchStates } from "@/lib/french-progress";
+import { courseCurrent, courseStates } from "@/lib/course-progress";
 import { LockedState } from "@/components/ui/states";
 import { LessonPlayer } from "@/components/lesson/player";
 
-/** Opens a French lesson only when the learner has reached it. */
-export function FrenchGate({
-  lesson,
+/** Opens a lesson of a short course only when the learner has reached it. */
+export function CourseGate({
+  courseKey,
+  lessonId,
   unitLabel,
 }: {
-  lesson: LessonContent;
+  courseKey: string;
+  lessonId: string;
   unitLabel: string;
 }) {
   const state = useLearner();
   const router = useRouter();
   const missingProfile = state !== null && !state.profile;
+  const c = shortCourses[courseKey];
+  const lesson = c?.get(lessonId) ?? null;
 
   useEffect(() => {
     if (missingProfile) router.replace("/setup");
   }, [missingProfile, router]);
 
-  if (!state || missingProfile) {
+  if (!state || missingProfile || !c || !lesson) {
     return (
       <div className="grid min-h-dvh place-items-center" aria-busy="true">
         <span className="size-10 animate-spin rounded-full border-4 border-ink border-t-transparent" />
@@ -32,8 +36,8 @@ export function FrenchGate({
     );
   }
 
-  if (frenchStates(state).get(lesson.id) === "locked") {
-    const now = frenchCurrent(state);
+  if (courseStates(c, state).get(lesson.id) === "locked") {
+    const now = courseCurrent(c, state);
     return (
       <main
         id="main"
@@ -42,15 +46,15 @@ export function FrenchGate({
         <LockedState
           className="w-full"
           title={`“${lesson.title}” is locked`}
-          body="French lessons open one at a time, so each one builds on the last."
+          body={`${c.name} lessons open one at a time, so each one builds on the last.`}
           requirement={`Finish the lessons before it in ${unitLabel}`}
           action={
             now
               ? {
                   label: "Go to your next lesson",
-                  href: `/lesson/fr/${now.id}`,
+                  href: `/lesson/${c.key}/${now.id}`,
                 }
-              : { label: "Back to French", href: "/french" }
+              : { label: `Back to ${c.name}`, href: c.home }
           }
         />
       </main>

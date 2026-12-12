@@ -53,7 +53,7 @@ See `ARCHITECTURE.md` for detail.
 
 ## Status, 12 Dec 2026
 
-Live in code: English, Chess and French (A1 starter) courses, the 3D chess set, 74 features in `FEATURE_CHECKLIST.md`, the AI tutor (needs `ANTHROPIC_API_KEY`), the cloud account and owner live numbers (need the Supabase keys). Code is on GitHub at NaseemudheenT/wisdawn; Vercel deploys from there.
+Live in code: English, Chess, French and Spanish (A1 starters) and Coding (Python basics) courses, the 3D chess set, 74 features in `FEATURE_CHECKLIST.md`, the AI tutor (needs `ANTHROPIC_API_KEY`), the cloud account and owner live numbers (need the Supabase keys). Code is on GitHub at NaseemudheenT/wisdawn; Vercel deploys from there.
 
 ## What is real in Phase 01, and what is sample (historical)
 

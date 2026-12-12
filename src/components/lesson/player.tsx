@@ -2,7 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Check,
   CircleAlert,
@@ -22,7 +31,11 @@ import { CreditIcon } from "@/components/art/symbols";
 import { canSpeak, getRecognition, normalize, speak } from "@/lib/speech";
 import { isInfo, type Exercise, type LessonContent } from "@/data/types";
 import { dailyXpGoal } from "@/lib/progress";
-import { readLearner, recordLesson, type LessonSummary } from "@/lib/learner-store";
+import {
+  readLearner,
+  recordLesson,
+  type LessonSummary,
+} from "@/lib/learner-store";
 import { playSfx } from "@/lib/sfx";
 import { confetti } from "@/lib/confetti";
 import { useCountUp } from "@/lib/use-count-up";
@@ -40,7 +53,12 @@ import { Input, Textarea } from "@/components/ui/fields";
 /* ------------------------------------------------------------------------- */
 
 type Answer = number | number[] | string | string[] | null;
-type Result = { correct: boolean; practised?: boolean; heard?: string; checks?: { label: string; ok: boolean }[] };
+type Result = {
+  correct: boolean;
+  practised?: boolean;
+  heard?: string;
+  checks?: { label: string; ok: boolean }[];
+};
 type Phase = "brief" | "answering" | "feedback" | "done";
 
 const XP = { completion: 10, perFirstTry: 1, perfectBonus: 5 };
@@ -50,7 +68,8 @@ const PASS_MARK = 70;
 function answerText(ex: Exercise, a: Answer): string {
   if (a === null) return "";
   if (ex.kind === "choice") return ex.options[a as number] ?? "";
-  if (ex.kind === "multi") return (a as number[]).map((i) => ex.options[i]).join(", ");
+  if (ex.kind === "multi")
+    return (a as number[]).map((i) => ex.options[i]).join(", ");
   if (Array.isArray(a)) return a.join(" ");
   return String(a);
 }
@@ -77,7 +96,9 @@ function correctAnswerText(ex: Exercise): string {
     case "arrange":
       return ex.answer.join(" ");
     case "translate":
-      return ex.accepted[0].charAt(0).toUpperCase() + ex.accepted[0].slice(1) + ".";
+      return (
+        ex.accepted[0].charAt(0).toUpperCase() + ex.accepted[0].slice(1) + "."
+      );
     case "speak":
       return ex.target;
     case "write":
@@ -101,7 +122,10 @@ function evaluate(ex: Exercise, a: Answer): Result {
       return { correct: a === ex.answer };
     case "multi": {
       const set = new Set(a as number[]);
-      return { correct: set.size === ex.answers.length && ex.answers.every((i) => set.has(i)) };
+      return {
+        correct:
+          set.size === ex.answers.length && ex.answers.every((i) => set.has(i)),
+      };
     }
     case "spell":
       return { correct: normalize(String(a)) === normalize(ex.answer) };
@@ -115,11 +139,20 @@ function evaluate(ex: Exercise, a: Answer): Result {
       const text = String(a).trim();
       const words = normalize(text).split(" ").filter(Boolean);
       const checks = [
-        { label: `At least ${ex.minWords} words`, ok: words.length >= ex.minWords },
-        { label: "Uses one of the target words", ok: words.some((w) => ex.targets.includes(w)) },
+        {
+          label: `At least ${ex.minWords} words`,
+          ok: words.length >= ex.minWords,
+        },
+        {
+          label: "Uses one of the target words",
+          ok: words.some((w) => ex.targets.includes(w)),
+        },
         { label: "Starts with a capital letter", ok: /^[A-Z]/.test(text) },
         { label: "Ends with . ! or ?", ok: /[.!?]$/.test(text) },
-        ...(ex.criteria ?? []).map((c) => ({ label: c.label, ok: new RegExp(c.pattern, "i").test(text) })),
+        ...(ex.criteria ?? []).map((c) => ({
+          label: c.label,
+          ok: new RegExp(c.pattern, "i").test(text),
+        })),
       ];
       return { correct: checks.every((c) => c.ok), checks };
     }
@@ -135,14 +168,29 @@ function evaluate(ex: Exercise, a: Answer): Result {
 /** The lesson's language: voices, speech recognition and source text use it. */
 const LessonLang = createContext("en-GB");
 
-function SpeakButton({ text, size = "md", label }: { text: string; size?: "sm" | "md" | "lg"; label?: string }) {
+function SpeakButton({
+  text,
+  size = "md",
+  label,
+  className,
+}: {
+  text: string;
+  size?: "sm" | "md" | "lg";
+  label?: string;
+  className?: string;
+}) {
   const lang = useContext(LessonLang);
   const [supported, setSupported] = useState(true);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSupported(canSpeak());
   }, []);
-  const dim = size === "lg" ? "size-24 [&_svg]:size-10" : size === "sm" ? "size-10 [&_svg]:size-5" : "size-14 [&_svg]:size-6";
+  const dim =
+    size === "lg"
+      ? "size-24 [&_svg]:size-10"
+      : size === "sm"
+        ? "size-10 [&_svg]:size-5"
+        : "size-14 [&_svg]:size-6";
   return (
     <button
       type="button"
@@ -151,6 +199,7 @@ function SpeakButton({ text, size = "md", label }: { text: string; size?: "sm" |
       className={cn(
         "grid shrink-0 place-items-center rounded-full bg-brand text-on-ink glow transition-transform hover:brightness-110 active:scale-95 disabled:opacity-40",
         dim,
+        className,
       )}
       aria-label={label ?? `Play audio: ${text}`}
     >
@@ -199,9 +248,14 @@ function AnswerTile({
       onClick={onClick}
       className={cn(
         "flex min-h-16 w-full items-center gap-4 rounded-md border-2 bg-surface px-4 py-3 text-left text-lead font-semibold backdrop-blur transition-[border-color,background-color,transform,box-shadow] duration-150 active:scale-[0.99]",
-        selected && !state && "border-ink bg-ink-soft shadow-[0_0_0_4px_rgb(124_104_255/0.15)]",
-        !selected && !state && "border-line hover:border-line-strong hover:bg-subtle",
-        state === "correct" && "border-ok-strong bg-ok-soft shadow-[0_0_24px_-6px_rgb(47_208_142/0.6)]",
+        selected &&
+          !state &&
+          "border-ink bg-ink-soft shadow-[0_0_0_4px_rgb(124_104_255/0.15)]",
+        !selected &&
+          !state &&
+          "border-line hover:border-line-strong hover:bg-subtle",
+        state === "correct" &&
+          "border-ok-strong bg-ok-soft shadow-[0_0_24px_-6px_rgb(47_208_142/0.6)]",
         state === "wrong" && "border-bad-strong bg-bad-soft animate-shake",
         className,
       )}
@@ -210,7 +264,13 @@ function AnswerTile({
         <span
           className={cn(
             "grid size-8 shrink-0 place-items-center rounded-full text-small font-bold",
-            state === "correct" ? "bg-ok-strong text-[#04231a]" : state === "wrong" ? "bg-bad-strong text-white" : selected ? "bg-brand text-white" : "bg-muted text-fg-2",
+            state === "correct"
+              ? "bg-ok-strong text-[#04231a]"
+              : state === "wrong"
+                ? "bg-bad-strong text-white"
+                : selected
+                  ? "bg-brand text-white"
+                  : "bg-muted text-fg-2",
           )}
           aria-hidden
         >
@@ -218,7 +278,13 @@ function AnswerTile({
         </span>
       ) : null}
       <span className="flex-1">{children}</span>
-      {state === "correct" ? <Check className="size-5 shrink-0 text-ok" strokeWidth={3} aria-hidden /> : null}
+      {state === "correct" ? (
+        <Check
+          className="size-5 shrink-0 text-ok"
+          strokeWidth={3}
+          aria-hidden
+        />
+      ) : null}
     </button>
   );
 }
@@ -233,8 +299,12 @@ function TeachView({ ex }: { ex: Extract<Exercise, { kind: "teach" }> }) {
       <div className="flex items-start gap-5">
         {ex.sound ? (
           <div className="bg-gold grid shrink-0 place-items-center rounded-lg px-5 py-4 shadow-[0_10px_30px_-10px_rgb(255_190_60/0.8)]">
-            <span className="ipa font-display text-[2.75rem] font-[750] leading-none">{ex.sound.symbol}</span>
-            <span className="mt-1 text-caption font-bold">{ex.sound.label}</span>
+            <span className="ipa font-display text-[2.75rem] font-[750] leading-none">
+              {ex.sound.symbol}
+            </span>
+            <span className="mt-1 text-caption font-bold">
+              {ex.sound.label}
+            </span>
           </div>
         ) : null}
         <div>
@@ -245,12 +315,16 @@ function TeachView({ ex }: { ex: Extract<Exercise, { kind: "teach" }> }) {
       <ul className="glass divide-y divide-line rounded-lg">
         {ex.examples.map((e) => (
           <li key={e.text} className="flex items-center gap-4 px-5 py-4">
-            <SpeakButton text={e.text} size="sm" />
-            <span className="font-display text-display font-[750] tracking-[-0.02em]">
+            <SpeakButton text={e.text} size="sm" className="lesson-speak" />
+            <span className="lesson-ex-text font-display text-display font-[750] tracking-[-0.02em]">
               <MarkedWord text={e.text} mark={e.mark} />
             </span>
-            {e.note ? <span className="text-lead text-fg-2">{e.note}</span> : null}
-            {e.ipa ? <span className="ipa ml-auto text-lead text-fg-2">{e.ipa}</span> : null}
+            {e.note ? (
+              <span className="text-lead text-fg-2">{e.note}</span>
+            ) : null}
+            {e.ipa ? (
+              <span className="ipa ml-auto text-lead text-fg-2">{e.ipa}</span>
+            ) : null}
           </li>
         ))}
       </ul>
@@ -263,7 +337,6 @@ function TeachView({ ex }: { ex: Extract<Exercise, { kind: "teach" }> }) {
     </div>
   );
 }
-
 
 function infoLabel(ex: Exercise) {
   if (ex.kind === "teach") return ex.sound ? "New sound" : "Learn";
@@ -298,7 +371,9 @@ function DialogueView({ ex }: { ex: Extract<Exercise, { kind: "dialogue" }> }) {
   const playAll = () => {
     if (!canSpeak()) return;
     window.speechSynthesis.cancel();
-    ex.lines.forEach((l) => speakLine(l.text, speakers.indexOf(l.speaker), lang));
+    ex.lines.forEach((l) =>
+      speakLine(l.text, speakers.indexOf(l.speaker), lang),
+    );
   };
   return (
     <div className="flex flex-col gap-5">
@@ -307,7 +382,11 @@ function DialogueView({ ex }: { ex: Extract<Exercise, { kind: "dialogue" }> }) {
           <h2 className="font-display text-h1 font-[700]">{ex.title}</h2>
           <p className="mt-1 max-w-[56ch] text-lead text-fg-2">{ex.context}</p>
         </div>
-        <Button variant="secondary" icon={<Volume2 aria-hidden />} onClick={playAll}>
+        <Button
+          variant="secondary"
+          icon={<Volume2 aria-hidden />}
+          onClick={playAll}
+        >
           Play conversation
         </Button>
       </div>
@@ -316,15 +395,41 @@ function DialogueView({ ex }: { ex: Extract<Exercise, { kind: "dialogue" }> }) {
           const who = speakers.indexOf(l.speaker);
           const right = who % 2 === 1;
           return (
-            <li key={i} className={cn("flex items-end gap-3", right && "flex-row-reverse")}>
-              <span className={cn("grid size-10 shrink-0 place-items-center rounded-full font-display text-small font-[700] text-white", right ? "bg-[linear-gradient(160deg,#2ee6c5,#1f8fe0)]" : "bg-brand")}>
+            <li
+              key={i}
+              className={cn(
+                "flex items-end gap-3",
+                right && "flex-row-reverse",
+              )}
+            >
+              <span
+                className={cn(
+                  "grid size-10 shrink-0 place-items-center rounded-full font-display text-small font-[700] text-white",
+                  right
+                    ? "bg-[linear-gradient(160deg,#2ee6c5,#1f8fe0)]"
+                    : "bg-brand",
+                )}
+              >
                 {l.speaker.slice(0, 1)}
               </span>
-              <div className={cn("glass max-w-[80%] rounded-2xl px-4 py-3", right ? "rounded-br-md" : "rounded-bl-md")}>
+              <div
+                className={cn(
+                  "glass max-w-[80%] rounded-2xl px-4 py-3",
+                  right ? "rounded-br-md" : "rounded-bl-md",
+                )}
+              >
                 <p className="text-caption font-bold text-fg-3">{l.speaker}</p>
                 <p className="text-lead font-semibold">{l.text}</p>
               </div>
-              <button type="button" onClick={() => { window.speechSynthesis?.cancel(); speakLine(l.text, who, lang); }} className="mb-2 grid size-9 shrink-0 place-items-center rounded-full text-ink hover:bg-ink-soft" aria-label={`Play: ${l.text}`}>
+              <button
+                type="button"
+                onClick={() => {
+                  window.speechSynthesis?.cancel();
+                  speakLine(l.text, who, lang);
+                }}
+                className="mb-2 grid size-9 shrink-0 place-items-center rounded-full text-ink hover:bg-ink-soft"
+                aria-label={`Play: ${l.text}`}
+              >
                 <Volume2 className="size-5" aria-hidden />
               </button>
             </li>
@@ -354,7 +459,10 @@ function RuleView({ ex }: { ex: Extract<Exercise, { kind: "rule" }> }) {
             <thead>
               <tr className="border-b border-line">
                 {ex.table.head.map((h) => (
-                  <th key={h} className="px-4 py-3 text-small font-bold text-fg-2">
+                  <th
+                    key={h}
+                    className="px-4 py-3 text-small font-bold text-fg-2"
+                  >
                     {h}
                   </th>
                 ))}
@@ -364,7 +472,13 @@ function RuleView({ ex }: { ex: Extract<Exercise, { kind: "rule" }> }) {
               {ex.table.rows.map((r, i) => (
                 <tr key={i} className="border-b border-line last:border-0">
                   {r.map((c, j) => (
-                    <td key={j} className={cn("px-4 py-3 text-lead", j === 0 ? "font-bold" : "font-semibold")}>
+                    <td
+                      key={j}
+                      className={cn(
+                        "px-4 py-3 text-lead",
+                        j === 0 ? "font-bold" : "font-semibold",
+                      )}
+                    >
                       {c}
                     </td>
                   ))}
@@ -378,7 +492,11 @@ function RuleView({ ex }: { ex: Extract<Exercise, { kind: "rule" }> }) {
         <ul className="grid gap-2">
           {ex.points.map((p) => (
             <li key={p} className="flex items-start gap-3 text-lead">
-              <Check className="mt-1 size-5 shrink-0 text-ok" strokeWidth={3} aria-hidden />
+              <Check
+                className="mt-1 size-5 shrink-0 text-ok"
+                strokeWidth={3}
+                aria-hidden
+              />
               <span className="font-semibold">{p}</span>
             </li>
           ))}
@@ -392,7 +510,9 @@ function RuleView({ ex }: { ex: Extract<Exercise, { kind: "rule" }> }) {
               <span className="text-lead font-semibold">
                 <MarkedWord text={e.text} mark={e.mark} />
               </span>
-              {e.note ? <span className="ml-auto text-small text-fg-2">{e.note}</span> : null}
+              {e.note ? (
+                <span className="ml-auto text-small text-fg-2">{e.note}</span>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -409,14 +529,26 @@ function PitfallView({ ex }: { ex: Extract<Exercise, { kind: "pitfall" }> }) {
         {ex.items.map((it) => (
           <li key={it.wrong} className="glass rounded-xl p-5">
             <p className="flex items-start gap-3 text-lead">
-              <X className="mt-1 size-5 shrink-0 text-bad" strokeWidth={3} aria-hidden />
-              <span className="font-semibold text-fg-2 line-through decoration-bad/60">{it.wrong}</span>
+              <X
+                className="mt-1 size-5 shrink-0 text-bad"
+                strokeWidth={3}
+                aria-hidden
+              />
+              <span className="lesson-line font-semibold text-fg-2 line-through decoration-bad/60">
+                {it.wrong}
+              </span>
             </p>
             <p className="mt-2 flex items-start gap-3 text-lead">
-              <Check className="mt-1 size-5 shrink-0 text-ok" strokeWidth={3} aria-hidden />
-              <span className="font-bold">{it.right}</span>
+              <Check
+                className="mt-1 size-5 shrink-0 text-ok"
+                strokeWidth={3}
+                aria-hidden
+              />
+              <span className="lesson-line font-bold">{it.right}</span>
             </p>
-            <p className="mt-2 pl-8 text-small font-semibold text-fg-2">{it.why}</p>
+            <p className="mt-2 pl-8 text-small font-semibold text-fg-2">
+              {it.why}
+            </p>
           </li>
         ))}
       </ul>
@@ -432,8 +564,15 @@ function Wave({ active, flip }: { active: boolean; flip?: boolean }) {
       {list.map((h, i) => (
         <span
           key={i}
-          className={cn("w-1 rounded-full bg-gradient-to-b from-[#8f7bff] to-[#36c6ff]", active && "animate-pulse")}
-          style={{ height: active ? h + 8 : h, animationDelay: `${i * 90}ms`, opacity: active ? 1 : 0.55 }}
+          className={cn(
+            "w-1 rounded-full bg-gradient-to-b from-[#8f7bff] to-[#36c6ff]",
+            active && "animate-pulse",
+          )}
+          style={{
+            height: active ? h + 8 : h,
+            animationDelay: `${i * 90}ms`,
+            opacity: active ? 1 : 0.55,
+          }}
         />
       ))}
     </span>
@@ -494,20 +633,27 @@ function SpeakView({
     <div className="flex flex-col items-center gap-6 text-center">
       <div className="flex w-full max-w-lg items-start gap-3 text-left">
         <TutorBot size={56} />
-        <p className="glass rounded-lg rounded-tl-xs px-4 py-3 font-semibold">Great! Now say this phrase:</p>
+        <p className="glass rounded-lg rounded-tl-xs px-4 py-3 font-semibold">
+          Great! Now say this phrase:
+        </p>
       </div>
       <div className="glass flex w-full max-w-lg items-center gap-4 rounded-xl px-5 py-5">
         <SpeakButton text={ex.target} size="md" label="Hear it first" />
         <div className="text-left">
-          <p className="font-display text-display font-[700] tracking-[-0.02em]">“{ex.target}”</p>
+          <p className="font-display text-display font-[700] tracking-[-0.02em]">
+            “{ex.target}”
+          </p>
           {ex.ipa ? <p className="ipa text-lead text-fg-2">{ex.ipa}</p> : null}
         </div>
       </div>
       {supported === false ? (
         <div className="w-full max-w-md rounded-md border border-line bg-subtle p-4 text-left">
-          <p className="font-bold">Speech checking isn&apos;t available in this browser</p>
+          <p className="font-bold">
+            Speech checking isn&apos;t available in this browser
+          </p>
           <p className="mt-1 text-small text-fg-2">
-            Say the phrase out loud a few times, then mark it as practised. It won&apos;t be scored.
+            Say the phrase out loud a few times, then mark it as practised. It
+            won&apos;t be scored.
           </p>
           <Button
             className="mt-3"
@@ -521,32 +667,45 @@ function SpeakView({
         </div>
       ) : (
         <>
-          <div className="flex items-center gap-4" >
-          <Wave active={listening} />
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => (listening ? recRef.current?.stop() : start())}
-            className={cn(
-              "relative grid size-28 place-items-center rounded-full text-white ring-8 transition-transform active:scale-95 disabled:opacity-50",
-              listening ? "bg-bad-strong ring-bad-strong/25" : "bg-brand glow ring-[rgb(124_104_255/0.25)]",
-            )}
-            aria-label={listening ? "Stop recording" : "Start recording"}
-            aria-pressed={listening}
-          >
-            {listening ? (
-              <>
-                <span className="absolute inset-0 animate-ping rounded-full bg-bad-strong/40 motion-reduce:hidden" aria-hidden />
-                <Square className="relative size-9" fill="currentColor" aria-hidden />
-              </>
-            ) : (
-              <Mic className="size-11" aria-hidden />
-            )}
-          </button>
-          <Wave active={listening} flip />
+          <div className="flex items-center gap-4">
+            <Wave active={listening} />
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => (listening ? recRef.current?.stop() : start())}
+              className={cn(
+                "relative grid size-28 place-items-center rounded-full text-white ring-8 transition-transform active:scale-95 disabled:opacity-50",
+                listening
+                  ? "bg-bad-strong ring-bad-strong/25"
+                  : "bg-brand glow ring-[rgb(124_104_255/0.25)]",
+              )}
+              aria-label={listening ? "Stop recording" : "Start recording"}
+              aria-pressed={listening}
+            >
+              {listening ? (
+                <>
+                  <span
+                    className="absolute inset-0 animate-ping rounded-full bg-bad-strong/40 motion-reduce:hidden"
+                    aria-hidden
+                  />
+                  <Square
+                    className="relative size-9"
+                    fill="currentColor"
+                    aria-hidden
+                  />
+                </>
+              ) : (
+                <Mic className="size-11" aria-hidden />
+              )}
+            </button>
+            <Wave active={listening} flip />
           </div>
           <p className="text-small font-semibold text-fg-2" aria-live="polite">
-            {listening ? "Listening… say the phrase, then pause." : heard ? `We heard: “${heard}”` : "Tap the microphone and say the phrase."}
+            {listening
+              ? "Listening… say the phrase, then pause."
+              : heard
+                ? `We heard: “${heard}”`
+                : "Tap the microphone and say the phrase."}
           </p>
           {err ? (
             <p role="alert" className="text-small font-semibold text-bad">
@@ -591,8 +750,10 @@ function ExerciseView({
             <ul className="glass divide-y divide-line rounded-xl">
               {ex.examples.map((t) => (
                 <li key={t} className="flex items-center gap-3 px-5 py-3">
-                  <SpeakButton text={t} size="sm" />
-                  <span className="text-lead font-semibold">{t}</span>
+                  <SpeakButton text={t} size="sm" className="lesson-speak" />
+                  <span className="lesson-line text-lead font-semibold">
+                    {t}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -610,7 +771,16 @@ function ExerciseView({
                 hotkey={i + 1}
                 selected={answer === i}
                 onClick={() => !locked && setAnswer(i)}
-                state={result ? (i === ex.answer ? "correct" : answer === i ? "wrong" : null) : null}
+                state={
+                  result
+                    ? i === ex.answer
+                      ? "correct"
+                      : answer === i
+                        ? "wrong"
+                        : null
+                    : null
+                }
+                className="lesson-answer"
               >
                 {o}
               </AnswerTile>
@@ -622,16 +792,29 @@ function ExerciseView({
     case "multi": {
       const sel = (answer as number[]) ?? [];
       return (
-        <div role="group" aria-label={ex.prompt} className="flex flex-wrap gap-3">
+        <div
+          role="group"
+          aria-label={ex.prompt}
+          className="flex flex-wrap gap-3"
+        >
           {ex.options.map((o, i) => {
             const on = sel.includes(i);
-            const state = result ? (ex.answers.includes(i) ? "correct" : on ? "wrong" : null) : null;
+            const state = result
+              ? ex.answers.includes(i)
+                ? "correct"
+                : on
+                  ? "wrong"
+                  : null
+              : null;
             return (
               <AnswerTile
                 key={o}
                 role="checkbox"
                 selected={on}
-                onClick={() => !locked && setAnswer(on ? sel.filter((x) => x !== i) : [...sel, i])}
+                onClick={() =>
+                  !locked &&
+                  setAnswer(on ? sel.filter((x) => x !== i) : [...sel, i])
+                }
                 state={state}
                 className="w-auto min-w-28 justify-center font-display text-h2"
               >
@@ -671,27 +854,36 @@ function ExerciseView({
       const chosen = answer as string | null;
       return (
         <div className="flex flex-col gap-8">
-          <p className="font-display text-h1 font-[650] leading-relaxed">
+          <p className="lesson-blank font-display text-h1 font-[650] leading-relaxed">
             {ex.before}{" "}
             <span
               className={cn(
                 "inline-flex min-w-28 justify-center rounded-sm border-b-4 px-3 align-baseline",
-                chosen ? "border-ink bg-ink-soft/60" : "border-dashed border-line-strong",
-                result && (result.correct ? "border-ok-strong bg-ok-soft" : "border-bad-strong bg-bad-soft"),
+                chosen
+                  ? "border-ink bg-ink-soft/60"
+                  : "border-dashed border-line-strong",
+                result &&
+                  (result.correct
+                    ? "border-ok-strong bg-ok-soft"
+                    : "border-bad-strong bg-bad-soft"),
               )}
             >
               {chosen ?? " "}
             </span>
             {ex.after}
           </p>
-          <div role="radiogroup" aria-label="Choose the missing word" className="flex flex-wrap gap-3">
+          <div
+            role="radiogroup"
+            aria-label="Choose the missing word"
+            className="flex flex-wrap gap-3"
+          >
             {ex.options.map((o, i) => (
               <AnswerTile
                 key={o}
                 hotkey={i + 1}
                 selected={chosen === o}
                 onClick={() => !locked && setAnswer(o)}
-                className="w-auto"
+                className="lesson-answer w-auto"
               >
                 {o}
               </AnswerTile>
@@ -714,18 +906,26 @@ function ExerciseView({
           <div
             className={cn(
               "flex min-h-20 flex-wrap content-start gap-2 rounded-md border-2 border-dashed p-3",
-              result ? (result.correct ? "border-ok-strong bg-ok-soft/60" : "border-bad-strong bg-bad-soft/60") : "border-line-strong",
+              result
+                ? result.correct
+                  ? "border-ok-strong bg-ok-soft/60"
+                  : "border-bad-strong bg-bad-soft/60"
+                : "border-line-strong",
             )}
             aria-label="Your sentence"
           >
-            {built.length === 0 ? <span className="self-center px-2 text-fg-3">Tap the words below to build the sentence</span> : null}
+            {built.length === 0 ? (
+              <span className="self-center px-2 text-fg-3">
+                Tap the words below to build the sentence
+              </span>
+            ) : null}
             {built.map((w, i) => (
               <button
                 key={`${w}-${i}`}
                 type="button"
                 disabled={locked}
                 onClick={() => setAnswer(built.filter((_, j) => j !== i))}
-                className="h-12 rounded-sm border border-line-strong bg-surface px-4 text-lead font-bold shadow-[0_2px_0_var(--line-strong)] animate-pop"
+                className="lesson-token h-12 rounded-sm border border-line-strong bg-surface px-4 text-lead font-bold shadow-[0_2px_0_var(--line-strong)] animate-pop"
                 aria-label={`Remove ${w}`}
               >
                 {w}
@@ -740,7 +940,7 @@ function ExerciseView({
                 disabled={locked || bankUsed[i]}
                 onClick={() => setAnswer([...built, t])}
                 className={cn(
-                  "h-12 rounded-sm border px-4 text-lead font-bold transition-all",
+                  "lesson-token h-12 rounded-sm border px-4 text-lead font-bold transition-all",
                   bankUsed[i]
                     ? "border-transparent bg-muted text-transparent"
                     : "border-line-strong bg-surface shadow-[0_2px_0_var(--line-strong)] hover:-translate-y-0.5",
@@ -759,8 +959,20 @@ function ExerciseView({
       return (
         <div className="flex flex-col gap-5">
           <div className="rounded-lg bg-subtle p-5">
-            <p className="text-caption font-bold text-fg-3">{ex.sourceLanguage}</p>
-            <p lang={ex.sourceLanguage === "French" ? "fr" : "hi"} className="mt-1 text-h2 font-semibold">
+            <p className="text-caption font-bold text-fg-3">
+              {ex.sourceLanguage}
+            </p>
+            <p
+              lang={
+                (
+                  { French: "fr", Spanish: "es", Hindi: "hi" } as Record<
+                    string,
+                    string
+                  >
+                )[ex.sourceLanguage]
+              }
+              className="mt-1 text-h2 font-semibold"
+            >
               {ex.source}
             </p>
           </div>
@@ -787,7 +999,10 @@ function ExerciseView({
           <p className="text-small font-bold text-fg-2">Try to use</p>
           <ul className="-mt-2 flex flex-wrap gap-2" aria-label="Target words">
             {ex.targets.map((t) => (
-              <li key={t} className="rounded-full bg-hl-soft px-3 py-1 font-bold">
+              <li
+                key={t}
+                className="rounded-full bg-hl-soft px-3 py-1 font-bold"
+              >
                 {t}
               </li>
             ))}
@@ -806,8 +1021,18 @@ function ExerciseView({
           {result?.checks ? (
             <ul className="grid gap-1.5 sm:grid-cols-2">
               {result.checks.map((c) => (
-                <li key={c.label} className={cn("flex items-center gap-2 text-small font-semibold", c.ok ? "text-ok" : "text-bad")}>
-                  {c.ok ? <Check className="size-4" aria-hidden /> : <X className="size-4" aria-hidden />}
+                <li
+                  key={c.label}
+                  className={cn(
+                    "flex items-center gap-2 text-small font-semibold",
+                    c.ok ? "text-ok" : "text-bad",
+                  )}
+                >
+                  {c.ok ? (
+                    <Check className="size-4" aria-hidden />
+                  ) : (
+                    <X className="size-4" aria-hidden />
+                  )}
                   {c.label}
                 </li>
               ))}
@@ -849,7 +1074,10 @@ function Completion({
   const xpToday = summary?.xpToday ?? xp;
   const xpShown = useCountUp(xp, { duration: 900, delay: 300 });
   const accShown = useCountUp(accuracy, { duration: 900, delay: 450 });
-  const gemsShown = useCountUp(summary?.quillsEarned ?? 0, { duration: 700, delay: 600 });
+  const gemsShown = useCountUp(summary?.quillsEarned ?? 0, {
+    duration: 700,
+    delay: 600,
+  });
   useEffect(() => {
     const t = window.setTimeout(() => confetti({ y: 0.3 }), 250);
     return () => window.clearTimeout(t);
@@ -858,25 +1086,59 @@ function Completion({
   const mm = Math.floor(seconds / 60);
   const ss = String(seconds % 60).padStart(2, "0");
   const passed = accuracy >= PASS_MARK;
-  const headline = isTest ? (passed ? "Test passed!" : "Not passed yet") : accuracy === 100 ? "Perfect lesson!" : accuracy >= 80 ? "Lesson complete!" : "Good effort!";
+  const headline = isTest
+    ? passed
+      ? "Test passed!"
+      : "Not passed yet"
+    : accuracy === 100
+      ? "Perfect lesson!"
+      : accuracy >= 80
+        ? "Lesson complete!"
+        : "Good effort!";
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col items-center px-5 py-12 text-center sm:py-16">
-      <div className="animate-pop"><Trophy size={150} className="animate-float" /></div>
-      <h1 className="mt-4 font-display text-display font-[700] animate-rise">{headline}</h1>
+      <div className="animate-pop">
+        <Trophy size={150} className="animate-float" />
+      </div>
+      <h1 className="mt-4 font-display text-display font-[700] animate-rise">
+        {headline}
+      </h1>
       <p className="mt-1 text-lead font-semibold text-fg-2">{lesson.title}</p>
       {isTest ? (
-        <p className={cn("mt-3 max-w-[46ch] rounded-xl px-4 py-2 font-semibold", passed ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn")}>
-          {passed ? `You scored ${accuracy}%. The next unit is open.` : `You scored ${accuracy}%. You need ${PASS_MARK}% to pass. Review your mistakes, then take the test again.`}
+        <p
+          className={cn(
+            "mt-3 max-w-[46ch] rounded-xl px-4 py-2 font-semibold",
+            passed ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn",
+          )}
+        >
+          {passed
+            ? `You scored ${accuracy}%. The next unit is open.`
+            : `You scored ${accuracy}%. You need ${PASS_MARK}% to pass. Review your mistakes, then take the test again.`}
         </p>
       ) : null}
       {lesson.canDo ? (
         <div className="glass mt-5 flex w-full items-start gap-3 rounded-xl p-4 text-left">
-          <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", accuracy >= 80 ? "bg-ok-strong text-white" : "bg-hl-soft text-[#c98a00]")}>
-            {accuracy >= 80 ? <Check className="size-5" strokeWidth={3} aria-hidden /> : <Target className="size-5" aria-hidden />}
+          <span
+            className={cn(
+              "grid size-9 shrink-0 place-items-center rounded-full",
+              accuracy >= 80
+                ? "bg-ok-strong text-white"
+                : "bg-hl-soft text-[#c98a00]",
+            )}
+          >
+            {accuracy >= 80 ? (
+              <Check className="size-5" strokeWidth={3} aria-hidden />
+            ) : (
+              <Target className="size-5" aria-hidden />
+            )}
           </span>
           <div>
-            <p className="font-bold">{accuracy >= 80 ? "You can now" : "Almost there. Practise again until you can"}</p>
+            <p className="font-bold">
+              {accuracy >= 80
+                ? "You can now"
+                : "Almost there. Practise again until you can"}
+            </p>
             <p className="font-semibold text-fg-2">{lesson.canDo}</p>
           </div>
         </div>
@@ -884,9 +1146,15 @@ function Completion({
 
       <dl className="mt-8 grid w-full grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-lg border-2 border-[#ffbf2e] bg-[#ffbf2e]/10 p-3">
-          <dt className="text-caption font-bold uppercase text-[#e0a000] dark:text-[#ffd25e]">Total XP</dt>
+          <dt className="text-caption font-bold uppercase text-[#e0a000] dark:text-[#ffd25e]">
+            Total XP
+          </dt>
           <dd className="mt-1 flex items-center justify-center gap-1 font-display text-h1 font-[700] tabular">
-            <Zap className="size-6 text-[#ffbf2e]" fill="currentColor" aria-hidden />
+            <Zap
+              className="size-6 text-[#ffbf2e]"
+              fill="currentColor"
+              aria-hidden
+            />
             {xpShown}
           </dd>
         </div>
@@ -898,14 +1166,18 @@ function Completion({
           </dd>
         </div>
         <div className="rounded-lg border-2 border-[#3fa9ff] bg-[#3fa9ff]/10 p-3">
-          <dt className="text-caption font-bold uppercase text-[#2b8fe0] dark:text-[#7cc4ff]">Time</dt>
+          <dt className="text-caption font-bold uppercase text-[#2b8fe0] dark:text-[#7cc4ff]">
+            Time
+          </dt>
           <dd className="mt-1 flex items-center justify-center gap-1 font-display text-h1 font-[700] tabular">
             <Clock className="size-6 text-[#3fa9ff]" aria-hidden />
             {mm}:{ss}
           </dd>
         </div>
         <div className="rounded-lg border-2 border-quill bg-quill-soft p-3">
-          <dt className="text-caption font-bold uppercase text-quill">Credits</dt>
+          <dt className="text-caption font-bold uppercase text-quill">
+            Credits
+          </dt>
           <dd className="mt-1 flex items-center justify-center gap-1 font-display text-h1 font-[700] tabular">
             <CreditIcon className="size-6" />+{gemsShown}
           </dd>
@@ -913,11 +1185,24 @@ function Completion({
       </dl>
 
       <div className="glass mt-4 flex w-full items-center gap-4 rounded-lg p-4 text-left">
-        <ProgressRing value={Math.min(xpToday, goal)} max={goal} size={52} stroke={6} label="Daily goal" color="var(--hl-strong)">
-          {goalMet ? <Check className="size-5 text-ok" strokeWidth={3} aria-hidden /> : null}
+        <ProgressRing
+          value={Math.min(xpToday, goal)}
+          max={goal}
+          size={52}
+          stroke={6}
+          label="Daily goal"
+          color="var(--hl-strong)"
+        >
+          {goalMet ? (
+            <Check className="size-5 text-ok" strokeWidth={3} aria-hidden />
+          ) : null}
         </ProgressRing>
         <div className="min-w-0 flex-1">
-          <p className="font-bold">{goalMet ? "Daily goal reached" : `${goal - xpToday} XP to your daily goal`}</p>
+          <p className="font-bold">
+            {goalMet
+              ? "Daily goal reached"
+              : `${goal - xpToday} XP to your daily goal`}
+          </p>
           <p className="text-small text-fg-2">
             {summary?.streakExtended
               ? `Streak: ${summary.streakAfter} ${summary.streakAfter === 1 ? "day" : "days"}`
@@ -941,7 +1226,12 @@ function Completion({
             Review {missed} {missed === 1 ? "mistake" : "mistakes"}
           </ButtonLink>
         ) : null}
-        <Button size="lg" variant="ghost" icon={<RotateCcw aria-hidden />} onClick={onRestart}>
+        <Button
+          size="lg"
+          variant="ghost"
+          icon={<RotateCcw aria-hidden />}
+          onClick={onRestart}
+        >
           Practise again
         </Button>
       </div>
@@ -952,25 +1242,76 @@ function Completion({
   );
 }
 
-
-function LessonBrief({ lesson, questions, onStart, onClose }: { lesson: LessonContent; questions: number; onStart: () => void; onClose: () => void }) {
+function LessonBrief({
+  lesson,
+  questions,
+  onStart,
+  onClose,
+}: {
+  lesson: LessonContent;
+  questions: number;
+  onStart: () => void;
+  onClose: () => void;
+}) {
   const b = lesson.brief!;
   const rows = [
-    { icon: <Target className="size-5" aria-hidden />, label: "What you will learn", text: b.learn, tone: "bg-ink-soft text-ink" },
-    { icon: <Lightbulb className="size-5" aria-hidden />, label: "Why it matters", text: b.why, tone: "bg-hl-soft text-[#b07800] dark:text-[#ffd25e]" },
-    { icon: <Clock className="size-5" aria-hidden />, label: "Where you will use it", text: b.where, tone: "bg-info-soft text-info" },
+    {
+      icon: <Target className="size-5" aria-hidden />,
+      label: "What you will learn",
+      text: b.learn,
+      tone: "bg-ink-soft text-ink",
+    },
+    {
+      icon: <Lightbulb className="size-5" aria-hidden />,
+      label: "Why it matters",
+      text: b.why,
+      tone: "bg-hl-soft text-[#b07800] dark:text-[#ffd25e]",
+    },
+    {
+      icon: <Clock className="size-5" aria-hidden />,
+      label: "Where you will use it",
+      text: b.where,
+      tone: "bg-info-soft text-info",
+    },
   ];
   return (
-    <main id="main" className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col justify-center px-5 py-10">
-      <button type="button" onClick={onClose} className="mb-6 grid size-10 place-items-center self-start rounded-full text-fg-2 hover:bg-subtle hover:text-fg" aria-label="Back">
+    <main
+      id="main"
+      className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col justify-center px-5 py-10"
+    >
+      <button
+        type="button"
+        onClick={onClose}
+        className="mb-6 grid size-10 place-items-center self-start rounded-full text-fg-2 hover:bg-subtle hover:text-fg"
+        aria-label="Back"
+      >
         <X className="size-6" aria-hidden />
       </button>
-      <p className="text-small font-bold text-fg-2">{lesson.kind === "exam" ? "Unit test" : lesson.kind === "task" ? "Real-world task" : "Lesson"} · {questions} questions</p>
-      <h1 className="mt-1 font-display text-display font-[700] leading-tight">{lesson.title}</h1>
+      <p className="text-small font-bold text-fg-2">
+        {lesson.kind === "exam"
+          ? "Unit test"
+          : lesson.kind === "task"
+            ? "Real-world task"
+            : "Lesson"}{" "}
+        · {questions} questions
+      </p>
+      <h1 className="mt-1 font-display text-display font-[700] leading-tight">
+        {lesson.title}
+      </h1>
       <ul className="mt-8 grid gap-3">
         {rows.map((r) => (
-          <li key={r.label} className="glass flex items-start gap-4 rounded-2xl p-4">
-            <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", r.tone)}>{r.icon}</span>
+          <li
+            key={r.label}
+            className="glass flex items-start gap-4 rounded-2xl p-4"
+          >
+            <span
+              className={cn(
+                "grid size-10 shrink-0 place-items-center rounded-xl",
+                r.tone,
+              )}
+            >
+              {r.icon}
+            </span>
             <div>
               <p className="text-small font-bold text-fg-2">{r.label}</p>
               <p className="text-lead font-semibold">{r.text}</p>
@@ -978,8 +1319,18 @@ function LessonBrief({ lesson, questions, onStart, onClose }: { lesson: LessonCo
           </li>
         ))}
       </ul>
-      {lesson.kind === "exam" ? <p className="mt-4 text-small font-semibold text-fg-2">Pass with {PASS_MARK}% to open the next unit. You can take the test as many times as you need.</p> : null}
-      <Button size="lg" onClick={onStart} className="mt-8 h-14 text-lead" autoFocus>
+      {lesson.kind === "exam" ? (
+        <p className="mt-4 text-small font-semibold text-fg-2">
+          Pass with {PASS_MARK}% to open the next unit. You can take the test as
+          many times as you need.
+        </p>
+      ) : null}
+      <Button
+        size="lg"
+        onClick={onStart}
+        className="mt-8 h-14 text-lead"
+        autoFocus
+      >
         Start
       </Button>
     </main>
@@ -1005,9 +1356,22 @@ const kindName: Record<Exercise["kind"], string> = {
   write: "Writing",
 };
 
-function Outline({ lesson, queue, index, missed }: { lesson: LessonContent; queue: Exercise[]; index: number; missed: Set<string> }) {
+function Outline({
+  lesson,
+  queue,
+  index,
+  missed,
+}: {
+  lesson: LessonContent;
+  queue: Exercise[];
+  index: number;
+  missed: Set<string>;
+}) {
   return (
-    <aside className="sticky top-24 hidden h-fit w-72 shrink-0 xl:block" aria-label="Lesson outline">
+    <aside
+      className="sticky top-24 hidden h-fit w-72 shrink-0 xl:block"
+      aria-label="Lesson outline"
+    >
       <div className="glass rounded-xl p-5">
         <p className="text-caption font-bold text-fg-3">Lesson</p>
         <h2 className="font-display text-h3 font-[700]">{lesson.title}</h2>
@@ -1015,9 +1379,22 @@ function Outline({ lesson, queue, index, missed }: { lesson: LessonContent; queu
         <ol className="mt-5 space-y-1.5">
           {queue.map((ex, i) => {
             const retriedLater = queue.slice(i + 1).some((q) => q.id === ex.id);
-            const state = i < index ? (missed.has(ex.id) && retriedLater ? "missed" : "done") : i === index ? "current" : "next";
+            const state =
+              i < index
+                ? missed.has(ex.id) && retriedLater
+                  ? "missed"
+                  : "done"
+                : i === index
+                  ? "current"
+                  : "next";
             return (
-              <li key={`${ex.id}-${i}`} className={cn("flex items-center gap-3 rounded-md px-2.5 py-2 text-small", state === "current" && "bg-ink-soft")}>
+              <li
+                key={`${ex.id}-${i}`}
+                className={cn(
+                  "flex items-center gap-3 rounded-md px-2.5 py-2 text-small",
+                  state === "current" && "bg-ink-soft",
+                )}
+              >
                 <span
                   className={cn(
                     "grid size-6 shrink-0 place-items-center rounded-full text-caption font-bold",
@@ -1028,9 +1405,20 @@ function Outline({ lesson, queue, index, missed }: { lesson: LessonContent; queu
                   )}
                   aria-hidden
                 >
-                  {state === "done" ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
+                  {state === "done" ? (
+                    <Check className="size-3.5" strokeWidth={3} />
+                  ) : (
+                    i + 1
+                  )}
                 </span>
-                <span className={cn("truncate", state === "next" ? "text-fg-3" : "font-semibold")}>{kindName[ex.kind]}</span>
+                <span
+                  className={cn(
+                    "truncate",
+                    state === "next" ? "text-fg-3" : "font-semibold",
+                  )}
+                >
+                  {kindName[ex.kind]}
+                </span>
               </li>
             );
           })}
@@ -1038,18 +1426,28 @@ function Outline({ lesson, queue, index, missed }: { lesson: LessonContent; queu
       </div>
       <div className="glass mt-4 rounded-xl p-5 text-small text-fg-2">
         <p className="font-bold text-fg">Keyboard</p>
-        <p className="mt-1">Press 1, 2 or 3 to pick an answer and Enter to check or continue.</p>
+        <p className="mt-1">
+          Press 1, 2 or 3 to pick an answer and Enter to check or continue.
+        </p>
       </div>
     </aside>
   );
 }
 
-const praise = ["Correct", "That's right", "Exactly", "Well done", "Nicely done"];
+const praise = [
+  "Correct",
+  "That's right",
+  "Exactly",
+  "Well done",
+  "Nicely done",
+];
 
 export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
   return (
     <LessonLang.Provider value={lesson.lang ?? "en-GB"}>
-      <LessonPlayerInner lesson={lesson} />
+      <div className="contents" data-lesson-style={lesson.style}>
+        <LessonPlayerInner lesson={lesson} />
+      </div>
     </LessonLang.Provider>
   );
 }
@@ -1059,7 +1457,9 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
   const [queue, setQueue] = useState<Exercise[]>(lesson.exercises);
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState<Answer>(null);
-  const [phase, setPhase] = useState<Phase>(lesson.brief ? "brief" : "answering");
+  const [phase, setPhase] = useState<Phase>(
+    lesson.brief ? "brief" : "answering",
+  );
   const [result, setResult] = useState<Result | null>(null);
   const [showWhy, setShowWhy] = useState(false);
   const [firstTry, setFirstTry] = useState<Set<string>>(new Set());
@@ -1072,7 +1472,15 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
   const [summary, setSummary] = useState<LessonSummary | null>(null);
   const [celebrated, setCelebrated] = useState(false);
   const [earned, setEarned] = useState(0);
-  const mistakes = useRef<{ lessonId: string; prompt: string; yours: string; correct: string; why: string }[]>([]);
+  const mistakes = useRef<
+    {
+      lessonId: string;
+      prompt: string;
+      yours: string;
+      correct: string;
+      why: string;
+    }[]
+  >([]);
   const goal = dailyXpGoal(readLearner().profile);
 
   useEffect(() => {
@@ -1082,8 +1490,13 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
   }, []);
 
   const ex = queue[index];
-  const questions = useMemo(() => lesson.exercises.filter((e) => !isInfo(e)).length, [lesson.exercises]);
-  const isRetry = ex ? attempted.has(ex.id) && phase === "answering" && !isInfo(ex) : false;
+  const questions = useMemo(
+    () => lesson.exercises.filter((e) => !isInfo(e)).length,
+    [lesson.exercises],
+  );
+  const isRetry = ex
+    ? attempted.has(ex.id) && phase === "answering" && !isInfo(ex)
+    : false;
 
   const record = useCallback(
     (r: Result) => {
@@ -1093,7 +1506,8 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
       setShowWhy(false);
       const firstAttempt = !attempted.has(ex.id);
       setAttempted((s) => new Set(s).add(ex.id));
-      if (r.correct && firstAttempt && !r.practised) setFirstTry((s) => new Set(s).add(ex.id));
+      if (r.correct && firstAttempt && !r.practised)
+        setFirstTry((s) => new Set(s).add(ex.id));
       playSfx(r.correct ? "correct" : "wrong");
       if (!r.correct && firstAttempt && !isInfo(ex)) {
         mistakes.current.push({
@@ -1124,12 +1538,24 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
       const secs = started ? Math.round((Date.now() - started) / 1000) : 0;
       const scored = questions - skipped.size;
       const right = firstTry.size;
-      const xp = XP.completion + right * XP.perFirstTry + (scored > 0 && right === scored ? XP.perfectBonus : 0);
+      const xp =
+        XP.completion +
+        right * XP.perFirstTry +
+        (scored > 0 && right === scored ? XP.perfectBonus : 0);
       setElapsed(secs);
       setEarned(xp);
       setSummary(
         recordLesson(
-          { lessonId: lesson.id, title: lesson.title, xp, correct: right, answered: scored, seconds: secs, words: lesson.words ?? [], mistakes: mistakes.current },
+          {
+            lessonId: lesson.id,
+            title: lesson.title,
+            xp,
+            correct: right,
+            answered: scored,
+            seconds: secs,
+            words: lesson.words ?? [],
+            mistakes: mistakes.current,
+          },
           goal,
         ),
       );
@@ -1143,7 +1569,16 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
     setResult(null);
     setShowWhy(false);
     setPhase("answering");
-  }, [index, queue.length, started, questions, skipped, firstTry, lesson, goal]);
+  }, [
+    index,
+    queue.length,
+    started,
+    questions,
+    skipped,
+    firstTry,
+    lesson,
+    goal,
+  ]);
 
   const skip = useCallback(() => {
     // Skipping audio or speaking costs nothing; the question isn't scored.
@@ -1172,10 +1607,14 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      const typing = target.tagName === "TEXTAREA" || target.tagName === "INPUT";
+      const typing =
+        target.tagName === "TEXTAREA" || target.tagName === "INPUT";
       if (e.key === "Enter" && !e.shiftKey) {
         if (target.tagName === "BUTTON" && !typing) return;
-        if (phase === "feedback" || (ex && isInfo(ex) && phase === "answering")) {
+        if (
+          phase === "feedback" ||
+          (ex && isInfo(ex) && phase === "answering")
+        ) {
           e.preventDefault();
           next();
         } else if (phase === "answering") {
@@ -1188,18 +1627,36 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
       const n = Number(e.key);
       if (!Number.isInteger(n) || n < 1) return;
       if (ex.kind === "choice" && n <= ex.options.length) setAnswer(n - 1);
-      if (ex.kind === "blank" && n <= ex.options.length) setAnswer(ex.options[n - 1]);
+      if (ex.kind === "blank" && n <= ex.options.length)
+        setAnswer(ex.options[n - 1]);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [phase, ex, next, check]);
 
   if (phase === "brief") {
-    return <LessonBrief lesson={lesson} questions={questions} onStart={() => { setStarted(Date.now()); setPhase("answering"); }} onClose={() => router.push(lesson.home ?? "/learn")} />;
+    return (
+      <LessonBrief
+        lesson={lesson}
+        questions={questions}
+        onStart={() => {
+          setStarted(Date.now());
+          setPhase("answering");
+        }}
+        onClose={() => router.push(lesson.home ?? "/learn")}
+      />
+    );
   }
 
   if (phase === "done" && summary?.streakExtended && !celebrated) {
-    return <StreakCelebration from={summary.streakBefore} to={summary.streakAfter} week={lastDays(readLearner(), 7)} onDone={() => setCelebrated(true)} />;
+    return (
+      <StreakCelebration
+        from={summary.streakBefore}
+        to={summary.streakAfter}
+        week={lastDays(readLearner(), 7)}
+        onDone={() => setCelebrated(true)}
+      />
+    );
   }
 
   if (phase === "done") {
@@ -1222,7 +1679,10 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
 
   const progress = Math.round((index / queue.length) * 100);
   const answered = isAnswered(ex, answer);
-  const canSkip = ex.kind === "speak" || (ex.kind === "choice" && Boolean(ex.audio)) || ex.kind === "spell";
+  const canSkip =
+    ex.kind === "speak" ||
+    (ex.kind === "choice" && Boolean(ex.audio)) ||
+    ex.kind === "spell";
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -1245,7 +1705,10 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
             aria-valuemax={100}
             aria-valuenow={progress}
           >
-            <div className="h-full rounded-full bg-[linear-gradient(90deg,#7a4bff,#36c6ff)] shadow-[0_0_12px_rgb(110_120_255/0.8)] transition-[width] duration-500 ease-[var(--ease-standard)]" style={{ width: `${Math.max(progress, 3)}%` }} />
+            <div
+              className="h-full rounded-full bg-[linear-gradient(90deg,#7a4bff,#36c6ff)] shadow-[0_0_12px_rgb(110_120_255/0.8)] transition-[width] duration-500 ease-[var(--ease-standard)]"
+              style={{ width: `${Math.max(progress, 3)}%` }}
+            />
           </div>
           <span className="shrink-0 text-small font-bold text-fg-2 tabular">
             {index + 1}/{queue.length}
@@ -1255,47 +1718,74 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
 
       {/* Body */}
       <div className="mx-auto flex w-full max-w-3xl flex-1 gap-10 xl:max-w-6xl">
-      <main id="main" className="w-full min-w-0 max-w-3xl flex-1 px-5 pb-56 pt-8 sm:px-6 sm:pt-12">
-        {!isInfo(ex) ? (
-          <div className="mb-6">
-            {isRetry ? (
-              <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-3 py-1 text-small font-bold text-warn">
-                <RotateCcw className="size-4" aria-hidden /> Let&apos;s try this one again
+        <main
+          id="main"
+          className="w-full min-w-0 max-w-3xl flex-1 px-5 pb-56 pt-8 sm:px-6 sm:pt-12"
+        >
+          {!isInfo(ex) ? (
+            <div className="mb-6">
+              {isRetry ? (
+                <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-3 py-1 text-small font-bold text-warn">
+                  <RotateCcw className="size-4" aria-hidden /> Let&apos;s try
+                  this one again
+                </p>
+              ) : null}
+              <p className="inline-flex rounded-full bg-brand px-3 py-1 text-caption font-bold text-white">
+                {ex.instruction}
               </p>
-            ) : null}
-            <p className="inline-flex rounded-full bg-brand px-3 py-1 text-caption font-bold text-white">{ex.instruction}</p>
-            {"prompt" in ex ? <h1 className="mt-3 font-display text-h1 font-[700]">{ex.prompt}</h1> : null}
-          </div>
-        ) : (
-          <p className="mb-4 inline-flex rounded-full bg-gold px-3 py-1 text-caption font-bold">{infoLabel(ex)}</p>
-        )}
-        <ExerciseView
-          key={`${ex.id}-${index}`}
-          ex={ex}
-          answer={answer}
-          setAnswer={setAnswer}
-          locked={phase !== "answering"}
-          result={result}
-          onSpeakResult={record}
-        />
-      </main>
-      <div className="pr-6 pt-12">
-        <Outline lesson={lesson} queue={queue} index={index} missed={missed} />
-      </div>
+              {"prompt" in ex ? (
+                <h1 className="mt-3 font-display text-h1 font-[700]">
+                  {ex.prompt}
+                </h1>
+              ) : null}
+            </div>
+          ) : (
+            <p className="mb-4 inline-flex rounded-full bg-gold px-3 py-1 text-caption font-bold">
+              {infoLabel(ex)}
+            </p>
+          )}
+          <ExerciseView
+            key={`${ex.id}-${index}`}
+            ex={ex}
+            answer={answer}
+            setAnswer={setAnswer}
+            locked={phase !== "answering"}
+            result={result}
+            onSpeakResult={record}
+          />
+        </main>
+        <div className="pr-6 pt-12">
+          <Outline
+            lesson={lesson}
+            queue={queue}
+            index={index}
+            missed={missed}
+          />
+        </div>
       </div>
 
       {/* Footer: check bar or feedback panel */}
       <footer
         className={cn(
           "fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] transition-colors",
-          phase === "feedback" && result?.correct && "border-ok-strong/40 bg-[rgb(10_40_40/0.92)] backdrop-blur-xl light:bg-ok-soft",
-          phase === "feedback" && result && !result.correct && "border-bad-strong/40 bg-[rgb(50_14_38/0.92)] backdrop-blur-xl light:bg-bad-soft",
-          phase === "answering" && "border-line bg-[rgb(9_10_36/0.85)] backdrop-blur-xl light:bg-surface",
+          phase === "feedback" &&
+            result?.correct &&
+            "border-ok-strong/40 bg-[rgb(10_40_40/0.92)] backdrop-blur-xl light:bg-ok-soft",
+          phase === "feedback" &&
+            result &&
+            !result.correct &&
+            "border-bad-strong/40 bg-[rgb(50_14_38/0.92)] backdrop-blur-xl light:bg-bad-soft",
+          phase === "answering" &&
+            "border-line bg-[rgb(9_10_36/0.85)] backdrop-blur-xl light:bg-surface",
         )}
       >
         <div className="mx-auto w-full max-w-3xl px-5 py-4 sm:px-6 sm:py-5 xl:max-w-6xl">
           {phase === "feedback" && result ? (
-            <div className="flex flex-col gap-4 animate-rise sm:flex-row sm:items-end sm:justify-between" role="status" aria-live="assertive">
+            <div
+              className="flex flex-col gap-4 animate-rise sm:flex-row sm:items-end sm:justify-between"
+              role="status"
+              aria-live="assertive"
+            >
               <div className="flex min-w-0 items-start gap-3">
                 <span
                   className={cn(
@@ -1303,35 +1793,69 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
                     result.correct ? "bg-ok-strong" : "bg-bad-strong",
                   )}
                 >
-                  {result.correct ? <Check className="size-6" strokeWidth={3} aria-hidden /> : <CircleAlert className="size-6" aria-hidden />}
+                  {result.correct ? (
+                    <Check className="size-6" strokeWidth={3} aria-hidden />
+                  ) : (
+                    <CircleAlert className="size-6" aria-hidden />
+                  )}
                 </span>
                 <div className="min-w-0">
-                  <p className={cn("font-display text-h2 font-[750]", result.correct ? "text-ok" : "text-bad")}>
-                    {result.practised ? "Practised" : result.correct ? praise[index % praise.length] : "Not quite"}
+                  <p
+                    className={cn(
+                      "font-display text-h2 font-[750]",
+                      result.correct ? "text-ok" : "text-bad",
+                    )}
+                  >
+                    {result.practised
+                      ? "Practised"
+                      : result.correct
+                        ? praise[index % praise.length]
+                        : "Not quite"}
                   </p>
                   {!result.correct ? (
                     <p className="mt-0.5 text-fg">
-                      <span className="font-semibold">{ex.kind === "write" ? "A model answer: " : "Correct answer: "}</span>
+                      <span className="font-semibold">
+                        {ex.kind === "write"
+                          ? "A model answer: "
+                          : "Correct answer: "}
+                      </span>
                       <span className="font-bold">{correctAnswerText(ex)}</span>
                     </p>
                   ) : null}
                   {result.heard && !result.correct ? (
-                    <p className="text-small text-fg-2">We heard: “{result.heard}”</p>
+                    <p className="text-small text-fg-2">
+                      We heard: “{result.heard}”
+                    </p>
                   ) : null}
                   {"explanation" in ex && (showWhy || !result.correct) ? (
-                    <p className="mt-2 max-w-[60ch] text-small text-fg-2">{ex.explanation}</p>
+                    <p className="mt-2 max-w-[60ch] text-small text-fg-2">
+                      {ex.explanation}
+                    </p>
                   ) : null}
                   {!result.correct ? (
-                    <p className="mt-2 text-caption font-semibold text-fg-2">Added to your review list. You&apos;ll see it again before the lesson ends.</p>
+                    <p className="mt-2 text-caption font-semibold text-fg-2">
+                      Added to your review list. You&apos;ll see it again before
+                      the lesson ends.
+                    </p>
                   ) : null}
                   {result.correct && !showWhy && "explanation" in ex ? (
-                    <button type="button" onClick={() => setShowWhy(true)} className="mt-1 text-small font-bold text-ok underline-offset-4 hover:underline">
+                    <button
+                      type="button"
+                      onClick={() => setShowWhy(true)}
+                      className="mt-1 text-small font-bold text-ok underline-offset-4 hover:underline"
+                    >
                       Why is this right?
                     </button>
                   ) : null}
                 </div>
               </div>
-              <Button size="lg" variant={result.correct ? "success" : "danger"} onClick={next} className="sm:min-w-44" autoFocus>
+              <Button
+                size="lg"
+                variant={result.correct ? "success" : "danger"}
+                onClick={next}
+                className="sm:min-w-44"
+                autoFocus
+              >
                 Continue
               </Button>
             </div>
@@ -1349,9 +1873,16 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
                   Got it
                 </Button>
               ) : ex.kind === "speak" ? (
-                <span className="text-small text-fg-3">Checked automatically when you stop speaking</span>
+                <span className="text-small text-fg-3">
+                  Checked automatically when you stop speaking
+                </span>
               ) : (
-                <Button size="lg" onClick={check} disabled={!answered} className="min-w-44">
+                <Button
+                  size="lg"
+                  onClick={check}
+                  disabled={!answered}
+                  className="min-w-44"
+                >
                   Check
                 </Button>
               )}
@@ -1368,7 +1899,10 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
         size="sm"
         footer={
           <>
-            <Button variant="secondary" onClick={() => router.push(lesson.home ?? "/learn")}>
+            <Button
+              variant="secondary"
+              onClick={() => router.push(lesson.home ?? "/learn")}
+            >
               Leave lesson
             </Button>
             <Button onClick={() => setQuitOpen(false)} autoFocus>
@@ -1379,7 +1913,8 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
       />
       <noscript>
         <p className="p-6 text-center">
-          Lessons need JavaScript turned on. <Link href="/learn">Go back to your course</Link>.
+          Lessons need JavaScript turned on.{" "}
+          <Link href="/learn">Go back to your course</Link>.
         </p>
       </noscript>
     </div>

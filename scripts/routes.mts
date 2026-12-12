@@ -3,15 +3,44 @@ import { course } from "../src/lib/progress";
 import { units } from "../src/data/curriculum";
 import { screens } from "../src/data/screens";
 import { books } from "../src/data/books";
-import { frenchCourse } from "../src/data/french";
+import { shortCourses } from "../src/data/short-courses";
 const out = new Set<string>();
-for (const s of screens) if (!s.route.includes("[") && !s.route.startsWith("/admin") && !s.route.startsWith("/design")) out.add(s.route);
+for (const s of screens)
+  if (
+    !s.route.includes("[") &&
+    !s.route.startsWith("/admin") &&
+    !s.route.startsWith("/design")
+  )
+    out.add(s.route);
 for (const u of units) out.add(`/learn/unit/${u.id}`);
 for (const l of course.filter((c) => c.ready)) out.add(`/lesson/${l.id}`);
 out.add("/books");
 out.add("/studio");
-for (const r of ["/tools", "/placement", "/tools/daily", "/tools/lightning", "/tools/mock-exam", "/review", "/words", "/handbook", "/pronunciation", "/dictation", "/notebook", "/verify", "/books/my", "/royal", "/chess", "/owner", "/rhymes", "/privacy", "/terms"]) out.add(r);
+for (const r of [
+  "/tools",
+  "/placement",
+  "/tools/daily",
+  "/tools/lightning",
+  "/tools/mock-exam",
+  "/review",
+  "/words",
+  "/handbook",
+  "/pronunciation",
+  "/dictation",
+  "/notebook",
+  "/verify",
+  "/books/my",
+  "/royal",
+  "/chess",
+  "/owner",
+  "/rhymes",
+  "/privacy",
+  "/terms",
+])
+  out.add(r);
 for (const b of books) out.add(`/books/${b.id}`);
-out.add("/french");
-for (const l of frenchCourse) out.add(`/lesson/fr/${l.id}`);
+for (const c of Object.values(shortCourses)) {
+  out.add(c.home);
+  for (const l of c.list) out.add(`/lesson/${c.key}/${l.id}`);
+}
 console.log([...out].join("\n"));

@@ -969,3 +969,14 @@ html.calm-motion :is(.rh-twinkle, .rh-bigstar, .rh-bob, .rh-wave, .rh-stone) { a
 .castle-flag { fill: #e8b23a; transform-box: fill-box; transform-origin: left center; animation: flag-wave 4s ease-in-out infinite alternate; }
 @keyframes flag-wave { from { transform: skewY(-4deg) scaleX(0.94); } to { transform: skewY(3deg) scaleX(1); } }
 html.calm-motion .castle-flag { animation: none; }
+
+/* Code lessons (the Coding course): code in a typewriter face, indentation kept, no listen buttons. */
+[data-lesson-style="code"] :is(.lesson-ex-text, .lesson-line, .lesson-answer, .lesson-blank, .lesson-token) {
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  letter-spacing: 0;
+}
+[data-lesson-style="code"] :is(.lesson-ex-text, .lesson-line) { white-space: pre-wrap; }
+[data-lesson-style="code"] .lesson-ex-text { font-size: clamp(17px, 2.2vw, 24px); font-weight: 600; }
+[data-lesson-style="code"] .lesson-blank { font-size: clamp(20px, 2.6vw, 28px); font-weight: 600; white-space: pre-wrap; }
+[data-lesson-style="code"] .lesson-speak { display: none; }
+[data-lesson-style="code"] .lesson-token { width: 100%; text-align: left; white-space: pre; }
