@@ -175,3 +175,13 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Both panels are shorter: the side panel hugs its content, the top bar is slimmer with 38px glass icon buttons.
 - Every card and panel uses thick liquid glass: bevelled rim (light top-left, shade bottom-right), gloss band, inner glow, lifted shadow.
 - Checked: typecheck, lint, build, 337 pages 0 problems, setup journey, rail / peek / pin / reload by day and night, the gliding pill lines up in every state.
+
+## 2026-12-12: Real sky, Wisdawn Pass, app icons, dock, full-body avatars, the island
+
+- Studied the owner's reference (a filmed sky, which is a video) and built our own procedural sky instead: `sky-engine.ts` + `sky-shaders.ts` + `sky-canvas.tsx`. Pass 1 draws the air with single scattering (Rayleigh, Mie, ozone) into a small texture when the time of day or weather changes. Pass 2 ray-marches volumetric clouds on a spherical shell (self-shadowing, multiple-scattering approximation, aerial haze), cirrus, and the river (wind waves, Fresnel, glitter; it mirrors the previous frame's sky). Pass 3 at full resolution adds stars, the Milky Way, the moon, the sun's disc and bloom, light shafts and lens flare. The sun keeps its fixed place on screen; its "real" height sets the light's colour. About 30 fps on computers, 20 on phones, drops to the lighter version if a device cannot keep up, pauses when hidden, one still frame with Calm motion. Software rendering and no WebGL keep the CSS sky. Replaced `cloud-canvas.tsx` and `water.tsx`.
+- Wisdawn Pass (`wisdawn-pass.tsx`, `my-pass.tsx`, `/card`): `motion` springs for tilt and flip, CSS foil masked by our own shard and crest patterns, QR from the `qrcode` package (drawn as SVG cells), share link.
+- App icons (`app-icons.tsx`) with our own glyphs; side dock magnification (`useMagnify` in the app shell: cosine bump, neighbours slide apart, icon under the pointer stays put); the hover peek was removed because hover now magnifies (the pin still opens the full panel). More menu is a launcher grid.
+- Full-body avatar (`avatar-figure.tsx`): PersonAvatar gained `part="head"` so the figure reuses the learner's own face and hair. Animated light ring on round avatars.
+- Wisdawn Island (`dynamic-island.tsx`) replaces the clock chip; the bar folds into the island on scroll instead of hiding.
+- Fixed the boot script referencing an undefined variable.
+- Checked: typecheck, lint, content check, build, 339 pages 0 problems, lab renders of every time of day and weather, phone size, card tilt and flip, dock magnification, island states.

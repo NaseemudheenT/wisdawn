@@ -43,6 +43,7 @@ See `ARCHITECTURE.md` for detail.
 |---|---|---|
 | Web app | Next.js 16 (App Router, Cache Components), React 19, TypeScript | One codebase for UI and server; first-class on Vercel |
 | Styling | Tailwind CSS 4 with CSS-variable design tokens | Light and dark themes from one token set |
+| Motion and graphics | `motion` for springs and layout morphs; our own WebGL shaders for the sky; three.js for the 3D chess set | Smooth, native-feeling motion; a real sky without video files |
 | Fonts | Bricolage Grotesque (display), Atkinson Hyperlegible Next (text), self-hosted via Fontsource | No runtime font requests; legibility for beginners |
 | Hosting | Vercel | Requested; zero-config for Next.js |
 | Backend | Next.js route handlers and server actions (TypeScript) instead of a separate FastAPI service | One deploy target on Vercel, shared types, less to operate. Revisit if heavy speech processing needs Python workers |
@@ -53,7 +54,7 @@ See `ARCHITECTURE.md` for detail.
 
 ## Status, 12 Dec 2026
 
-Live in code: English, Chess, French and Spanish (A1 starters) and Coding (Python basics) courses, the 3D chess set, 74 features in `FEATURE_CHECKLIST.md`, the AI tutor (needs `ANTHROPIC_API_KEY`), the cloud account and owner live numbers (need the Supabase keys). Code is on GitHub at NaseemudheenT/wisdawn; Vercel deploys from there.
+Live in code: English, Chess, French and Spanish (A1 starters) and Coding (Python basics) courses, the 3D chess set, our own real-time WebGL sky (atmosphere, volumetric clouds, river, stars and moon), the holographic Wisdawn Pass, Wisdawn app icons with a magnifying dock, full-body avatars, the Wisdawn Island in the top bar, 102 features in `FEATURE_CHECKLIST.md`, the AI tutor (needs `ANTHROPIC_API_KEY`), the cloud account and owner live numbers (need the Supabase keys). Code is on GitHub at NaseemudheenT/wisdawn; Vercel deploys from there.
 
 ## What is real in Phase 01, and what is sample (historical)
 

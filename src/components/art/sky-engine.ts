@@ -201,9 +201,15 @@ export type SkyEngine = {
   dispose: () => void;
 };
 
-export function createSkyEngine(canvas: HTMLCanvasElement, opts: { quality: "high" | "low"; onLost?: () => void }): SkyEngine | null {
-  const gl = canvas.getContext("webgl", { antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: "default" });
+export function createSkyEngine(canvas: HTMLCanvasElement, opts: { quality: "high" | "low"; onLost?: () => void; force?: boolean }): SkyEngine | null {
+  // Without a real graphics chip (software rendering) the light CSS sky is kinder to the device.
+  const gl = canvas.getContext("webgl", { antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: "default", failIfMajorPerformanceCaveat: !opts.force });
   if (!gl) return null;
+  if (!opts.force) {
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+    if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name)) return null;
+  }
   const hi = opts.quality === "high";
   const defs = hi ? "#define STEPS 32\n#define LSTEPS 4\n#define RSTEPS 9\n" : "#define STEPS 16\n#define LSTEPS 3\n#define RSTEPS 6\n";
 

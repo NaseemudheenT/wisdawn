@@ -192,3 +192,17 @@ Design and animation (25)
 - [x] 89. Menu panels in the owner's chosen style: glossy glass rail with a gliding white pill (sidebar, top bar, phone dock)
 - [x] 90. Slim side rail by default with tips; the full panel glides out on hover and can be pinned open
 - [x] 91. Shorter panels and thick liquid glass on every card
+
+## Real sky, Wisdawn Pass, app icons, island (12 Dec 2026)
+
+- [x] 92. Our own WebGL sky engine: real atmospheric scattering (Rayleigh, Mie and ozone) for every time of day, so dawn is gold, noon deep blue and dusk rose and orange
+- [x] 93. Volumetric clouds on a layer that curves with the Earth, lit by the sun or moon (self-shadowing, silver linings, darker bases), drifting with the wind; high cirrus streaks; every weather (clear, cloudy, rain, storm, snow, fog)
+- [x] 94. The river mirrors the sky and clouds (Fresnel, wind waves, a glitter path under the sun or moon)
+- [x] 95. Night sky: twinkling stars of different colours, the Milky Way with dust lanes, the full moon with its real seas and Tycho's rays, London's light glowing on low cloud
+- [x] 96. Sun bloom, light shafts through gaps in the cloud and a faint lens flare; light CSS sky on devices without a graphics chip or WebGL
+- [x] 97. The Wisdawn Pass: every learner's holographic member card (tilt, security hologram, guilloché, gold seal chip, flip) with a QR code that opens a shareable /card page
+- [x] 98. Our own app icons: glossy squircle tiles with Wisdawn-drawn glyphs for every main page, in the side dock, phone dock and the More launcher
+- [x] 99. The side dock magnifies like the macOS dock, with a hop when an icon is opened and a dot under the open page
+- [x] 100. Full-body avatars in the Wisdawn style (same face and hair, the chosen top, trousers and trainers), on the profile and as a preview in the avatar builder
+- [x] 101. A living ring of light around round avatars
+- [x] 102. The Wisdawn Island in the top bar: a live capsule that morphs between the clock and weather, today's goal, the streak, rewards and the next lesson, bursts with "+XP", opens into a live panel, and folds the bar into just the island while scrolling

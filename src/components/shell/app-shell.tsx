@@ -32,7 +32,7 @@ import { PersonAvatar } from "@/components/art/objects";
 import { ProgressBar } from "@/components/ui/primitives";
 import { ThemeToggle, useTheme } from "./preview";
 import { ControlCenter } from "./control-center";
-import { SkyChip } from "./sky-chip";
+import { DynamicIsland } from "./dynamic-island";
 
 export function StatPills({ className }: { className?: string }) {
   const s = useLearner();
@@ -498,10 +498,8 @@ function TopBar({ onMore }: { onMore: () => void }) {
     : 0;
   return (
     <header
-      className={cn(
-        "top-glass sticky top-3 z-40 mx-3 mt-3 rounded-full transition-transform duration-300 lg:ml-4",
-        hidden && "-translate-y-[130%]",
-      )}
+      data-compact={hidden}
+      className="top-glass top-island sticky top-3 z-40 mx-3 mt-3 rounded-full lg:ml-4"
     >
       <div className="mx-auto flex h-[52px] w-full max-w-[1240px] items-center gap-2.5 px-2 sm:px-3 lg:h-[54px] lg:pl-2 lg:pr-2">
         <Link
@@ -538,8 +536,10 @@ function TopBar({ onMore }: { onMore: () => void }) {
             aria-hidden
           />
         </form>
-        <StatPills className="ml-auto" />
-        <SkyChip />
+        <div className="island-wrap mx-auto hidden md:flex">
+          <DynamicIsland />
+        </div>
+        <StatPills className="ml-auto md:ml-0" />
         <ThemeToggle className="hidden sm:block" />
         <ControlCenter />
         <Link

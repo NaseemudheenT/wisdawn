@@ -73,7 +73,11 @@ export function SkyCanvas() {
     };
     const boot = () => {
       engine?.dispose();
-      engine = createSkyEngine(canvas, { quality, onLost: fallback });
+      let force = false;
+      try {
+        force = localStorage.getItem("wisdawn-sky") === "force";
+      } catch {}
+      engine = createSkyEngine(canvas, { quality, onLost: fallback, force });
       if (!engine) return fallback();
       engine.resize(canvas.clientWidth, canvas.clientHeight);
       engine.set(readInput(canvas));
