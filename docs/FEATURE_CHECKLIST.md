@@ -1,0 +1,155 @@
+# Feature checklist
+
+Status: ✅ implemented and tested · 🟡 partly built · ⏳ not started.
+"Tested" means: production build passes, every route loads without errors in Chrome, every lesson's answer key is
+validated (`npm run check:content`), and an automated browser plays the whole journey (start, setup, three lessons,
+missions, practice, every account page, theme switch).
+
+## Brand, design and shell
+| Feature | Status |
+|---|---|
+| Wisdawn brand: sunrise-behind-a-W mark, lowercase rounded wordmark, favicon and touch icon | ✅ |
+| Course switcher (English live; more languages, chess and coding announced) | ✅ |
+| Rounded type system (Fredoka display, Nunito text, Atkinson for IPA) | ✅ |
+| Night theme (default) and London-morning day theme; animated sun/moon switch; circular theme reveal | ✅ |
+| London skyline art in night and morning versions (Elizabeth Tower, London Eye, Tower Bridge, the Shard, red bus) | ✅ |
+| Live sky: sunrise with volumetric clouds and birds by day; moonrise, stars and shooting stars by night | ✅ |
+| Live 3D: pointer parallax, tilting cards, floating art (all motion off with Reduce motion) | ✅ |
+| Living streak flame, streak celebration, confetti, counting-up results, gem bursts | ✅ |
+| Cinematic start screen: emblem, then name letter by letter, then Start | ✅ |
+| Desktop-first layout with sidebar, top bar and right panel; phone layout with bottom bar | ✅ |
+
+## Learner flow and tracking (stored on the device, no account)
+| Feature | Status |
+|---|---|
+| Profile setup shown once: name, avatar builder, language, country, age, level, goals, daily goal | ✅ |
+| Returning learners: Start becomes Continue and goes straight to Home; /setup redirects to Home | ✅ |
+| Edit profile, change daily goal, sound effects, theme, download progress, reset, delete everything | ✅ |
+| XP, daily goal, streak (with streak freezes), gems, words learned, accuracy, minutes, history | ✅ |
+| Activity map (20 weeks), monthly streak calendar, personal bests | ✅ |
+| Lessons unlock in order from the chosen starting level; earlier units stay open | ✅ |
+| Mistakes saved with the learner's answer, correct answer and explanation; mark as fixed | ✅ |
+| Daily, weekly and monthly missions with gem rewards; unit chests | ✅ |
+| 12 achievements computed from real activity | ✅ |
+| Weekly practice league (practice rivals; real learners need online accounts) | 🟡 |
+| Shop: streak freezes for gems | ✅ |
+| Pre-A1 certificate after the final assessment (print or save as PDF) | ✅ |
+| Notifications built from real state (rewards ready, streak at risk, mistakes, achievements) | ✅ |
+| Sync across devices, online accounts | ⏳ Phase 08 |
+
+## Learning content
+| Feature | Status |
+|---|---|
+| Lesson player: teaching screens, 8 exercise types, feedback, retry, completion, sound effects | ✅ |
+| Teaching method from the master course spec: lesson brief (what, why, where), guided discovery ("Notice the pattern"), rule tables, mistakes to avoid, model dialogues, reading, real-world tasks with criteria feedback and a second attempt, "You can now…" can-do statements | ✅ |
+| Pass mark of 70% on unit tests and final assessments; a test only counts once passed | ✅ |
+| Full course map Pre-A1 to C2 (61 units, 376 lessons) with outcomes, grammar, vocabulary and pronunciation syllabi and a completion task per level | ✅ |
+| Pre-A1 Foundations: 6 units, 72 lessons, all written | ✅ |
+| A1 Beginner: 9 units, 69 lessons, all written (grammar by discovery, dialogues, readings, tasks, unit tests, final assessment) | ✅ |
+| Level report: estimated level ("not an official CEFR result"), tests taken, recommended next steps | ✅ |
+| Certificates for Pre-A1 and A1 (print or save as PDF) | ✅ |
+| Practice session (mixed) and 9 skill labs drawing on finished lessons | ✅ |
+| Dictionary: any English word, with pronunciation audio and examples (Free Dictionary API) | ✅ |
+| Listening via browser text-to-speech (en-GB); speaking via browser speech recognition | ✅ |
+| Stories and grammar reference | 🟡 (one complete story and one complete grammar topic) |
+| A2 to C2 lesson content | ⏳ course maps and lesson titles are live; lessons are being written (shown as "In preparation") |
+| Placement test | ⏳ setup question sets the starting unit for now |
+| AI tutor and conversation partner | ⏳ Phase 07 (screens built, marked "coming soon") |
+
+## Internal tools
+| Feature | Status |
+|---|---|
+| Admin panel and design-system gallery | 🟡 built; hidden from the public site unless `WISDAWN_INTERNAL=true` |
+
+## Sky, sound and creative features (11 Dec 2026)
+
+| Feature | Status |
+|---|---|
+| Sky follows the learner's clock: morning, day, evening, night (Auto); Day/Night by hand | ✅ |
+| Top-bar day/night switch hidden in Auto | ✅ |
+| Weather every two days: clear, cloudy, rain, snow, fog, thunderstorm; choose in Settings | ✅ |
+| Calm music and nature sounds following the sky | ✅ |
+| New brand mark and icons | ✅ |
+| Full avatar builder (face, hair, facial hair, glasses, headwear, clothes, background) | ✅ |
+| Glass lesson buttons | ✅ |
+| Books: 5 graded classics, 3D shelf, open-book reader, page turns, read-aloud with word highlight, tap for meaning, saved place | ✅ |
+| Studio: poems/stories/journals/letters, rhyme finder, syllables, checks, saved pieces; rhythm chants | ✅ |
+
+## 50 new features (11 Dec 2026, late)
+
+Learning (25)
+- [x] 1. Placement test that adapts and moves your starting unit (/placement)
+- [x] 2. Daily challenge, the same ten questions all day, with gems (/tools/daily)
+- [x] 3. Lightning round, 60 seconds, personal best (/tools/lightning)
+- [x] 4. Mock exam, 30 questions in 20 minutes, score per unit (/tools/mock-exam)
+- [x] 5. Smart review with spaced repetition (/review)
+- [x] 6. Flashcards that turn over in 3D
+- [x] 7. My words with meanings, audio and strength (/words)
+- [x] 8. Save any word from a book to My words
+- [x] 9. Word of the day on Home, with Listen and Save
+- [x] 10. Notebook with notes per lesson (/notebook)
+- [x] 11. Bookmark lessons from the path
+- [x] 12. Lesson handbook: every rule from the lessons, searchable (/handbook)
+- [x] 13. Common-mistake cards in the handbook
+- [x] 14. Sound trainer with 20 minimal pairs (/pronunciation)
+- [x] 15. Say-it check with speech recognition in the sound trainer
+- [x] 16. Dictation with word-by-word marking (/dictation)
+- [x] 17. Your own books: EPUB, PDF, TXT, HTML, Markdown (/books)
+- [x] 18. Read your books in the Wisdawn reader with read-aloud
+- [x] 19. Speak along: read aloud and get each word marked
+- [x] 20. XP for finished chapters
+- [x] 21. XP for writing in the Studio
+- [x] 22. Study plan with a finish date
+- [x] 23. Printable progress report
+- [x] 24. Certificate codes and verification (/verify)
+- [x] 25. Focus timer (25/5) that logs study time
+
+Design and animation (25)
+- [x] 26. New logo and app icons
+- [x] 27. Sun-dot wordmark, also on the start screen
+- [x] 28. A different city every day (London, Edinburgh, Oxford, Cambridge)
+- [x] 29. River with reflections and ripples
+- [x] 30. Sun and moon glitter on the water
+- [x] 31. Riverboat, punt and swans
+- [x] 32. Embankment lamps that light at dusk
+- [x] 33. Festive bulbs in December
+- [x] 34. Sun and moon on real arcs through the day
+- [x] 35. Rainbows after rain
+- [x] 36. Planes with contrails; blinking lights at night
+- [x] 37. Autumn leaves and spring petals
+- [x] 38. Few, some or many clouds, with daily wind
+- [x] 39. Snow settling on roofs
+- [x] 40. Control Center with live sky tile
+- [x] 41. iPhone-style Settings
+- [x] 42. Time, weather and city chip in the top bar
+- [x] 43. Glass lesson buttons in every theme
+- [x] 44. Friendlier avatar faces
+- [x] 45. Glass folder for your books, with animation
+- [x] 46. Larger text option
+- [x] 47. Calm motion option
+- [x] 48. Keyboard shortcuts overlay
+- [x] 49. Tools hub with colour-coded tools
+- [x] 50. Clean print layout for reports and certificates
+
+## 20 more features (12 Dec 2026), making 70
+
+- [x] 51. Royal 3D chess board with turned pieces, gold crowns and gliding moves
+- [x] 52. Four boards: Royal marble, Walnut, Emerald, Midnight glow
+- [x] 53. Three piece sets: Pearl and onyx, Gold and silver, Crystal
+- [x] 54. Night glow on the chess board (bloom, gold light, glowing rim)
+- [x] 55. A 15-lesson chess course with ten engine-checked puzzles
+- [x] 56. The background follows the course (London for English, a royal castle for Chess, Paris ready)
+- [x] 57. Famous-building avatar backgrounds
+- [x] 58. The Elizabeth Tower clock shows your real time
+- [x] 59. Date of birth and gender in setup; age worked out every day
+- [x] 60. Age-aware app: greetings, avatar age, pace, words, home suggestions
+- [x] 61. Birthday wishes on Home
+- [x] 62. Wisdawn ID from your name (letters and . _ - ~, no numbers)
+- [x] 63. One-step Face ID or passkey sign-in at setup; sign in from the first page
+- [x] 64. Daily reminder notifications at your chosen time
+- [x] 65. AES-256 encrypted backups with restore
+- [x] 66. Privacy policy and Terms of use
+- [x] 67. Floating glass menu and top bar; the top bar hides while you scroll down
+- [x] 68. Sing-along rhymes with words that light up
+- [x] 69. Swipe right to delete with Undo
+- [x] 70. Live spelling and grammar check with one-tap fixes
