@@ -845,6 +845,9 @@ html.dark :is(.side-glass, .top-glass) { background: rgb(12 14 48 / 0.32); borde
 .library-board { display: block; width: 172px; height: 14px; margin-top: -12px; border-radius: 3px; background: linear-gradient(180deg, #a8743c, #6b4219 60%, #4a2b10); box-shadow: 0 6px 10px -2px rgb(0 0 0 / 0.55); }
 @keyframes ch-talk { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-3deg); } }
 
+/* The chess-set gallery: a dark studio wall, like a printed catalogue of sets. */
+.chess-gallery { background: radial-gradient(ellipse at 50% 0%, #3a3d44, #17181b 70%); }
+
 /* Wisdawn chess boards (2D): seven sets, each a frame with engraved names, squares and pieces. */
 .chess-frame { --line: transparent; background: var(--frame); box-shadow: var(--edge); }
 .chess-frame .chess-light, .chess-thumb .chess-light { background: var(--light); }
