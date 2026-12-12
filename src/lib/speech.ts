@@ -20,7 +20,8 @@ export function speak(text: string, { rate = 0.9, accent = "en-GB", pitch = 1 }:
   const voice =
     voices.find((v) => v.lang === accent && /natural|neural|premium|enhanced/i.test(v.name)) ??
     voices.find((v) => v.lang === accent) ??
-    voices.find((v) => v.lang.startsWith("en"));
+    voices.find((v) => v.lang.replace("_", "-").startsWith(accent.slice(0, 2))) ??
+    (accent.startsWith("en") ? voices.find((v) => v.lang.startsWith("en")) : undefined);
   if (voice) u.voice = voice;
   u.lang = voice?.lang ?? accent;
   u.rate = rate;
