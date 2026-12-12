@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Check, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ChessGame } from "./chess-game";
@@ -23,6 +23,16 @@ export function ChessHome() {
   const [tab, setTab] = useState<"play" | "puzzles" | "learn">("learn");
   const [p, setP] = useState(0);
   const [playing, setPlaying] = useState<string | null>(null);
+  // /chess?lesson=<id> (from the learning plan on Home) opens that lesson straight away.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("lesson");
+    if (!id || !CHESS_COURSE.some((l) => l.id === id)) return;
+    const t = window.setTimeout(() => {
+      setTab("learn");
+      setPlaying(id);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, []);
   const board = useSyncExternalStore(noop, readBoard, () => DEFAULT_BOARD);
   const pieces = useSyncExternalStore(noop, readPieces, () => DEFAULT_PIECES);
   const [done, setDone] = useState<string[]>(() => {

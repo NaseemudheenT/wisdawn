@@ -510,10 +510,63 @@ function useHideOnScroll() {
   return hidden;
 }
 
-function TopBar({ onMore }: { onMore: () => void }) {
+/** Search folds into a round button and opens into a field inside the island, like a live activity. */
+function SearchPill({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => void }) {
   const router = useRouter();
-  const hidden = useHideOnScroll();
   const [q, setQ] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <form
+      role="search"
+      data-open={open}
+      className="search-pill relative hidden items-center md:flex"
+      onSubmit={(e) => {
+        e.preventDefault();
+        router.push(`/dictionary${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+        setOpen(false);
+      }}
+    >
+      <label htmlFor="global-search" className="sr-only">
+        Search words, lessons and rules
+      </label>
+      <button
+        type="button"
+        className="dock-icon shrink-0"
+        aria-label={open ? "Close search" : "Search anything"}
+        aria-expanded={open}
+        onClick={() => {
+          const next = !open;
+          setOpen(next);
+          if (next) window.setTimeout(() => input.current?.focus(), 60);
+        }}
+      >
+        <Search className="size-5" strokeWidth={2.4} aria-hidden />
+      </button>
+      <input
+        ref={input}
+        id="global-search"
+        value={q}
+        tabIndex={open ? 0 : -1}
+        onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+        onBlur={() => !q && setOpen(false)}
+        placeholder="Search words, lessons, rules…"
+        className="search-pill-input dock-ask h-[38px] rounded-full px-4 text-small font-semibold text-fg placeholder:text-fg-2 focus:outline-none focus:ring-4 focus:ring-ink/20"
+      />
+    </form>
+  );
+}
+
+/**
+ * The top panel is one Dynamic Island in the middle of the page: it opens out of the island when the page loads,
+ * folds back into the island while you scroll down to read, and opens again when you scroll up, point at it or
+ * use the keyboard.
+ */
+function TopBar({ onMore }: { onMore: () => void }) {
+  const scrolledDown = useHideOnScroll();
+  const [hover, setHover] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const compact = scrolledDown && !hover && !searchOpen;
   const s = useLearner();
   const m = s ? missions(s) : null;
   const ready = m
@@ -523,89 +576,76 @@ function TopBar({ onMore }: { onMore: () => void }) {
     : 0;
   return (
     <header
-      data-compact={hidden}
-      className="top-glass top-island sticky top-3 z-40 mx-3 mt-3 rounded-full lg:ml-4"
+      data-compact={compact}
+      onPointerEnter={() => setHover(true)}
+      onPointerLeave={() => setHover(false)}
+      onFocus={(e) => {
+        // Keyboard focus opens the island; a mouse click leaves it free to fold away on scroll.
+        if ((e.target as HTMLElement).matches?.(":focus-visible")) setHover(true);
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setHover(false);
+      }}
+      className="top-glass top-island sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full"
     >
-      <div className="mx-auto flex h-[48px] w-full max-w-[1240px] items-center gap-2 px-1.5 sm:px-2 lg:h-[50px]">
-        <Link
-          href="/home"
-          className="rounded-md lg:hidden"
-          aria-label="Wisdawn home"
-        >
-          <Logo size={26} wordmark={false} />
-        </Link>
-        <form
-          role="search"
-          className="relative hidden max-w-md flex-1 md:block"
-          onSubmit={(e) => {
-            e.preventDefault();
-            router.push(`/dictionary${q ? `?q=${encodeURIComponent(q)}` : ""}`);
-          }}
-        >
-          <label htmlFor="global-search" className="sr-only">
-            Search words, lessons and rules
-          </label>
-          <span
-            className="dock-orb pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2"
-            aria-hidden
-          />
-          <input
-            id="global-search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search anything…"
-            className="dock-ask h-[38px] w-full rounded-full pl-11 pr-10 text-small font-semibold text-fg placeholder:text-fg-2 focus:outline-none focus:ring-4 focus:ring-ink/20"
-          />
-          <Search
-            className="pointer-events-none absolute right-4 top-1/2 size-[15px] -translate-y-1/2 text-fg-3"
-            aria-hidden
-          />
-        </form>
-        <div className="island-wrap mx-auto hidden md:flex">
+      <div className="flex h-[52px] items-center px-1.5">
+        <div className="island-side island-left">
+          <Link
+            href="/home"
+            className="grid size-10 place-items-center rounded-full lg:hidden"
+            aria-label="Wisdawn home"
+          >
+            <Logo size={26} wordmark={false} />
+          </Link>
+          <SearchPill open={searchOpen} setOpen={setSearchOpen} />
+        </div>
+        <div className="island-wrap flex">
           <DynamicIsland />
         </div>
-        <StatPills className="ml-auto md:ml-0" />
-        <ThemeToggle className="hidden sm:block" />
-        <ControlCenter />
-        <Link
-          href="/notifications"
-          className="dock-icon"
-          aria-label={
-            ready ? `Notifications, ${ready} rewards ready` : "Notifications"
-          }
-        >
-          <Bell className="size-5" aria-hidden />
-          {ready ? (
-            <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-bad-strong text-[10px] font-bold text-white ring-2 ring-canvas">
-              {ready}
-            </span>
-          ) : null}
-        </Link>
-        <Link
-          href="/profile"
-          className="hidden rounded-full sm:block"
-          aria-label="Your profile"
-        >
-          {s?.profile ? (
-            <PersonAvatar
-              look={s.profile.look}
-              name={s.profile.name}
-              size={36}
-              ring
-            />
-          ) : (
-            <span className="block size-9 rounded-full bg-subtle" />
-          )}
-        </Link>
-        <button
-          type="button"
-          onClick={onMore}
-          className="dock-icon lg:hidden"
-          aria-label="More destinations"
-          aria-haspopup="dialog"
-        >
-          <LayoutGrid className="size-5" aria-hidden />
-        </button>
+        <div className="island-side island-right">
+          <StatPills className="hidden md:flex" />
+          <ThemeToggle className="hidden sm:block" />
+          <ControlCenter />
+          <Link
+            href="/notifications"
+            className="dock-icon"
+            aria-label={
+              ready ? `Notifications, ${ready} rewards ready` : "Notifications"
+            }
+          >
+            <Bell className="size-5" strokeWidth={2.4} aria-hidden />
+            {ready ? (
+              <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-bad-strong text-[10px] font-bold text-white ring-2 ring-canvas">
+                {ready}
+              </span>
+            ) : null}
+          </Link>
+          <Link
+            href="/profile"
+            className="hidden rounded-full sm:block"
+            aria-label="Your profile"
+          >
+            {s?.profile ? (
+              <PersonAvatar
+                look={s.profile.look}
+                name={s.profile.name}
+                size={36}
+                ring
+              />
+            ) : (
+              <span className="block size-9 rounded-full bg-subtle" />
+            )}
+          </Link>
+          <button
+            type="button"
+            onClick={onMore}
+            className="dock-icon lg:hidden"
+            aria-label="More destinations"
+            aria-haspopup="dialog"
+          >
+            <LayoutGrid className="size-5" strokeWidth={2.4} aria-hidden />
+          </button>
+        </div>
       </div>
     </header>
   );

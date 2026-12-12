@@ -4,6 +4,8 @@ import { WaterCanvas } from "./water";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { courseFor, type Scene } from "@/lib/courses";
+import { useScene } from "@/lib/scene-pref";
+import { RiverLife } from "./river-life";
 
 /**
  * London on the horizon of every page and the Thames in front of it, coloured by the
@@ -699,8 +701,11 @@ function useTowerClock() {
 
 export function World() {
   useTowerClock();
-  // The place follows the course: London for English, the royal castle for Chess.
-  const place = courseFor(usePathname()).scene;
+  // The place follows the course (London for English, the royal castle for Chess), unless a city
+  // was chosen in the Control Center.
+  const course = courseFor(usePathname()).scene;
+  const choice = useScene();
+  const place = choice === "auto" ? course : choice;
   const lamps = Array.from({ length: 10 }, (_, i) => i * 10 + 5);
   return (
     <div
@@ -728,6 +733,7 @@ export function World() {
             <PlaceSkyline place={place} className="block h-full w-full" />
           </div>
           <Ripples />
+          <RiverLife scene={place} />
           <div className="glitter glitter-sun" />
           <div className="glitter glitter-moon" />
         </div>

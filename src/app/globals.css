@@ -596,8 +596,8 @@ html[data-phase="night"] .water { --w-ripple: #c8d4ff; }
 .water-sky { position: absolute; inset: 0 0 auto 0; height: 45%; background: linear-gradient(180deg, rgb(255 255 255 / 0.22), transparent); }
 html.dark .water-sky { background: linear-gradient(180deg, rgb(255 255 255 / 0.06), transparent); }
 /* The city upside down in the river, broken into bands by the moving water and fading with distance */
-.water-reflection { position: absolute; left: -40px; right: -40px; top: 0; height: var(--city-h); transform-origin: top; opacity: 0.38; filter: blur(1.2px) saturate(0.85); -webkit-mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.55) 22%, transparent 48%), repeating-linear-gradient(180deg, #000 0 2px, rgb(0 0 0 / 0.25) 2px 5px); -webkit-mask-composite: source-in; mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.55) 22%, transparent 48%), repeating-linear-gradient(180deg, #000 0 2px, rgb(0 0 0 / 0.25) 2px 5px); mask-composite: intersect; animation: reflect-wave 7s ease-in-out infinite alternate; }
-.water-reflection-2 { opacity: 0.2; filter: blur(2px); animation-duration: 5s; animation-direction: alternate-reverse; -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 40%), repeating-linear-gradient(180deg, transparent 0 3px, #000 3px 5px); mask-image: linear-gradient(180deg, #000 0%, transparent 40%), repeating-linear-gradient(180deg, transparent 0 3px, #000 3px 5px); }
+.water-reflection { position: absolute; left: -40px; right: -40px; top: 0; height: var(--city-h); transform-origin: 50% 50%; opacity: 0.38; filter: blur(1.2px) saturate(0.85); -webkit-mask-image: linear-gradient(0deg, #000 0%, rgb(0 0 0 / 0.55) 22%, transparent 48%), repeating-linear-gradient(180deg, #000 0 2px, rgb(0 0 0 / 0.25) 2px 5px); -webkit-mask-composite: source-in; mask-image: linear-gradient(0deg, #000 0%, rgb(0 0 0 / 0.55) 22%, transparent 48%), repeating-linear-gradient(180deg, #000 0 2px, rgb(0 0 0 / 0.25) 2px 5px); mask-composite: intersect; animation: reflect-wave 7s ease-in-out infinite alternate; }
+.water-reflection-2 { opacity: 0.2; filter: blur(2px); animation-duration: 5s; animation-direction: alternate-reverse; -webkit-mask-image: linear-gradient(0deg, #000 0%, transparent 40%), repeating-linear-gradient(180deg, transparent 0 3px, #000 3px 5px); mask-image: linear-gradient(0deg, #000 0%, transparent 40%), repeating-linear-gradient(180deg, transparent 0 3px, #000 3px 5px); }
 @keyframes reflect-wave { from { transform: scaleY(-1) translateX(-2px) skewX(-0.4deg); } to { transform: scaleY(-1) translateX(2px) skewX(0.4deg); } }
 .water-ripples { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ripple { animation: ripple 9s ease-in-out infinite alternate; }
@@ -1096,9 +1096,9 @@ html.calm-motion .castle-flag { animation: none; }
 /* With the WebGL clouds running, the SVG clouds step aside. */
 .sky[data-gl-clouds] :is(.clouds, .wx-clouds, .cirrus) { display: none; }
 .water[data-gl] :is(.water-ripples, .glitter, .water-sky) { display: none; }
-.water[data-gl] .water-reflection { opacity: 0.3; mix-blend-mode: luminosity; }
-.water[data-gl] .water-reflection-2 { opacity: 0.14; }
-html.dark .water[data-gl] .water-reflection { mix-blend-mode: screen; opacity: 0.5; }
+.water[data-gl] .water-reflection { opacity: 0.42; mix-blend-mode: normal; }
+.water[data-gl] .water-reflection-2 { opacity: 0.22; }
+html.dark .water[data-gl] .water-reflection { opacity: 0.55; }
 
 /* The Wisdawn Pass: a royal holographic member card (wisdawn-pass.tsx). */
 .pass-stage { perspective: 1100px; }
@@ -1158,14 +1158,27 @@ html.calm-motion :is(.avatar-ring, .avatar-halo, .figure-breathe, .avatar-figure
 .island-go { background: linear-gradient(120deg, #7146ff, #4f5bff 55%, #3b8cf0); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 8px 20px -8px #5a4cf2; }
 .island-go:hover { filter: brightness(1.08); }
 /* Scrolling down: the bar folds into just the island, centred; scrolling up opens it out again. */
-.top-island { width: calc(100% - 1.5rem); transition: width 0.5s cubic-bezier(0.2, 0.9, 0.2, 1), margin 0.5s cubic-bezier(0.2, 0.9, 0.2, 1), background-color 0.4s, box-shadow 0.4s; }
-@media (min-width: 1024px) { .top-island { width: calc(100% - 1.75rem); } }
-.top-island[data-compact="true"] { width: fit-content; margin-inline: auto; background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.top-island[data-compact="true"] > div { padding: 0; height: auto; }
-.top-island[data-compact="true"] > div > :not(.island-wrap) { display: none; }
-.top-island[data-compact="true"] .island-wrap { display: flex; }
+/* The top panel: one Dynamic Island in the middle. It opens out of the island, and folds back into it on scroll. */
+.top-island { transition: background-color 0.45s, box-shadow 0.45s, border-color 0.45s; animation: island-open 1s cubic-bezier(0.2, 0.9, 0.2, 1) backwards; }
+@keyframes island-open { from { clip-path: inset(0 calc(50% - 80px) round 999px); } 60% { clip-path: inset(0 -1% round 999px); } to { clip-path: inset(0 0 round 999px); } }
+.island-side { display: flex; align-items: center; gap: 0.25rem; max-width: 900px; opacity: 1; transform: none;
+  transition: max-width 0.6s cubic-bezier(0.2, 0.9, 0.2, 1), padding 0.6s cubic-bezier(0.2, 0.9, 0.2, 1), opacity 0.32s 0.22s, transform 0.55s cubic-bezier(0.34, 1.4, 0.64, 1); }
+.island-left { padding-right: 0.5rem; transform-origin: right center; }
+.island-right { padding-left: 0.5rem; transform-origin: left center; }
+.top-island[data-compact="true"] { background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.top-island[data-compact="true"] .island-side { max-width: 0; padding: 0; opacity: 0; transform: scale(0.6); overflow: hidden; pointer-events: none;
+  transition: max-width 0.5s cubic-bezier(0.2, 0.9, 0.2, 1) 0.06s, padding 0.5s cubic-bezier(0.2, 0.9, 0.2, 1) 0.06s, opacity 0.16s, transform 0.4s; }
 .top-island[data-compact="true"] .island { height: 40px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 14px 30px -10px rgb(10 6 40 / 0.6), 0 0 0 1px rgb(10 8 34 / 0.35); }
-@media (prefers-reduced-motion: reduce) { .top-island { transition: none; } .island-dot, .island-burst-text { animation: none; } }
+/* A slow ring of colour runs round the panel's edge. */
+.top-island::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; opacity: 0.55;
+  background: conic-gradient(from var(--rim-turn, 0deg), transparent 0 55%, rgb(122 77 255 / 0.9) 70%, rgb(47 155 255 / 0.9) 80%, rgb(255 196 58 / 0.8) 88%, transparent 96%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: rim-turn 9s linear infinite; }
+.top-island[data-compact="true"]::after { opacity: 0; }
+@property --rim-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes rim-turn { to { --rim-turn: 360deg; } }
+.search-pill-input { width: 0; padding-inline: 0; opacity: 0; transition: width 0.45s cubic-bezier(0.2, 0.9, 0.2, 1), opacity 0.25s, padding 0.45s; }
+.search-pill[data-open="true"] .search-pill-input { width: 240px; padding-inline: 1rem; opacity: 1; margin-left: 0.25rem; }
+@media (prefers-reduced-motion: reduce) { .top-island { transition: none; animation: none; } .top-island::after { animation: none; } .island-side, .search-pill-input { transition: none; } .island-dot, .island-burst-text { animation: none; } }
 
 /* The sun over the "i" of Wisdawn: placed on the stem of the dotless i of Bricolage Grotesque (measured: the stem's
    centre is 0.1406 em from the glyph's start; with line-height 1 the baseline is 0.83 em from the top). Flat gold,
@@ -1198,3 +1211,47 @@ html[data-audience="senior"] :focus-visible { outline-width: 3px; outline-offset
 @media (prefers-reduced-motion: reduce) {
   html[data-audience] .kid-friend:hover { animation: none; }
 }
+
+/* ── Living background details (restored and new): planes, birds, shooting stars, river life ── */
+html[data-phase="night"] .shooting-star { display: block; }
+html:is([data-phase="morning"], [data-phase="day"]):is([data-weather="clear"], [data-weather="cloudy"]) .plane-day { display: block; }
+html[data-phase="night"]:not([data-weather="fog"]) .plane-night { display: block; top: 12vh; animation-duration: 90s; }
+html:is([data-phase="morning"], [data-phase="day"], [data-phase="evening"]) .birds { display: block; }
+html[data-phase="evening"] .birds { --bird: #3a2a4a; }
+.birds-far { animation-duration: 70s; animation-delay: 22s; opacity: 0.7; }
+html:is([data-weather="rain"], [data-weather="storm"], [data-weather="snow"], [data-weather="fog"]) .birds { display: none; }
+
+.river-life { z-index: 1; }
+.river-float { position: absolute; left: 0; will-change: transform; }
+.river-float .bob { position: absolute; inset: 0; animation: bob 3.4s ease-in-out infinite; transform-origin: 50% 90%; }
+.river-float .float-mirror { top: 0; transform: scaleY(-0.8); transform-origin: bottom; opacity: 0.3; filter: blur(1.2px);
+  -webkit-mask-image: linear-gradient(0deg, #000, transparent 75%); mask-image: linear-gradient(0deg, #000, transparent 75%); animation-name: bob-mirror; }
+@keyframes bob { 0%, 100% { translate: 0 0; rotate: -0.6deg; } 50% { translate: 0 1.6px; rotate: 0.7deg; } }
+@keyframes bob-mirror { 0%, 100% { translate: 0 0; } 50% { translate: 0 -1px; } }
+/* The tour boat crosses the river slowly, upstream; the sail boat goes the other way, further out. */
+.cruise { top: 16%; animation: cruise 150s linear 6s infinite both; }
+@keyframes cruise { from { transform: translateX(-180px); } to { transform: translateX(calc(100vw + 60px)); } }
+.sail-by { top: 4%; animation: sail-by 210s linear 40s infinite both; }
+.sail-by .bob { animation-duration: 4.2s; }
+@keyframes sail-by { from { transform: translateX(calc(100vw + 40px)) scale(0.8); } to { transform: translateX(-60px) scale(0.8); } }
+.swans { top: 50%; animation: swans 300s linear infinite; }
+.swans .bob { animation-duration: 2.6s; }
+@keyframes swans { 0% { transform: translateX(8vw); } 50% { transform: translateX(34vw); } 100% { transform: translateX(8vw); } }
+.wake { stroke: rgb(255 255 255 / 0.55); stroke-dasharray: 6 5; animation: wake 1.4s linear infinite; }
+@keyframes wake { to { stroke-dashoffset: -22; } }
+.boat-win { fill: #8fa6c8; transition: fill 2s; }
+.boat-light { fill: #4cff8a; opacity: 0; }
+html.dark .boat-win { fill: #ffd98a; filter: drop-shadow(0 0 2px rgb(255 200 110 / 0.9)); }
+html.dark .boat-light { opacity: 1; filter: drop-shadow(0 0 3px #4cff8a); }
+html:is([data-weather="storm"], [data-weather="snow"]) :is(.sail-by, .swans) { display: none; }
+/* Lanterns drift on the water after dark. */
+.lantern { position: absolute; display: none; width: 6px; height: 8px; border-radius: 2px 2px 3px 3px; background: linear-gradient(#ffe7a8, #ff9a3c); box-shadow: 0 0 8px 3px rgb(255 170 70 / 0.55); animation: lantern-drift 120s linear infinite, bob 3s ease-in-out infinite; }
+.lantern-glow { position: absolute; left: -8px; top: 9px; width: 22px; height: 10px; border-radius: 50%; background: radial-gradient(rgb(255 180 90 / 0.5), transparent 70%); }
+html:is([data-phase="evening"], [data-phase="night"]):not([data-weather="storm"]):not([data-weather="rain"]) .lantern { display: block; }
+.lantern-0 { top: 30%; animation-delay: 0s, 0s; } .lantern-1 { top: 44%; animation-delay: -24s, -1s; } .lantern-2 { top: 26%; animation-delay: -55s, -2s; scale: 0.8; }
+.lantern-3 { top: 60%; animation-delay: -80s, -0.5s; scale: 1.15; } .lantern-4 { top: 38%; animation-delay: -100s, -1.6s; scale: 0.9; }
+@keyframes lantern-drift { from { left: 104%; } to { left: -4%; } }
+/* Quiet background: Calm motion pauses it all; "Live details" off hides it. */
+html.calm-motion :is(.life, .life *, .river-float, .river-float *) { animation-play-state: paused !important; }
+html.no-life .life { display: none !important; }
+@media (prefers-reduced-motion: reduce) { :is(.life, .river-float, .river-float *, .lantern) { animation: none !important; } }

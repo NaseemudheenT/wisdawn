@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, BookA, BookOpenText, Clock, Ear, Lock, Mic, RotateCcw, Star, Target, Trophy, Zap } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { ArrowRight, BookA, Clock, Ear, Mic, RotateCcw, Star, Target, Trophy, Zap } from "lucide-react";
 import { useLearner } from "@/lib/learner-store";
-import { accuracy, course, currentLesson, currentLevelId, dailyXpGoal, lessonStates, levelProgress, liveStreak, sumDays, today } from "@/lib/progress";
+import { accuracy, course, currentLesson, currentLevelId, dailyXpGoal, levelProgress, liveStreak, sumDays, today } from "@/lib/progress";
 import { levelColor, levels } from "@/data/curriculum";
 import { stories } from "@/data/library";
-import { ProgressBar, SectionTitle, TextLink } from "@/components/ui/primitives";
+import { ProgressBar, SectionTitle } from "@/components/ui/primitives";
 import { Scene, sceneFor } from "@/components/art/scenes";
 import { HeroScene } from "./hero-scene";
 import { FestivalCard } from "./festival-card";
@@ -20,6 +19,7 @@ import { LevelPath } from "@/components/learn/level-path";
 import { LeagueCard, MissionsCard, StreakCard } from "./rail";
 import { TodayCards } from "./today-cards";
 import { AudienceCorner } from "./audience-corner";
+import { LearningPlan } from "./learning-plan";
 
 /** The greeting speaks to each age in its own way. */
 function greeting(p: Profile) {
@@ -53,8 +53,6 @@ export function HomeDashboard() {
   const xpToday = today(s).xp;
   const streak = liveStreak(s);
   const next = currentLesson(s);
-  const states = lessonStates(s);
-  const upcoming = next ? course.slice(next.index, next.index + 4) : [];
   const unitLessons = next ? course.filter((l) => l.unit.id === next.unit.id) : [];
   const posInUnit = next ? unitLessons.findIndex((l) => l.id === next.id) + 1 : 0;
   const week = sumDays(s, 7);
@@ -138,6 +136,8 @@ export function HomeDashboard() {
           </div>
         </section>
 
+        <LearningPlan s={s} />
+
         <AudienceCorner s={s} />
 
         {/* Numbers */}
@@ -149,35 +149,6 @@ export function HomeDashboard() {
         </section>
 
         <TodayCards s={s} />
-
-        {/* Up next */}
-        {upcoming.length ? (
-          <section aria-labelledby="next-h">
-            <SectionTitle id="next-h" action={<TextLink href="/learn">See the path</TextLink>}>
-              Up next
-            </SectionTitle>
-            <ol className="glass divide-y divide-line overflow-hidden rounded-xl">
-              {upcoming.map((l, i) => {
-                const st = states.get(l.id);
-                const locked = st === "locked";
-                return (
-                  <li key={l.id}>
-                    <Link href={`/lesson/${l.id}`} className={cn("flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-subtle", locked && "text-fg-3")}>
-                      <span className={cn("grid size-10 shrink-0 place-items-center rounded-full", i === 0 ? "bg-brand text-white glow" : "bg-muted text-fg-3")}>
-                        {locked ? <Lock className="size-4" aria-hidden /> : l.kind === "exam" ? <Trophy className="size-5" aria-hidden /> : l.kind === "story" ? <BookOpenText className="size-5" aria-hidden /> : <Star className="size-5" fill="currentColor" aria-hidden />}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className={cn("block truncate font-bold", locked && "font-semibold")}>{l.title}</span>
-                        <span className="block text-small text-fg-2">Unit {l.unit.number}: {l.unit.title}</span>
-                      </span>
-                      <span className="shrink-0 text-small font-bold text-fg-3 tabular">+{l.xp} XP</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        ) : null}
 
         {/* Mistakes */}
         {s.mistakes.length ? (
