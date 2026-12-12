@@ -1,10 +1,8 @@
 "use client";
 
-import {
-  createClient,
-  type SupabaseClient,
-  type User,
-} from "@supabase/supabase-js";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { createClient } from "@/utils/supabase/client";
+import { supabaseConfigured } from "@/lib/supabase-config";
 import { useSyncExternalStore } from "react";
 import { seal, unseal, type Sealed } from "@/lib/backup";
 
@@ -14,12 +12,10 @@ import { seal, unseal, type Sealed } from "@/lib/backup";
  * - Your Wisdawn ID is claimed for you alone.
  * - Progress is kept in a vault that is locked on this device with your sync password
  *   (AES-256-GCM) before it is sent, so the server only ever holds locked data.
- * It works only when the site has NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY;
- * until then the screens say plainly that the cloud is not connected yet.
+ * The project's address and publishable key are in supabase-config.ts. The session is kept in cookies
+ * (@supabase/ssr), so it never goes into backups or the vault, and the server can read it.
  */
-const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
-export const cloudConfigured = Boolean(URL_ && KEY);
+export const cloudConfigured = supabaseConfigured;
 
 let client: SupabaseClient | null = null;
 let user: User | null = null;
@@ -30,16 +26,7 @@ const emit = () => listeners.forEach((l) => l());
 export function cloud() {
   if (!cloudConfigured) return null;
   if (!client) {
-    // The session is kept under a name that does not start with "wisdawn", so it never goes
-    // into backups or the vault.
-    client = createClient(URL_, KEY, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-        storageKey: "cloud-session-wisdawn",
-      },
-    });
+    client = createClient();
     client.auth.onAuthStateChange((_e, s) => {
       user = s?.user ?? null;
       ready = true;
@@ -214,4 +201,56 @@ export async function ownerStats() {
   const { data, error } = await need().rpc("owner_stats");
   if (error) throw new Error(error.message);
   return (data as OwnerStats | null) ?? null;
+}
+
+/* Friends ------------------------------------------------------------------ */
+
+export type Person = { id: string; handle: string; display_name: string | null; look: unknown; level: string | null; country: string | null };
+export type Friend = Person & { status: "pending" | "accepted"; incoming: boolean };
+
+/** What others can see of you: name, avatar, level and country. Never progress or email. */
+export async function publishProfile(p: { name: string; look: unknown; level: string; country?: string; discoverable: boolean }) {
+  const c = need();
+  const { data } = await c.auth.getUser();
+  if (!data.user) throw new Error("Sign in to your Wisdawn account first.");
+  const { error } = await c
+    .from("profiles")
+    .update({ display_name: p.name.slice(0, 60), look: p.look, level: p.level.slice(0, 40), country: p.country?.slice(0, 60) ?? null, discoverable: p.discoverable, updated_at: new Date().toISOString() })
+    .eq("id", data.user.id);
+  if (error) throw new Error(error.message);
+}
+
+export async function findPeople(q: string): Promise<Person[]> {
+  const { data, error } = await need().rpc("find_people", { q });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Person[];
+}
+
+export async function myFriends(): Promise<Friend[]> {
+  const { data, error } = await need().rpc("my_friends");
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Friend[];
+}
+
+export async function addFriend(id: string) {
+  const c = need();
+  const { data } = await c.auth.getUser();
+  if (!data.user) throw new Error("Sign in to your Wisdawn account first.");
+  const { error } = await c.from("friendships").insert({ requester: data.user.id, addressee: id });
+  if (error && !/duplicate/i.test(error.message)) throw new Error(error.message);
+}
+
+export async function acceptFriend(id: string) {
+  const c = need();
+  const { data } = await c.auth.getUser();
+  const { error } = await c.from("friendships").update({ status: "accepted" }).eq("requester", id).eq("addressee", data.user?.id ?? "");
+  if (error) throw new Error(error.message);
+}
+
+export async function removeFriend(id: string) {
+  const c = need();
+  const { data } = await c.auth.getUser();
+  const me = data.user?.id ?? "";
+  const { error } = await c.from("friendships").delete().or(`and(requester.eq.${me},addressee.eq.${id}),and(requester.eq.${id},addressee.eq.${me})`);
+  if (error) throw new Error(error.message);
 }
