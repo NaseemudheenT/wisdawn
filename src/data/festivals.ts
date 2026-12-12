@@ -32,9 +32,16 @@ const BY_YEAR: Record<string, Festival> = {
   "2027-11-14": { key: "gurpurab", title: "Happy Guru Nanak Jayanti!", wish: "Wishing you peace, kindness and light on Gurpurab.", tone: "gold" },
 };
 
-export function festivalOn(d: Date): Festival | null {
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+
+/** Today's special day. The learner's own birthday comes before every other festival. */
+export function festivalOn(d: Date, birthDate?: string, name = ""): Festival | null {
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   const dd = String(d.getDate()).padStart(2, "0");
+  if (birthDate && birthDate.slice(5) === `${mm}-${dd}`) {
+    const age = d.getFullYear() - Number(birthDate.slice(0, 4));
+    return { key: `birthday-${d.getFullYear()}`, title: `Happy ${ordinal(age)} birthday${name ? `, ${name}` : ""}!`, wish: "The whole Wisdawn family wishes you a wonderful year ahead, full of happiness, good health and new things to learn.", tone: "violet" };
+  }
   return BY_YEAR[`${d.getFullYear()}-${mm}-${dd}`] ?? FIXED[`${mm}-${dd}`] ?? null;
 }
 

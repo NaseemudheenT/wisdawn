@@ -13,13 +13,20 @@ import { Scene, sceneFor } from "@/components/art/scenes";
 import { HeroScene } from "./hero-scene";
 import { FestivalCard } from "./festival-card";
 import { greetingFor } from "@/data/festivals";
+import type { Profile } from "@/lib/learner-store";
+import { audienceOf } from "@/lib/audience";
 import { GlowIcon, type GlowTone } from "@/components/art/objects";
 import { LevelPath } from "@/components/learn/level-path";
 import { LeagueCard, MissionsCard, StreakCard } from "./rail";
 import { TodayCards } from "./today-cards";
 
-function greeting(name: string) {
-  return `${greetingFor(new Date())}, ${name}`;
+/** The greeting speaks to each age in its own way. */
+function greeting(p: Profile) {
+  const g = greetingFor(new Date());
+  const a = audienceOf(p);
+  if (a === "child") return `Hi, ${p.name}! Let's learn and play`;
+  if (a === "teen") return `Hey ${p.name}, ready to level up?`;
+  return `${g}, ${p.name}`;
 }
 
 function Stat({ tone, icon, value, label }: { tone: GlowTone; icon: ReactNode; value: ReactNode; label: string }) {
@@ -68,7 +75,7 @@ export function HomeDashboard() {
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="flex min-w-0 flex-col gap-8">
-        <FestivalCard name={p.name} />
+        <FestivalCard name={p.name} birthDate={p.birthDate} />
         {/* Hero */}
         <section aria-labelledby="hello" className="glass relative overflow-hidden rounded-xl">
           <div className="pointer-events-none absolute inset-0" aria-hidden>
@@ -77,7 +84,7 @@ export function HomeDashboard() {
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgb(14_12_52/0.92)_0%,rgb(14_12_52/0.7)_40%,rgb(14_12_52/0.05)_75%,transparent_90%)] light:bg-[linear-gradient(90deg,rgb(255_255_255/0.95)_0%,rgb(255_255_255/0.72)_42%,rgb(255_255_255/0.05)_78%,transparent_90%)]" aria-hidden />
           <div className="relative p-5 sm:p-8">
             <h1 id="hello" className="font-display text-h1 font-[700] sm:text-display">
-              {greeting(p.name)}
+              {greeting(p)}
             </h1>
             <p className="mt-1 text-lead font-semibold text-fg-2">{subline}</p>
 

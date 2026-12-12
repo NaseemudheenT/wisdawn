@@ -16,6 +16,9 @@ export interface Profile {
   nativeLanguage: string;
   country: string;
   ageGroup: string;
+  /** Date of birth, YYYY-MM-DD. The age (and so the age group) is worked out from it every day. */
+  birthDate?: string;
+  gender?: "female" | "male" | "nonbinary" | "unsaid";
   level: StartLevel;
   goals: string[];
   dailyMinutes: number;

@@ -24,6 +24,8 @@ export type AvatarLook = {
   glasses?: number;
   hat?: number;
   bg?: number;
+  /** 0 child, 1 teen, 2 adult, 3 senior: set from the date of birth, and can be changed. */
+  age?: number;
 };
 
 export const skins = [
@@ -100,6 +102,7 @@ export const facialNames = [
 export const glassesNames = ["None", "Round", "Square", "Sunglasses"];
 export const hatNames = ["None", "Beanie", "Cap", "Headphones", "Earrings"];
 export const topNames = ["T-shirt", "Hoodie", "Shirt", "Jumper", "Blazer"];
+export const ageNames = ["Child", "Teen", "Adult", "Senior"];
 
 const INK = "#1f1a2e";
 
@@ -143,6 +146,7 @@ export function resolveLook(name: string, look?: AvatarLook) {
     glasses: pick(look?.glasses ?? 0, 1, glassesNames.length, 0),
     hat: pick(look?.hat ?? 0, 1, hatNames.length, 0),
     bg: pick(look?.bg, 6, backgrounds.length, 21),
+    age: pick(look?.age ?? 2, 4, ageNames.length, 0),
   };
 }
 
@@ -169,6 +173,11 @@ export function PersonAvatar({
   const topDark = shade(top, -0.2);
   const bg = backgrounds[L.bg];
   const scarf = L.style === 11;
+  if (L.age === 0) L.facial = 0;
+  if (L.age === 1 && L.facial > 1) L.facial = 1;
+  /* Younger faces have bigger eyes and rosier cheeks; older faces have smile lines. */
+  const eyeScale = [1.2, 1.08, 1, 1][L.age];
+  const blush = [0.3, 0.2, 0.14, 0.1][L.age];
 
   /* Hair behind the head */
   const back: Record<number, ReactNode> = {
@@ -683,7 +692,7 @@ export function PersonAvatar({
               rx="3.4"
               ry="2.4"
               fill="#ff8a5c"
-              opacity="0.14"
+              opacity={blush}
             />
             <ellipse
               cx="63"
@@ -691,8 +700,21 @@ export function PersonAvatar({
               rx="3.4"
               ry="2.4"
               fill="#ff8a5c"
-              opacity="0.14"
+              opacity={blush}
             />
+            {L.age === 3 ? (
+              <g
+                stroke={shade(skin, -0.3)}
+                strokeWidth="0.9"
+                fill="none"
+                strokeLinecap="round"
+                opacity="0.75"
+              >
+                <path d="M34.5 47 l-2.2 -1.2 M34.5 49 l-2.4 0.4 M65.5 47 l2.2 -1.2 M65.5 49 l2.4 0.4" />
+                <path d="M41 58.5 Q40 61.5 42 64 M59 58.5 Q60 61.5 58 64" />
+                <path d="M43 32.5 Q50 31 57 32.5" opacity="0.6" />
+              </g>
+            ) : null}
             {L.style === 4 ? (
               <path
                 d="M38 27 C42 24.5 47 24 50 24.2"
@@ -705,8 +727,16 @@ export function PersonAvatar({
             ) : null}
             {brow(42, false)}
             {brow(58, true)}
-            {eye(42, L.eyes, "l")}
-            {eye(58, L.eyes, "r")}
+            <g
+              transform={`translate(42 48) scale(${eyeScale}) translate(-42 -48)`}
+            >
+              {eye(42, L.eyes, "l")}
+            </g>
+            <g
+              transform={`translate(58 48) scale(${eyeScale}) translate(-58 -48)`}
+            >
+              {eye(58, L.eyes, "r")}
+            </g>
             <path
               d="M48.4 53.4 Q50 55 51.6 53.4"
               stroke={shade(skin, -0.28)}
@@ -748,6 +778,7 @@ const TABS: Tab[] = [
     id: "face",
     label: "Face",
     rows: [
+      { part: "age", label: "Age", names: ageNames },
       { part: "skin", label: "Skin", colors: skins },
       { part: "eyes", label: "Eyes", names: eyeNames },
       { part: "brows", label: "Eyebrows", names: browNames },
@@ -938,14 +969,27 @@ export function AvatarEditor({
   name,
   value,
   onChange,
+  gender = "",
 }: {
   name: string;
   value: AvatarLook;
   onChange: (look: AvatarLook) => void;
+  gender?: string;
 }) {
   const [tab, setTab] = useState<string>("quick");
   const current = TABS.find((t) => t.id === tab) ?? TABS[0];
   const L = resolveLook(name || "You", value);
+  // Looks for the learner's gender come first; children's looks never have beards.
+  const FEMALE = [1, 2, 3, 8, 9, 11];
+  const fits = (q: AvatarLook) =>
+    gender === "female"
+      ? FEMALE.includes(q.style ?? 0)
+      : gender === "male"
+        ? !FEMALE.includes(q.style ?? 0)
+        : true;
+  const quick = [...QUICK.filter(fits), ...QUICK.filter((q) => !fits(q))].map(
+    (q) => (L.age <= 1 ? { ...q, facial: 0, hair: q.hair === 7 || q.hair === 6 ? 1 : q.hair } : q),
+  );
   const set = (part: Part, i: number) => onChange({ ...L, [part]: i });
   const shuffle = () => {
     const r = (n: number) => Math.floor(Math.random() * n);
@@ -1010,7 +1054,12 @@ export function AvatarEditor({
               aria-label="Quick looks"
               className="grid grid-cols-4 gap-3 sm:grid-cols-6"
             >
-              {QUICK.map((q, i) => {
+              {quick.map((base, i) => {
+                const q: AvatarLook = {
+                  ...base,
+                  age: L.age,
+                  ...(L.age === 3 ? { hair: 7 } : {}),
+                };
                 const on = (Object.keys(q) as (keyof AvatarLook)[]).every(
                   (k) => L[k] === q[k],
                 );

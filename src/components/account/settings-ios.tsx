@@ -28,6 +28,7 @@ import {
   Type,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { ageFrom } from "@/lib/audience";
 import { PersonAvatar } from "@/components/art/avatar";
 import { useTheme } from "@/components/shell/preview";
 import { useToast, Dialog } from "@/components/ui/overlays";
@@ -169,7 +170,10 @@ export function SettingsView() {
         <PersonAvatar name={p.name} look={p.look} size={68} ring />
         <span className="min-w-0 flex-1">
           <span className="block font-display text-h2 font-[600] leading-tight">{p.name}</span>
-          <span className="block truncate text-small font-semibold text-fg-2">Avatar, name, country and goals</span>
+          <span className="block truncate text-small font-semibold text-fg-2">
+            {p.birthDate ? `${ageFrom(p.birthDate)} years old · ` : ""}
+            {p.country || "Avatar, name, country and goals"}
+          </span>
           <span className="block text-caption font-semibold text-fg-3">Learning with Wisdawn since {joined}</span>
         </span>
         <ChevronRight className="size-5 text-fg-3" aria-hidden />

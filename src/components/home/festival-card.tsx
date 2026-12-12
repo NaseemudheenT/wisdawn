@@ -19,7 +19,7 @@ const today = () => {
 };
 
 /** On festival days the learner is greeted with a wish of its own, once per day until closed. */
-export function FestivalCard({ name }: { name: string }) {
+export function FestivalCard({ name, birthDate }: { name: string; birthDate?: string }) {
   const day = useSyncExternalStore(
     () => () => {},
     today,
@@ -27,7 +27,7 @@ export function FestivalCard({ name }: { name: string }) {
   );
   const [closed, setClosed] = useState(false);
   if (!day) return null;
-  const f = festivalOn(new Date());
+  const f = festivalOn(new Date(), birthDate, name);
   if (!f) return null;
   const key = `wisdawn-fest-${f.key}-${day}`;
   let dismissed = false;
