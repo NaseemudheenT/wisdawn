@@ -1,4 +1,3 @@
-import type { Exercise, LessonBrief, LessonContent, LessonRef } from "./types";
 import {
   arrange,
   blank,
@@ -13,57 +12,21 @@ import {
   say,
   spell,
   teach,
-  type Draft,
 } from "./content/builders";
+import {
+  buildCourse,
+  ex as say_,
+  toEnglish,
+  type CourseUnit,
+} from "./content/lang-course";
 
 /**
  * Wisdawn French, A1 starter: four units set in Paris. Every lesson uses the same lesson
- * player as English, speaking and listening in French (fr-FR). Answers to "write it in
- * English" questions are stored in their plain, forgiving form (lowercase, no punctuation).
+ * player as English, speaking and listening in French (fr-FR).
  */
+const english = toEnglish("French");
 
-const plain = (t: string) =>
-  t
-    .toLowerCase()
-    .replace(/[’']/g, "'")
-    .replace(/[^\p{L}\p{N}' ]+/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-/** "Write this in English": a French sentence and the English answers we accept. */
-const english = (
-  source: string,
-  accepted: string[],
-  explanation: string,
-): Draft => ({
-  kind: "translate",
-  instruction: "Write this in English",
-  source,
-  sourceLanguage: "French",
-  accepted: accepted.map(plain),
-  explanation,
-});
-
-type FrLesson = {
-  slug: string;
-  title: string;
-  objective: string;
-  canDo: string;
-  brief: LessonBrief;
-  minutes: number;
-  items: Draft[];
-};
-type FrUnit = {
-  number: number;
-  title: string;
-  summary: string;
-  covers: string[];
-  lessons: FrLesson[];
-};
-
-const say_ = (text: string, note: string) => ({ text, note });
-
-export const frenchUnits: FrUnit[] = [
+const units: CourseUnit[] = [
   {
     number: 1,
     title: "Bonjour !",
@@ -1374,88 +1337,10 @@ export const frenchUnits: FrUnit[] = [
   },
 ];
 
-/* The course as a list, with unit reviews ------------------------------------------- */
-
-export type FrenchLessonRef = LessonRef & { unit: number; unitTitle: string };
-
-const lessonId = (slug: string) => `fr-${slug}`;
-const reviewId = (n: number) => `fr-${n}-review`;
-
-export const frenchCourse: FrenchLessonRef[] = frenchUnits.flatMap((u) => [
-  ...u.lessons.map((l) => ({
-    id: lessonId(l.slug),
-    title: l.title,
-    kind: "lesson" as const,
-    skills: ["vocabulary", "listening", "speaking"] as LessonRef["skills"],
-    minutes: l.minutes,
-    xp: 15,
-    status: "open" as const,
-    unit: u.number,
-    unitTitle: u.title,
-  })),
-  {
-    id: reviewId(u.number),
-    title: "Unit review",
-    kind: "exam" as const,
-    skills: ["listening", "reading", "vocabulary"] as LessonRef["skills"],
-    minutes: 6,
-    xp: 25,
-    status: "open" as const,
-    unit: u.number,
-    unitTitle: u.title,
-  },
-]);
-
-const withIds = (id: string, items: Draft[]): Exercise[] =>
-  items.map((d, i) => ({ ...d, id: `${id}-${i}` }) as Exercise);
-const isQuestion = (e: Exercise) =>
-  !["teach", "dialogue", "rule", "pitfall", "write"].includes(e.kind);
-
-export function getFrenchLesson(id: string): LessonContent | null {
-  for (const u of frenchUnits) {
-    if (id === reviewId(u.number)) {
-      const pool = u.lessons.flatMap((l) =>
-        withIds(lessonId(l.slug), l.items).filter(isQuestion),
-      );
-      const step = pool.length / 12;
-      const questions = Array.from(
-        { length: Math.min(12, pool.length) },
-        (_, i) => ({ ...pool[Math.floor(i * step)], id: `${id}-${i}` }),
-      );
-      return {
-        id,
-        title: `Unit ${u.number} review`,
-        unitId: `fr-unit-${u.number}`,
-        levelId: "a1",
-        kind: "exam",
-        objective: `Show what you learned in Unit ${u.number}: ${u.title}`,
-        exercises: questions,
-        brief: {
-          learn: `Questions from every lesson in ${u.title}.`,
-          why: "A unit counts as complete when you can show what you learned.",
-          where: "Passing (70% or more) opens the next unit.",
-        },
-        canDo: `show what you learned in ${u.title}`,
-        lang: "fr-FR",
-        home: "/french",
-      };
-    }
-    const l = u.lessons.find((x) => lessonId(x.slug) === id);
-    if (l) {
-      return {
-        id,
-        title: l.title,
-        unitId: `fr-unit-${u.number}`,
-        levelId: "a1",
-        kind: "lesson",
-        objective: l.objective,
-        exercises: withIds(id, l.items),
-        brief: l.brief,
-        canDo: l.canDo,
-        lang: "fr-FR",
-        home: "/french",
-      };
-    }
-  }
-  return null;
-}
+export const french = buildCourse({
+  key: "fr",
+  name: "French",
+  lang: "fr-FR",
+  home: "/french",
+  units,
+});

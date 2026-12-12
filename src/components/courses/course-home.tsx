@@ -1,29 +1,45 @@
 "use client";
 
-import { BookOpenCheck, Clock, Languages, Trophy } from "lucide-react";
-import { frenchCourse } from "@/data/french";
+import { BookOpenCheck, Clock, Info, Trophy } from "lucide-react";
+import { shortCourses } from "@/data/short-courses";
 import { useLearner } from "@/lib/learner-store";
-import { frenchCurrent, frenchPath, frenchTotals } from "@/lib/french-progress";
+import { courseCurrent, coursePath, courseTotals } from "@/lib/course-progress";
 import { Badge, Card, ProgressBar, Stat } from "@/components/ui/primitives";
 import { ButtonLink } from "@/components/ui/button";
-import { CharacterSays } from "@/components/art/characters";
+import { CharacterSays, type CharacterId } from "@/components/art/characters";
 import { UnitNumber, UnitSpine } from "@/components/learn/path";
+import { cn } from "@/lib/cn";
 
-/** The French course: four units set in Paris, opened one lesson at a time. */
-export function FrenchHome() {
+/** A short course's home: progress, the next lesson, and every unit, opened one lesson at a time. */
+export function CourseHome({
+  courseKey,
+  guide,
+  lines,
+  note,
+  coversLang,
+}: {
+  courseKey: string;
+  guide: CharacterId;
+  /** What the guide says before starting, on the way, and at the end. */
+  lines: [start: string, going: string, done: string];
+  note?: string;
+  /** Language of the topic chips (fr, es), so screen readers read them right. */
+  coversLang?: string;
+}) {
   const s = useLearner();
-  if (!s)
+  const c = shortCourses[courseKey];
+  if (!s || !c)
     return (
       <div
         className="h-96 animate-pulse rounded-xl bg-subtle"
         aria-busy="true"
       />
     );
-  const units = frenchPath(s);
-  const totals = frenchTotals(s);
-  const next = frenchCurrent(s);
-  const minutes = frenchCourse.reduce((a, l) => a + l.minutes, 0);
-  const reviews = frenchCourse.filter((l) => l.kind === "exam");
+  const units = coursePath(c, s);
+  const totals = courseTotals(c, s);
+  const next = courseCurrent(c, s);
+  const minutes = c.list.reduce((a, l) => a + l.minutes, 0);
+  const reviews = c.list.filter((l) => l.kind === "exam");
   const passed = reviews.filter(
     (l) => (s.lessons[l.id]?.best ?? 0) >= 70,
   ).length;
@@ -33,29 +49,23 @@ export function FrenchHome() {
       <Card className="grid gap-6 p-5 sm:p-7 md:grid-cols-[1fr_auto] md:items-center">
         <div className="grid gap-4">
           <CharacterSays
-            id="sunny"
-            text={
-              next
-                ? totals.done === 0
-                  ? "Paris is waiting. Your first French lesson takes five minutes."
-                  : "Bravo! Ready for the next one?"
-                : "You finished the French starter course. Magnifique!"
-            }
+            id={guide}
+            text={next ? (totals.done === 0 ? lines[0] : lines[1]) : lines[2]}
           />
           <ProgressBar
             value={totals.percent}
-            label={`${totals.done} of ${totals.total} French lessons`}
+            label={`${totals.done} of ${totals.total} ${c.name} lessons`}
             tone={next ? "ink" : "ok"}
           />
         </div>
         <div className="grid gap-2 md:min-w-56">
           {next ? (
-            <ButtonLink href={`/lesson/fr/${next.id}`} size="lg">
-              {totals.done === 0 ? "Start French" : "Continue"}
+            <ButtonLink href={`/lesson/${c.key}/${next.id}`} size="lg">
+              {totals.done === 0 ? `Start ${c.name}` : "Continue"}
             </ButtonLink>
           ) : (
             <ButtonLink
-              href={`/lesson/fr/${frenchCourse[0].id}`}
+              href={`/lesson/${c.key}/${c.list[0].id}`}
               size="lg"
               variant="secondary"
             >
@@ -114,28 +124,28 @@ export function FrenchHome() {
             </div>
           </div>
           <ul className="flex flex-wrap gap-2" aria-label="What you will learn">
-            {u.covers.map((c) => (
-              <li key={c}>
+            {u.covers.map((cv) => (
+              <li key={cv}>
                 <Badge tone="neutral" className="h-8 px-3 text-small">
-                  <span lang="fr">{c}</span>
+                  <span lang={coversLang} className={cn(c.code && "font-mono")}>
+                    {cv}
+                  </span>
                 </Badge>
               </li>
             ))}
           </ul>
           <div className="glass rounded-xl p-2 sm:p-3">
-            <UnitSpine unit={u} hrefFor={(id) => `/lesson/fr/${id}`} />
+            <UnitSpine unit={u} hrefFor={(id) => `/lesson/${c.key}/${id}`} />
           </div>
         </section>
       ))}
 
-      <Card className="flex items-start gap-3 p-5">
-        <Languages className="mt-0.5 size-5 shrink-0 text-fg-2" aria-hidden />
-        <p className="text-small text-fg-2">
-          Lessons speak French with your device&apos;s French voice and listen
-          with its speech recognition. If you can&apos;t hear French, add a
-          French voice in your device&apos;s language settings.
-        </p>
-      </Card>
+      {note ? (
+        <Card className="flex items-start gap-3 p-5">
+          <Info className="mt-0.5 size-5 shrink-0 text-fg-2" aria-hidden />
+          <p className="text-small text-fg-2">{note}</p>
+        </Card>
+      ) : null}
     </div>
   );
 }

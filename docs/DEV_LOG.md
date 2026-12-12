@@ -149,3 +149,10 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - The lesson player now takes the lesson's language (`lang`) and its home (`home`): voices, dialogue lines, speech recognition and the source text follow it. English is unchanged (en-GB).
 - `speak()` now falls back to any voice of the same language before English, so French is never read by an English voice when a French one exists.
 - Checked: typecheck, lint, every French question answerable (172), build, 274 + 21 routes 0 problems, the setup journey, and a full French lesson played in the browser (French voice used, later lessons locked, progress saved, next lesson offered).
+
+## 2026-12-12: Spanish and Coding go live
+
+- Shared course engine `src/data/content/lang-course.ts` (buildCourse) and `src/lib/course-progress.ts`; registry `src/data/short-courses.ts`; pages /french, /spanish, /coding; lessons at /lesson/<fr|es|code>/<id>, one shared route helper. French ids unchanged, so saved progress carries over.
+- Spanish (`src/data/spanish.ts`) in Madrid; Coding (`src/data/coding.ts`) in a tech city; new skylines in `world.tsx`.
+- Lesson player: a code style (typewriter face, kept indentation, no listen buttons), translation text marked with its language.
+- Checked: typecheck, lint, every question answerable in all three courses, 45 code snippets run in Python 3 and compared with the answers, build, 337 pages 0 problems, one lesson of each course played in the browser.

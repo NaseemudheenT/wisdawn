@@ -213,4 +213,6 @@ export interface LessonContent {
   lang?: string;
   /** Where "back to the course" goes (default /learn). */
   home?: string;
+  /** "code" shows examples and answers in a typewriter face (the Coding course). */
+  style?: "code";
 }
