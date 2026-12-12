@@ -19,6 +19,9 @@ export const SCENE_CHOICES: { id: SceneChoice; name: string; icon: string }[] = 
   { id: "madrid", name: "Madrid", icon: "🇪🇸" },
   { id: "castle", name: "Royal castle", icon: "🏰" },
   { id: "tech", name: "Tech city", icon: "🌆" },
+  { id: "edinburgh", name: "Edinburgh", icon: "🏴" },
+  { id: "oxford", name: "Oxford", icon: "🎓" },
+  { id: "cambridge", name: "Cambridge", icon: "🚣" },
 ];
 
 const listeners = new Set<() => void>();

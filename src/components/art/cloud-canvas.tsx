@@ -64,8 +64,9 @@ vec4 deck(vec2 uv,float asp,float base,float size,float speed,float s,float cove
  float x=uv.x*asp/size+uTime*speed*uWind*.012+s*17.;
  float lift=(noise(vec2(x*.045,s+9.))-.5)*1.6;
  float y=(uv.y-base)/size-lift;
- if(y<-.5||y>4.2)return vec4(0.);
- float top=heap(x,s,cover);
+ if(y<-.5||y>5.2)return vec4(0.);
+ float hp=heap(x,s,cover);
+ float top=hp/(1.+hp*.22);
  if(top<.01)return vec4(0.);
  float bot=(noise(vec2(x*.7,s+2.))-.5)*.1;
  float f=min(top-y,(y-bot)*1.6);
@@ -73,7 +74,7 @@ vec4 deck(vec2 uv,float asp,float base,float size,float speed,float s,float cove
  vec2 q=vec2(x*2.4,y*2.6)+vec2(uTime*.006,s);
  float fl=fbm4(q+fbm3(q*.6)*.8)-.5;
  f+=fl*.2*smoothstep(-.1,.4,y);
- float d=smoothstep(0.,.06+uSoft*.35,f)*smoothstep(-.1,.22,y-bot)*smoothstep(.04,.4,top);
+ float d=smoothstep(0.,.05+uSoft*.2,f)*smoothstep(-.1,.22,y-bot)*smoothstep(.04,.4,top);
  if(d<.003)return vec4(0.);
  // Light: tops bright, bases in shadow; the side facing the sun is brighter.
  float h=clamp(y/max(top,.08),0.,1.);
@@ -171,7 +172,7 @@ const WEATHER: Record<
   { cut: number; soft: number; grey: number; dark: number; cirrus: number }
 > = {
   clear: { cut: 0.58, soft: 0.15, grey: 0, dark: 0, cirrus: 0.45 },
-  cloudy: { cut: 0.44, soft: 0.2, grey: 0.35, dark: 0.12, cirrus: 0.15 },
+  cloudy: { cut: 0.47, soft: 0.18, grey: 0.18, dark: 0.08, cirrus: 0.15 },
   rain: { cut: 0.38, soft: 0.28, grey: 0.6, dark: 0.32, cirrus: 0 },
   snow: { cut: 0.4, soft: 0.3, grey: 0.45, dark: 0.08, cirrus: 0 },
   fog: { cut: 0.36, soft: 0.42, grey: 0.5, dark: 0.1, cirrus: 0 },

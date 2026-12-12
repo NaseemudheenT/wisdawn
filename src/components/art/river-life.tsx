@@ -6,15 +6,13 @@ import type { Scene } from "@/lib/courses";
  * The boat takes the colours of the course's city. Pure CSS animation; it pauses with Calm motion and
  * hides when "Live details" is off.
  */
-const HULL: Record<Scene, { hull: string; stripe: string; cabin: string }> = {
+const HULL: Record<"london" | "tech" | "edinburgh", { hull: string; stripe: string; cabin: string }> = {
   london: { hull: "#1d2846", stripe: "#d8343c", cabin: "#f1f3f8" },
-  paris: { hull: "#22304c", stripe: "#e8e2cf", cabin: "#bfd6ea" },
-  madrid: { hull: "#5b2a2a", stripe: "#f2c14e", cabin: "#f6efe2" },
-  castle: { hull: "#3d2a1a", stripe: "#c99a3a", cabin: "#efe2c4" },
   tech: { hull: "#16233a", stripe: "#2fd0ff", cabin: "#dfe9f5" },
+  edinburgh: { hull: "#1f3550", stripe: "#f2f2f2", cabin: "#e9edf3" },
 };
 
-function Cruiser({ scene }: { scene: Scene }) {
+function Cruiser({ scene }: { scene: "london" | "tech" | "edinburgh" }) {
   const c = HULL[scene];
   return (
     <svg viewBox="0 0 132 34" className="block h-full w-full overflow-visible">
@@ -30,6 +28,75 @@ function Cruiser({ scene }: { scene: Scene }) {
       <rect x={60} y={2} width={2} height={6} fill={c.hull} />
       <path d="M62 2.4 L70 4 L62 5.6 Z" fill={c.stripe} />
       <circle className="boat-light" cx={124} cy={19} r={1.4} />
+    </svg>
+  );
+}
+
+/** Paris: a long, low bateau-mouche with a glass roof. */
+function BateauMouche() {
+  return (
+    <svg viewBox="0 0 150 30" className="block h-full w-full overflow-visible">
+      <path className="wake" d="M4 26 L-60 21 M4 27 L-70 31" fill="none" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M2 18 L146 18 L138 27 Q74 30 10 27 Z" fill="#22304c" />
+      <path d="M3 19.5 L145 19.5 L144 21 L4 21 Z" fill="#e8e2cf" />
+      <path d="M12 18 L16 9 Q18 6 24 6 L126 6 Q132 6 135 10 L138 18 Z" className="glass-roof" />
+      <path d="M16 9 L134 9" stroke="#e8e2cf" strokeWidth="0.8" opacity="0.7" />
+      {Array.from({ length: 14 }, (_, i) => (
+        <rect key={i} className="boat-win" x={20 + i * 8} y={11} width={6} height={5} rx={1} />
+      ))}
+      <path d="M128 4 L128 6 M127 2 h4 l-1 2 h-2 Z" stroke="#22304c" fill="#d8343c" />
+      <circle className="boat-light" cx={144} cy={16} r={1.4} />
+    </svg>
+  );
+}
+
+/** Madrid, Edinburgh: a little rowing boat with someone at the oars. */
+function Rowboat({ colour = "#2f7fbf" }: { colour?: string }) {
+  return (
+    <svg viewBox="0 0 44 22" className="block h-full w-full overflow-visible">
+      <path d="M2 14 L42 14 L37 20 Q22 22 7 20 Z" fill={colour} />
+      <path d="M3 14.8 L41 14.8" stroke="#f3e6c8" strokeWidth="1" />
+      <circle cx="22" cy="5" r="2.6" fill="#3a2a22" />
+      <path d="M19 14 Q19 8 22 8 Q25 8 25 14 Z" fill="#e8553f" />
+      <path className="oar oar-a" d="M21 10 L6 19" stroke="#8a5a32" strokeWidth="1.2" strokeLinecap="round" />
+      <path className="oar oar-b" d="M23 10 L38 19" stroke="#8a5a32" strokeWidth="1.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Oxford and Cambridge: a punt, pushed along with a long pole (restored from the first river). */
+function Punt() {
+  return (
+    <svg viewBox="0 0 140 70" className="block h-full w-full overflow-visible">
+      <path d="M6 54 H130 L124 62 H12 Z" fill="#5a3a22" />
+      <path d="M10 52 H126" stroke="#8a5a32" strokeWidth="3" />
+      <circle cx="112" cy="20" r="5" fill="#2b3140" />
+      <path d="M112 25 V42 M112 30 L104 38 M112 30 L120 24 M112 42 L108 52 M112 42 L116 52" stroke="#2b3140" strokeWidth="3.4" strokeLinecap="round" />
+      <path className="punt-pole" d="M121 6 L100 66" stroke="#c9a36a" strokeWidth="2" />
+      <circle cx="40" cy="44" r="5" fill="#e0962b" />
+      <path d="M34 52 C34 46 46 46 46 52 Z" fill="#3f5a8f" />
+      <circle cx="62" cy="44" r="5" fill="#1fa8e0" />
+      <path d="M56 52 C56 46 68 46 68 52 Z" fill="#14a38b" />
+    </svg>
+  );
+}
+
+/** The royal castle: a gilded barge with a canopy and the royal banner. */
+function RoyalBarge() {
+  return (
+    <svg viewBox="0 0 120 40" className="block h-full w-full overflow-visible">
+      <path className="wake" d="M6 34 L-50 30 M6 35 L-58 39" fill="none" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M2 26 Q4 34 14 35 L104 35 Q114 33 118 22 L110 26 Z" fill="#6b1d2e" />
+      <path d="M4 27 L111 27" stroke="#e0b04a" strokeWidth="1.6" />
+      <path d="M118 22 Q122 16 116 12" stroke="#e0b04a" strokeWidth="2" fill="none" />
+      <path d="M30 26 V14 M80 26 V14" stroke="#e0b04a" strokeWidth="1.4" />
+      <path d="M26 14 Q55 4 84 14 Z" fill="#b2223a" />
+      <path d="M26 14 h58" stroke="#e0b04a" strokeWidth="1.2" />
+      <path d="M55 6 V0" stroke="#6b1d2e" strokeWidth="1" />
+      <path className="banner-cloth" d="M55.5 0 H66 V6 H55.5 Z" fill="#f2c14e" />
+      {[40, 50, 60, 70].map((x) => (
+        <circle key={x} className="boat-win" cx={x} cy={21} r={1.8} />
+      ))}
     </svg>
   );
 }
@@ -69,15 +136,53 @@ function Floating({ className, children, w, h }: { className: string; children: 
   );
 }
 
-export function RiverLife({ scene }: { scene: Scene }) {
+function MainBoat({ scene }: { scene: Scene }) {
+  if (scene === "paris")
+    return (
+      <Floating className="cruise" w={150} h={30}>
+        <BateauMouche />
+      </Floating>
+    );
+  if (scene === "castle")
+    return (
+      <Floating className="cruise cruise-slow" w={120} h={40}>
+        <RoyalBarge />
+      </Floating>
+    );
+  if (scene === "oxford" || scene === "cambridge")
+    return (
+      <Floating className="cruise cruise-slow" w={84} h={42}>
+        <Punt />
+      </Floating>
+    );
+  if (scene === "madrid")
+    return (
+      <Floating className="cruise cruise-row" w={44} h={22}>
+        <Rowboat colour="#c8432f" />
+      </Floating>
+    );
   return (
-    <div className="river-life pointer-events-none absolute inset-0" aria-hidden>
-      <Floating className="cruise" w={132} h={34}>
-        <Cruiser scene={scene} />
-      </Floating>
-      <Floating className="sail-by" w={30} h={35}>
-        <Sailboat />
-      </Floating>
+    <Floating className="cruise" w={132} h={34}>
+      <Cruiser scene={scene === "tech" ? "tech" : scene === "edinburgh" ? "edinburgh" : "london"} />
+    </Floating>
+  );
+}
+
+export function RiverLife({ scene }: { scene: Scene }) {
+  const sail = scene === "london" || scene === "paris" || scene === "tech";
+  const rowing = scene === "madrid" || scene === "edinburgh";
+  return (
+    <div className="river-life pointer-events-none absolute inset-0" aria-hidden data-river={scene}>
+      <MainBoat scene={scene} />
+      {sail ? (
+        <Floating className="sail-by" w={30} h={35}>
+          <Sailboat />
+        </Floating>
+      ) : rowing ? (
+        <Floating className="sail-by row-by" w={40} h={20}>
+          <Rowboat colour={scene === "madrid" ? "#2f7fbf" : "#2f6b4c"} />
+        </Floating>
+      ) : null}
       <Floating className="swans" w={42} h={16}>
         <div className="flex h-full gap-1.5">
           <Swan />

@@ -2,7 +2,7 @@
  * Wisdawn's courses. Each course lives in its own place: the sky, the skyline and the river
  * behind every page change to that place when the learner is in that course.
  */
-export type Scene = "london" | "paris" | "castle" | "madrid" | "tech";
+export type Scene = "london" | "paris" | "castle" | "madrid" | "tech" | "edinburgh" | "oxford" | "cambridge";
 
 export type Course = {
   id: string;

@@ -56,6 +56,10 @@ See `ARCHITECTURE.md` for detail.
 
 Live in code: English, Chess, French and Spanish (A1 starters) and Coding (Python basics) courses, the 3D chess set, our own real-time WebGL sky (atmosphere, volumetric clouds, river, stars and moon), the holographic Wisdawn Pass, Wisdawn app icons with a magnifying dock, full-body avatars, the Wisdawn Island in the top bar, 102 features in `FEATURE_CHECKLIST.md`, the AI tutor (needs `ANTHROPIC_API_KEY`), the cloud account and owner live numbers (need the Supabase keys). Code is on GitHub at NaseemudheenT/wisdawn; Vercel deploys from there.
 
+## Status, 13 Dec 2026
+
+The owner's original bright design is back with a living background: real cumulus clouds and river (WebGL with CSS fallback), each course's own city and riverside (eight places, chosen automatically by course or in the Control Center View tile), boats, swans, birds, planes, lanterns and December lights. The top panel is a centred Dynamic Island. Home has a learning plan for every course. The app adapts to the learner's age. Supabase (accounts, friends) and Wisdawn AI are built in; the owner still has to run `supabase/RUN_ME.sql` and set `ANTHROPIC_API_KEY` on Vercel.
+
 ## What is real in Phase 01, and what is sample (historical)
 
 Real now:

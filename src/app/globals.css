@@ -1229,12 +1229,14 @@ html:is([data-weather="rain"], [data-weather="storm"], [data-weather="snow"], [d
 @keyframes bob { 0%, 100% { translate: 0 0; rotate: -0.6deg; } 50% { translate: 0 1.6px; rotate: 0.7deg; } }
 @keyframes bob-mirror { 0%, 100% { translate: 0 0; } 50% { translate: 0 -1px; } }
 /* The tour boat crosses the river slowly, upstream; the sail boat goes the other way, further out. */
-.cruise { top: 16%; animation: cruise 150s linear 6s infinite both; }
+.cruise { top: 16%; animation: cruise 95s linear 4s infinite both; }
+.cruise-slow { animation-duration: 130s; }
+.cruise-row { top: 30%; animation-duration: 160s; }
 @keyframes cruise { from { transform: translateX(-180px); } to { transform: translateX(calc(100vw + 60px)); } }
-.sail-by { top: 4%; animation: sail-by 210s linear 40s infinite both; }
+.sail-by { top: 4%; animation: sail-by 150s linear 25s infinite both; }
 .sail-by .bob { animation-duration: 4.2s; }
 @keyframes sail-by { from { transform: translateX(calc(100vw + 40px)) scale(0.8); } to { transform: translateX(-60px) scale(0.8); } }
-.swans { top: 50%; animation: swans 300s linear infinite; }
+.swans { top: 50%; animation: swans 200s linear infinite; }
 .swans .bob { animation-duration: 2.6s; }
 @keyframes swans { 0% { transform: translateX(8vw); } 50% { transform: translateX(34vw); } 100% { transform: translateX(8vw); } }
 .wake { stroke: rgb(255 255 255 / 0.55); stroke-dasharray: 6 5; animation: wake 1.4s linear infinite; }
@@ -1255,3 +1257,43 @@ html:is([data-phase="evening"], [data-phase="night"]):not([data-weather="storm"]
 html.calm-motion :is(.life, .life *, .river-float, .river-float *) { animation-play-state: paused !important; }
 html.no-life .life { display: none !important; }
 @media (prefers-reduced-motion: reduce) { :is(.life, .river-float, .river-float *, .lantern) { animation: none !important; } }
+
+/* ── Each city's own riverside: lamps, booths, stalls, trees, banners, drones ── */
+.street-lamp, .street-item { position: absolute; bottom: 5px; translate: -50% 0; }
+.street-item { z-index: 1; }
+.lamp-head { fill: color-mix(in oklab, var(--w-near) 45%, #ffffff); transition: fill 2s, filter 2s; }
+html.dark .lamp-head { fill: #ffe3a0; filter: drop-shadow(0 0 3px rgb(255 200 110 / 0.95)); }
+.booth-win rect { fill: #f3e9d6; opacity: 0.75; }
+html.dark .booth-win rect { fill: #ffd98a; opacity: 1; }
+.glass-roof { fill: rgb(200 225 245 / 0.75); }
+html.dark .glass-roof { fill: rgb(255 214 140 / 0.55); }
+/* Torches at the castle flicker all day and glow after dark. */
+.flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flame 0.9s ease-in-out infinite alternate; }
+@keyframes flame { 0% { scale: 1 1; skew: -3deg 0; } 50% { scale: 0.86 1.12; } 100% { scale: 1.08 0.92; skew: 4deg 0; } }
+.torch-glow { background: radial-gradient(circle, rgb(255 170 60 / 0.95), rgb(255 120 40 / 0.35) 40%, transparent 70%); animation: torch-glow 1.3s ease-in-out infinite alternate; }
+@keyframes torch-glow { from { scale: 0.9; } to { scale: 1.12; } }
+/* The tech city's light bars. */
+.neon-bar { fill: #9fe6ff; transition: fill 2s; }
+html.dark .neon-bar { fill: #5fe3ff; filter: drop-shadow(0 0 4px #2fd0ff); }
+.neon-glow { background: radial-gradient(circle, rgb(80 220 255 / 0.9), rgb(47 208 255 / 0.3) 40%, transparent 70%); }
+.drone { bottom: 34px; animation: drone-hover 4.5s ease-in-out infinite; }
+@keyframes drone-hover { 0%, 100% { translate: -50% 0; } 30% { translate: calc(-50% + 14px) -6px; } 65% { translate: calc(-50% - 10px) -2px; } }
+.rotor { transform-box: fill-box; transform-origin: center; animation: rotor 0.12s linear infinite alternate; }
+@keyframes rotor { to { scale: 0.3 1; } }
+.drone-led { fill: #ff4d4d; animation: blink 1.4s steps(1) infinite; }
+/* Willows by the colleges sway; banners at the castle wave. */
+.willow-leaves { transform-box: fill-box; transform-origin: 50% 0; animation: willow 6s ease-in-out infinite alternate; }
+@keyframes willow { from { skew: -2.5deg 0; } to { skew: 3deg 0; } }
+html[data-season="winter"] .willow-leaves { fill: #7d8f6a; }
+html[data-season="autumn"] .willow-leaves { fill: #c08a2e; }
+.banner-cloth { transform-box: fill-box; transform-origin: 0 50%; animation: banner 2.2s ease-in-out infinite alternate; }
+@keyframes banner { from { skew: 0 -4deg; scale: 1 1; } to { skew: 0 5deg; scale: 0.94 1; } }
+/* Rowing: the oars sweep, the punt pole pushes. */
+.oar { transform-box: fill-box; animation: oar 1.6s ease-in-out infinite; }
+.oar-a { transform-origin: 100% 0; } .oar-b { transform-origin: 0 0; animation-name: oar-b; }
+@keyframes oar { 0%, 100% { rotate: 0deg; } 50% { rotate: 14deg; } }
+@keyframes oar-b { 0%, 100% { rotate: 0deg; } 50% { rotate: -14deg; } }
+.punt-pole { transform-box: fill-box; transform-origin: 50% 0; animation: pole 3.2s ease-in-out infinite; }
+@keyframes pole { 0%, 100% { rotate: 0deg; } 50% { rotate: 6deg; } }
+html.calm-motion :is(.flame, .torch-glow, .drone, .rotor, .willow-leaves, .banner-cloth, .oar, .punt-pole) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { :is(.flame, .torch-glow, .drone, .rotor, .willow-leaves, .banner-cloth, .oar, .punt-pole) { animation: none; } }
