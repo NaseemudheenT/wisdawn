@@ -81,13 +81,16 @@ void main(){
 }`;
 
 export const SCENE_FS = `${HEAD}${CAMERA}
-uniform sampler2D uSky,uNoise,uPrev;
+uniform sampler2D uSky,uNoise,uPrev,uSkyOld;
+uniform float uSkyMix;
 uniform vec2 uRes;
 uniform float uTime,uE;
 uniform vec3 uL,uG;          // light direction (physical) and its direction on screen
 uniform vec3 uLC,uAT,uAB,uCity;
-uniform float uCover,uExt,uExtL,uBase,uTop,uHaze,uCirrus;
+uniform float uCover,uHaze,uCirrus;
 uniform vec2 uWind;
+uniform vec2 uSunUv;
+uniform float uLightUp,uSheet;
 uniform vec3 uWater;
 uniform float uGlint,uWaves,uCamH,uShine;
 const float RP=6371.;
@@ -100,69 +103,76 @@ float hg(float mu,float g){float gg=g*g;return (1.-gg)/pow(max(1.+gg-2.*g*mu,1e-
 vec2 sph(vec3 o,vec3 d,float r){float b=dot(o,d);float c=dot(o,o)-r*r;float q=b*b-c;if(q<0.)return vec2(-1.);q=sqrt(q);return vec2(-b-q,-b+q);}
 vec3 lin(vec3 c){return -log(1.-min(c,vec3(.996)))/uE;}
 vec3 tm(vec3 x){return 1.-exp(-max(x,0.)*uE);}
+// The air: during a change of time of day, the old sky fades into the new one.
+vec3 airAt(vec2 uv){return lin(mix(texture2D(uSkyOld,uv).rgb,texture2D(uSky,uv).rgb,uSkyMix));}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 
-float shape(vec2 xz){return fbm5((xz+uWind)*.36);}
-// Cumulus: columns where the 2D noise beats the coverage, rounded bases, domed tops, edges eaten by 3D detail.
-float dens(vec3 p,float hf,float s,bool fine){
-  float c=(s-(1.-uCover))/max(uCover,.05);
-  if(c<=0.||hf<0.||hf>1.)return 0.;
-  float tall=.45+.55*n2((p.xz+uWind)*.09+5.);
-  float top=(.12+.8*sqrt(clamp(c*1.4,0.,1.)))*tall;
-  float d=smoothstep(0.,.06,hf)*(1.-smoothstep(top*.5,top,hf))*smoothstep(.04,.4,c);
-  if(fine&&d>0.){
-    vec3 q=vec3(p.x+uWind.x,p.y-RP,p.z+uWind.y)*2.4+vec3(0.,-uTime*.01,0.);
-    float b=1.-abs(n3(q)*2.-1.);
-    float e=b*.55+(1.-abs(n3(q*2.6+3.1)*2.-1.))*.3+n3(q*6.+7.7)*.15;
-    d-=(1.-e)*.5*(1.-d*.55)*(.5+hf*.8);
-  }
-  return clamp(d*1.25,0.,1.);
-}
-vec4 clouds(vec3 rd,vec3 skyL,float jit,float ns,float lq){
-  if(rd.y<-.005)return vec4(0.,0.,0.,1.);
-  vec3 o=vec3(0.,RP+uCamH*.001,0.);
-  float t0=sph(o,rd,RP+uBase).y,t1=sph(o,rd,RP+uTop).y;
-  if(t0>150.)return vec4(0.,0.,0.,1.);
-  float len=min(t1-t0,6.5+t0*.35);
-  float ds=len/ns,t=t0+ds*jit;
-  float T=1.,tw=0.,ww=0.;vec3 L=vec3(0.);
-  float mu=dot(rd,uG);
-  float p1=mix(hg(mu,.62),hg(mu,-.3),.3)*1.15,p2=mix(hg(mu,.3),hg(mu,-.15),.3)*1.15;
-  for(int i=0;i<STEPS;i++){
-    if(float(i)>=ns)break;
-    vec3 p=o+rd*t;
-    float hf=(length(p)-RP-uBase)/(uTop-uBase);
-    float s=shape(p.xz);
-    if(s>1.-uCover){
-      float d=dens(p,hf,s,true);
-      if(d>.003){
-        float od=0.,lt=0.,sl=.07;
-        for(int j=0;j<LSTEPS;j++){
-          if(float(j)>=lq)break;
-          lt+=sl;vec3 q=p+uL*lt;
-          float hq=(length(q)-RP-uBase)/(uTop-uBase);
-          od+=dens(q,hq,shape(q.xz),false)*sl;sl*=2.3;
-        }
-        vec3 direct=uLC*(exp(-od*uExtL)*p1+exp(-od*uExtL*.25)*p2*.5+exp(-od*uExtL*.06)*.22);
-        float powder=1.-exp(-d*5.);
-        float h=clamp(hf,0.,1.);
-        float thick=clamp((s-(1.-uCover))/max(uCover,.05)*1.6,0.,1.);
-        vec3 amb=mix(uAB,uAT,clamp(h*1.4,0.,1.))*(1.-.6*thick*(1.-h))+uCity*(1.-h)*(1.-h);
-        vec3 S=direct*mix(.55,1.,powder)+amb;
-        float tr=exp(-d*uExt*ds);
-        L+=T*(1.-tr)*S;
-        tw+=T*(1.-tr)*t;ww+=T*(1.-tr);
-        T*=tr;
-        if(T<.02)break;
+float h11(float n){return fract(sin(n*127.1+.31)*43758.5453);}
+// One band of cumulus, drawn the way cotton looks: clusters of soft round puffs, each lit like a ball from the sun
+// or moon, sitting on a flat, slightly soft base. size is the puff scale on screen, speed the drift.
+vec4 cumulus(vec2 uv,float base,float size,float speed,float seed,float cover,float haze,vec3 hz){
+  float k=1./size;
+  vec2 p=vec2((uv.x-.5)*uAsp*k+uWind.x*speed+seed*31.7,(uv.y-base)*k);
+  if(p.y<-.25||p.y>2.4)return vec4(0.);
+  vec2 q=p+vec2(n2(p*2.7+seed)-.5,n2(p*2.7+seed+7.3)-.5)*.2;
+  float cell=floor(q.x/2.8);
+  float best=0.,wsum=0.,top=1.;vec3 nsum=vec3(0.);
+  for(int c=-1;c<=1;c++){
+    float id=cell+float(c);
+    if(h11(id*1.37+seed)>cover)continue;
+    float cx=(id+.3+.4*h11(id*2.11+seed))*2.8;
+    float cw=.8+1.2*h11(id*3.7+seed);
+    float ch=.42+.7*h11(id*5.3+seed)*(.6+cover*.6);
+    for(int j=0;j<11;j++){
+      float fj=float(j);
+      float rnd=h11(id*9.1+fj*1.7+seed);
+      float rk;vec2 pc;
+      if(j<7){
+        // The base row: small puffs at the ends, big ones in the middle.
+        float t=fj/6.;
+        rk=ch*(.26+.74*pow(sin(3.1416*(.1+.8*t)),.9))*(.72+.4*rnd);
+        pc=vec2(cx+(t-.5)*cw*1.8+(h11(id+fj*4.3+seed)-.5)*.3,rk*.55);
+      }else{
+        // Upper puffs pile up into a cauliflower dome over the middle.
+        float t=(fj-7.)/3.;
+        rk=ch*(.34+.3*rnd)*(1.-abs(t-.5)*.6);
+        pc=vec2(cx+(t-.5)*cw*.9+(rnd-.5)*.3,ch*(.62+.5*h11(id*3.3+fj))*(1.-abs(t-.5)*.7));
       }
+      vec2 dv=q-pc;
+      float dd=length(dv)/rk;
+      float m=1.-dd;
+      if(m>0.){float w=m*m;nsum+=vec3(dv/rk,sqrt(max(1.-dd*dd,0.)))*w;wsum+=w;if(m>best){best=m;top=ch;}}
     }
-    t+=ds;
   }
-  float f=exp(-(ww>0.?tw/ww:t0)/uHaze);
-  L=mix(skyL*(1.-T),L,f);
-  float far=smoothstep(45.,140.,t0)*.75;
-  L=mix(L,skyL*(1.-T),far);
-  return vec4(L,mix(T,1.,far*.5));
+  if(best<=0.)return vec4(0.);
+  float a=smoothstep(0.,.2,best)*smoothstep(-.03,.14,q.y);
+  float fluff=n2(p*8.+seed)*.55+n2(p*17.+seed)*.3+n2(p*37.)*.15;
+  a*=clamp(.86+.2*(fluff-.5)+(1.-smoothstep(0.,.28,best))*(fluff-.55)*.9,0.,1.);
+  vec3 n=normalize(nsum/max(wsum,1e-4));
+  // Light comes from where the sun or moon is on screen, a little towards us.
+  vec2 sd=(uSunUv-uv)*vec2(uAsp,1.);
+  float ds=length(sd);
+  vec3 L=normalize(vec3(sd/max(ds,1e-3)*.85,.42+uLightUp));
+  float lam=clamp(dot(n,L)*.55+.45,0.,1.);
+  float up=clamp(q.y/(top*1.2),0.,1.);
+  vec3 shade=mix(uAB,uAT,up);
+  vec3 col=mix(shade,uLC*1.05,pow(lam,1.35)*(.55+.45*up))+uCity*(1.-up)*(1.-up);
+  // Silver lining where thin edges face the light.
+  col+=uLC*(1.-smoothstep(0.,.3,best))*exp(-ds*3.5)*1.4;
+  col=mix(col,hz,haze);
+  return vec4(col*a,a);
+}
+// A grey sheet for cloudy, rainy and snowy days: soft rolls with darker undersides.
+vec4 overcast(vec2 uv,vec3 hz){
+  if(uSheet<=0.)return vec4(0.);
+  vec2 p=vec2((uv.x-.5)*uAsp*2.2+uWind.x*.5,(uv.y-uHz)*5.);
+  float s=fbm5(p*vec2(1.,1.6)+vec2(0.,3.));
+  float a=smoothstep(1.-uSheet-.12,1.-uSheet+.3,s)*smoothstep(0.,.06,uv.y-uHz);
+  float e=fbm3(p*vec2(1.,1.6)+vec2(0.,3.12));
+  float under=clamp((s-e)*6.+.5,0.,1.);
+  vec3 col=mix(uAB*.9,mix(uAB,uAT,.6)+uLC*.25,under);
+  col=mix(col,hz,smoothstep(.25,0.,uv.y-uHz)*.6);
+  return vec4(col*a,a);
 }
 // Thin, high ice cloud: streaks combed out by the wind.
 vec4 cirrus(vec3 rd){
@@ -207,11 +217,19 @@ void main(){
   float jit=fract(texture2D(uNoise,gl_FragCoord.xy/256.).z+uTime*0.);
   if(uv.y>=uHz){
     vec3 rd=dirAt(uv);
-    vec3 sky=lin(texture2D(uSky,uv).rgb);
+    vec3 sky=airAt(uv);
+    vec3 hz=airAt(vec2(uv.x,uHz+.03));
     vec4 ci=cirrus(rd);
     sky=sky*ci.a+ci.rgb;
-    vec4 c=clouds(rd,sky,jit,float(STEPS),float(LSTEPS));
-    gl_FragColor=vec4(tm(sky*c.a+c.rgb),c.a*ci.a);
+    float T=ci.a;
+    // Back to front: the far bank of cloud near the horizon, then nearer and bigger ones higher up.
+    vec4 c;
+    c=overcast(uv,hz);sky=sky*(1.-c.a)+c.rgb;T*=1.-c.a;
+    c=cumulus(uv,uHz+.012,.02,.18,1.,uCover*1.15,.55,hz);sky=sky*(1.-c.a)+c.rgb;T*=1.-c.a;
+    c=cumulus(uv,uHz+.07,.04,.32,2.,uCover,.3,hz);sky=sky*(1.-c.a)+c.rgb;T*=1.-c.a;
+    c=cumulus(uv,uHz+.18,.075,.55,3.,uCover*.85,.12,hz);sky=sky*(1.-c.a)+c.rgb;T*=1.-c.a;
+    c=cumulus(uv,uHz+.36,.11,.85,4.,uCover*.6,.04,hz);sky=sky*(1.-c.a)+c.rgb;T*=1.-c.a;
+    gl_FragColor=vec4(tm(sky),T);
     return;
   }
   vec3 rd=dirAt(uv);
@@ -241,7 +259,7 @@ void main(){
   float sparkle=.35+1.9*pow(n2(P*vec2(2.2,5.)+vec2(uTime*.9,-uTime*.6)),5.);
   col+=uLC*spec*sparkle*uGlint*.06;
   // Haze over the far water.
-  vec3 hz=lin(texture2D(uSky,vec2(uv.x,uHz+.02)).rgb);
+  vec3 hz=airAt(vec2(uv.x,uHz+.02));
   col=mix(col,hz,1.-exp(-D/(uHaze*28.)));
   gl_FragColor=vec4(tm(col),0.);
 }`;
@@ -266,7 +284,7 @@ vec3 stars(vec2 px){
   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
     vec2 c=cell+vec2(float(i),float(j));
     float h=h21(c);
-    if(h>.36)continue;
+    if(h>.14)continue;
     vec2 sp=(c+vec2(h21(c+3.1),h21(c+7.7)))*cs;
     float mag=pow(h21(c+11.3),10.);
     vec2 d=(px-sp)/uPx;
@@ -275,7 +293,7 @@ vec3 stars(vec2 px){
     float core=exp(-r2/(.32+mag*2.2));
     float spike=mag>.25?(exp(-abs(d.x)*1.2)*exp(-d.y*d.y*.9)+exp(-abs(d.y)*1.2)*exp(-d.x*d.x*.9))*mag*.35:0.;
     vec3 tint=mix(vec3(.72,.83,1.),vec3(1.,.86,.7),h21(c+5.5));
-    acc+=tint*(core*(.22+mag*3.)+spike)*tw;
+    acc+=tint*(core*(.18+mag*2.2)+spike*.6)*tw;
   }
   return acc;
 }
@@ -291,7 +309,7 @@ vec3 milky(vec2 uv,vec2 px){
   float grain=pow(n2(px*.55/uPx),14.)*3.;
   float v=band*(clouds*.9+grain)*(1.-dust*.85);
   vec3 col=mix(vec3(.55,.62,1.),vec3(1.,.86,.72),exp(-across*across/(w*w*.25)));
-  return col*v*.16;
+  return col*v*.09;
 }
 float ell(vec2 p,vec2 c,vec2 r){return 1.-smoothstep(.35,1.3,length((p-c)/r));}
 // The full moon: the real seas of the near side, bright young craters with rays, soft regolith texture.

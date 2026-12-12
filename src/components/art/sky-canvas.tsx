@@ -89,7 +89,7 @@ export function SkyCanvas() {
     };
     const redraw = () => {
       if (!engine) return;
-      engine.set(readInput(canvas));
+      engine.set(readInput(canvas), still);
       engine.draw(offset + (performance.now() - start) / 1000);
     };
     const loop = (now: number) => {

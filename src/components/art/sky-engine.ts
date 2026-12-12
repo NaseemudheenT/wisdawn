@@ -54,10 +54,10 @@ const LOOK: Record<SkyPhase, PhaseLook> = {
   morning: {
     elev: 5,
     intensity: 22,
-    exposure: 2.5,
+    exposure: 2.1,
     tint: [1, 1, 1],
     mie: 0.86,
-    mieK: 0.006,
+    mieK: 0.0042,
     sat: 1.3,
     light: [1.75, 1.22, 0.8],
     ambTop: [0.42, 0.47, 0.66],
@@ -67,8 +67,8 @@ const LOOK: Record<SkyPhase, PhaseLook> = {
     sunR: 30,
     sunC: [1, 0.82, 0.55],
     rayC: [1, 0.86, 0.66],
-    rays: 0.55,
-    flare: 0.8,
+    rays: 0.4,
+    flare: 0.35,
     stars: 0,
     shine: 0.06,
   },
@@ -89,7 +89,7 @@ const LOOK: Record<SkyPhase, PhaseLook> = {
     sunC: [1, 0.97, 0.9],
     rayC: [1, 0.97, 0.9],
     rays: 0.4,
-    flare: 0.7,
+    flare: 0.3,
     stars: 0,
     shine: 0.12,
   },
@@ -109,8 +109,8 @@ const LOOK: Record<SkyPhase, PhaseLook> = {
     sunR: 36,
     sunC: [1, 0.6, 0.28],
     rayC: [1, 0.66, 0.36],
-    rays: 0.7,
-    flare: 0.9,
+    rays: 0.5,
+    flare: 0.4,
     stars: 0.12,
     shine: 0.05,
   },
@@ -122,7 +122,7 @@ const LOOK: Record<SkyPhase, PhaseLook> = {
     mie: 0.84,
     mieK: 0.008,
     sat: 1.1,
-    light: [0.13, 0.155, 0.25],
+    light: [0.2, 0.235, 0.36],
     ambTop: [0.035, 0.048, 0.12],
     ambBot: [0.022, 0.03, 0.075],
     city: [0.085, 0.055, 0.035],
@@ -138,11 +138,8 @@ const LOOK: Record<SkyPhase, PhaseLook> = {
 };
 
 type WeatherLook = {
-  cover: number;
-  ext: number;
-  extL: number;
-  base: number;
-  top: number;
+  cover: number; // chance of a cumulus cloud in each stretch of sky
+  sheet: number; // how much of the sky a grey sheet covers
   haze: number;
   cirrus: number;
   dark: number;
@@ -155,15 +152,15 @@ type WeatherLook = {
 };
 
 const WEATHER: Record<SkyWeather, WeatherLook> = {
-  clear: { cover: 0.34, ext: 34, extL: 9, base: 1.25, top: 3.1, haze: 70, cirrus: 0.42, dark: 0, overcast: 0, sun: 1, stars: 1, glint: 1, waves: 1, wind: 1 },
-  cloudy: { cover: 0.64, ext: 30, extL: 8, base: 1.0, top: 2.8, haze: 48, cirrus: 0.15, dark: 0.18, overcast: 0.3, sun: 0.75, stars: 0.4, glint: 0.45, waves: 1.1, wind: 1.1 },
-  rain: { cover: 0.8, ext: 30, extL: 7, base: 0.75, top: 3.2, haze: 22, cirrus: 0, dark: 0.45, overcast: 0.7, sun: 0.2, stars: 0.06, glint: 0.1, waves: 1.35, wind: 1.3 },
-  storm: { cover: 0.86, ext: 38, extL: 9, base: 0.65, top: 5.2, haze: 18, cirrus: 0, dark: 0.68, overcast: 0.85, sun: 0.1, stars: 0, glint: 0.05, waves: 1.8, wind: 1.7 },
-  snow: { cover: 0.76, ext: 24, extL: 6, base: 0.85, top: 2.6, haze: 18, cirrus: 0, dark: 0.2, overcast: 0.65, sun: 0.3, stars: 0.1, glint: 0.12, waves: 0.8, wind: 0.8 },
-  fog: { cover: 0.6, ext: 18, extL: 6, base: 0.8, top: 2.2, haze: 5, cirrus: 0, dark: 0.08, overcast: 0.6, sun: 0.45, stars: 0.15, glint: 0.2, waves: 0.6, wind: 0.6 },
+  clear: { cover: 0.36, sheet: 0, haze: 70, cirrus: 0.32, dark: 0, overcast: 0, sun: 1, stars: 1, glint: 1, waves: 1, wind: 1 },
+  cloudy: { cover: 0.78, sheet: 0.32, haze: 48, cirrus: 0.1, dark: 0.18, overcast: 0.3, sun: 0.75, stars: 0.4, glint: 0.45, waves: 1.1, wind: 1.1 },
+  rain: { cover: 0.28, sheet: 0.86, haze: 22, cirrus: 0, dark: 0.45, overcast: 0.7, sun: 0.2, stars: 0.06, glint: 0.1, waves: 1.35, wind: 1.3 },
+  storm: { cover: 0.3, sheet: 0.96, haze: 18, cirrus: 0, dark: 0.68, overcast: 0.85, sun: 0.1, stars: 0, glint: 0.05, waves: 1.8, wind: 1.7 },
+  snow: { cover: 0.3, sheet: 0.8, haze: 18, cirrus: 0, dark: 0.2, overcast: 0.65, sun: 0.3, stars: 0.1, glint: 0.12, waves: 0.8, wind: 0.8 },
+  fog: { cover: 0.4, sheet: 0.6, haze: 5, cirrus: 0, dark: 0.08, overcast: 0.6, sun: 0.45, stars: 0.15, glint: 0.2, waves: 0.6, wind: 0.6 },
 };
 
-const COVER_BY_AMOUNT = { few: 0, some: 0.09, many: 0.2 };
+const COVER_BY_AMOUNT = { few: 0, some: 0.12, many: 0.26 };
 
 /** Field of view across the full height of the screen, as a tangent. */
 const K = 1.02;
@@ -195,10 +192,13 @@ const mix = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (
 const scale = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
 
 export type SkyEngine = {
-  set: (input: SkyInput) => void;
+  /** instant: no fade (Calm motion). */
+  set: (input: SkyInput, instant?: boolean) => void;
   resize: (cssW: number, cssH: number) => void;
   draw: (seconds: number) => void;
   dispose: () => void;
+  /** True while the sky is fading from one time of day or weather to another. */
+  busy: () => boolean;
 };
 
 export function createSkyEngine(canvas: HTMLCanvasElement, opts: { quality: "high" | "low"; onLost?: () => void; force?: boolean }): SkyEngine | null {
@@ -211,7 +211,7 @@ export function createSkyEngine(canvas: HTMLCanvasElement, opts: { quality: "hig
     if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name)) return null;
   }
   const hi = opts.quality === "high";
-  const defs = hi ? "#define STEPS 32\n#define LSTEPS 4\n#define RSTEPS 9\n" : "#define STEPS 16\n#define LSTEPS 3\n#define RSTEPS 6\n";
+  const defs = "";
 
   const compile = (type: number, src: string) => {
     const sh = gl.createShader(type);
@@ -284,6 +284,7 @@ export function createSkyEngine(canvas: HTMLCanvasElement, opts: { quality: "hig
     return { tex, fb, w, h };
   };
   let skyT: Target | null = null;
+  let skyPrevT: Target | null = null;
   let sceneT: Target | null = null;
   let prevT: Target | null = null;
   let fresh = true;
@@ -292,6 +293,10 @@ export function createSkyEngine(canvas: HTMLCanvasElement, opts: { quality: "hig
   let cssH = 1;
   let dpr = 1;
   let input: SkyInput | null = null;
+  // A change of time of day or weather is not a jump: the old sky cross-fades into the new one.
+  let from: SkyInput | null = null;
+  let transStart = 0;
+  const TRANS = 3200;
   let skyDirty = true;
   let lost = false;
 
@@ -308,18 +313,20 @@ export function createSkyEngine(canvas: HTMLCanvasElement, opts: { quality: "hig
     dpr = Math.min(window.devicePixelRatio || 1, hi ? 1.5 : 1.25);
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
-    const k = hi ? 0.5 : 0.36;
+    const k = hi ? 0.5 : 0.4;
     sceneT = target(sceneT, Math.max(2, Math.round(cssW * k)), Math.max(2, Math.round(cssH * k)));
     prevT = target(prevT, sceneT.w, sceneT.h);
-    fresh = true;
     const sw = 256;
-    skyT = target(skyT, sw, Math.min(360, Math.max(96, Math.round((sw * cssH) / cssW))));
+    const sh = Math.min(360, Math.max(96, Math.round((sw * cssH) / cssW)));
+    skyT = target(skyT, sw, sh);
+    skyPrevT = target(skyPrevT, sw, sh);
+    fresh = true;
     skyDirty = true;
   };
 
   /** The direction of a point on screen (CSS px from top left), as the camera sees it. */
-  const dirOf = (x: number, y: number): V3 => {
-    const hz = 1 - (input?.horizon ?? cssH * 0.75) / cssH;
+  const dirOf = (x: number, y: number, horizon: number): V3 => {
+    const hz = 1 - horizon / cssH;
     const v: V3 = [(x / cssW - 0.5) * (cssW / cssH) * K, (1 - y / cssH - hz) * K, 1];
     const l = Math.hypot(...v);
     return [v[0] / l, v[1] / l, v[2] / l];
@@ -331,8 +338,15 @@ export function createSkyEngine(canvas: HTMLCanvasElement, opts: { quality: "hig
     return [(screen[0] / h) * Math.cos(e), Math.sin(e), (screen[2] / h) * Math.cos(e)];
   };
 
-  const set = (next: SkyInput) => {
+  const set = (next: SkyInput, instant = false) => {
     const prev = input;
+    if (instant) from = null;
+    else if (prev && (prev.phase !== next.phase || prev.weather !== next.weather)) {
+      // Keep the sky we are leaving, and fade from it.
+      from = { ...prev };
+      transStart = performance.now();
+      [skyT, skyPrevT] = [skyPrevT, skyT];
+    }
     input = next;
     if (
       !prev ||
@@ -347,31 +361,87 @@ export function createSkyEngine(canvas: HTMLCanvasElement, opts: { quality: "hig
       skyDirty = true;
   };
 
-  const look = () => {
-    const i = input!;
+  /** Everything the shaders need for one sky, as plain numbers, so two skies can be blended. */
+  const lookOf = (i: SkyInput) => {
     const p = LOOK[i.phase];
     const w = WEATHER[i.weather];
     const night = i.phase === "night";
-    const glowAt = night ? i.moon : i.sun;
-    const glow = dirOf(glowAt.x, glowAt.y);
-    const light = realDir(glow, p.elev);
     const grey: V3 = night ? [0.1, 0.11, 0.16] : [0.78, 0.8, 0.86];
-    const lightC = scale(mix(p.light, grey, w.overcast * 0.6), 1 - w.dark * 0.75);
-    return { p, w, night, glow, light, lightC, hz: 1 - i.horizon / cssH };
+    const ambK = 1 - w.dark * 0.55;
+    return {
+      sunX: i.sun.x,
+      sunY: i.sun.y,
+      moonX: i.moon.x,
+      moonY: i.moon.y,
+      glowX: night ? i.moon.x : i.sun.x,
+      glowY: night ? i.moon.y : i.sun.y,
+      elev: p.elev,
+      exposure: p.exposure,
+      lightC: scale(mix(p.light, grey, w.overcast * 0.6), 1 - w.dark * 0.75),
+      ambTop: scale(mix(p.ambTop, scale([0.62, 0.64, 0.7], night ? 0.12 : 1), w.overcast * 0.5), ambK),
+      ambBot: scale(mix(p.ambBot, scale([0.42, 0.43, 0.48], night ? 0.12 : 1), w.overcast * 0.5), ambK),
+      city: scale(p.city, 1 + w.overcast),
+      water: p.water,
+      cover: Math.min(0.95, w.cover + (i.weather === "clear" ? COVER_BY_AMOUNT[i.clouds] : 0)),
+      sheet: w.sheet,
+      haze: w.haze,
+      cirrus: night ? w.cirrus * 0.35 : w.cirrus,
+      glint: w.glint * (night ? 0.7 : 1),
+      waves: w.waves * Math.min(1.3, Math.max(0.75, i.wind)),
+      shine: p.shine,
+      lightUp: night ? 0.35 : p.elev > 20 ? 0.25 : 0,
+      sunR: p.sunR,
+      sunC: p.sunC,
+      sunOn: night ? 0 : w.sun,
+      moonOn: night ? Math.max(0.25, w.sun) : 0,
+      stars: p.stars * w.stars,
+      milky: night && i.weather === "clear" ? 1 : 0,
+      rays: night ? 0 : p.rays * Math.min(1, w.sun * 1.3),
+      flare: night ? 0 : p.flare * w.sun,
+      rayC: p.rayC,
+      wind: i.wind * w.wind,
+    };
+  };
+  type Look = ReturnType<typeof lookOf>;
+  const ease = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x * x * x * (x * (x * 6 - 15) + 10));
+  const blendK = () => (from ? ease((performance.now() - transStart) / TRANS) : 1);
+  const blend = (a: Look, b: Look, k: number): Look => {
+    const out = { ...b } as Record<string, unknown>;
+    for (const key of Object.keys(b) as (keyof Look)[]) {
+      const x = a[key];
+      const y = b[key];
+      if (typeof x === "number" && typeof y === "number") out[key] = x + (y - x) * k;
+      else if (Array.isArray(x) && Array.isArray(y)) out[key] = mix(x as V3, y as V3, k);
+    }
+    return out as Look;
+  };
+  /** The sky being shown now: the new one, or a blend while the old one fades out. */
+  const look = () => {
+    const i = input!;
+    const k = blendK();
+    if (k >= 1) from = null;
+    const L = from ? blend(lookOf(from), lookOf(i), k) : lookOf(i);
+    const glow = dirOf(L.glowX, L.glowY, i.horizon);
+    return { L, k, glow, light: realDir(glow, L.elev), hz: 1 - i.horizon / cssH };
   };
 
   const drawSky = () => {
     if (!skyT || !input) return;
-    const { p, w, glow, light, hz } = look();
+    const i = input;
+    const p = LOOK[i.phase];
+    const w = WEATHER[i.weather];
+    const night = i.phase === "night";
+    const at = night ? i.moon : i.sun;
+    const glow = dirOf(at.x, at.y, i.horizon);
     gl.useProgram(atmo.p);
     gl.bindFramebuffer(gl.FRAMEBUFFER, skyT.fb);
     gl.viewport(0, 0, skyT.w, skyT.h);
     const u = atmo.u;
     gl.uniform2f(u("uTex"), skyT.w, skyT.h);
     gl.uniform1f(u("uAsp"), cssW / cssH);
-    gl.uniform1f(u("uHz"), hz);
+    gl.uniform1f(u("uHz"), 1 - i.horizon / cssH);
     gl.uniform1f(u("uK"), K);
-    gl.uniform3fv(u("uLight"), light);
+    gl.uniform3fv(u("uLight"), realDir(glow, p.elev));
     gl.uniform3fv(u("uGlow"), glow);
     gl.uniform1f(u("uI"), p.intensity);
     gl.uniform1f(u("uE"), p.exposure);
@@ -394,19 +464,20 @@ export function createSkyEngine(canvas: HTMLCanvasElement, opts: { quality: "hig
     // The river mirrors the last frame's sky. On a fresh start draw twice, so the first frame already has it.
     const passes = fresh ? 2 : 1;
     fresh = false;
-    for (let n = 0; n < passes; n++) drawScene(t);
-    drawFinal(t);
+    const now = look();
+    for (let n = 0; n < passes; n++) drawScene(t, now);
+    drawFinal(t, now);
   };
 
-  const drawScene = (t: number) => {
-    if (!input || !sceneT || !skyT || !prevT) return;
+  /** True while the sky is still fading from one time of day to another. */
+  const busy = () => from !== null && blendK() < 1;
+
+  const drawScene = (t: number, now: ReturnType<typeof look>) => {
+    if (!input || !sceneT || !skyT || !prevT || !skyPrevT) return;
     [sceneT, prevT] = [prevT, sceneT];
-    const { p, w, night, glow, light, lightC, hz } = look();
-    const i = input;
-    const cover = Math.min(0.98, w.cover + (i.weather === "clear" ? COVER_BY_AMOUNT[i.clouds] : 0));
-    // Wind carries the clouds east to west at a few metres a second; wrap so the numbers stay small.
-    const speed = 0.011 * i.wind * w.wind;
-    const wx = (t * speed) % 700;
+    const { L, k, glow, light, hz } = now;
+    // Wind carries the clouds slowly across; wrap so the numbers stay small.
+    const wx = (t * 0.011 * L.wind) % 700;
 
     gl.useProgram(scene.p);
     gl.bindFramebuffer(gl.FRAMEBUFFER, sceneT.fb);
@@ -417,44 +488,44 @@ export function createSkyEngine(canvas: HTMLCanvasElement, opts: { quality: "hig
     gl.bindTexture(gl.TEXTURE_2D, noise);
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, prevT.tex);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, skyPrevT.tex);
     const u = scene.u;
     gl.uniform1i(u("uSky"), 0);
     gl.uniform1i(u("uNoise"), 1);
     gl.uniform1i(u("uPrev"), 2);
+    gl.uniform1i(u("uSkyOld"), 3);
+    gl.uniform1f(u("uSkyMix"), from ? k : 1);
     gl.uniform2f(u("uRes"), sceneT.w, sceneT.h);
     gl.uniform1f(u("uAsp"), cssW / cssH);
     gl.uniform1f(u("uHz"), hz);
     gl.uniform1f(u("uK"), K);
     gl.uniform1f(u("uTime"), t % 3600);
-    gl.uniform1f(u("uE"), p.exposure);
+    gl.uniform1f(u("uE"), L.exposure);
     gl.uniform3fv(u("uL"), light);
     gl.uniform3fv(u("uG"), glow);
-    gl.uniform3fv(u("uLC"), lightC);
-    const ambK = 1 - w.dark * 0.55;
-    gl.uniform3fv(u("uAT"), scale(mix(p.ambTop, scale([0.62, 0.64, 0.7], night ? 0.12 : 1), w.overcast * 0.5), ambK));
-    gl.uniform3fv(u("uAB"), scale(mix(p.ambBot, scale([0.42, 0.43, 0.48], night ? 0.12 : 1), w.overcast * 0.5), ambK));
-    gl.uniform3fv(u("uCity"), scale(p.city, 1 + w.overcast));
-    gl.uniform1f(u("uCover"), cover);
-    gl.uniform1f(u("uExt"), w.ext);
-    gl.uniform1f(u("uExtL"), w.extL);
-    gl.uniform1f(u("uBase"), w.base);
-    gl.uniform1f(u("uTop"), w.top);
-    gl.uniform1f(u("uHaze"), w.haze);
-    gl.uniform1f(u("uCirrus"), night ? w.cirrus * 0.35 : w.cirrus);
+    gl.uniform2f(u("uSunUv"), L.glowX / cssW, 1 - L.glowY / cssH);
+    gl.uniform1f(u("uLightUp"), L.lightUp);
+    gl.uniform3fv(u("uLC"), L.lightC);
+    gl.uniform3fv(u("uAT"), L.ambTop);
+    gl.uniform3fv(u("uAB"), L.ambBot);
+    gl.uniform3fv(u("uCity"), L.city);
+    gl.uniform1f(u("uCover"), L.cover);
+    gl.uniform1f(u("uSheet"), L.sheet);
+    gl.uniform1f(u("uHaze"), L.haze);
+    gl.uniform1f(u("uCirrus"), L.cirrus);
     gl.uniform2f(u("uWind"), wx, wx * 0.18);
-    gl.uniform3fv(u("uWater"), p.water);
-    gl.uniform1f(u("uGlint"), w.glint * (night ? 0.7 : 1));
-    gl.uniform1f(u("uWaves"), w.waves * Math.min(1.3, Math.max(0.75, i.wind)));
+    gl.uniform3fv(u("uWater"), L.water);
+    gl.uniform1f(u("uGlint"), L.glint);
+    gl.uniform1f(u("uWaves"), L.waves);
     gl.uniform1f(u("uCamH"), CAM_H);
-    gl.uniform1f(u("uShine"), p.shine);
+    gl.uniform1f(u("uShine"), L.shine);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
 
-  const drawFinal = (t: number) => {
+  const drawFinal = (t: number, now: ReturnType<typeof look>) => {
     if (!input || !sceneT) return;
-    const { p, w, night, hz } = look();
-    const i = input;
-    const cover = Math.min(0.98, w.cover + (i.weather === "clear" ? COVER_BY_AMOUNT[i.clouds] : 0));
+    const { L, hz } = now;
     gl.useProgram(final.p);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -472,25 +543,25 @@ export function createSkyEngine(canvas: HTMLCanvasElement, opts: { quality: "hig
     gl.uniform1f(u("uPx"), dpr);
     gl.uniform1f(u("uAspect"), cssW / cssH);
     gl.uniform2f(u("uSceneRes"), sceneT.w, sceneT.h);
-    gl.uniform2f(u("uSun"), i.sun.x * dpr, H - i.sun.y * dpr);
-    gl.uniform1f(u("uSunR"), p.sunR);
-    gl.uniform1f(u("uSunOn"), night ? 0 : w.sun);
-    gl.uniform3fv(u("uSunC"), p.sunC);
-    gl.uniform2f(u("uMoon"), i.moon.x * dpr, H - i.moon.y * dpr);
+    gl.uniform2f(u("uSun"), L.sunX * dpr, H - L.sunY * dpr);
+    gl.uniform1f(u("uSunR"), L.sunR);
+    gl.uniform1f(u("uSunOn"), L.sunOn);
+    gl.uniform3fv(u("uSunC"), L.sunC);
+    gl.uniform2f(u("uMoon"), L.moonX * dpr, H - L.moonY * dpr);
     gl.uniform1f(u("uMoonR"), cssH < 700 ? 40 : 50);
-    gl.uniform1f(u("uMoonOn"), night ? Math.max(0.25, w.sun) : 0);
-    gl.uniform1f(u("uStars"), p.stars * w.stars);
-    gl.uniform1f(u("uMilky"), night && i.weather === "clear" ? 1 : 0);
-    gl.uniform1f(u("uRays"), night ? 0 : p.rays * Math.min(1, w.sun * 1.3) * (cover > 0.2 ? 1 : 0.4));
-    gl.uniform1f(u("uFlare"), night ? 0 : p.flare * w.sun);
-    gl.uniform3fv(u("uRayC"), p.rayC);
+    gl.uniform1f(u("uMoonOn"), L.moonOn);
+    gl.uniform1f(u("uStars"), L.stars);
+    gl.uniform1f(u("uMilky"), L.milky);
+    gl.uniform1f(u("uRays"), L.rays);
+    gl.uniform1f(u("uFlare"), L.flare);
+    gl.uniform3fv(u("uRayC"), L.rayC);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
 
   const dispose = () => {
     canvas.removeEventListener("webglcontextlost", onLost);
     if (lost) return;
-    for (const t of [skyT, sceneT, prevT]) {
+    for (const t of [skyT, skyPrevT, sceneT, prevT]) {
       if (t) {
         gl.deleteTexture(t.tex);
         gl.deleteFramebuffer(t.fb);
@@ -501,5 +572,5 @@ export function createSkyEngine(canvas: HTMLCanvasElement, opts: { quality: "hig
     for (const x of [atmo, scene, final]) gl.deleteProgram(x.p);
   };
 
-  return { set, resize, draw, dispose };
+  return { set, resize, draw, dispose, busy };
 }
