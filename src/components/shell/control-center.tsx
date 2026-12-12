@@ -15,6 +15,7 @@ import {
   Volume2,
   Wand2,
   X,
+  SlidersHorizontal,
   ArrowUp,
   ArrowDown,
   Minus,
@@ -22,14 +23,12 @@ import {
   Lock,
   Check,
 } from "lucide-react";
-import { PageTile } from "@/components/art/app-icons";
 import { StreakIcon } from "@/components/art/symbols";
 import { currentLesson, dailyXpGoal, liveStreak, studiedToday } from "@/lib/progress";
 import { dayKey } from "@/lib/dates";
 import { anyPasskey, lockNow } from "@/lib/accounts";
 import { BookA, Mic, RotateCcw, BookOpenText } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { AppTile } from "@/components/art/app-icons";
 import { useTheme } from "./preview";
 import { ThemeDial } from "./theme-dial";
 import { phaseNames, weatherNames, type WeatherChoice } from "@/lib/theme";
@@ -275,6 +274,29 @@ export function ControlCenter() {
                   <p className="relative font-display text-h3 font-[600] leading-tight [text-shadow:0_1px_8px_rgb(0_0_0/0.25)]">
                     {phaseNames[phase]}
                   </p>
+                  <div className="relative mt-1.5 flex gap-1" role="radiogroup" aria-label="Time of day">
+                    {(
+                      [
+                        ["morning", "🌅"],
+                        ["day", "☀️"],
+                        ["evening", "🌇"],
+                        ["night", "🌙"],
+                      ] as const
+                    ).map(([p, e]) => (
+                      <button
+                        key={p}
+                        type="button"
+                        role="radio"
+                        aria-checked={theme === p}
+                        aria-label={phaseNames[p]}
+                        title={phaseNames[p]}
+                        onClick={(ev) => setTheme(p, { x: ev.clientX, y: ev.clientY })}
+                        className={cn("grid size-7 place-items-center rounded-full text-[14px] backdrop-blur-md transition-colors", theme === p ? "bg-white shadow" : "bg-white/20 hover:bg-white/35")}
+                      >
+                        {e}
+                      </button>
+                    ))}
+                  </div>
                   <div className="relative mt-auto flex items-end justify-between gap-1">
                     <ThemeDial size={112} className="-mb-2 -ml-2" />
                     <button
@@ -474,8 +496,10 @@ export function ControlCenter() {
               { href: "/speak", label: "Speak", icon: Mic },
               { href: "/stories", label: "Stories", icon: BookOpenText },
             ].map((x) => (
-              <Link key={x.href} href={x.href} onClick={() => setOpen(false)} className="flex flex-col items-center gap-1 rounded-xl py-1 text-[11px] font-bold text-fg-2 hover:text-fg">
-                <PageTile href={x.href} icon={x.icon} size={38} />
+              <Link key={x.href} href={x.href} onClick={() => setOpen(false)} className="flex flex-col items-center gap-1.5 rounded-xl py-1 text-[11px] font-bold text-fg-2 hover:text-fg">
+                <span className="cc-round grid size-11 place-items-center rounded-full">
+                  <x.icon className="size-5" strokeWidth={2.3} aria-hidden />
+                </span>
                 {x.label}
               </Link>
             ))}
@@ -515,9 +539,12 @@ export function ControlCenter() {
         aria-expanded={open}
         aria-label="Control Center"
         title="Control Center"
-        className={cn("tile-btn", open && "is-on")}
+        className={cn(
+          "dock-icon transition-colors",
+          open && "!bg-[var(--dk-raised)] text-fg",
+        )}
       >
-        <AppTile id="controls" size={34} />
+        <SlidersHorizontal className="size-[18px]" aria-hidden />
         {focus.mode !== "idle" ? (
           <span
             className="absolute right-1 top-1 size-2 animate-pulse rounded-full bg-warn"

@@ -35,7 +35,7 @@ export function ThemeDial({
         onChange={(v) => {
           const r = box.current?.getBoundingClientRect();
           setTheme(
-            v === "light" ? "light" : "dark",
+            v === "light" ? "day" : "night",
             r
               ? { x: r.left + r.width / 2, y: r.top + r.height / 2 }
               : undefined,
