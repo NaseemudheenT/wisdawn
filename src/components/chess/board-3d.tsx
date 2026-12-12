@@ -12,9 +12,10 @@ import { Chess, type Square } from "chess.js";
 import type { BoardTheme, PieceSet } from "./board-3d-themes";
 
 /**
- * The royal 3D board: ivory and deep-blue marble, a gold frame, and turned pieces in pearl
- * and royal blue with gold crowns. Drawn with three.js; it renders only when something
- * changes (a move, a turn of the camera), so it stays light on the device.
+ * The 3D board, in the spirit of a fine real chess set: Staunton pieces turned in wood,
+ * marble, metal, glass or royal pearl, on a wood, marble, metal or royal board, lit like a
+ * studio. It renders only when something changes (a move, a turn of the camera), so it
+ * stays light on the device. At night a soft glow is added.
  */
 type Props = {
   fen: string;
@@ -29,220 +30,552 @@ type Props = {
   night?: boolean;
 };
 
-const BOARD: Record<
-  BoardTheme,
-  { light: number; dark: number; frame: number; trim: number; glow: number }
-> = {
-  royal: {
-    light: 0xf1e8d6,
-    dark: 0x23306e,
-    frame: 0x2a1a12,
-    trim: 0xd9a42c,
-    glow: 0x3552f0,
-  },
-  walnut: {
-    light: 0xe8c99a,
-    dark: 0x6b3f22,
-    frame: 0x3a2213,
-    trim: 0xc8913a,
-    glow: 0xffa040,
-  },
-  emerald: {
-    light: 0xf3ecd6,
-    dark: 0x0f5a45,
-    frame: 0x14261f,
-    trim: 0xd9a42c,
-    glow: 0x22d39b,
-  },
-  midnight: {
-    light: 0x1c2350,
-    dark: 0x070a1e,
-    frame: 0x05070f,
-    trim: 0x7fb2ff,
-    glow: 0x5b8cff,
-  },
-};
-
 const FILES = "abcdefgh";
 const pos = (sq: string) =>
   new THREE.Vector3(FILES.indexOf(sq[0]) - 3.5, 0, 3.5 - (Number(sq[1]) - 1));
 
-function lathe(points: [number, number][], segments = 56) {
-  return new THREE.LatheGeometry(
-    points.map(([x, y]) => new THREE.Vector2(x, y)),
-    segments,
-  );
+/* Procedural textures: wood grain, marble veins and brushed metal ------------------------- */
+
+function seeded(seed: number) {
+  let s = seed >>> 0;
+  return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 }
+
+function canvasTexture(
+  size: number,
+  draw: (x: CanvasRenderingContext2D) => void,
+) {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  draw(c.getContext("2d")!);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+const woodTexture = (base: string, line: string, seed: number) =>
+  canvasTexture(512, (x) => {
+    const r = seeded(seed);
+    x.fillStyle = base;
+    x.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 140; i++) {
+      const y0 = r() * 512;
+      const f = 40 + r() * 30;
+      const a = 3 + r() * 5;
+      x.strokeStyle = line;
+      x.globalAlpha = 0.05 + r() * 0.14;
+      x.lineWidth = 0.6 + r() * 2.4;
+      x.beginPath();
+      for (let px = 0; px <= 512; px += 16)
+        x.lineTo(px, y0 + Math.sin(px / f + i) * a);
+      x.stroke();
+    }
+  });
+
+const marbleTexture = (base: string, vein: string, seed: number) =>
+  canvasTexture(512, (x) => {
+    const r = seeded(seed);
+    x.fillStyle = base;
+    x.fillRect(0, 0, 512, 512);
+    x.filter = "blur(1.2px)";
+    for (let i = 0; i < 22; i++) {
+      let px = r() * 512;
+      let py = r() * 512;
+      x.strokeStyle = vein;
+      x.globalAlpha = 0.08 + r() * 0.3;
+      x.lineWidth = 0.5 + r() * 2.2;
+      x.beginPath();
+      x.moveTo(px, py);
+      for (let k = 0; k < 40; k++) {
+        px += (r() - 0.35) * 26;
+        py += (r() - 0.5) * 22;
+        x.lineTo(px, py);
+      }
+      x.stroke();
+    }
+  });
+
+const brushedTexture = (base: string, seed: number) =>
+  canvasTexture(1024, (x) => {
+    const r = seeded(seed);
+    x.fillStyle = base;
+    x.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 1600; i++) {
+      x.globalAlpha = 0.015 + r() * 0.035;
+      x.fillStyle = r() > 0.5 ? "#ffffff" : "#000000";
+      x.fillRect(0, r() * 1024, 1024, 0.5 + r() * 0.8);
+    }
+  });
+
+/* Staunton pieces ------------------------------------------------------------------------- */
+
+const lathe = (points: [number, number][]) =>
+  new THREE.LatheGeometry(
+    points.map(([px, py]) => new THREE.Vector2(px, py)),
+    64,
+  );
 
 const BASE: [number, number][] = [
   [0, 0],
-  [0.36, 0],
-  [0.37, 0.04],
-  [0.35, 0.08],
-  [0.29, 0.1],
-  [0.3, 0.13],
-  [0.24, 0.16],
+  [0.38, 0],
+  [0.39, 0.025],
+  [0.38, 0.055],
+  [0.34, 0.075],
+  [0.345, 0.095],
+  [0.31, 0.115],
+  [0.27, 0.14],
+  [0.275, 0.16],
+  [0.23, 0.18],
 ];
 
-function pieceGroup(
-  type: string,
-  white: boolean,
-  mats: { body: THREE.Material; gold: THREE.Material; felt: THREE.Material },
-) {
+type Mats = {
+  body: THREE.Material;
+  trim: THREE.Material;
+  felt: THREE.Material;
+  cut: THREE.Material;
+};
+
+function buildPiece(type: string, white: boolean, m: Mats, royal: boolean) {
   const g = new THREE.Group();
   const add = (
     geo: THREE.BufferGeometry,
-    mat: THREE.Material = mats.body,
+    mat: THREE.Material = m.body,
     y = 0,
   ) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.y = y;
-    m.castShadow = true;
-    m.receiveShadow = true;
-    g.add(m);
-    return m;
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.y = y;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    g.add(mesh);
+    return mesh;
   };
-  // Every piece stands on a felt pad and wears a thin gold collar above its base.
-  add(new THREE.CylinderGeometry(0.345, 0.345, 0.012, 48), mats.felt, 0.006);
-  add(
-    new THREE.TorusGeometry(0.255, 0.014, 10, 56),
-    mats.gold,
-    0.155,
-  ).rotation.x = Math.PI / 2;
+  const accent = royal ? m.trim : m.body;
+  add(new THREE.CylinderGeometry(0.37, 0.37, 0.012, 48), m.felt, 0.006);
+  const collar = (y: number, r: number) => {
+    if (royal)
+      add(new THREE.TorusGeometry(r, 0.014, 10, 56), m.trim, y).rotation.x =
+        Math.PI / 2;
+  };
   if (type === "p") {
     add(
       lathe([
         ...BASE,
-        [0.17, 0.22],
-        [0.12, 0.36],
-        [0.16, 0.4],
-        [0.17, 0.42],
-        [0.1, 0.44],
-        [0, 0.44],
+        [0.16, 0.26],
+        [0.115, 0.35],
+        [0.19, 0.375],
+        [0.195, 0.4],
+        [0.11, 0.425],
+        [0, 0.43],
       ]),
     );
-    add(new THREE.SphereGeometry(0.15, 32, 20), mats.body, 0.55);
+    add(new THREE.SphereGeometry(0.15, 40, 28), m.body, 0.55);
+    collar(0.39, 0.19);
   } else if (type === "r") {
     add(
       lathe([
         ...BASE,
-        [0.22, 0.22],
-        [0.2, 0.5],
-        [0.26, 0.55],
-        [0.27, 0.68],
-        [0, 0.68],
+        [0.24, 0.22],
+        [0.215, 0.5],
+        [0.275, 0.56],
+        [0.285, 0.66],
+        [0.22, 0.66],
+        [0.22, 0.62],
+        [0, 0.62],
       ]),
     );
+    // Six battlements standing round the top, like a castle tower.
     for (let i = 0; i < 6; i++) {
-      const b = add(new THREE.BoxGeometry(0.11, 0.1, 0.09), mats.body, 0.72);
       const a = (i / 6) * Math.PI * 2;
-      b.position.x = Math.cos(a) * 0.21;
-      b.position.z = Math.sin(a) * 0.21;
-      b.rotation.y = -a;
+      const merlon = add(new THREE.BoxGeometry(0.12, 0.1, 0.075), m.body, 0.71);
+      merlon.position.x = Math.cos(a) * 0.235;
+      merlon.position.z = Math.sin(a) * 0.235;
+      merlon.rotation.y = -a + Math.PI / 2;
     }
-    add(
-      new THREE.TorusGeometry(0.235, 0.018, 10, 40),
-      mats.gold,
-      0.55,
-    ).rotation.x = Math.PI / 2;
+    collar(0.52, 0.24);
   } else if (type === "b") {
     add(
       lathe([
         ...BASE,
-        [0.19, 0.24],
-        [0.13, 0.46],
-        [0.17, 0.5],
-        [0.17, 0.53],
-        [0.1, 0.55],
-        [0, 0.55],
+        [0.17, 0.27],
+        [0.13, 0.42],
+        [0.2, 0.45],
+        [0.2, 0.48],
+        [0.12, 0.5],
+        [0, 0.5],
       ]),
     );
-    const mitre = add(new THREE.SphereGeometry(0.15, 32, 24), mats.body, 0.7);
-    mitre.scale.set(1, 1.45, 1);
-    add(new THREE.SphereGeometry(0.045, 16, 12), mats.gold, 0.95);
     add(
-      new THREE.TorusGeometry(0.15, 0.016, 10, 40),
-      mats.gold,
-      0.52,
-    ).rotation.x = Math.PI / 2;
+      lathe([
+        [0, 0.5],
+        [0.13, 0.52],
+        [0.16, 0.6],
+        [0.15, 0.68],
+        [0.12, 0.75],
+        [0.07, 0.81],
+        [0, 0.835],
+      ]),
+    );
+    add(new THREE.SphereGeometry(0.045, 20, 14), accent, 0.87);
+    const cut = add(new THREE.BoxGeometry(0.018, 0.14, 0.34), m.cut, 0.7);
+    cut.rotation.z = 0.6;
+    cut.castShadow = false;
+    collar(0.465, 0.2);
   } else if (type === "n") {
-    add(lathe([...BASE, [0.24, 0.22], [0.26, 0.26], [0, 0.26]]));
+    add(lathe([...BASE, [0.26, 0.2], [0.27, 0.24], [0, 0.24]]));
+    // A horse's head in profile: chest, throat, muzzle, forehead, ears and mane.
     const s = new THREE.Shape();
-    const P: [number, number][] = [
-      [-0.2, 0],
-      [0.2, 0],
-      [0.18, 0.16],
-      [0.12, 0.28],
-      [0.24, 0.36],
-      [0.32, 0.48],
-      [0.28, 0.56],
-      [0.13, 0.53],
-      [0.03, 0.64],
-      [-0.05, 0.69],
-      [-0.12, 0.62],
-      [-0.2, 0.47],
-      [-0.23, 0.3],
-      [-0.21, 0.13],
-    ];
-    s.moveTo(...P[0]);
-    P.slice(1).forEach((p) => s.lineTo(...p));
-    s.closePath();
+    s.moveTo(-0.22, 0);
+    s.lineTo(0.2, 0);
+    s.quadraticCurveTo(0.27, 0.1, 0.17, 0.21);
+    s.quadraticCurveTo(0.15, 0.27, 0.22, 0.3);
+    s.quadraticCurveTo(0.3, 0.3, 0.38, 0.34);
+    s.quadraticCurveTo(0.45, 0.38, 0.41, 0.45);
+    s.quadraticCurveTo(0.34, 0.51, 0.24, 0.55);
+    s.quadraticCurveTo(0.19, 0.58, 0.17, 0.64);
+    s.lineTo(0.15, 0.75);
+    s.lineTo(0.1, 0.79);
+    s.quadraticCurveTo(0.06, 0.72, 0.06, 0.66);
+    s.quadraticCurveTo(0.0, 0.67, -0.06, 0.62);
+    s.quadraticCurveTo(-0.17, 0.57, -0.21, 0.42);
+    s.quadraticCurveTo(-0.27, 0.27, -0.26, 0.14);
+    s.quadraticCurveTo(-0.25, 0.05, -0.22, 0);
     const head = new THREE.ExtrudeGeometry(s, {
       depth: 0.18,
       bevelEnabled: true,
-      bevelThickness: 0.04,
-      bevelSize: 0.035,
-      bevelSegments: 4,
-      curveSegments: 12,
+      bevelThickness: 0.06,
+      bevelSize: 0.045,
+      bevelSegments: 8,
+      curveSegments: 28,
     });
     head.translate(0, 0, -0.09);
-    const h = add(head, mats.body, 0.24);
-    // Knights show their profile to the players, facing the centre of the board.
-    h.rotation.y = white ? 0 : Math.PI;
-    // a gold mane ring where the head meets the base
-    add(
-      new THREE.TorusGeometry(0.2, 0.02, 10, 40),
-      mats.gold,
-      0.26,
-    ).rotation.x = Math.PI / 2;
-  } else if (type === "q" || type === "k") {
-    const tall = type === "k" ? 0.08 : 0;
+    // The mane: a ridged crest along the back of the neck.
+    const crest = new THREE.Shape();
+    const along = (t: number) => {
+      const a = new THREE.Vector2(0.04, 0.67);
+      const c = new THREE.Vector2(-0.2, 0.6);
+      const b = new THREE.Vector2(-0.27, 0.22);
+      const u = 1 - t;
+      const p = a
+        .clone()
+        .multiplyScalar(u * u)
+        .add(c.clone().multiplyScalar(2 * u * t))
+        .add(b.clone().multiplyScalar(t * t));
+      const d = c
+        .clone()
+        .sub(a)
+        .multiplyScalar(2 * u)
+        .add(
+          b
+            .clone()
+            .sub(c)
+            .multiplyScalar(2 * t),
+        )
+        .normalize();
+      return { p, n: new THREE.Vector2(d.y, -d.x) };
+    };
+    const outer: THREE.Vector2[] = [];
+    const inner: THREE.Vector2[] = [];
+    for (let i = 0; i <= 12; i++) {
+      const { p, n } = along(i / 12);
+      outer.push(
+        p.clone().add(n.clone().multiplyScalar(i % 2 ? 0.035 : 0.065)),
+      );
+      inner.push(p.clone().add(n.clone().multiplyScalar(-0.04)));
+    }
+    crest.moveTo(outer[0].x, outer[0].y);
+    outer.slice(1).forEach((v) => crest.lineTo(v.x, v.y));
+    inner.reverse().forEach((v) => crest.lineTo(v.x, v.y));
+    const mane = new THREE.ExtrudeGeometry(crest, {
+      depth: 0.08,
+      bevelEnabled: true,
+      bevelThickness: 0.02,
+      bevelSize: 0.015,
+      bevelSegments: 3,
+    });
+    mane.translate(0, 0, -0.04);
+    const knight = new THREE.Group();
+    knight.add(
+      new THREE.Mesh(head, m.body),
+      new THREE.Mesh(mane, royal ? m.trim : m.body),
+    );
+    for (const z of [-0.155, 0.155]) {
+      const eye = new THREE.Mesh(
+        new THREE.SphereGeometry(0.028, 14, 10),
+        m.cut,
+      );
+      eye.position.set(0.2, 0.53, z);
+      knight.add(eye);
+    }
+    knight.traverse((o) => {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    });
+    knight.position.y = 0.24;
+    // Knights stand in profile to the players, turned a little toward the other side.
+    knight.rotation.y = white ? 0.5 : Math.PI + 0.5;
+    g.add(knight);
+    collar(0.25, 0.25);
+  } else {
+    const k = type === "k";
+    const t = k ? 0.06 : 0;
     add(
       lathe([
         ...BASE,
-        [0.2, 0.26],
-        [0.13, 0.62 + tall],
-        [0.18, 0.67 + tall],
-        [0.18, 0.7 + tall],
-        [0.12, 0.72 + tall],
-        [0.2, 0.86 + tall],
-        [0, 0.86 + tall],
+        [0.19, 0.28],
+        [0.14, 0.5 + t],
+        [0.23, 0.55 + t],
+        [0.235, 0.59 + t],
+        [0.15, 0.615 + t],
+        [0.17, 0.66 + t],
+        [0.21, 0.76 + t],
+        [0.225, 0.8 + t],
+        [0.18, 0.82 + t],
+        [0, 0.83 + t],
       ]),
     );
-    add(
-      new THREE.TorusGeometry(0.19, 0.022, 12, 48),
-      mats.gold,
-      0.86 + tall,
-    ).rotation.x = Math.PI / 2;
-    if (type === "q") {
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        const ball = add(
-          new THREE.SphereGeometry(0.04, 14, 10),
-          mats.gold,
-          0.92,
-        );
-        ball.position.x = Math.cos(a) * 0.17;
-        ball.position.z = Math.sin(a) * 0.17;
+    collar(0.57 + t, 0.235);
+    if (!k) {
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
+        const ball = add(new THREE.SphereGeometry(0.034, 16, 12), accent, 0.84);
+        ball.position.x = Math.cos(a) * 0.19;
+        ball.position.z = Math.sin(a) * 0.19;
       }
-      add(new THREE.SphereGeometry(0.075, 20, 16), mats.gold, 0.98);
+      add(new THREE.SphereGeometry(0.065, 24, 18), accent, 0.9);
     } else {
-      add(new THREE.CylinderGeometry(0.13, 0.17, 0.08, 32), mats.gold, 0.98);
-      add(new THREE.BoxGeometry(0.06, 0.24, 0.06), mats.gold, 1.15);
-      add(new THREE.BoxGeometry(0.18, 0.06, 0.06), mats.gold, 1.18);
+      add(
+        lathe([
+          [0, 0.83 + t],
+          [0.12, 0.84 + t],
+          [0.08, 0.9 + t],
+          [0, 0.91 + t],
+        ]),
+      );
+      add(new THREE.BoxGeometry(0.055, 0.2, 0.055), accent, 1.0 + t);
+      add(new THREE.BoxGeometry(0.15, 0.055, 0.055), accent, 1.03 + t);
     }
   }
   return g;
+}
+
+/* Styles ------------------------------------------------------------------------------------- */
+
+type P = THREE.MeshPhysicalMaterialParameters;
+type BoardLook = {
+  light: () => P;
+  dark: () => P;
+  frame: () => P;
+  letters: string;
+  rim: number;
+};
+
+function boardLook(theme: BoardTheme): BoardLook {
+  switch (theme) {
+    case "wood":
+      return {
+        light: () => ({
+          color: 0xffffff,
+          map: woodTexture("#e2c28f", "#9a6a3a", 1),
+          roughness: 0.48,
+          clearcoat: 0.35,
+        }),
+        dark: () => ({
+          color: 0xffffff,
+          map: woodTexture("#7a4628", "#2e160a", 2),
+          roughness: 0.45,
+          clearcoat: 0.35,
+        }),
+        frame: () => ({
+          color: 0xffffff,
+          map: woodTexture("#4a2a17", "#1f0f06", 3),
+          roughness: 0.42,
+          clearcoat: 0.5,
+        }),
+        letters: "#f1d7a8",
+        rim: 0xffb45c,
+      };
+    case "marble":
+      return {
+        light: () => ({
+          color: 0xffffff,
+          map: marbleTexture("#efede7", "#7d8589", 4),
+          roughness: 0.24,
+          clearcoat: 0.5,
+        }),
+        dark: () => ({
+          color: 0xffffff,
+          map: marbleTexture("#2b3535", "#9fb0ad", 5),
+          roughness: 0.22,
+          clearcoat: 0.5,
+        }),
+        frame: () => ({
+          color: 0xffffff,
+          map: marbleTexture("#1c2224", "#6f7d7d", 6),
+          roughness: 0.2,
+          clearcoat: 0.9,
+        }),
+        letters: "#d9dfdc",
+        rim: 0x9fe3d4,
+      };
+    case "metal":
+      return {
+        light: () => ({
+          color: 0xffffff,
+          map: brushedTexture("#c9cdd3", 7),
+          metalness: 1,
+          roughness: 0.32,
+        }),
+        dark: () => ({
+          color: 0xffffff,
+          map: brushedTexture("#4a4f58", 8),
+          metalness: 1,
+          roughness: 0.36,
+        }),
+        frame: () => ({ color: 0x2c3038, metalness: 1, roughness: 0.4 }),
+        letters: "#e8ecf2",
+        rim: 0x9ec5ff,
+      };
+    case "midnight":
+      return {
+        light: () => ({
+          color: 0x1c2350,
+          roughness: 0.2,
+          clearcoat: 1,
+          emissive: new THREE.Color(0x0c1440),
+          emissiveIntensity: 0.5,
+        }),
+        dark: () => ({ color: 0x070a1e, roughness: 0.15, clearcoat: 1 }),
+        frame: () => ({ color: 0x05070f, roughness: 0.3, clearcoat: 1 }),
+        letters: "#7fb2ff",
+        rim: 0x5b8cff,
+      };
+    default:
+      return {
+        light: () => ({
+          color: 0xffffff,
+          map: marbleTexture("#f1e8d6", "#c9b98f", 9),
+          roughness: 0.3,
+          clearcoat: 0.7,
+        }),
+        dark: () => ({
+          color: 0xffffff,
+          map: marbleTexture("#23306e", "#6f86d8", 10),
+          roughness: 0.28,
+          clearcoat: 0.8,
+        }),
+        frame: () => ({
+          color: 0xffffff,
+          map: woodTexture("#2a1a12", "#120804", 11),
+          roughness: 0.5,
+          clearcoat: 0.5,
+        }),
+        letters: "#e9c060",
+        rim: 0xffc43a,
+      };
+  }
+}
+
+function pieceLook(set: PieceSet, white: boolean): P {
+  switch (set) {
+    case "wood":
+      return white
+        ? {
+            color: 0xffffff,
+            map: woodTexture("#dcb379", "#a7743c", 21),
+            roughness: 0.4,
+            clearcoat: 0.6,
+            clearcoatRoughness: 0.25,
+          }
+        : {
+            color: 0xffffff,
+            map: woodTexture("#3b2014", "#140803", 22),
+            roughness: 0.38,
+            clearcoat: 0.7,
+            clearcoatRoughness: 0.2,
+          };
+    case "marble":
+      return white
+        ? {
+            color: 0xffffff,
+            map: marbleTexture("#e6e3dc", "#8d979b", 23),
+            roughness: 0.15,
+            clearcoat: 1,
+          }
+        : {
+            color: 0xffffff,
+            map: marbleTexture("#22272b", "#8c9a9c", 24),
+            roughness: 0.14,
+            clearcoat: 1,
+          };
+    case "metal":
+      return white
+        ? { color: 0xdfe3e9, metalness: 1, roughness: 0.2 }
+        : { color: 0x8a6438, metalness: 1, roughness: 0.28 };
+    case "glass":
+      return white
+        ? {
+            color: 0xffffff,
+            transmission: 1,
+            thickness: 0.9,
+            ior: 1.52,
+            roughness: 0.02,
+            clearcoat: 1,
+            attenuationColor: new THREE.Color(0xdff0ff),
+            attenuationDistance: 2.5,
+          }
+        : {
+            color: 0x9fb4d8,
+            transmission: 0.96,
+            thickness: 0.9,
+            ior: 1.52,
+            roughness: 0.05,
+            clearcoat: 1,
+            attenuationColor: new THREE.Color(0x2a3c66),
+            attenuationDistance: 0.55,
+          };
+    default:
+      return white
+        ? {
+            color: 0xf7f2e8,
+            roughness: 0.28,
+            clearcoat: 0.8,
+            clearcoatRoughness: 0.15,
+          }
+        : {
+            color: 0x15151d,
+            roughness: 0.22,
+            clearcoat: 1,
+            clearcoatRoughness: 0.08,
+          };
+  }
+}
+
+function backdrop(night: boolean) {
+  return canvasTexture(512, (x) => {
+    const grd = x.createRadialGradient(256, 200, 20, 256, 256, 420);
+    grd.addColorStop(0, night ? "#1b2150" : "#3a4572");
+    grd.addColorStop(1, night ? "#03040c" : "#0b0f24");
+    x.fillStyle = grd;
+    x.fillRect(0, 0, 512, 512);
+  });
+}
+
+function lettersTexture(color: string) {
+  return canvasTexture(1024, (x) => {
+    x.fillStyle = color;
+    x.font = "600 30px Georgia, serif";
+    x.textAlign = "center";
+    x.textBaseline = "middle";
+    const cell = 1024 / 9.4;
+    for (let i = 0; i < 8; i++) {
+      const at = (i - 3.5) * cell + 512;
+      x.fillText(FILES[i], at, 1024 - cell * 0.34);
+      x.fillText(FILES[i], at, cell * 0.34);
+      x.fillText(String(8 - i), cell * 0.34, at);
+      x.fillText(String(8 - i), 1024 - cell * 0.34, at);
+    }
+  });
 }
 
 export function Board3D({
@@ -253,8 +586,8 @@ export function Board3D({
   last,
   hint,
   onSquare,
-  board = "royal",
-  pieces: pieceSet = "pearl",
+  board = "wood",
+  pieces: pieceSet = "wood",
   night = false,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
@@ -268,7 +601,7 @@ export function Board3D({
 
   useEffect(() => {
     const el = host.current!;
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -280,118 +613,104 @@ export function Board3D({
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
-    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-    // At night the board glows: a bloom pass makes gold, crystal and lit squares shine.
-    const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.5, 0.35, 0.96);
-    composer.addPass(bloom);
-    composer.addPass(new OutputPass());
-    let glowing = false;
+    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
-    controls.minDistance = 13;
-    controls.maxDistance = 20;
-    controls.minPolarAngle = 0.25;
-    controls.maxPolarAngle = 1.15;
-    controls.enableDamping = false;
+    controls.minDistance = 14;
+    controls.maxDistance = 24;
+    controls.minPolarAngle = 0.15;
+    controls.maxPolarAngle = 1.2;
 
-    const hemi = new THREE.HemisphereLight(0xfff6e0, 0x1b2250, 0.65);
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(
+      new UnrealBloomPass(new THREE.Vector2(512, 512), 0.4, 0.35, 0.97),
+    );
+    composer.addPass(new OutputPass());
+    let glowing = false;
+
+    const hemi = new THREE.HemisphereLight(0xfff4e2, 0x141a3a, 0.5);
     scene.add(hemi);
+    const key = new THREE.SpotLight(0xfff1dc, 260, 40, 0.62, 0.55, 1.6);
+    key.position.set(3, 13, 7);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.radius = 6;
+    key.shadow.bias = -0.0004;
+    scene.add(key);
+    const rimLight = new THREE.DirectionalLight(0x9db7ff, 0.8);
+    rimLight.position.set(-5, 6, -8);
+    scene.add(rimLight);
     const glowA = new THREE.PointLight(0xffc04a, 0, 14, 1.6);
-    glowA.position.set(-4.5, 2.2, 4.5);
+    glowA.position.set(-6.5, 1.4, 6.5);
     const glowB = new THREE.PointLight(0x5b8cff, 0, 14, 1.6);
-    glowB.position.set(4.5, 2.2, -4.5);
+    glowB.position.set(6.5, 1.4, -6.5);
     scene.add(glowA, glowB);
-    const sun = new THREE.DirectionalLight(0xffffff, 2.2);
-    sun.position.set(4, 10, 6);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.left = -6;
-    sun.shadow.camera.right = 6;
-    sun.shadow.camera.top = 6;
-    sun.shadow.camera.bottom = -6;
-    sun.shadow.radius = 4;
-    scene.add(sun);
 
-    // Board: marble squares in a gold-trimmed frame
-    const ivory = new THREE.MeshPhysicalMaterial({
-      color: 0xf1e8d6,
-      roughness: 0.32,
-      clearcoat: 0.6,
-      clearcoatRoughness: 0.2,
-    });
-    const blue = new THREE.MeshPhysicalMaterial({
-      color: 0x23306e,
-      roughness: 0.3,
-      clearcoat: 0.7,
-      clearcoatRoughness: 0.2,
-    });
-    const goldMat = new THREE.MeshStandardMaterial({
-      color: 0xd9a42c,
-      metalness: 1,
-      roughness: 0.28,
-    });
-    const wood = new THREE.MeshStandardMaterial({
-      color: 0x2a1a12,
-      roughness: 0.55,
-    });
+    // Board: 64 squares, a frame with engraved names, and its shadow on the table.
+    const lightMat = new THREE.MeshPhysicalMaterial();
+    const darkMat = new THREE.MeshPhysicalMaterial();
+    const frameMat = new THREE.MeshPhysicalMaterial();
     const squares: THREE.Mesh[] = [];
+    const rnd = seeded(42);
     for (let f = 0; f < 8; f++)
       for (let r = 0; r < 8; r++) {
-        const m = new THREE.Mesh(
-          new THREE.BoxGeometry(1, 0.14, 1),
-          (f + r) % 2 === 0 ? blue : ivory,
-        );
+        const geo = new THREE.BoxGeometry(1, 0.14, 1);
+        // Each square shows its own part of the grain or the veins.
+        const uv = geo.attributes.uv as THREE.BufferAttribute;
+        const ox = rnd() * 0.75;
+        const oy = rnd() * 0.75;
+        for (let i = 0; i < uv.count; i++)
+          uv.setXY(i, ox + uv.getX(i) * 0.25, oy + uv.getY(i) * 0.25);
+        const m = new THREE.Mesh(geo, (f + r) % 2 === 0 ? darkMat : lightMat);
         m.position.set(f - 3.5, -0.07, 3.5 - r);
         m.receiveShadow = true;
         m.userData.sq = `${FILES[f]}${r + 1}`;
         scene.add(m);
         squares.push(m);
       }
-    // The frame carries the square names, engraved in gold.
-    const tex = (() => {
-      const c = document.createElement("canvas");
-      c.width = c.height = 1024;
-      const x = c.getContext("2d")!;
-      x.clearRect(0, 0, 1024, 1024);
-      x.fillStyle = "#e9c060";
-      x.font = "600 34px Georgia, serif";
-      x.textAlign = "center";
-      x.textBaseline = "middle";
-      const cell = 1024 / 9.3;
-      for (let i = 0; i < 8; i++) {
-        const at = (i - 3.5) * cell + 512;
-        x.fillText("abcdefgh"[i], at, 1024 - cell * 0.32);
-        x.fillText("abcdefgh"[i], at, cell * 0.32);
-        x.fillText(String(8 - i), cell * 0.32, at);
-        x.fillText(String(8 - i), 1024 - cell * 0.32, at);
-      }
-      const t = new THREE.CanvasTexture(c);
-      t.colorSpace = THREE.SRGBColorSpace;
-      return t;
-    })();
+    const frame = new THREE.Mesh(
+      new THREE.BoxGeometry(9.4, 0.3, 9.4),
+      frameMat,
+    );
+    frame.position.y = -0.2;
+    frame.receiveShadow = true;
+    frame.castShadow = true;
+    scene.add(frame);
+    const lettersMat = new THREE.MeshBasicMaterial({
+      transparent: true,
+      depthWrite: false,
+    });
     const letters = new THREE.Mesh(
-      new THREE.PlaneGeometry(9.3, 9.3),
-      new THREE.MeshBasicMaterial({
-        map: tex,
-        transparent: true,
-        depthWrite: false,
-      }),
+      new THREE.PlaneGeometry(9.4, 9.4),
+      lettersMat,
     );
     letters.rotation.x = -Math.PI / 2;
     letters.position.y = -0.045;
     scene.add(letters);
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(9.3, 0.22, 9.3), wood);
-    frame.position.y = -0.16;
-    frame.receiveShadow = true;
-    scene.add(frame);
-    const trim = new THREE.Mesh(
-      new THREE.BoxGeometry(8.24, 0.16, 8.24),
-      goldMat,
+    const rimMat = new THREE.MeshBasicMaterial({
+      color: 0xffc43a,
+      transparent: true,
+      opacity: 0,
+    });
+    for (const [x, z, w, d] of [
+      [0, 4.06, 8.2, 0.05],
+      [0, -4.06, 8.2, 0.05],
+      [4.06, 0, 0.05, 8.2],
+      [-4.06, 0, 0.05, 8.2],
+    ] as const) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), rimMat);
+      bar.position.set(x, 0, z);
+      scene.add(bar);
+    }
+    const table = new THREE.Mesh(
+      new THREE.CircleGeometry(14, 64),
+      new THREE.ShadowMaterial({ opacity: 0.35 }),
     );
-    trim.position.y = -0.1;
-    scene.add(trim);
+    table.rotation.x = -Math.PI / 2;
+    table.position.y = -0.36;
+    table.receiveShadow = true;
+    scene.add(table);
 
     // Highlights
     const mark = (color: number, opacity: number) => {
@@ -405,18 +724,17 @@ export function Board3D({
         }),
       );
       m.rotation.x = -Math.PI / 2;
-      m.position.y = 0.005;
       m.visible = false;
       scene.add(m);
       return m;
     };
-    const selMark = mark(0xffc43a, 0.55);
-    const lastFrom = mark(0x7fb2ff, 0.32);
-    const lastTo = mark(0x7fb2ff, 0.42);
+    const selMark = mark(0xffc43a, 0.5);
+    const lastFrom = mark(0x7fb2ff, 0.28);
+    const lastTo = mark(0x7fb2ff, 0.38);
     const hintFrom = mark(0x2fd08e, 0.4);
     const hintTo = mark(0x2fd08e, 0.5);
     const checkMark = mark(0xff3b30, 0.5);
-    const dotGeo = new THREE.CircleGeometry(0.14, 32);
+    const dotGeo = new THREE.CircleGeometry(0.13, 32);
     const dotMat = new THREE.MeshBasicMaterial({
       color: 0xffc43a,
       transparent: true,
@@ -426,104 +744,28 @@ export function Board3D({
     let dots: THREE.Mesh[] = [];
 
     const felt = new THREE.MeshStandardMaterial({
-      color: 0x1c3b2a,
+      color: 0x1d3a2a,
       roughness: 1,
     });
-    const whiteBody = new THREE.MeshPhysicalMaterial({
-      color: 0xf7f2e8,
+    const trim = new THREE.MeshStandardMaterial({
+      color: 0xd9a42c,
+      metalness: 1,
       roughness: 0.28,
-      clearcoat: 0.8,
-      clearcoatRoughness: 0.15,
     });
-    const blackBody = new THREE.MeshPhysicalMaterial({
-      color: 0x15151d,
-      roughness: 0.22,
-      clearcoat: 1,
-      clearcoatRoughness: 0.08,
+    const cut = new THREE.MeshStandardMaterial({
+      color: 0x000000,
+      transparent: true,
+      opacity: 0.35,
     });
-    const white = {
-      body: whiteBody as THREE.Material,
-      gold: goldMat as THREE.Material,
-      felt: felt as THREE.Material,
-    };
-    const black = {
-      body: blackBody as THREE.Material,
-      gold: goldMat as THREE.Material,
-      felt: felt as THREE.Material,
-    };
-    // A thin glowing rim around the playing area (four bars, never over the squares)
-    const edgeMat = new THREE.MeshBasicMaterial({ color: 0x5b8cff, transparent: true, opacity: 0 });
-    const edge = { material: edgeMat };
-    for (const [x, z, w, d] of [
-      [0, 4.06, 8.2, 0.05],
-      [0, -4.06, 8.2, 0.05],
-      [4.06, 0, 0.05, 8.2],
-      [-4.06, 0, 0.05, 8.2],
-    ] as const) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), edgeMat);
-      bar.position.set(x, 0.0, z);
-      scene.add(bar);
-    }
-
-    /** Board and piece styles, and the night glow, applied in place. */
-    const style = (b: BoardTheme, ps: PieceSet, n: boolean) => {
-      const t = BOARD[b];
-      ivory.color.setHex(n && b !== "midnight" ? new THREE.Color(t.light).multiplyScalar(0.72).getHex() : t.light);
-      blue.color.setHex(t.dark);
-      wood.color.setHex(t.frame);
-      goldMat.color.setHex(t.trim);
-      const glowSquares = b === "midnight";
-      ivory.emissive.setHex(glowSquares ? 0x0c1440 : 0x000000);
-      ivory.emissiveIntensity = glowSquares ? (n ? 0.55 : 0.3) : 0;
-      (edge.material as THREE.MeshBasicMaterial).color.setHex(t.glow);
-      (edge.material as THREE.MeshBasicMaterial).opacity =
-        n || glowSquares ? 0.9 : 0;
-      for (const [m, light] of [
-        [whiteBody, true],
-        [blackBody, false],
-      ] as const) {
-        m.transmission = 0;
-        m.metalness = 0;
-        m.roughness = 0.26;
-        m.emissive.setHex(0x000000);
-        m.emissiveIntensity = 0;
-        if (ps === "pearl") m.color.setHex(light ? (n ? 0xcfc8ba : 0xf7f2e8) : 0x15151d);
-        if (ps === "gold") {
-          m.color.setHex(light ? 0xe6b840 : 0xc9ced8);
-          m.metalness = 1;
-          m.roughness = 0.22;
-        }
-        if (ps === "crystal") {
-          m.color.setHex(light ? 0xd8ecff : 0xffc6da);
-          m.transmission = 0.92;
-          m.thickness = 0.6;
-          m.ior = 1.5;
-          m.roughness = 0.05;
-          m.emissive.setHex(light ? 0x4f8cff : 0xff5c9a);
-          m.emissiveIntensity = n ? 0.55 : 0.12;
-        }
-        m.needsUpdate = true;
-      }
-      goldMat.emissive.setHex(n ? 0x8a5a00 : 0x000000);
-      goldMat.emissiveIntensity = n ? 0.7 : 0;
-      hemi.intensity = n ? 0.22 : 0.65;
-      sun.intensity = n ? 0.75 : 2.2;
-      glowA.intensity = n ? 3.5 : 0;
-      glowB.intensity = n ? 3.5 : 0;
-      renderer.toneMappingExposure = n ? 0.82 : 1;
-      scene.environmentIntensity = n ? 0.32 : 1;
-      glowing = n;
-      scene.background = n ? new THREE.Color(0x070a1e) : null;
-    };
+    let whiteBody = new THREE.MeshPhysicalMaterial();
+    let blackBody = new THREE.MeshPhysicalMaterial();
     let pieces = new Map<string, THREE.Group>();
 
-    let w = 1;
-    let h = 1;
     const render = () =>
       glowing ? composer.render() : renderer.render(scene, camera);
     const resize = () => {
-      w = el.clientWidth;
-      h = el.clientHeight;
+      const w = el.clientWidth;
+      const h = el.clientHeight;
       renderer.setSize(w, h);
       composer.setSize(w, h);
       camera.aspect = w / h;
@@ -534,32 +776,93 @@ export function Board3D({
     ro.observe(el);
     controls.addEventListener("change", render);
 
+    let styled = ["", "", ""];
+    const style = (b: BoardTheme, ps: PieceSet, n: boolean) => {
+      const next = [b, ps, String(n)];
+      if (next.join("|") === styled.join("|")) return;
+      if (styled[0] !== b || styled[2] !== String(n)) {
+        const look = boardLook(b);
+        for (const [mat, params] of [
+          [lightMat, look.light()],
+          [darkMat, look.dark()],
+          [frameMat, look.frame()],
+        ] as const) {
+          mat.map?.dispose();
+          mat.setValues({
+            map: null,
+            metalness: 0,
+            roughness: 0.4,
+            clearcoat: 0,
+            emissive: new THREE.Color(0x000000),
+            emissiveIntensity: 0,
+            ...params,
+          });
+          // At night the light squares are dimmed, so the glow, not the glare, stands out.
+          if (n && mat !== darkMat)
+            mat.color.multiplyScalar(mat === lightMat ? 0.62 : 0.8);
+          mat.needsUpdate = true;
+        }
+        lettersMat.map?.dispose();
+        lettersMat.map = lettersTexture(look.letters);
+        lettersMat.needsUpdate = true;
+        rimMat.color.setHex(look.rim);
+      }
+      if (styled[1] !== ps || styled[2] !== String(n)) {
+        whiteBody.map?.dispose();
+        blackBody.map?.dispose();
+        whiteBody.dispose();
+        blackBody.dispose();
+        whiteBody = new THREE.MeshPhysicalMaterial(pieceLook(ps, true));
+        blackBody = new THREE.MeshPhysicalMaterial(pieceLook(ps, false));
+        if (n && ps !== "glass" && ps !== "metal")
+          whiteBody.color.multiplyScalar(0.68);
+        if (n && ps === "glass") {
+          whiteBody.emissive.setHex(0x3a6cff);
+          whiteBody.emissiveIntensity = 0.25;
+          blackBody.emissive.setHex(0x5a3cd8);
+          blackBody.emissiveIntensity = 0.12;
+        }
+      }
+      styled = next;
+      rimMat.opacity = n || b === "midnight" ? 0.75 : 0;
+      trim.emissive.setHex(n ? 0x8a5a00 : 0x000000);
+      trim.emissiveIntensity = n ? 0.7 : 0;
+      hemi.intensity = n ? 0.22 : 0.5;
+      key.intensity = n ? 150 : 260;
+      glowA.intensity = n ? 2.5 : 0;
+      glowB.intensity = n ? 2.5 : 0;
+      renderer.toneMappingExposure = n ? 0.85 : 1;
+      scene.environmentIntensity = n ? 0.35 : 0.8;
+      (scene.background as THREE.Texture | null)?.dispose();
+      scene.background = backdrop(n);
+      glowing = n;
+    };
+
     let flipped: boolean | null = null;
     let anim = 0;
     const update = (p: Omit<Props, "onSquare">) => {
-      style(p.board ?? "royal", p.pieces ?? "pearl", Boolean(p.night));
+      style(p.board ?? "wood", p.pieces ?? "wood", Boolean(p.night));
       if (flipped !== p.flip) {
         flipped = p.flip;
-        camera.position.set(0, 12.6, p.flip ? -10.2 : 10.2);
-        controls.target.set(0, 0, 0);
+        camera.position.set(0, 10.8, p.flip ? -13.6 : 13.6);
+        controls.target.set(0, -0.2, 0);
         controls.update();
       }
-      // Pieces: rebuilt from the position; the piece that just moved glides from its old square.
       pieces.forEach((g) => scene.remove(g));
       pieces = new Map();
-      const board = new Chess(p.fen).board();
-      let king: string | null = null;
       const game = new Chess(p.fen);
-      board.forEach((row) =>
+      const royal = (p.pieces ?? "wood") === "royal";
+      let king: string | null = null;
+      game.board().forEach((row) =>
         row.forEach((c) => {
           if (!c) return;
-          const g = pieceGroup(
+          const g = buildPiece(
             c.type,
             c.color === "w",
-            c.color === "w" ? white : black,
+            { body: c.color === "w" ? whiteBody : blackBody, trim, felt, cut },
+            royal,
           );
           g.position.copy(pos(c.square));
-          g.userData.sq = c.square;
           g.traverse((o) => (o.userData.sq = c.square));
           scene.add(g);
           pieces.set(c.square, g);
@@ -596,10 +899,10 @@ export function Board3D({
         const to = pos(p.last.to);
         const t0 = performance.now();
         const step = (t: number) => {
-          const k = Math.min(1, (t - t0) / 380);
+          const k = Math.min(1, (t - t0) / 420);
           const e = 1 - (1 - k) ** 3;
           moved.position.lerpVectors(from, to, e);
-          moved.position.y = Math.sin(k * Math.PI) * 0.45;
+          moved.position.y = Math.sin(k * Math.PI) * 0.5;
           render();
           if (k < 1) anim = requestAnimationFrame(step);
         };
@@ -609,7 +912,6 @@ export function Board3D({
     };
     api.current = { update };
 
-    // Picking: a tap on a square or a piece chooses that square.
     const ray = new THREE.Raycaster();
     const down = { x: 0, y: 0 };
     const onDown = (e: PointerEvent) => {
@@ -617,7 +919,7 @@ export function Board3D({
       down.y = e.clientY;
     };
     const onUp = (e: PointerEvent) => {
-      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return; // that was a camera turn
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
       const r = renderer.domElement.getBoundingClientRect();
       ray.setFromCamera(
         new THREE.Vector2(
@@ -666,9 +968,9 @@ export function Board3D({
   return (
     <div
       ref={host}
-      className="chess-3d aspect-square w-full cursor-pointer overflow-hidden rounded-2xl"
+      className="chess-3d aspect-square w-full cursor-pointer overflow-hidden rounded-3xl shadow-[0_30px_70px_-30px_rgb(10_14_50/0.7)] ring-1 ring-white/10"
       role="img"
-      aria-label="3D chess board. Use the 2D board for keyboard play."
+      aria-label="3D chess board. Use the classic 2D board for keyboard play."
     />
   );
 }
