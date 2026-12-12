@@ -1178,3 +1178,23 @@ html.calm-motion :is(.avatar-ring, .avatar-halo, .figure-breathe, .avatar-figure
 .island-rim > * { position: relative; }
 @media (prefers-reduced-motion: reduce) { .island-rim::before { animation: none; } }
 html.calm-motion .island-rim::before { animation: none; }
+
+/* ── The app adapts to who is learning (set on <html data-audience>) ── */
+/* Children: rounder, bigger touch targets, bouncy buttons and friendly wobble on the learning friends. */
+html[data-audience="child"] button,
+html[data-audience="child"] a[href] { -webkit-tap-highlight-color: transparent; }
+html[data-audience="child"] .rounded-xl { border-radius: 1.25rem; }
+html[data-audience="child"] .bg-brand { transition: transform 0.2s cubic-bezier(.34,1.56,.64,1); }
+html[data-audience="child"] .bg-brand:active { transform: scale(0.94); }
+html[data-audience="child"] .kid-friend:hover { animation: kid-wobble 0.6s ease-in-out; }
+@keyframes kid-wobble { 0%,100% { rotate: 0deg; } 25% { rotate: -2.5deg; } 75% { rotate: 2.5deg; } }
+/* Teens: a little extra colour and energy on the main buttons. */
+html[data-audience="teen"] .bg-brand { background-image: linear-gradient(120deg, #6b2cff, #b23bff 60%, #ff4f9a); }
+/* Seniors: larger text, calmer motion, clearer outlines. */
+html[data-audience="senior"] { font-size: 112.5%; }
+html[data-audience="senior"] .animate-float,
+html[data-audience="senior"] .animate-bounce { animation: none !important; }
+html[data-audience="senior"] :focus-visible { outline-width: 3px; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-audience] .kid-friend:hover { animation: none; }
+}

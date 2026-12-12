@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CreditIcon, StreakIcon } from "@/components/art/symbols";
 import { cn } from "@/lib/cn";
+import { playSfx } from "@/lib/sfx";
 import { useLearner } from "@/lib/learner-store";
 import { currentLesson, dailyXpGoal, liveStreak, missions, studiedToday } from "@/lib/progress";
 import { dayKey } from "@/lib/dates";
@@ -112,7 +113,10 @@ export function DynamicIsland({ className }: { className?: string }) {
     lastXp.current = xp;
     if (prev === null || xp === null || xp <= prev) return;
     const gained = xp - prev;
-    const t1 = window.setTimeout(() => setBurst({ xp: gained, n: Date.now() }), 0);
+    const t1 = window.setTimeout(() => {
+      setBurst({ xp: gained, n: Date.now() });
+      playSfx("coin");
+    }, 0);
     const t2 = window.setTimeout(() => setBurst(null), 2800);
     return () => {
       window.clearTimeout(t1);

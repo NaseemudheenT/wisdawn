@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ToastProvider } from "@/components/ui/overlays";
 import { MotionLayer } from "./motion";
 import { SkyClock } from "./preview";
+import { AudienceSync } from "./audience-sync";
 import { AmbientEngine } from "@/components/studio/ambient";
 import { Shortcuts } from "./shortcuts";
 import { ReminderWatcher } from "./reminder-watcher";
@@ -15,6 +16,7 @@ export function Providers({ children }: { children: ReactNode }) {
       {children}
       <MotionLayer />
       <SkyClock />
+      <AudienceSync />
       <AmbientEngine />
       <Shortcuts />
       <ReminderWatcher />

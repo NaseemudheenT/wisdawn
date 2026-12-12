@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { playSfx } from "@/lib/sfx";
 import { applySky, PLACE_KEY, readChoices, resolveSky, THEME_KEY, WEATHER_KEY, type Phase, type Place, type PlaceChoice, type ThemeChoice, type Weather, type WeatherChoice } from "@/lib/theme";
 
 /* Theme, time of day and weather ------------------------------------------ */
@@ -108,6 +109,7 @@ export function ThemeToggle({ className }: { className?: string }) {
   const at = ["morning", "day", "evening", "night"].indexOf(phase);
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
+    playSfx("switch");
     setTheme(next, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
   };
   return (

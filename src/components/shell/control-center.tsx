@@ -29,6 +29,7 @@ import { dayKey } from "@/lib/dates";
 import { anyPasskey, lockNow } from "@/lib/accounts";
 import { BookA, Mic, RotateCcw, BookOpenText } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { playSfx } from "@/lib/sfx";
 import { useTheme } from "./preview";
 import { ThemeDial } from "./theme-dial";
 import { phaseNames, weatherNames, type WeatherChoice } from "@/lib/theme";
@@ -535,7 +536,10 @@ export function ControlCenter() {
       <button
         ref={button}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          playSfx(open ? "tap" : "whoosh");
+          setOpen((v) => !v);
+        }}
         aria-expanded={open}
         aria-label="Control Center"
         title="Control Center"

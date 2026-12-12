@@ -185,3 +185,14 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Wisdawn Island (`dynamic-island.tsx`) replaces the clock chip; the bar folds into the island on scroll instead of hiding.
 - Fixed the boot script referencing an undefined variable.
 - Checked: typecheck, lint, content check, build, 339 pages 0 problems, lab renders of every time of day and weather, phone size, card tilt and flip, dock magnification, island states.
+
+## 13 Dec 2026: the owner's design back, and the app adapts to age
+
+- Reverted the WebGL sky, cotton clouds and app-icon tiles to the original painted sky (`world.tsx`, `sky.tsx`, `water.tsx`, `cloud-canvas.tsx`) and bold lucide icons, as the owner asked. Kept the theme boot fix.
+- Theme choices now include each phase (`ThemeChoice = auto | light | dark | Phase`); the switch cycles morning → day → evening → night.
+- Supabase: `src/utils/supabase/{client,server,middleware}.ts`, `src/proxy.ts`, `supabase-config.ts` (publishable key only). Friends migration + `RUN_ME.sql` tested twice on PostgreSQL 16.
+- Chess: three.js removed; `Board2D`, full screen, `chess-lessons.ts` with `check-chess` in the content check.
+- Wisdawn AI: `/api/assistant` streams the Messages API with the web search tool (retries without it), `assistant-chat.tsx`.
+- Age: `AudienceSync` sets `<html data-audience>`; `useAudience()` and `PRAISE` in `use-audience.ts`; `audience-corner.tsx` on the dashboard; age CSS at the end of `globals.css`.
+- Sound: `unlockAudio()` on first tap, `ctx.resume()` before each sound, new coin/pop/whoosh/switch/levelup sounds.
+- Checked: typecheck, lint, tokens, contrast, content (141 lessons, 0 problems), chess (14 lessons, 0 problems), build; screenshots of each age's dashboard and each course's city at different times of day, no page errors.

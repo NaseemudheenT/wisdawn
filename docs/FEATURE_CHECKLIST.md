@@ -195,14 +195,31 @@ Design and animation (25)
 
 ## Real sky, Wisdawn Pass, app icons, island (12 Dec 2026)
 
-- [x] 92. Our own WebGL sky engine: real atmospheric scattering (Rayleigh, Mie and ozone) for every time of day, so dawn is gold, noon deep blue and dusk rose and orange
-- [x] 93. Volumetric clouds on a layer that curves with the Earth, lit by the sun or moon (self-shadowing, silver linings, darker bases), drifting with the wind; high cirrus streaks; every weather (clear, cloudy, rain, storm, snow, fog)
-- [x] 94. The river mirrors the sky and clouds (Fresnel, wind waves, a glitter path under the sun or moon)
-- [x] 95. Night sky: twinkling stars of different colours, the Milky Way with dust lanes, the full moon with its real seas and Tycho's rays, London's light glowing on low cloud
-- [x] 96. Sun bloom, light shafts through gaps in the cloud and a faint lens flare; light CSS sky on devices without a graphics chip or WebGL
+- [~] 92. (Replaced 13 Dec by the original painted sky, at the owner's request) Our own WebGL sky engine: real atmospheric scattering (Rayleigh, Mie and ozone) for every time of day, so dawn is gold, noon deep blue and dusk rose and orange
+- [~] 93. (Replaced 13 Dec) Volumetric clouds on a layer that curves with the Earth, lit by the sun or moon (self-shadowing, silver linings, darker bases), drifting with the wind; high cirrus streaks; every weather (clear, cloudy, rain, storm, snow, fog)
+- [~] 94. (Replaced 13 Dec) The river mirrors the sky and clouds (Fresnel, wind waves, a glitter path under the sun or moon)
+- [~] 95. (Replaced 13 Dec) Night sky: twinkling stars of different colours, the Milky Way with dust lanes, the full moon with its real seas and Tycho's rays, London's light glowing on low cloud
+- [~] 96. (Replaced 13 Dec) Sun bloom, light shafts through gaps in the cloud and a faint lens flare; light CSS sky on devices without a graphics chip or WebGL
 - [x] 97. The Wisdawn Pass: every learner's holographic member card (tilt, security hologram, guilloché, gold seal chip, flip) with a QR code that opens a shareable /card page
-- [x] 98. Our own app icons: glossy squircle tiles with Wisdawn-drawn glyphs for every main page, in the side dock, phone dock and the More launcher
+- [~] 98. (Replaced 13 Dec by bold icons) Our own app icons: glossy squircle tiles with Wisdawn-drawn glyphs for every main page, in the side dock, phone dock and the More launcher
 - [x] 99. The side dock magnifies like the macOS dock, with a hop when an icon is opened and a dot under the open page
 - [x] 100. Full-body avatars in the Wisdawn style (same face and hair, the chosen top, trousers and trainers), on the profile and as a preview in the avatar builder
 - [x] 101. A living ring of light around round avatars
 - [x] 102. The Wisdawn Island in the top bar: a live capsule that morphs between the clock and weather, today's goal, the streak, rewards and the next lesson, bursts with "+XP", opens into a live panel, and folds the bar into just the island while scrolling
+
+## Owner's design back, Supabase, friends, AI, chess 2D, ages (13 Dec 2026)
+
+- [x] 103. The original bright design is back: painted London sky and river, and each course's own city (Paris, Madrid, the royal castle, the tech skyline) in morning, day, evening and night
+- [x] 104. Bold icons everywhere (side dock, phone dock, More, Control Center) in place of app tiles
+- [x] 105. The time-of-day switch steps through morning, day, evening and night; Auto (follows the clock) in the Control Center and Settings
+- [x] 106. New dawn emblem: the W on the horizon with its reflection and a flat gold sun; the sun sits exactly over the "i" in the wordmark
+- [x] 107. Liquid-glass logo reveal on the intro and as the side-panel logo; tapping the logo opens and closes the side panel
+- [x] 108. The island is colourful with a turning rim; the clock never shows seconds
+- [x] 109. Control Center: move, remove and add back tiles; time-of-day chips; Today, Shortcuts and Lock tiles
+- [x] 110. Supabase connected (@supabase/ssr cookies, proxy refresh); one re-runnable setup file (supabase/RUN_ME.sql)
+- [x] 111. Friends: find people by name or @handle, requests, accept or decline, remove, and a "Let people find me" switch; add a friend from their Pass
+- [x] 112. The Wisdawn Pass shows no streaks or stats: name, handle, country, member since, serial; QR on the back; share and Find friends
+- [x] 113. Chess is 2D only: see-through board over our sky, full-screen play, 14 Duolingo-style lessons with Leo, sound and demo moves
+- [x] 114. Wisdawn AI: chat about any subject in any language, can be renamed, searches the web with sources, Listen, Copy, Stop; knows Wisdawn was founded by NN, Naseemudheen
+- [x] 115. The whole app adapts to the learner's age (child, teen, adult, senior): dashboard section (learning friends and stars, daily challenge, 10-minute plan, large read-aloud start), greetings, praise and correction in lessons, button style, text size and motion
+- [x] 116. Sound wakes on the first tap so every sound plays (also after the phone locks); new sounds for the time-of-day switch, XP coins and the Control Center
