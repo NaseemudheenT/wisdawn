@@ -1202,3 +1202,9 @@ html.calm-motion :is(.avatar-ring, .avatar-halo, .figure-breathe, .avatar-figure
 .tile-btn:active { transform: scale(0.93); }
 .tile-btn.is-on .app-tile { box-shadow: 0 0 0 2px var(--elevated), 0 0 0 3.5px color-mix(in oklab, var(--t2) 70%, white), 0 8px 18px -6px var(--t2); }
 .tile-btn:focus-visible { outline: 3px solid color-mix(in oklab, var(--ink) 55%, transparent); outline-offset: 2px; }
+/* The island's colour rim: a thin ring of our colours that turns very slowly. */
+.island-rim { position: relative; isolation: isolate; }
+.island-rim::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; z-index: -1; background: conic-gradient(from var(--ring-a, 0deg), #ffd36b, #ff7eb3, #9a86ff, #62e0ff, #6ff3c4, #ffd36b); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: ring-turn 14s linear infinite; opacity: 0.85; }
+.island-rim > * { position: relative; }
+@media (prefers-reduced-motion: reduce) { .island-rim::before { animation: none; } }
+html.calm-motion .island-rim::before { animation: none; }

@@ -493,7 +493,7 @@ function TopBar({ onMore }: { onMore: () => void }) {
       data-compact={hidden}
       className="top-glass top-island sticky top-3 z-40 mx-3 mt-3 rounded-full lg:ml-4"
     >
-      <div className="mx-auto flex h-[52px] w-full max-w-[1240px] items-center gap-2.5 px-2 sm:px-3 lg:h-[54px] lg:pl-2 lg:pr-2">
+      <div className="mx-auto flex h-[48px] w-full max-w-[1240px] items-center gap-2 px-1.5 sm:px-2 lg:h-[50px]">
         <Link
           href="/home"
           className="rounded-md lg:hidden"
@@ -521,7 +521,7 @@ function TopBar({ onMore }: { onMore: () => void }) {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search anything…"
-            className="dock-ask h-[38px] w-full rounded-full pl-11 pr-10 text-small font-semibold text-fg placeholder:text-fg-2 focus:outline-none focus:ring-4 focus:ring-ink/20"
+            className="dock-ask h-[36px] w-full rounded-full pl-11 pr-10 text-small font-semibold text-fg placeholder:text-fg-2 focus:outline-none focus:ring-4 focus:ring-ink/20"
           />
           <Search
             className="pointer-events-none absolute right-4 top-1/2 size-[15px] -translate-y-1/2 text-fg-3"
