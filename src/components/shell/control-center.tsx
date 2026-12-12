@@ -9,7 +9,6 @@ import {
   Pause,
   Play,
   Sparkles,
-  SlidersHorizontal,
   Sun,
   Timer,
   Type,
@@ -18,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { AppTile } from "@/components/art/app-icons";
 import { useTheme } from "./preview";
 import { ThemeDial } from "./theme-dial";
 import { phaseNames, weatherNames, type WeatherChoice } from "@/lib/theme";
@@ -190,12 +190,9 @@ export function ControlCenter() {
         aria-expanded={open}
         aria-label="Control Center"
         title="Control Center"
-        className={cn(
-          "dock-icon transition-colors",
-          open && "!bg-[var(--dk-raised)] text-fg",
-        )}
+        className={cn("tile-btn", open && "is-on")}
       >
-        <SlidersHorizontal className="size-[18px]" aria-hidden />
+        <AppTile id="controls" size={34} />
         {focus.mode !== "idle" ? (
           <span
             className="absolute right-1 top-1 size-2 animate-pulse rounded-full bg-warn"

@@ -1114,8 +1114,13 @@ html.calm-motion .pass-tilt { transform: none !important; }
   background: radial-gradient(115% 85% at 26% 4%, color-mix(in oklab, var(--t1) 62%, white) 0%, transparent 56%), linear-gradient(162deg, var(--t1) 0%, var(--t2) 100%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -2px 4px rgb(0 0 0 / 0.16), inset 0 0 0 0.5px rgb(255 255 255 / 0.25), 0 1px 1.5px rgb(0 0 0 / 0.18), 0 7px 16px -7px color-mix(in oklab, var(--t2) 85%, black);
 }
-.app-tile::after { content: ""; position: absolute; inset: 0 5% auto; height: 48%; border-radius: 0 0 50% 50% / 0 0 24% 24%; background: linear-gradient(180deg, rgb(255 255 255 / 0.36), rgb(255 255 255 / 0.04)); pointer-events: none; }
-.app-glyph { width: 62%; height: 62%; filter: drop-shadow(0 1px 1.2px rgb(0 0 0 / 0.26)); }
+/* The glass coat: a bright rim of light (strongest top-left), a frosted sheen across the face and a soft reflection
+   low down, over the coloured tile, like a glass-coated icon on a phone. */
+.app-tile::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 2; pointer-events: none;
+  background: linear-gradient(150deg, rgb(255 255 255 / 0.42) 0%, rgb(255 255 255 / 0.12) 34%, rgb(255 255 255 / 0) 52%, rgb(255 255 255 / 0.04) 78%, rgb(255 255 255 / 0.18) 100%);
+  box-shadow: inset 0 0 0 0.75px rgb(255 255 255 / 0.42), inset 1.4px 1.6px 1px -0.6px rgb(255 255 255 / 0.95), inset -1.2px -1.4px 1px -0.7px rgb(255 255 255 / 0.4); }
+.app-tile::after { content: ""; position: absolute; inset: auto 12% 5% 12%; height: 22%; border-radius: 50%; z-index: 2; pointer-events: none; background: radial-gradient(closest-side, rgb(255 255 255 / 0.22), transparent); filter: blur(1px); }
+.app-glyph { position: relative; z-index: 1; width: 62%; height: 62%; filter: drop-shadow(0 1.2px 1.4px rgb(0 0 0 / 0.28)); }
 html.dark .app-tile { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -2px 4px rgb(0 0 0 / 0.25), inset 0 0 0 0.5px rgb(255 255 255 / 0.2), 0 1px 1.5px rgb(0 0 0 / 0.4), 0 8px 18px -7px color-mix(in oklab, var(--t2) 70%, black); }
 
 /* The side dock magnifies like the macOS dock (useMagnify in app-shell.tsx). */
@@ -1185,3 +1190,15 @@ html.calm-motion :is(.avatar-ring, .avatar-halo, .figure-breathe, .avatar-figure
 .top-island[data-compact="true"] .island-wrap { display: flex; }
 .top-island[data-compact="true"] .island { height: 40px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 14px 30px -10px rgb(10 6 40 / 0.6), 0 0 0 1px rgb(10 8 34 / 0.35); }
 @media (prefers-reduced-motion: reduce) { .top-island { transition: none; } .island-dot, .island-burst-text { animation: none; } }
+
+/* The sun over the "i" of Wisdawn: placed on the stem of the dotless i of Bricolage Grotesque (measured: the stem's
+   centre is 0.1406 em from the glyph's start; with line-height 1 the baseline is 0.83 em from the top). Flat gold,
+   no glow, like a printed mark. */
+.sun-dot { position: absolute; left: 0.1406em; top: 0.075em; width: 0.165em; height: 0.165em; translate: -50% 0; border-radius: 9999px; background: radial-gradient(circle at 38% 34%, #ffe9a6 0%, #ffc43a 52%, #f59a1e 100%); box-shadow: inset 0 -0.012em 0.02em rgb(150 70 0 / 0.35); }
+
+/* Top-bar buttons are glass app tiles that press like a key. */
+.tile-btn { position: relative; display: inline-grid; place-items: center; border-radius: 26%; transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.2s; }
+.tile-btn:hover { transform: translateY(-1px) scale(1.05); }
+.tile-btn:active { transform: scale(0.93); }
+.tile-btn.is-on .app-tile { box-shadow: 0 0 0 2px var(--elevated), 0 0 0 3.5px color-mix(in oklab, var(--t2) 70%, white), 0 8px 18px -6px var(--t2); }
+.tile-btn:focus-visible { outline: 3px solid color-mix(in oklab, var(--ink) 55%, transparent); outline-offset: 2px; }
