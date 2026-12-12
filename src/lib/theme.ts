@@ -202,5 +202,5 @@ var SP={morning:[20,30],day:[74,13],evening:[82,36],night:[74,13]};var sp=SP[p];
 r.style.setProperty('--sun-x',sp[0]+'%');r.style.setProperty('--sun-y',sp[1]+'vh');
 r.style.setProperty('--moon-x','76%');r.style.setProperty('--moon-y','15vh');r.style.setProperty('--flare-dir',sp[0]<50?'1':'-1');
 r.classList.toggle('calm-motion',L.getItem('wisdawn-motion')==='1');r.classList.toggle('menu-mini',L.getItem('wisdawn-menu-open')!=='1');r.classList.toggle('text-large',L.getItem('wisdawn-text')==='1');
-r.style.setProperty('--wind',(.7+M(day*40503,10)/10).toFixed(2));r.style.setProperty('--flare-dir',6+st*88<50?'1':'-1');
+r.style.setProperty('--wind',(.7+M(day*40503,10)/10).toFixed(2));
 }catch(e){}})();`;

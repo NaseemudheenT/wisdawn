@@ -1,6 +1,5 @@
 "use client";
 
-import { WaterCanvas } from "./water";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { courseFor, type Scene } from "@/lib/courses";
@@ -719,7 +718,6 @@ export function World() {
           ))}
         </div>
         <div className="water">
-          <WaterCanvas />
           <div className="water-sky" />
           <div className="water-reflection">
             <PlaceSkyline place={place} className="block h-full w-full" />

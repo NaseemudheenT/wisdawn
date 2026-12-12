@@ -63,6 +63,7 @@ import { ProgressBar } from "@/components/ui/primitives";
 import { Chest, Crown, GlowIcon, PersonAvatar, Trophy as TrophyArt, type GlowTone } from "@/components/art/objects";
 import { Emblem } from "@/components/art/brand";
 import { MissionRow } from "@/components/home/rail";
+import { MyPass } from "./my-pass";
 import { playSfx } from "@/lib/sfx";
 
 /* Shared ------------------------------------------------------------------ */
@@ -178,6 +179,8 @@ export function ProfileView() {
           )}
         </Panel>
       </div>
+      <div className="flex h-fit flex-col gap-5">
+      <MyPass />
       <nav aria-label="Profile" className="glass h-fit divide-y divide-line overflow-hidden rounded-xl">
         {menu.map((m) => (
           <Link key={m.href} href={m.href} className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-subtle">
@@ -189,6 +192,7 @@ export function ProfileView() {
           </Link>
         ))}
       </nav>
+      </div>
     </div>
   );
 }

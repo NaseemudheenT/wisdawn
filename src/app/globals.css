@@ -833,10 +833,7 @@ html.calm-motion .comet { display: none !important; }
 .stars, .stars * { animation: none !important; }
 
 /* When the WebGL river is running it draws the waves, the sky and the glitter itself */
-.water[data-gl] :is(.water-ripples, .glitter, .water-sky) { display: none; }
-.water[data-gl] .water-reflection { opacity: 0.3; mix-blend-mode: luminosity; }
-.water[data-gl] .water-reflection-2 { opacity: 0.14; }
-html.dark .water[data-gl] .water-reflection { mix-blend-mode: screen; opacity: 0.5; }
+
 /* The city holds still: only the clouds (and the water) move */
 .eye-spin, .bus-drive, .w-win, .w-win * , .lamp-glow { animation: none !important; }
 /* Festival card: soft points of light */
@@ -1081,5 +1078,32 @@ html.calm-motion .castle-flag { animation: none; }
 
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
-/* With the WebGL clouds running, the SVG clouds step aside. */
-.sky[data-gl-clouds] :is(.clouds, .wx-clouds, .cirrus) { display: none; }
+/* With the WebGL sky engine running, it draws the air, clouds, sun, moon, stars and river; the CSS sky steps aside. */
+.sky-gl { opacity: 0; }
+.sky[data-gl-sky] .sky-gl { opacity: 1; }
+.sky[data-gl-sky] :is(.sky-grad, .sun-glow, .stars, .sun-pos, .moon-pos, .clouds, .wx-clouds, .cirrus, .wx-fog) { display: none; }
+.sky[data-gl-sky] .wx-overcast { opacity: 0.35; }
+.sky[data-gl-sky] .water { background: transparent; }
+.sky[data-gl-sky] .water :is(.water-ripples, .glitter, .water-sky) { display: none; }
+.sky[data-gl-sky] .water-reflection { opacity: 0.32; mix-blend-mode: multiply; filter: blur(1.4px) saturate(0.8); }
+.sky[data-gl-sky] .water-reflection-2 { opacity: 0.16; }
+html.dark .sky[data-gl-sky] .water-reflection { mix-blend-mode: screen; opacity: 0.42; }
+
+/* The Wisdawn Pass: a royal holographic member card (wisdawn-pass.tsx). */
+.pass-stage { perspective: 1100px; }
+.pass-tilt { transform-style: preserve-3d; touch-action: pan-y; }
+.pass-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 22px 48px -14px rgb(22 12 70 / 0.65), 0 6px 16px -6px rgb(22 12 70 / 0.5); }
+.pass-front { background:
+  radial-gradient(120% 90% at 0% 0%, rgb(124 77 255 / 0.55), transparent 55%),
+  radial-gradient(90% 80% at 100% 100%, rgb(255 170 60 / 0.28), transparent 60%),
+  linear-gradient(135deg, #1b1250 0%, #2a1a78 45%, #120c38 100%); }
+.pass-back { transform: rotateY(180deg); background:
+  radial-gradient(100% 80% at 100% 0%, rgb(124 77 255 / 0.45), transparent 60%),
+  linear-gradient(160deg, #150e40 0%, #241868 55%, #0f0a2e 100%); }
+.pass-foil { background-image: linear-gradient(115deg, #ff5fa2 0%, #ffd56b 12%, #6ff3c4 24%, #63c1ff 36%, #b38bff 48%, #ff5fa2 60%, #ffd56b 72%, #6ff3c4 84%, #63c1ff 100%); background-size: 260% 260%; mix-blend-mode: color-dodge; -webkit-mask-repeat: repeat; mask-repeat: repeat; }
+.pass-edge { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18), inset 0 0 0 2px rgb(243 212 139 / 0.12); }
+.pass-avatar { padding: 3px; background: conic-gradient(from 210deg, #f3d48b, #c9b6ff, #6ff3c4, #f3d48b); box-shadow: 0 0 0 2px rgb(18 12 56 / 0.9), 0 0 18px 3px rgb(201 182 255 / 0.55), 0 0 42px 8px rgb(124 77 255 / 0.35); }
+.pass-avatar > * { border-radius: 9999px; display: block; }
+.pass-chip { box-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 3px 8px rgb(0 0 0 / 0.35); }
+@media (prefers-reduced-motion: reduce) { .pass-tilt { transform: none !important; } }
+html.calm-motion .pass-tilt { transform: none !important; }
