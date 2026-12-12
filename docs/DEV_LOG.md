@@ -129,3 +129,9 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Database migration with row-level rules, tested on PostgreSQL 16. `.env.example` lists every setting.
 - Until the Supabase keys are added on Vercel, Settings and the owner console say plainly that the cloud is not connected.
 - Checked: typecheck, lint, content, build; an end-to-end test against a stand-in Supabase server (email code, sign in, save, wrong password refused, restore on a wiped device brings the progress back, no page errors).
+
+## 2026-12-12: Seven chess sets in 2D and 3D, from the owner's reference picture
+
+- Sets: Classic Wooden, Glass Premium, Marble Luxury, Modern Minimalist, Metal Premium (gold band), Futuristic Neon (glowing grid), Wisdawn Royal. Choosing a set brings its matching pieces; pieces can then be mixed.
+- 2D board rebuilt: a framed board with A–H and 1–8 engraved on the frame, and Wisdawn's own drawn Staunton pieces (SVG) in eight finishes, replacing the text symbols.
+- 3D: matching boards and pieces, a charcoal studio backdrop by day, higher three-quarter camera with the whole board in view, felt hidden under glass and neon pieces.

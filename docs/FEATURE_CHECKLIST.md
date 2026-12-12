@@ -134,8 +134,8 @@ Design and animation (25)
 ## 20 more features (12 Dec 2026), making 70
 
 - [x] 51. Real 3D chess set: Staunton pieces (horse-head knights with manes, castle rooks, mitre bishops), soft studio light and shadows, gliding moves
-- [x] 52. Five boards with real grain and veins: Wood, Marble, Metal, Royal, Midnight glow
-- [x] 53. Five piece sets: Wood, Marble, Metal, Glass (see-through), Royal (pearl and onyx with gold)
+- [x] 52. Seven chess sets in 2D and 3D: Classic Wooden, Glass Premium, Marble Luxury, Modern Minimalist, Metal Premium, Futuristic Neon, Wisdawn Royal
+- [x] 53. Eight piece finishes to mix with any board: Ivory & ebony, Glass, Gold & black, Matte, Neon, Wood, Marble, Royal pearl; drawn 2D pieces of our own
 - [x] 54. Night glow on the chess board (bloom, gold light, glowing rim)
 - [x] 55. A 15-lesson chess course with ten engine-checked puzzles
 - [x] 56. The background follows the course (London for English, a royal castle for Chess, Paris ready)
