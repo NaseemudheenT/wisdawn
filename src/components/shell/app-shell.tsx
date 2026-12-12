@@ -296,7 +296,7 @@ function useDockIndicator(key: string) {
 }
 
 /**
- * The side panel. By default a slim glass rail of icons (labels pop up as tips). Rest the pointer
+ * The side panel, floating in the middle of the left edge. By default a slim glass rail of icons (labels pop up as tips). Rest the pointer
  * on it and the full panel glides out over the page; move away and it slides back. The pin button
  * keeps the full panel open, and the page makes room for it.
  */
@@ -322,7 +322,7 @@ function Sidebar({ onMore }: { onMore: () => void }) {
   return (
     <div
       className={cn(
-        "sticky top-3 z-50 my-3 ml-3 hidden shrink-0 self-start transition-[width] duration-300 ease-[cubic-bezier(0.24,0.89,0.26,1)] lg:block",
+        "ml-3 hidden shrink-0 transition-[width] duration-300 ease-[cubic-bezier(0.24,0.89,0.26,1)] lg:block",
         open ? "w-[208px]" : "w-[68px]",
       )}
     >
@@ -332,7 +332,7 @@ function Sidebar({ onMore }: { onMore: () => void }) {
         onPointerLeave={endPeek}
         onKeyDown={(e) => e.key === "Escape" && endPeek()}
         className={cn(
-          "side-glass absolute left-0 top-0 flex max-h-[calc(100dvh-24px)] flex-col rounded-[28px] py-3.5 transition-[width,padding,box-shadow] duration-300 ease-[cubic-bezier(0.24,0.89,0.26,1)]",
+          "side-glass fixed left-3 top-1/2 z-50 flex max-h-[calc(100dvh-24px)] -translate-y-1/2 flex-col rounded-[28px] py-3.5 transition-[width,padding,box-shadow] duration-300 ease-[cubic-bezier(0.24,0.89,0.26,1)]",
           full ? "w-[208px] overflow-x-clip px-3" : "w-[68px] px-2",
           peek && !open && "shadow-[0_30px_70px_-20px_rgb(10_14_50/0.5)]",
         )}
