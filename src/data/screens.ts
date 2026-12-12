@@ -69,7 +69,7 @@ const I = "I. User account";
 const J = "J. Administration";
 const K = "K. Design system";
 
-const LESSON = "/lesson/short-vowels-a-e";
+const LESSON = "/lesson/pre-a1-u1-welcome-to-english";
 const LESSON_LAYOUT = "Focus mode: close, progress bar and step count on top; exercise in a centred column; check bar or feedback panel fixed at the bottom";
 const LESSON_RESP = "Same structure on all sizes; content column max 768px; bottom bar respects the phone safe area";
 
@@ -126,14 +126,14 @@ export const screens: ScreenSpec[] = [
     load: "detail",
     navigatesTo: "/lesson/…, /learn/unit/…/exam",
   }),
-  s(D, "Locked lesson", "/lesson/l20", "Explain why a lesson can't be opened yet.", {
+  s(D, "Locked lesson", "/lesson/pre-a1-u2-silent-e-at-the-end", "Explain why a lesson can't be opened yet.", {
     layout: "Centred locked state",
     components: "Locked state with requirement",
     actions: "Go to your current lesson",
     states: { locked: "This screen is the locked state" },
     load: "detail",
     responsive: "Centred column on all sizes",
-    navigatesTo: "/lesson/short-vowels-a-e",
+    navigatesTo: "/lesson/pre-a1-u1-welcome-to-english",
   }),
   // E
   ...[
