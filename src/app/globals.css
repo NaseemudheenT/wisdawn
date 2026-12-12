@@ -825,10 +825,9 @@ html.dark .water[data-gl] .water-reflection { mix-blend-mode: screen; opacity: 0
 .festive-lights { background-image: radial-gradient(2px 2px at 12% 30%, rgb(255 255 255 / 0.8), transparent), radial-gradient(2px 2px at 28% 70%, rgb(255 236 170 / 0.8), transparent), radial-gradient(3px 3px at 48% 22%, rgb(255 255 255 / 0.6), transparent), radial-gradient(2px 2px at 66% 60%, rgb(255 236 170 / 0.8), transparent), radial-gradient(3px 3px at 84% 26%, rgb(255 255 255 / 0.7), transparent), radial-gradient(2px 2px at 92% 76%, rgb(255 236 170 / 0.7), transparent); opacity: 0.8; }
 
 /* The two panels are clear glass: the sky shows through */
-.side-glass { background: rgb(255 255 255 / 0.18); -webkit-backdrop-filter: blur(28px) saturate(170%); backdrop-filter: blur(28px) saturate(170%); border-right: 1px solid rgb(255 255 255 / 0.4); box-shadow: inset -1px 0 0 rgb(255 255 255 / 0.15); }
-html.dark .side-glass { background: rgb(10 12 44 / 0.28); border-right-color: rgb(255 255 255 / 0.08); }
-.top-glass { background: rgb(255 255 255 / 0.16); -webkit-backdrop-filter: blur(28px) saturate(170%); backdrop-filter: blur(28px) saturate(170%); border-bottom: 1px solid rgb(255 255 255 / 0.35); }
-html.dark .top-glass { background: rgb(7 9 32 / 0.3); border-bottom-color: rgb(255 255 255 / 0.08); }
+/* Floating glass panels: the menu and the top bar hover over the sky */
+.side-glass, .top-glass { background: rgb(255 255 255 / 0.2); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); border: 1px solid rgb(255 255 255 / 0.55); box-shadow: 0 24px 60px -28px rgb(10 14 50 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.55); }
+html.dark :is(.side-glass, .top-glass) { background: rgb(12 14 48 / 0.32); border-color: rgb(255 255 255 / 0.1); box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.08); }
 /* Icons carry a faint glow */
 .icon-glow { filter: drop-shadow(0 0 6px color-mix(in oklab, currentColor 45%, transparent)); }
 

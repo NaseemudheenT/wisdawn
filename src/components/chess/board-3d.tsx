@@ -4,7 +4,12 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { Chess, type Square } from "chess.js";
+import type { BoardTheme, PieceSet } from "./board-3d-themes";
 
 /**
  * The royal 3D board: ivory and deep-blue marble, a gold frame, and turned pieces in pearl
@@ -19,13 +24,50 @@ type Props = {
   last: { from: string; to: string } | null;
   hint: { from: string; to: string } | null;
   onSquare: (sq: Square) => void;
+  board?: BoardTheme;
+  pieces?: PieceSet;
+  night?: boolean;
+};
+
+const BOARD: Record<
+  BoardTheme,
+  { light: number; dark: number; frame: number; trim: number; glow: number }
+> = {
+  royal: {
+    light: 0xf1e8d6,
+    dark: 0x23306e,
+    frame: 0x2a1a12,
+    trim: 0xd9a42c,
+    glow: 0x3552f0,
+  },
+  walnut: {
+    light: 0xe8c99a,
+    dark: 0x6b3f22,
+    frame: 0x3a2213,
+    trim: 0xc8913a,
+    glow: 0xffa040,
+  },
+  emerald: {
+    light: 0xf3ecd6,
+    dark: 0x0f5a45,
+    frame: 0x14261f,
+    trim: 0xd9a42c,
+    glow: 0x22d39b,
+  },
+  midnight: {
+    light: 0x1c2350,
+    dark: 0x070a1e,
+    frame: 0x05070f,
+    trim: 0x7fb2ff,
+    glow: 0x5b8cff,
+  },
 };
 
 const FILES = "abcdefgh";
 const pos = (sq: string) =>
   new THREE.Vector3(FILES.indexOf(sq[0]) - 3.5, 0, 3.5 - (Number(sq[1]) - 1));
 
-function lathe(points: [number, number][], segments = 40) {
+function lathe(points: [number, number][], segments = 56) {
   return new THREE.LatheGeometry(
     points.map(([x, y]) => new THREE.Vector2(x, y)),
     segments,
@@ -45,7 +87,7 @@ const BASE: [number, number][] = [
 function pieceGroup(
   type: string,
   white: boolean,
-  mats: { body: THREE.Material; gold: THREE.Material },
+  mats: { body: THREE.Material; gold: THREE.Material; felt: THREE.Material },
 ) {
   const g = new THREE.Group();
   const add = (
@@ -60,6 +102,13 @@ function pieceGroup(
     g.add(m);
     return m;
   };
+  // Every piece stands on a felt pad and wears a thin gold collar above its base.
+  add(new THREE.CylinderGeometry(0.345, 0.345, 0.012, 48), mats.felt, 0.006);
+  add(
+    new THREE.TorusGeometry(0.255, 0.014, 10, 56),
+    mats.gold,
+    0.155,
+  ).rotation.x = Math.PI / 2;
   if (type === "p") {
     add(
       lathe([
@@ -204,6 +253,9 @@ export function Board3D({
   last,
   hint,
   onSquare,
+  board = "royal",
+  pieces: pieceSet = "pearl",
+  night = false,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const api = useRef<{ update: (p: Omit<Props, "onSquare">) => void } | null>(
@@ -229,6 +281,13 @@ export function Board3D({
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+    // At night the board glows: a bloom pass makes gold, crystal and lit squares shine.
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.5, 0.35, 0.96);
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+    let glowing = false;
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
     controls.minDistance = 13;
@@ -237,7 +296,13 @@ export function Board3D({
     controls.maxPolarAngle = 1.15;
     controls.enableDamping = false;
 
-    scene.add(new THREE.HemisphereLight(0xfff6e0, 0x1b2250, 0.65));
+    const hemi = new THREE.HemisphereLight(0xfff6e0, 0x1b2250, 0.65);
+    scene.add(hemi);
+    const glowA = new THREE.PointLight(0xffc04a, 0, 14, 1.6);
+    glowA.position.set(-4.5, 2.2, 4.5);
+    const glowB = new THREE.PointLight(0x5b8cff, 0, 14, 1.6);
+    glowB.position.set(4.5, 2.2, -4.5);
+    scene.add(glowA, glowB);
     const sun = new THREE.DirectionalLight(0xffffff, 2.2);
     sun.position.set(4, 10, 6);
     sun.castShadow = true;
@@ -284,6 +349,39 @@ export function Board3D({
         scene.add(m);
         squares.push(m);
       }
+    // The frame carries the square names, engraved in gold.
+    const tex = (() => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 1024;
+      const x = c.getContext("2d")!;
+      x.clearRect(0, 0, 1024, 1024);
+      x.fillStyle = "#e9c060";
+      x.font = "600 34px Georgia, serif";
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      const cell = 1024 / 9.3;
+      for (let i = 0; i < 8; i++) {
+        const at = (i - 3.5) * cell + 512;
+        x.fillText("abcdefgh"[i], at, 1024 - cell * 0.32);
+        x.fillText("abcdefgh"[i], at, cell * 0.32);
+        x.fillText(String(8 - i), cell * 0.32, at);
+        x.fillText(String(8 - i), 1024 - cell * 0.32, at);
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+    const letters = new THREE.Mesh(
+      new THREE.PlaneGeometry(9.3, 9.3),
+      new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    letters.rotation.x = -Math.PI / 2;
+    letters.position.y = -0.045;
+    scene.add(letters);
     const frame = new THREE.Mesh(new THREE.BoxGeometry(9.3, 0.22, 9.3), wood);
     frame.position.y = -0.16;
     frame.receiveShadow = true;
@@ -327,35 +425,107 @@ export function Board3D({
     });
     let dots: THREE.Mesh[] = [];
 
+    const felt = new THREE.MeshStandardMaterial({
+      color: 0x1c3b2a,
+      roughness: 1,
+    });
+    const whiteBody = new THREE.MeshPhysicalMaterial({
+      color: 0xf7f2e8,
+      roughness: 0.28,
+      clearcoat: 0.8,
+      clearcoatRoughness: 0.15,
+    });
+    const blackBody = new THREE.MeshPhysicalMaterial({
+      color: 0x15151d,
+      roughness: 0.22,
+      clearcoat: 1,
+      clearcoatRoughness: 0.08,
+    });
     const white = {
-      body: new THREE.MeshPhysicalMaterial({
-        color: 0xf7f2e8,
-        roughness: 0.28,
-        clearcoat: 0.8,
-        clearcoatRoughness: 0.15,
-        sheen: 0.3,
-      }),
-      gold: goldMat,
+      body: whiteBody as THREE.Material,
+      gold: goldMat as THREE.Material,
+      felt: felt as THREE.Material,
     };
     const black = {
-      body: new THREE.MeshPhysicalMaterial({
-        color: 0x1b2357,
-        roughness: 0.25,
-        clearcoat: 1,
-        clearcoatRoughness: 0.1,
-        metalness: 0.1,
-      }),
-      gold: goldMat,
+      body: blackBody as THREE.Material,
+      gold: goldMat as THREE.Material,
+      felt: felt as THREE.Material,
+    };
+    // A thin glowing rim around the playing area (four bars, never over the squares)
+    const edgeMat = new THREE.MeshBasicMaterial({ color: 0x5b8cff, transparent: true, opacity: 0 });
+    const edge = { material: edgeMat };
+    for (const [x, z, w, d] of [
+      [0, 4.06, 8.2, 0.05],
+      [0, -4.06, 8.2, 0.05],
+      [4.06, 0, 0.05, 8.2],
+      [-4.06, 0, 0.05, 8.2],
+    ] as const) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), edgeMat);
+      bar.position.set(x, 0.0, z);
+      scene.add(bar);
+    }
+
+    /** Board and piece styles, and the night glow, applied in place. */
+    const style = (b: BoardTheme, ps: PieceSet, n: boolean) => {
+      const t = BOARD[b];
+      ivory.color.setHex(n && b !== "midnight" ? new THREE.Color(t.light).multiplyScalar(0.72).getHex() : t.light);
+      blue.color.setHex(t.dark);
+      wood.color.setHex(t.frame);
+      goldMat.color.setHex(t.trim);
+      const glowSquares = b === "midnight";
+      ivory.emissive.setHex(glowSquares ? 0x0c1440 : 0x000000);
+      ivory.emissiveIntensity = glowSquares ? (n ? 0.55 : 0.3) : 0;
+      (edge.material as THREE.MeshBasicMaterial).color.setHex(t.glow);
+      (edge.material as THREE.MeshBasicMaterial).opacity =
+        n || glowSquares ? 0.9 : 0;
+      for (const [m, light] of [
+        [whiteBody, true],
+        [blackBody, false],
+      ] as const) {
+        m.transmission = 0;
+        m.metalness = 0;
+        m.roughness = 0.26;
+        m.emissive.setHex(0x000000);
+        m.emissiveIntensity = 0;
+        if (ps === "pearl") m.color.setHex(light ? (n ? 0xcfc8ba : 0xf7f2e8) : 0x15151d);
+        if (ps === "gold") {
+          m.color.setHex(light ? 0xe6b840 : 0xc9ced8);
+          m.metalness = 1;
+          m.roughness = 0.22;
+        }
+        if (ps === "crystal") {
+          m.color.setHex(light ? 0xd8ecff : 0xffc6da);
+          m.transmission = 0.92;
+          m.thickness = 0.6;
+          m.ior = 1.5;
+          m.roughness = 0.05;
+          m.emissive.setHex(light ? 0x4f8cff : 0xff5c9a);
+          m.emissiveIntensity = n ? 0.55 : 0.12;
+        }
+        m.needsUpdate = true;
+      }
+      goldMat.emissive.setHex(n ? 0x8a5a00 : 0x000000);
+      goldMat.emissiveIntensity = n ? 0.7 : 0;
+      hemi.intensity = n ? 0.22 : 0.65;
+      sun.intensity = n ? 0.75 : 2.2;
+      glowA.intensity = n ? 3.5 : 0;
+      glowB.intensity = n ? 3.5 : 0;
+      renderer.toneMappingExposure = n ? 0.82 : 1;
+      scene.environmentIntensity = n ? 0.32 : 1;
+      glowing = n;
+      scene.background = n ? new THREE.Color(0x070a1e) : null;
     };
     let pieces = new Map<string, THREE.Group>();
 
     let w = 1;
     let h = 1;
-    const render = () => renderer.render(scene, camera);
+    const render = () =>
+      glowing ? composer.render() : renderer.render(scene, camera);
     const resize = () => {
       w = el.clientWidth;
       h = el.clientHeight;
       renderer.setSize(w, h);
+      composer.setSize(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       render();
@@ -367,6 +537,7 @@ export function Board3D({
     let flipped: boolean | null = null;
     let anim = 0;
     const update = (p: Omit<Props, "onSquare">) => {
+      style(p.board ?? "royal", p.pieces ?? "pearl", Boolean(p.night));
       if (flipped !== p.flip) {
         flipped = p.flip;
         camera.position.set(0, 12.6, p.flip ? -10.2 : 10.2);
@@ -471,6 +642,7 @@ export function Board3D({
       renderer.domElement.removeEventListener("pointerdown", onDown);
       renderer.domElement.removeEventListener("pointerup", onUp);
       pmrem.dispose();
+      composer.dispose();
       renderer.dispose();
       el.removeChild(renderer.domElement);
       api.current = null;
@@ -478,8 +650,18 @@ export function Board3D({
   }, []);
 
   useEffect(() => {
-    api.current?.update({ fen, flip, selected, targets, last, hint });
-  }, [fen, flip, selected, targets, last, hint]);
+    api.current?.update({
+      fen,
+      flip,
+      selected,
+      targets,
+      last,
+      hint,
+      board,
+      pieces: pieceSet,
+      night,
+    });
+  }, [fen, flip, selected, targets, last, hint, board, pieceSet, night]);
 
   return (
     <div

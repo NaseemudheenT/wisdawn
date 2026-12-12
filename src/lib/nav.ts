@@ -47,9 +47,8 @@ export const sidebarNav: NavItem[] = [
   { href: "/speak", label: "Speak", icon: Mic },
   { href: "/books", label: "Library", icon: Library },
   { href: "/tools", label: "Tools", icon: Wrench },
-  { href: "/leagues", label: "Leaderboard", icon: Trophy },
-  { href: "/profile", label: "Profile", icon: UserRound },
 ];
+/* Leaderboard and Profile live in More and under the avatar, so the floating menu stays short. */
 
 /** Everything else, grouped the way learners think about it. */
 export const secondaryNav: { group: string; items: NavItem[] }[] = [

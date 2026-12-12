@@ -125,6 +125,14 @@ function bestMove(fen: string, level: Level): Move | null {
 
 type Level = "easy" | "medium" | "hard";
 
+import {
+  boardThemes,
+  pieceSets,
+  type BoardTheme,
+  type PieceSet,
+} from "./board-3d-themes";
+import { useTheme } from "@/components/shell/preview";
+
 const Board3D = dynamic(() => import("./board-3d").then((m) => m.Board3D), {
   ssr: false,
   loading: () => (
@@ -173,6 +181,32 @@ export function ChessGame({
     }
   });
   const show3d = view3d && canGl;
+  const { dark: night } = useTheme();
+  const [boardStyle, setBoardStyle] = useState<BoardTheme>(() => {
+    try {
+      return (
+        (localStorage.getItem("wisdawn-chess-board") as BoardTheme) || "royal"
+      );
+    } catch {
+      return "royal";
+    }
+  });
+  const [pieceStyle, setPieceStyle] = useState<PieceSet>(() => {
+    try {
+      return (
+        (localStorage.getItem("wisdawn-chess-pieces") as PieceSet) || "pearl"
+      );
+    } catch {
+      return "pearl";
+    }
+  });
+  const pickStyle = (kind: "board" | "pieces", v: string) => {
+    if (kind === "board") setBoardStyle(v as BoardTheme);
+    else setPieceStyle(v as PieceSet);
+    try {
+      localStorage.setItem(`wisdawn-chess-${kind}`, v);
+    } catch {}
+  };
   const you = flip ? "b" : "w";
 
   const view = useMemo(() => new Chess(fen), [fen]);
@@ -369,6 +403,9 @@ export function ChessGame({
             last={last}
             hint={hint}
             onSquare={click}
+            board={boardStyle}
+            pieces={pieceStyle}
+            night={night}
           />
         ) : (
           <div
@@ -440,6 +477,82 @@ export function ChessGame({
         </p>
       </div>
       <div className="grid content-start gap-4">
+        {show3d ? (
+          <div className="glass grid gap-3 rounded-2xl p-4">
+            <p className="font-bold">Your board</p>
+            <div
+              role="radiogroup"
+              aria-label="Board style"
+              className="grid grid-cols-2 gap-2"
+            >
+              {boardThemes.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={boardStyle === t.id}
+                  onClick={() => pickStyle("board", t.id)}
+                  className={cn(
+                    "flex items-center gap-2 rounded-xl border-2 p-2 text-left text-small font-bold",
+                    boardStyle === t.id
+                      ? "border-[#d9a42c] bg-hl-soft"
+                      : "border-line",
+                  )}
+                >
+                  <span
+                    className="grid size-7 shrink-0 grid-cols-2 overflow-hidden rounded-md"
+                    aria-hidden
+                  >
+                    <span style={{ background: t.swatch[0] }} />
+                    <span style={{ background: t.swatch[1] }} />
+                    <span style={{ background: t.swatch[1] }} />
+                    <span style={{ background: t.swatch[0] }} />
+                  </span>
+                  {t.name}
+                </button>
+              ))}
+            </div>
+            <p className="font-bold">Your pieces</p>
+            <div
+              role="radiogroup"
+              aria-label="Piece style"
+              className="grid grid-cols-3 gap-2"
+            >
+              {pieceSets.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={pieceStyle === t.id}
+                  onClick={() => pickStyle("pieces", t.id)}
+                  className={cn(
+                    "flex flex-col items-center gap-1 rounded-xl border-2 p-2 text-caption font-bold",
+                    pieceStyle === t.id
+                      ? "border-[#d9a42c] bg-hl-soft"
+                      : "border-line",
+                  )}
+                >
+                  <span className="flex gap-1" aria-hidden>
+                    <span
+                      className="size-4 rounded-full border border-black/10"
+                      style={{ background: t.swatch[0] }}
+                    />
+                    <span
+                      className="size-4 rounded-full border border-black/10"
+                      style={{ background: t.swatch[1] }}
+                    />
+                  </span>
+                  {t.name}
+                </button>
+              ))}
+            </div>
+            {night ? (
+              <p className="text-caption font-semibold text-fg-2">
+                Night: the board is glowing.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         {!puzzle ? (
           <div className="glass grid gap-3 rounded-2xl p-4">
             <p className="font-bold">Computer level</p>

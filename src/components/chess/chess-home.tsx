@@ -12,7 +12,9 @@ export function ChessHome() {
   const [openLesson, setOpenLesson] = useState<string | null>(null);
   const [done, setDone] = useState<string[]>(() => {
     try {
-      return JSON.parse(localStorage.getItem("wisdawn-chess-lessons") ?? "[]") as string[];
+      return JSON.parse(
+        localStorage.getItem("wisdawn-chess-lessons") ?? "[]",
+      ) as string[];
     } catch {
       return [];
     }
@@ -101,14 +103,21 @@ export function ChessHome() {
       {tab === "learn" ? (
         <div className="grid gap-4">
           <p className="text-fg-2">
-            {done.length} of {LESSONS.length} lessons read. Open a lesson, then practise it with a puzzle.
+            {done.length} of {LESSONS.length} lessons read. Open a lesson, then
+            practise it with a puzzle.
           </p>
           <ul className="grid gap-3 md:grid-cols-2">
             {LESSONS.map((l) => {
               const isOpen = openLesson === l.id;
               const read = done.includes(l.id);
               return (
-                <li key={l.id} className={cn("glass overflow-hidden rounded-2xl transition-shadow", isOpen && "md:col-span-2 shadow-[0_0_0_2px_#d9a42c]")}>
+                <li
+                  key={l.id}
+                  className={cn(
+                    "glass overflow-hidden rounded-2xl transition-shadow",
+                    isOpen && "md:col-span-2 shadow-[0_0_0_2px_#d9a42c]",
+                  )}
+                >
                   <button
                     type="button"
                     aria-expanded={isOpen}
@@ -118,14 +127,25 @@ export function ChessHome() {
                     }}
                     className="flex w-full items-center gap-4 p-4 text-left"
                   >
-                    <span className="chess-white grid size-12 shrink-0 place-items-center rounded-xl bg-[linear-gradient(160deg,#2a3aa8,#121a5c)] text-[28px] leading-none text-[#ffd86b]" aria-hidden>
+                    <span
+                      className="chess-white grid size-12 shrink-0 place-items-center rounded-xl bg-[linear-gradient(160deg,#2a3aa8,#121a5c)] text-[28px] leading-none text-[#ffd86b]"
+                      aria-hidden
+                    >
                       {l.icon}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block font-display text-h3 font-[600]">{l.title}</span>
-                      {!isOpen ? <span className="block truncate text-small text-fg-2">{l.body}</span> : null}
+                      <span className="block font-display text-h3 font-[600]">
+                        {l.title}
+                      </span>
+                      {!isOpen ? (
+                        <span className="block truncate text-small text-fg-2">
+                          {l.body}
+                        </span>
+                      ) : null}
                     </span>
-                    {read ? <Check className="size-5 text-ok" aria-label="Read" /> : null}
+                    {read ? (
+                      <Check className="size-5 text-ok" aria-label="Read" />
+                    ) : null}
                   </button>
                   {isOpen ? (
                     <div className="grid gap-3 px-4 pb-5">
@@ -133,7 +153,10 @@ export function ChessHome() {
                       <ul className="grid gap-1.5">
                         {l.points.map((pt) => (
                           <li key={pt} className="flex gap-2 font-semibold">
-                            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[#d9a42c]" aria-hidden />
+                            <span
+                              className="mt-2 size-1.5 shrink-0 rounded-full bg-[#d9a42c]"
+                              aria-hidden
+                            />
                             {pt}
                           </li>
                         ))}

@@ -180,7 +180,7 @@ function Sidebar({ onMore }: { onMore: () => void }) {
   const pathname = usePathname();
   const mini = usePref(MENU_KEY);
   return (
-    <aside className="side-glass sticky top-0 hidden h-dvh w-[252px] shrink-0 flex-col px-4 py-6 transition-[width,padding] duration-300 lg:flex [.menu-mini_&]:w-[84px] [.menu-mini_&]:px-3">
+    <aside className="side-glass sticky top-3 my-3 ml-3 hidden h-[calc(100dvh-24px)] w-[224px] shrink-0 flex-col rounded-[28px] px-3.5 py-5 transition-[width,padding] duration-300 lg:flex [.menu-mini_&]:w-[76px] [.menu-mini_&]:px-2.5">
       <div className="mb-6 flex items-center gap-2">
         <Link href="/home" className="min-w-0 flex-1 rounded-md px-2 [.menu-mini_&]:px-1" aria-label="Wisdawn home">
           <span className="[.menu-mini_&]:hidden">
@@ -232,15 +232,33 @@ function Sidebar({ onMore }: { onMore: () => void }) {
   );
 }
 
+/** The floating top bar slides away while you scroll down to read, and comes back when you scroll up. */
+function useHideOnScroll() {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 8) return;
+      setHidden(y > last && y > 120);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return hidden;
+}
+
 function TopBar({ onMore }: { onMore: () => void }) {
   const router = useRouter();
+  const hidden = useHideOnScroll();
   const [q, setQ] = useState("");
   const s = useLearner();
   const m = s ? missions(s) : null;
   const ready = m ? [...m.daily, ...m.weekly, ...m.monthly].filter((x) => x.done && !x.claimed).length : 0;
   return (
-    <header className="top-glass sticky top-0 z-40">
-      <div className="mx-auto flex h-16 w-full max-w-[1240px] items-center gap-3 px-4 sm:px-6 lg:h-[72px] lg:px-10">
+    <header className={cn("top-glass sticky top-3 z-40 mx-3 mt-3 rounded-[22px] transition-transform duration-300 lg:ml-4", hidden && "-translate-y-[130%]")}>
+      <div className="mx-auto flex h-14 w-full max-w-[1240px] items-center gap-3 px-3 sm:px-5 lg:h-[62px] lg:px-6">
         <Link href="/home" className="rounded-md lg:hidden" aria-label="Wisdawn home">
           <Logo size={26} wordmark={false} />
         </Link>

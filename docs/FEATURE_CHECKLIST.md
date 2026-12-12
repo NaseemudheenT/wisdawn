@@ -130,3 +130,26 @@ Design and animation (25)
 - [x] 48. Keyboard shortcuts overlay
 - [x] 49. Tools hub with colour-coded tools
 - [x] 50. Clean print layout for reports and certificates
+
+## 20 more features (12 Dec 2026), making 70
+
+- [x] 51. Royal 3D chess board with turned pieces, gold crowns and gliding moves
+- [x] 52. Four boards: Royal marble, Walnut, Emerald, Midnight glow
+- [x] 53. Three piece sets: Pearl and onyx, Gold and silver, Crystal
+- [x] 54. Night glow on the chess board (bloom, gold light, glowing rim)
+- [x] 55. A 15-lesson chess course with ten engine-checked puzzles
+- [x] 56. The background follows the course (London for English, a royal castle for Chess, Paris ready)
+- [x] 57. Famous-building avatar backgrounds
+- [x] 58. The Elizabeth Tower clock shows your real time
+- [x] 59. Date of birth and gender in setup; age worked out every day
+- [x] 60. Age-aware app: greetings, avatar age, pace, words, home suggestions
+- [x] 61. Birthday wishes on Home
+- [x] 62. Wisdawn ID from your name (letters and . _ - ~, no numbers)
+- [x] 63. One-step Face ID or passkey sign-in at setup; sign in from the first page
+- [x] 64. Daily reminder notifications at your chosen time
+- [x] 65. AES-256 encrypted backups with restore
+- [x] 66. Privacy policy and Terms of use
+- [x] 67. Floating glass menu and top bar; the top bar hides while you scroll down
+- [x] 68. Sing-along rhymes with words that light up
+- [x] 69. Swipe right to delete with Undo
+- [x] 70. Live spelling and grammar check with one-tap fixes
