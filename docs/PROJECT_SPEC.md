@@ -46,12 +46,16 @@ See `ARCHITECTURE.md` for detail.
 | Fonts | Bricolage Grotesque (display), Atkinson Hyperlegible Next (text), self-hosted via Fontsource | No runtime font requests; legibility for beginners |
 | Hosting | Vercel | Requested; zero-config for Next.js |
 | Backend | Next.js route handlers and server actions (TypeScript) instead of a separate FastAPI service | One deploy target on Vercel, shared types, less to operate. Revisit if heavy speech processing needs Python workers |
-| Database | PostgreSQL (Neon via the Vercel Marketplace) with Drizzle ORM and migrations | Relational data, branching per preview deployment |
-| Sign-in | None (product decision, 10 Dec 2026). Start → one-page setup → app | Lowest possible barrier; progress will be stored on the device, with optional sync revisited later |
+| Database | Supabase (PostgreSQL + Auth) with SQL migrations in `supabase/migrations` and row-level rules (12 Dec 2026) | The simplest good database for Vercel: accounts, email sign-in and the database in one place |
+| Sign-in | No sign-in needed to start (10 Dec 2026). On the device: Wisdawn ID and Face ID/passkey. Optional Wisdawn cloud account by email code (12 Dec 2026) with an end-to-end locked progress vault | Lowest barrier, and the same account on every device for those who want it |
 | AI and speech | Provider-agnostic interface; keys only on the server | Replaceable providers, graceful fallback to text |
 | Mobile | Responsive web + installable PWA first; React Native/Expo shell later if needed | Fastest path to every device |
 
-## What is real in Phase 01, and what is sample
+## Status, 12 Dec 2026
+
+Live in code: English and Chess courses, the 3D chess set, 74 features in `FEATURE_CHECKLIST.md`, the AI tutor (needs `ANTHROPIC_API_KEY`), the cloud account and owner live numbers (need the Supabase keys). Code is on GitHub at NaseemudheenT/wisdawn; Vercel deploys from there.
+
+## What is real in Phase 01, and what is sample (historical)
 
 Real now:
 - Every screen, navigation, responsive layouts, light and dark themes, theme persistence.

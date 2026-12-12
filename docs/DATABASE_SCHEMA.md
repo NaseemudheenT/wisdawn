@@ -1,4 +1,23 @@
-# Database schema (draft)
+# Database schema
+
+## Live now: the Wisdawn cloud (Supabase), 12 Dec 2026
+
+Migration: `supabase/migrations/20261212000000_wisdawn_cloud.sql`. Tested on PostgreSQL 16 with Supabase-style `auth.uid()`/`auth.jwt()`: every rule below was checked (own rows only, unique Wisdawn ID, owner-only numbers).
+
+| Table / function | Columns | Who can do what |
+|---|---|---|
+| `profiles` | id (= auth user), handle (unique, `^[a-z][a-z._~-]{2,23}$`), display_name, created_at, updated_at | Each person reads and writes only their own row |
+| `handle_available(h)` | returns yes/no | Anyone; shows no one's profile |
+| `vaults` | user_id, payload (locked JSON), device, updated_at | Own row only. The payload is locked on the device with the learner's sync password (PBKDF2 310k + AES-256-GCM); the server cannot read it |
+| `royal_customers` | user_id, email, plan (monthly/yearly/family/lifetime), source, started_at, ends_at | Learners read their own; only the server (service key, e.g. a payment webhook) writes |
+| `app_owners` | email | Not readable by anyone through the API |
+| `owner_stats()` | accounts, new this week, synced today, Royal customers, latest 20 sign-ups (ID, name, date) | Signed-in owners only; everyone else gets nothing |
+
+Sign-in: Supabase email one-time code or link (`signInWithOtp`). To show a 6-digit code in the email, add `{{ .Token }}` to the Magic Link email template. Set the Site URL and redirect URL to the live site, e.g. `https://<site>/settings`.
+
+Environment: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (see `.env.example`). Without them the app works on the device alone and Settings says the cloud is not connected.
+
+# Full schema (draft for later phases)
 
 Status: **draft for review**. The schema is built with migrations in Phase 08 (PostgreSQL + Drizzle). The content
 types in `src/data/types.ts` already match the content tables below.

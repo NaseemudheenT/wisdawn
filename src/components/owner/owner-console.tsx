@@ -1,10 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, Lock, Megaphone, Palette, ServerCog, Users } from "lucide-react";
-import { addPasskey, ensureAccounts, useAccounts, verifyPasskey } from "@/lib/accounts";
+import {
+  Download,
+  Lock,
+  Megaphone,
+  Palette,
+  ServerCog,
+  Users,
+} from "lucide-react";
+import {
+  addPasskey,
+  ensureAccounts,
+  useAccounts,
+  verifyPasskey,
+} from "@/lib/accounts";
 import { FaceIdGlyph, type FaceState } from "@/components/account/face-id";
 import { cn } from "@/lib/cn";
+import { ownerStats, useCloud, type OwnerStats } from "@/lib/cloud";
 
 /**
  * The owner console. Opens only with the owner's passkey on this device.
@@ -31,13 +44,34 @@ const SIZES: Size[] = [
   { label: "Banner 1920×1080", w: 1920, h: 1080 },
 ];
 const THEMES = {
-  dawn: { bg: ["#121a5c", "#2234b8", "#3552f0"], ink: "#ffffff", accent: "#ffc43a" },
-  sunset: { bg: ["#30287e", "#c9557a", "#ff9a5c"], ink: "#ffffff", accent: "#ffe07a" },
-  royal: { bg: ["#2d1909", "#5a3519", "#8a5a2b"], ink: "#fbeed3", accent: "#ffd34d" },
-  paper: { bg: ["#fffdf7", "#fff4dc", "#ffe9b8"], ink: "#121a5c", accent: "#2234b8" },
+  dawn: {
+    bg: ["#121a5c", "#2234b8", "#3552f0"],
+    ink: "#ffffff",
+    accent: "#ffc43a",
+  },
+  sunset: {
+    bg: ["#30287e", "#c9557a", "#ff9a5c"],
+    ink: "#ffffff",
+    accent: "#ffe07a",
+  },
+  royal: {
+    bg: ["#2d1909", "#5a3519", "#8a5a2b"],
+    ink: "#fbeed3",
+    accent: "#ffd34d",
+  },
+  paper: {
+    bg: ["#fffdf7", "#fff4dc", "#ffe9b8"],
+    ink: "#121a5c",
+    accent: "#2234b8",
+  },
 };
 
-function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+function drawMark(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  s: number,
+) {
   const k = s / 64;
   ctx.save();
   ctx.translate(x, y);
@@ -88,7 +122,9 @@ function PosterStudio() {
   const [size, setSize] = useState(0);
   const [theme, setTheme] = useState<keyof typeof THEMES>("dawn");
   const [headline, setHeadline] = useState("Learn English the joyful way");
-  const [sub, setSub] = useState("Short lessons, real books, a coach in your pocket. For every age.");
+  const [sub, setSub] = useState(
+    "Short lessons, real books, a coach in your pocket. For every age.",
+  );
   const [offer, setOffer] = useState("Start free today");
   const [site, setSite] = useState("wisdawn.app");
   const S = SIZES[size];
@@ -177,7 +213,11 @@ function PosterStudio() {
       <div className="glass grid content-start gap-3 rounded-2xl p-4">
         <label className="grid gap-1 text-small font-bold">
           Size
-          <select value={size} onChange={(e) => setSize(Number(e.target.value))} className="h-11 rounded-xl border border-line bg-subtle px-3 font-semibold">
+          <select
+            value={size}
+            onChange={(e) => setSize(Number(e.target.value))}
+            className="h-11 rounded-xl border border-line bg-subtle px-3 font-semibold"
+          >
             {SIZES.map((s, i) => (
               <option key={s.label} value={i}>
                 {s.label}
@@ -185,9 +225,27 @@ function PosterStudio() {
             ))}
           </select>
         </label>
-        <div role="radiogroup" aria-label="Style" className="grid grid-cols-4 gap-2">
+        <div
+          role="radiogroup"
+          aria-label="Style"
+          className="grid grid-cols-4 gap-2"
+        >
           {(Object.keys(THEMES) as (keyof typeof THEMES)[]).map((k) => (
-            <button key={k} type="button" role="radio" aria-checked={theme === k} onClick={() => setTheme(k)} className={cn("h-12 rounded-xl border-2 text-caption font-bold capitalize text-white", theme === k ? "border-ink" : "border-transparent")} style={{ background: `linear-gradient(160deg, ${THEMES[k].bg.join(",")})`, color: THEMES[k].ink }}>
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={theme === k}
+              onClick={() => setTheme(k)}
+              className={cn(
+                "h-12 rounded-xl border-2 text-caption font-bold capitalize text-white",
+                theme === k ? "border-ink" : "border-transparent",
+              )}
+              style={{
+                background: `linear-gradient(160deg, ${THEMES[k].bg.join(",")})`,
+                color: THEMES[k].ink,
+              }}
+            >
               {k}
             </button>
           ))}
@@ -202,15 +260,28 @@ function PosterStudio() {
         ).map(([label, v, set, max]) => (
           <label key={label} className="grid gap-1 text-small font-bold">
             {label}
-            <input value={v} maxLength={max} onChange={(e) => set(e.target.value)} className="h-11 rounded-xl border border-line bg-subtle px-3 font-semibold focus:border-ink focus:outline-none" />
+            <input
+              value={v}
+              maxLength={max}
+              onChange={(e) => set(e.target.value)}
+              className="h-11 rounded-xl border border-line bg-subtle px-3 font-semibold focus:border-ink focus:outline-none"
+            />
           </label>
         ))}
-        <button type="button" onClick={download} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand font-bold text-white">
+        <button
+          type="button"
+          onClick={download}
+          className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand font-bold text-white"
+        >
           <Download className="size-4" aria-hidden /> Download PNG
         </button>
       </div>
       <div className="grid place-items-center rounded-2xl bg-subtle p-4">
-        <canvas ref={ref} className="h-auto max-h-[70vh] w-auto max-w-full rounded-xl shadow-[0_20px_50px_-20px_rgb(0_0_0/0.5)]" aria-label="Poster preview" />
+        <canvas
+          ref={ref}
+          className="h-auto max-h-[70vh] w-auto max-w-full rounded-xl shadow-[0_20px_50px_-20px_rgb(0_0_0/0.5)]"
+          aria-label="Poster preview"
+        />
       </div>
     </div>
   );
@@ -242,23 +313,47 @@ function BrandKit() {
         <div className="flex items-center gap-4">
           <span className="size-20" dangerouslySetInnerHTML={{ __html: svg }} />
           <div className="grid gap-2">
-            <button type="button" onClick={() => dl(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, "Wisdawn logo.svg")} className="h-10 rounded-xl border-2 border-line px-4 text-small font-bold">
+            <button
+              type="button"
+              onClick={() =>
+                dl(
+                  `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
+                  "Wisdawn logo.svg",
+                )
+              }
+              className="h-10 rounded-xl border-2 border-line px-4 text-small font-bold"
+            >
               Download SVG
             </button>
-            <button type="button" onClick={png} className="h-10 rounded-xl border-2 border-line px-4 text-small font-bold">
+            <button
+              type="button"
+              onClick={png}
+              className="h-10 rounded-xl border-2 border-line px-4 text-small font-bold"
+            >
               Download PNG 1024
             </button>
           </div>
         </div>
-        <p className="text-small text-fg-2">Typeface: Bricolage Grotesque for headings and the name; Nunito for reading. Both are free, open-licence fonts.</p>
+        <p className="text-small text-fg-2">
+          Typeface: Bricolage Grotesque for headings and the name; Nunito for
+          reading. Both are free, open-licence fonts.
+        </p>
       </div>
       <div className="glass grid gap-3 rounded-2xl p-5">
         <p className="font-display text-h3 font-[600]">Colours</p>
         <ul className="grid grid-cols-3 gap-2">
           {COLOURS.map(([n, hex]) => (
             <li key={hex}>
-              <button type="button" onClick={() => void navigator.clipboard?.writeText(hex)} className="grid w-full gap-1 text-left" title="Copy">
-                <span className="h-12 rounded-xl border border-line" style={{ background: hex }} />
+              <button
+                type="button"
+                onClick={() => void navigator.clipboard?.writeText(hex)}
+                className="grid w-full gap-1 text-left"
+                title="Copy"
+              >
+                <span
+                  className="h-12 rounded-xl border border-line"
+                  style={{ background: hex }}
+                />
                 <span className="text-caption font-bold">{n}</span>
                 <span className="font-mono text-caption text-fg-2">{hex}</span>
               </button>
@@ -276,8 +371,17 @@ function DeviceOverview() {
     let xp = 0;
     let lessons = 0;
     try {
-      const raw = localStorage.getItem(`wisdawn-acct-${a.id}`) ?? (localStorage.getItem("wisdawn-account-current") === a.id ? localStorage.getItem("wisdawn-learner") : null);
-      const s = raw ? (JSON.parse(raw) as { xp?: number; lessons?: Record<string, unknown> }) : null;
+      const raw =
+        localStorage.getItem(`wisdawn-acct-${a.id}`) ??
+        (localStorage.getItem("wisdawn-account-current") === a.id
+          ? localStorage.getItem("wisdawn-learner")
+          : null);
+      const s = raw
+        ? (JSON.parse(raw) as {
+            xp?: number;
+            lessons?: Record<string, unknown>;
+          })
+        : null;
       xp = s?.xp ?? 0;
       lessons = Object.keys(s?.lessons ?? {}).length;
     } catch {}
@@ -299,9 +403,13 @@ function DeviceOverview() {
           {rows.map((r) => (
             <tr key={r.id} className="border-t border-line">
               <td className="px-4 py-3 font-bold">{r.name}</td>
-              <td className="px-4 py-3">{new Date(r.created).toLocaleDateString("en-GB")}</td>
+              <td className="px-4 py-3">
+                {new Date(r.created).toLocaleDateString("en-GB")}
+              </td>
               <td className="px-4 py-3 tabular">{r.lessons}</td>
-              <td className="px-4 py-3 tabular">{r.xp.toLocaleString("en-GB")}</td>
+              <td className="px-4 py-3 tabular">
+                {r.xp.toLocaleString("en-GB")}
+              </td>
               <td className="px-4 py-3">{r.passkey ? "On" : "Off"}</td>
             </tr>
           ))}
@@ -311,11 +419,101 @@ function DeviceOverview() {
   );
 }
 
+function LivePanel() {
+  const c = useCloud();
+  const [stats, setStats] = useState<OwnerStats | null | "none">(null);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    if (!c.id) return;
+    let live = true;
+    ownerStats()
+      .then((s) => live && setStats(s ?? "none"))
+      .catch((e: Error) => live && setErr(e.message));
+    return () => {
+      live = false;
+    };
+  }, [c.id]);
+  const note = (t: string) => (
+    <div className="glass grid max-w-2xl gap-3 rounded-2xl p-6">
+      <p className="font-display text-h3 font-[600]">
+        Live users and Royal customers
+      </p>
+      <p className="text-fg-2">{t}</p>
+    </div>
+  );
+  if (!c.configured)
+    return note(
+      "The Wisdawn cloud is not connected to this site yet, so there are no live numbers to show. Once it is, sign in under Settings → Wisdawn account with an owner email and this tab fills in by itself.",
+    );
+  if (!c.email)
+    return note(
+      "Sign in under Settings → Wisdawn account with an owner email to see everyone who has signed up, from every device.",
+    );
+  if (err) return note(`Could not load the numbers: ${err}`);
+  if (stats === "none")
+    return note(
+      `${c.email} is not on the owner list. Add it to the app_owners table in the database to see live numbers.`,
+    );
+  if (!stats) return note("Loading live numbers…");
+  return (
+    <div className="grid gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {(
+          [
+            ["Accounts", stats.users],
+            ["New this week", stats.new_7d],
+            ["Synced today", stats.active_1d],
+            ["Royal customers", stats.royal],
+          ] as const
+        ).map(([label, n]) => (
+          <div key={label} className="glass rounded-2xl p-4">
+            <p className="text-caption font-bold text-fg-3">{label}</p>
+            <p className="font-display text-h2 font-[700] tabular">
+              {n.toLocaleString("en-GB")}
+            </p>
+          </div>
+        ))}
+      </div>
+      <div className="glass overflow-x-auto rounded-2xl">
+        <table className="w-full text-left text-small">
+          <thead className="bg-subtle">
+            <tr>
+              {["Wisdawn ID", "Name", "Joined"].map((h) => (
+                <th key={h} className="px-4 py-3 font-bold">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {stats.latest.map((r, i) => (
+              <tr key={i} className="border-t border-line">
+                <td className="px-4 py-3 font-bold">
+                  {r.handle ? `@${r.handle}` : "—"}
+                </td>
+                <td className="px-4 py-3">{r.display_name ?? "—"}</td>
+                <td className="px-4 py-3">
+                  {new Date(r.created_at).toLocaleString("en-GB", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 export function OwnerConsole() {
   const { list, current } = useAccounts();
   const [state, setState] = useState<FaceState>("idle");
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<"device" | "posters" | "brand" | "live">("posters");
+  const [tab, setTab] = useState<"device" | "posters" | "brand" | "live">(
+    "posters",
+  );
   useEffect(() => {
     ensureAccounts();
   }, []);
@@ -341,18 +539,35 @@ export function OwnerConsole() {
         <FaceIdGlyph state={state} size={104} />
         <div>
           <p className="font-display text-h2 font-[700]">Owner console</p>
-          <p className="mt-1 text-white/80">{owner ? "Confirm it's you with Face ID, Touch ID or your passkey." : "First time here: set up the owner's passkey on this device."}</p>
+          <p className="mt-1 text-white/80">
+            {owner
+              ? "Confirm it's you with Face ID, Touch ID or your passkey."
+              : "First time here: set up the owner's passkey on this device."}
+          </p>
         </div>
-        <button type="button" onClick={enter} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white font-bold text-[#121a5c]">
-          <Lock className="size-4" aria-hidden /> {owner ? "Open" : "Set up owner access"}
+        <button
+          type="button"
+          onClick={enter}
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white font-bold text-[#121a5c]"
+        >
+          <Lock className="size-4" aria-hidden />{" "}
+          {owner ? "Open" : "Set up owner access"}
         </button>
-        {state === "error" ? <p className="text-small font-bold text-[#ffb4b4]">The device did not confirm. Try again.</p> : null}
+        {state === "error" ? (
+          <p className="text-small font-bold text-[#ffb4b4]">
+            The device did not confirm. Try again.
+          </p>
+        ) : null}
       </div>
     );
 
   return (
     <div className="grid gap-6">
-      <div role="tablist" aria-label="Owner console" className="glass flex w-fit flex-wrap gap-1 rounded-2xl p-1">
+      <div
+        role="tablist"
+        aria-label="Owner console"
+        className="glass flex w-fit flex-wrap gap-1 rounded-2xl p-1"
+      >
         {(
           [
             ["posters", Megaphone, "Poster studio"],
@@ -361,7 +576,17 @@ export function OwnerConsole() {
             ["live", ServerCog, "Live users"],
           ] as const
         ).map(([k, Icon, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("inline-flex h-10 items-center gap-2 rounded-xl px-4 font-bold", tab === k ? "bg-brand text-white" : "text-fg-2")}>
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={cn(
+              "inline-flex h-10 items-center gap-2 rounded-xl px-4 font-bold",
+              tab === k ? "bg-brand text-white" : "text-fg-2",
+            )}
+          >
             <Icon className="size-4" aria-hidden /> {label}
           </button>
         ))}
@@ -369,13 +594,7 @@ export function OwnerConsole() {
       {tab === "posters" ? <PosterStudio /> : null}
       {tab === "brand" ? <BrandKit /> : null}
       {tab === "device" ? <DeviceOverview /> : null}
-      {tab === "live" ? (
-        <div className="glass grid max-w-2xl gap-3 rounded-2xl p-6">
-          <p className="font-display text-h3 font-[600]">Live sign-ins and Plus customers</p>
-          <p className="text-fg-2">To see everyone who signs in, from any device, and who pays for Plus, Wisdawn needs its server: a database for accounts and a payment provider. Neither is connected yet, so this page shows no numbers rather than made-up ones.</p>
-          <p className="text-fg-2">When the server is connected, this tab will list learners signing in right now, new sign-ups by day, Plus customers with their plan and renewal date, and refunds.</p>
-        </div>
-      ) : null}
+      {tab === "live" ? <LivePanel /> : null}
     </div>
   );
 }

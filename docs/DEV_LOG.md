@@ -119,3 +119,13 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Night: light squares and light pieces are dimmed, gold and glass glow softly, lights moved so no bright flare spots show.
 - Saved board and piece choices are checked; old saved names fall back to Wood.
 - Checked: typecheck, lint, content (1,311 exercises, 0 problems), build, 274 routes 0 problems, setup journey, screenshots of all six main combinations by day and night.
+
+## 2026-12-12: Wisdawn cloud account (Supabase) and GitHub
+
+- The whole app is now in the GitHub repository NaseemudheenT/wisdawn (main).
+- Cloud account: Settings → Wisdawn account. Sign in with an email code or link; the same account on every device; the Wisdawn ID is claimed so nobody else can take it.
+- Progress moves between devices through a vault that is locked on the device with the learner's own sync password (AES-256-GCM) before it is sent: the server stores only locked data.
+- Owner console → Live users: accounts, new this week, synced today, Royal customers and the latest sign-ups, for owner emails only.
+- Database migration with row-level rules, tested on PostgreSQL 16. `.env.example` lists every setting.
+- Until the Supabase keys are added on Vercel, Settings and the owner console say plainly that the cloud is not connected.
+- Checked: typecheck, lint, content, build; an end-to-end test against a stand-in Supabase server (email code, sign in, save, wrong password refused, restore on a wiped device brings the progress back, no page errors).
