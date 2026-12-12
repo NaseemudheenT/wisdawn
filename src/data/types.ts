@@ -209,4 +209,8 @@ export interface LessonContent {
   brief?: LessonBrief;
   canDo?: string;
   kind?: LessonKind;
+  /** Language the lesson speaks and listens in (default en-GB), e.g. fr-FR for French. */
+  lang?: string;
+  /** Where "back to the course" goes (default /learn). */
+  home?: string;
 }

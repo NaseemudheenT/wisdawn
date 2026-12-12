@@ -164,3 +164,10 @@ Design and animation (25)
 ## Chess gallery (12 Dec 2026)
 
 - [x] 75. Chess sets gallery with rendered pictures of every set, like a printed catalogue
+
+## French course (12 Dec 2026)
+
+- [x] 76. French A1 starter course: 4 units, 16 lessons and 4 unit reviews (172 questions), set in Paris
+- [x] 77. Lessons speak and listen in French (fr-FR voice and speech recognition), with pronunciation hints
+- [x] 78. French lessons open one at a time; a unit review must be passed (70%) to open the next unit
+- [x] 79. The course switcher opens French, and the Paris skyline shows behind the French course and its lessons

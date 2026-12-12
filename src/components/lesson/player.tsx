@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Check,
   CircleAlert,
@@ -132,7 +132,11 @@ function evaluate(ex: Exercise, a: Answer): Result {
 /* Small pieces                                                               */
 /* ------------------------------------------------------------------------- */
 
+/** The lesson's language: voices, speech recognition and source text use it. */
+const LessonLang = createContext("en-GB");
+
 function SpeakButton({ text, size = "md", label }: { text: string; size?: "sm" | "md" | "lg"; label?: string }) {
+  const lang = useContext(LessonLang);
   const [supported, setSupported] = useState(true);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -142,7 +146,7 @@ function SpeakButton({ text, size = "md", label }: { text: string; size?: "sm" |
   return (
     <button
       type="button"
-      onClick={() => speak(text)}
+      onClick={() => speak(text, { accent: lang })}
       disabled={!supported}
       className={cn(
         "grid shrink-0 place-items-center rounded-full bg-brand text-on-ink glow transition-transform hover:brightness-110 active:scale-95 disabled:opacity-40",
@@ -156,10 +160,11 @@ function SpeakButton({ text, size = "md", label }: { text: string; size?: "sm" |
 }
 
 function SlowButton({ text }: { text: string }) {
+  const lang = useContext(LessonLang);
   return (
     <button
       type="button"
-      onClick={() => speak(text, { rate: 0.55 })}
+      onClick={() => speak(text, { rate: 0.55, accent: lang })}
       className="grid size-12 place-items-center rounded-full border border-line-strong bg-surface text-fg-2 hover:bg-subtle hover:text-fg"
       aria-label={`Play slowly: ${text}`}
     >
@@ -274,25 +279,26 @@ const voices = [
   { rate: 0.92, pitch: 1.0 },
 ];
 
-function speakLine(text: string, who: number) {
+function speakLine(text: string, who: number, lang = "en-GB") {
   if (!canSpeak()) return;
   const v = voices[who % voices.length];
   const synth = window.speechSynthesis;
   const u = new SpeechSynthesisUtterance(text);
-  const all = synth.getVoices().filter((x) => x.lang === "en-GB");
+  const all = synth.getVoices().filter((x) => x.lang === lang);
   if (all.length) u.voice = all[who % all.length];
-  u.lang = "en-GB";
+  u.lang = lang;
   u.rate = v.rate;
   u.pitch = v.pitch;
   synth.speak(u);
 }
 
 function DialogueView({ ex }: { ex: Extract<Exercise, { kind: "dialogue" }> }) {
+  const lang = useContext(LessonLang);
   const speakers = Array.from(new Set(ex.lines.map((l) => l.speaker)));
   const playAll = () => {
     if (!canSpeak()) return;
     window.speechSynthesis.cancel();
-    ex.lines.forEach((l) => speakLine(l.text, speakers.indexOf(l.speaker)));
+    ex.lines.forEach((l) => speakLine(l.text, speakers.indexOf(l.speaker), lang));
   };
   return (
     <div className="flex flex-col gap-5">
@@ -318,7 +324,7 @@ function DialogueView({ ex }: { ex: Extract<Exercise, { kind: "dialogue" }> }) {
                 <p className="text-caption font-bold text-fg-3">{l.speaker}</p>
                 <p className="text-lead font-semibold">{l.text}</p>
               </div>
-              <button type="button" onClick={() => { window.speechSynthesis?.cancel(); speakLine(l.text, who); }} className="mb-2 grid size-9 shrink-0 place-items-center rounded-full text-ink hover:bg-ink-soft" aria-label={`Play: ${l.text}`}>
+              <button type="button" onClick={() => { window.speechSynthesis?.cancel(); speakLine(l.text, who, lang); }} className="mb-2 grid size-9 shrink-0 place-items-center rounded-full text-ink hover:bg-ink-soft" aria-label={`Play: ${l.text}`}>
                 <Volume2 className="size-5" aria-hidden />
               </button>
             </li>
@@ -443,6 +449,7 @@ function SpeakView({
   onResult: (r: Result) => void;
   disabled: boolean;
 }) {
+  const lang = useContext(LessonLang);
   const [supported, setSupported] = useState<boolean | null>(null);
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState("");
@@ -458,7 +465,7 @@ function SpeakView({
     const rec = getRecognition();
     if (!rec) return;
     recRef.current = rec;
-    rec.lang = "en-GB";
+    rec.lang = lang;
     rec.interimResults = false;
     rec.maxAlternatives = 3;
     setErr("");
@@ -753,7 +760,7 @@ function ExerciseView({
         <div className="flex flex-col gap-5">
           <div className="rounded-lg bg-subtle p-5">
             <p className="text-caption font-bold text-fg-3">{ex.sourceLanguage}</p>
-            <p lang="hi" className="mt-1 text-h2 font-semibold">
+            <p lang={ex.sourceLanguage === "French" ? "fr" : "hi"} className="mt-1 text-h2 font-semibold">
               {ex.source}
             </p>
           </div>
@@ -836,6 +843,7 @@ function Completion({
   goal: number;
   onRestart: () => void;
 }) {
+  const home = lesson.home ?? "/learn";
   const isTest = lesson.kind === "exam";
   const accuracy = questions ? Math.round((firstTry / questions) * 100) : 100;
   const xpToday = summary?.xpToday ?? xp;
@@ -925,7 +933,7 @@ function Completion({
       </div>
 
       <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
-        <ButtonLink href="/learn" size="lg" className="sm:min-w-48">
+        <ButtonLink href={home} size="lg" className="sm:min-w-48">
           Continue
         </ButtonLink>
         {missed > 0 ? (
@@ -1039,6 +1047,14 @@ function Outline({ lesson, queue, index, missed }: { lesson: LessonContent; queu
 const praise = ["Correct", "That's right", "Exactly", "Well done", "Nicely done"];
 
 export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
+  return (
+    <LessonLang.Provider value={lesson.lang ?? "en-GB"}>
+      <LessonPlayerInner lesson={lesson} />
+    </LessonLang.Provider>
+  );
+}
+
+function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
   const router = useRouter();
   const [queue, setQueue] = useState<Exercise[]>(lesson.exercises);
   const [index, setIndex] = useState(0);
@@ -1179,7 +1195,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
   }, [phase, ex, next, check]);
 
   if (phase === "brief") {
-    return <LessonBrief lesson={lesson} questions={questions} onStart={() => { setStarted(Date.now()); setPhase("answering"); }} onClose={() => router.push("/learn")} />;
+    return <LessonBrief lesson={lesson} questions={questions} onStart={() => { setStarted(Date.now()); setPhase("answering"); }} onClose={() => router.push(lesson.home ?? "/learn")} />;
   }
 
   if (phase === "done" && summary?.streakExtended && !celebrated) {
@@ -1352,7 +1368,7 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
         size="sm"
         footer={
           <>
-            <Button variant="secondary" onClick={() => router.push("/learn")}>
+            <Button variant="secondary" onClick={() => router.push(lesson.home ?? "/learn")}>
               Leave lesson
             </Button>
             <Button onClick={() => setQuitOpen(false)} autoFocus>

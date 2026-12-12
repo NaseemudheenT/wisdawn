@@ -142,3 +142,10 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - The 3D board is now a wide 4:3 view from about 45°, filling the frame like a photograph of a set; stepped frame lips on wood, marble and minimalist boards; walnut and maple wood; clear crystal glass pieces on polished glass tiles.
 - "Chess sets" gallery under the board, laid out like the reference sheet: pictures rendered from our own 3D board, serif captions between gold lines; choosing one changes the board and its pieces.
 - Checked: typecheck, lint, content, build, 274 routes 0 problems, setup journey, chess on desktop and phone, a move on the 2D board.
+
+## 2026-12-12: French course goes live
+
+- New: /french and /lesson/fr/[id]. Content in `src/data/french.ts` (greetings and politeness; être, nationalities and articles; numbers and the café; places, directions and avoir). Progress in `src/lib/french-progress.ts`.
+- The lesson player now takes the lesson's language (`lang`) and its home (`home`): voices, dialogue lines, speech recognition and the source text follow it. English is unchanged (en-GB).
+- `speak()` now falls back to any voice of the same language before English, so French is never read by an English voice when a French one exists.
+- Checked: typecheck, lint, every French question answerable (172), build, 274 + 21 routes 0 problems, the setup journey, and a full French lesson played in the browser (French voice used, later lessons locked, progress saved, next lesson offered).
