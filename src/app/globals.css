@@ -841,8 +841,71 @@ html.dark .water[data-gl] .water-reflection { mix-blend-mode: screen; opacity: 0
 
 /* The two panels are clear glass: the sky shows through */
 /* Floating glass panels: the menu and the top bar hover over the sky */
-.side-glass, .top-glass { background: radial-gradient(120% 60% at 15% -10%, rgb(255 255 255 / 0.5), transparent 55%), rgb(255 255 255 / 0.22); -webkit-backdrop-filter: blur(30px) saturate(200%); backdrop-filter: blur(30px) saturate(200%); border: 1px solid rgb(255 255 255 / 0.6); box-shadow: 0 24px 60px -28px rgb(10 14 50 / 0.45), inset 0 1.5px 0.5px -0.5px rgb(255 255 255 / 0.95), inset 0 -18px 36px -28px rgb(255 255 255 / 0.55), inset 0 0 0 0.5px rgb(255 255 255 / 0.2); }
-html.dark :is(.side-glass, .top-glass) { background: radial-gradient(120% 60% at 15% -10%, rgb(255 255 255 / 0.09), transparent 55%), rgb(12 14 48 / 0.34); border-color: rgb(255 255 255 / 0.13); box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.65), inset 0 1.5px 0.5px -0.5px rgb(255 255 255 / 0.3), inset 0 -18px 36px -28px rgb(140 130 255 / 0.3), inset 0 0 0 0.5px rgb(255 255 255 / 0.06); }
+/* Menu panels (sidebar, top bar, phone dock): a glossy glass rail with a light edge on the top
+   left, a shaded edge on the bottom right, and a white pill that glides to the page you're on. */
+:root {
+  --dk-rim: rgb(255 255 255 / 0.58);
+  --dk-edge-light: rgb(255 255 255 / 0.9);
+  --dk-edge-shade: rgb(40 50 120 / 0.17);
+  --dk-gloss: rgb(255 255 255 / 0.5);
+  --dk-rail: rgb(236 241 255 / 0.46);
+  --dk-inner: rgb(255 255 255 / 0.42);
+  --dk-raised: rgb(255 255 255 / 0.82);
+  --dk-line: rgb(40 50 120 / 0.12);
+  --dk-pick: #ffffff;
+  --dk-pick-ink: #1c1f5e;
+  --dk-shadow: 20 24 70;
+}
+html.dark {
+  --dk-rim: rgb(200 205 255 / 0.22);
+  --dk-edge-light: rgb(232 234 255 / 0.4);
+  --dk-edge-shade: rgb(0 0 0 / 0.38);
+  --dk-gloss: rgb(220 225 255 / 0.12);
+  --dk-rail: rgb(18 20 58 / 0.54);
+  --dk-inner: rgb(90 96 175 / 0.26);
+  --dk-raised: rgb(110 116 200 / 0.42);
+  --dk-line: rgb(200 205 255 / 0.16);
+  --dk-pick: #f3f2ff;
+  --dk-pick-ink: #1c1f5e;
+  --dk-shadow: 2 3 14;
+}
+.side-glass, .top-glass, .dock-bar {
+  border: 1px solid var(--dk-rim);
+  background: linear-gradient(165deg, var(--dk-gloss), transparent 32% 73%, var(--dk-gloss)), var(--dk-rail);
+  box-shadow: inset 1px 1px 1px var(--dk-edge-light), inset -1px -1px 1px var(--dk-edge-shade), inset 0 -2px 5px var(--dk-gloss), 0 7px 20px rgb(var(--dk-shadow) / 0.17);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+}
+.dock-indicator {
+  position: absolute; inset: 0 auto auto 0; z-index: 0; pointer-events: none; opacity: 0;
+  border-radius: 999px; background: var(--dk-pick);
+  box-shadow: inset 0 1px 0 #fff, 0 2px 7px rgb(var(--dk-shadow) / 0.16);
+}
+.dock-indicator[data-ready="true"] { transition: transform 0.36s cubic-bezier(0.24, 0.89, 0.26, 1), width 0.36s cubic-bezier(0.24, 0.89, 0.26, 1), height 0.36s cubic-bezier(0.24, 0.89, 0.26, 1), opacity 0.2s; }
+.dock-item { position: relative; z-index: 1; border-radius: 999px; }
+.dock-item[aria-current="page"] { color: var(--dk-pick-ink); font-weight: 800; }
+.dock-item:not([aria-current="page"]):hover { background: var(--dk-inner); color: var(--fg); }
+.dock-tip {
+  display: none; position: absolute; left: calc(100% + 9px); top: 50%; translate: 0 -50%; z-index: 5; pointer-events: none; white-space: nowrap;
+  color: var(--fg); background: var(--elevated); padding: 6px 10px; border: 1px solid var(--dk-rim); border-radius: 8px;
+  font-size: 12px; font-weight: 700; box-shadow: 0 3px 8px rgb(var(--dk-shadow) / 0.17);
+}
+.menu-mini .dock-item:is(:hover, :focus-visible) .dock-tip { display: inline; }
+.dock-icon {
+  position: relative; display: inline-grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 999px;
+  border: 1px solid var(--dk-line); background: var(--dk-inner); color: var(--fg-2);
+}
+.dock-icon:hover { background: var(--dk-raised); color: var(--fg); }
+.dock-ask {
+  border: 1px solid var(--dk-line); background: var(--dk-inner); box-shadow: inset 0 1px 0 var(--dk-gloss);
+}
+.dock-ask:hover, .dock-ask:focus-within { background: var(--dk-raised); }
+.dock-orb {
+  inline-size: 25px; block-size: 25px; border-radius: 50%;
+  background: radial-gradient(ellipse at 32% 24%, #faf7fe 5%, #72ecf1 25%, transparent 58%), radial-gradient(ellipse at 67% 54%, #e1b7f9, #815add 55%, #353467 79%);
+  box-shadow: inset 0 0 0 0.75px rgb(246 245 255 / 0.75), inset 0 -2px 5px #604db4, 0 0 0 3px rgb(91 70 115 / 0.13), 0 2px 8px rgb(71 46 113 / 0.35);
+}
+@media (prefers-reduced-motion: reduce) { .dock-indicator[data-ready="true"] { transition: none; } }
 /* Icons carry a faint glow */
 .icon-glow { filter: drop-shadow(0 0 6px color-mix(in oklab, currentColor 45%, transparent)); }
 
@@ -1009,6 +1072,6 @@ html.calm-motion .castle-flag { animation: none; }
   .liquid-green { background-color: rgb(20 176 117 / 0.9); --lb-glow: rgb(20 176 117 / 0.5); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass, .side-glass, .top-glass, .liquid-btn, .cc-panel { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .glass, .liquid-clear { background-color: var(--elevated); }
+  .glass, .side-glass, .top-glass, .dock-bar, .liquid-btn, .cc-panel { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass, .liquid-clear, .side-glass, .top-glass, .dock-bar { background: var(--elevated); }
 }

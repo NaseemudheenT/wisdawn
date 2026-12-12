@@ -3,14 +3,29 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Bell, Check, ChevronDown, LayoutGrid, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import {
+  Bell,
+  Check,
+  ChevronDown,
+  LayoutGrid,
+  MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+} from "lucide-react";
 import { MENU_KEY, setPref, usePref } from "@/lib/prefs";
 import { CreditIcon, StreakIcon, XpIcon } from "@/components/art/symbols";
 import { cn } from "@/lib/cn";
 import { courseFor, courses } from "@/lib/courses";
 import { isActive, primaryNav, secondaryNav, sidebarNav } from "@/lib/nav";
 import { useLearner } from "@/lib/learner-store";
-import { dailyXpGoal, liveStreak, missions, studiedToday, today } from "@/lib/progress";
+import {
+  dailyXpGoal,
+  liveStreak,
+  missions,
+  studiedToday,
+  today,
+} from "@/lib/progress";
 import { Logo } from "@/components/brand/logo";
 import { Dialog } from "@/components/ui/overlays";
 import { PersonAvatar } from "@/components/art/objects";
@@ -27,26 +42,37 @@ export function StatPills({ className }: { className?: string }) {
     <div className={cn("flex items-center gap-1", className)}>
       <Link
         href="/profile/stats"
-        className={cn("flex h-10 items-center gap-1.5 rounded-full px-3 font-display text-body font-[700] tabular transition-colors hover:bg-flame-soft", lit ? "text-flame" : "text-fg-3")}
+        className={cn(
+          "flex h-10 items-center gap-1.5 rounded-full px-3 font-display text-body font-[700] tabular transition-colors hover:bg-flame-soft",
+          lit ? "text-flame" : "text-fg-3",
+        )}
         aria-label={`${streak}-day streak`}
         title="Day streak"
       >
         <StreakIcon lit={lit} />
         {streak}
       </Link>
-      <Link href="/rewards" className="flex h-10 items-center gap-1.5 rounded-full px-3 font-display text-body font-[700] text-[#9a5c00] tabular transition-colors hover:bg-hl-soft dark:text-[#ffd25e]" aria-label={`${s?.quills ?? 0} credits`} title="Wisdawn credits">
+      <Link
+        href="/rewards"
+        className="flex h-10 items-center gap-1.5 rounded-full px-3 font-display text-body font-[700] text-[#9a5c00] tabular transition-colors hover:bg-hl-soft dark:text-[#ffd25e]"
+        aria-label={`${s?.quills ?? 0} credits`}
+        title="Wisdawn credits"
+      >
         <CreditIcon />
         {s?.quills ?? 0}
       </Link>
-      <Link href="/leagues" className="hidden h-10 items-center gap-1.5 rounded-full px-3 font-display text-body font-[700] text-[#9a5c00] tabular transition-colors hover:bg-hl-soft sm:flex dark:text-[#ffd25e]" aria-label={`${s?.xp ?? 0} total XP`} title="Total XP">
+      <Link
+        href="/leagues"
+        className="hidden h-10 items-center gap-1.5 rounded-full px-3 font-display text-body font-[700] text-[#9a5c00] tabular transition-colors hover:bg-hl-soft sm:flex dark:text-[#ffd25e]"
+        aria-label={`${s?.xp ?? 0} total XP`}
+        title="Total XP"
+      >
         <XpIcon />
         {s?.xp ?? 0}
       </Link>
     </div>
   );
 }
-
-
 
 /** Wisdawn grows course by course: English first, then more languages, chess and coding. */
 function CourseSwitcher() {
@@ -80,34 +106,72 @@ function CourseSwitcher() {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-caption font-bold text-fg-3">Course</span>
-          <span className="block truncate font-display font-[600] leading-tight">{current.name}</span>
+          <span className="block truncate font-display font-[600] leading-tight">
+            {current.name}
+          </span>
         </span>
-        <ChevronDown className={cn("size-4 text-fg-3 transition-transform", open && "rotate-180")} aria-hidden />
+        <ChevronDown
+          className={cn(
+            "size-4 text-fg-3 transition-transform",
+            open && "rotate-180",
+          )}
+          aria-hidden
+        />
       </button>
       {open ? (
-        <ul role="menu" className="absolute inset-x-0 top-[calc(100%+6px)] z-50 animate-rise overflow-hidden rounded-xl border border-line-strong bg-elevated p-1.5 shadow-float">
+        <ul
+          role="menu"
+          className="absolute inset-x-0 top-[calc(100%+6px)] z-50 animate-rise overflow-hidden rounded-xl border border-line-strong bg-elevated p-1.5 shadow-float"
+        >
           {courses.map((c) => (
             <li key={c.id} role="none">
               {c.live && c.id !== current.id ? (
-                <Link href={c.href ?? "/learn"} role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-subtle">
+                <Link
+                  href={c.href ?? "/learn"}
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-subtle"
+                >
                   <span className="text-xl" aria-hidden>
                     {c.flag}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-bold leading-tight">{c.name}</span>
-                    <span className="block text-caption font-semibold text-fg-2">{c.note}</span>
+                    <span className="block font-bold leading-tight">
+                      {c.name}
+                    </span>
+                    <span className="block text-caption font-semibold text-fg-2">
+                      {c.note}
+                    </span>
                   </span>
                 </Link>
               ) : (
-                <div role="menuitem" aria-disabled={!c.live || undefined} aria-current={c.id === current.id || undefined} className={cn("flex items-center gap-3 rounded-lg px-2.5 py-2", c.id === current.id ? "bg-ink-soft" : "opacity-70")}>
+                <div
+                  role="menuitem"
+                  aria-disabled={!c.live || undefined}
+                  aria-current={c.id === current.id || undefined}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg px-2.5 py-2",
+                    c.id === current.id ? "bg-ink-soft" : "opacity-70",
+                  )}
+                >
                   <span className="text-xl" aria-hidden>
                     {c.flag}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-bold leading-tight">{c.name}</span>
-                    <span className="block text-caption font-semibold text-fg-2">{c.note}</span>
+                    <span className="block font-bold leading-tight">
+                      {c.name}
+                    </span>
+                    <span className="block text-caption font-semibold text-fg-2">
+                      {c.note}
+                    </span>
                   </span>
-                  {c.id === current.id ? <Check className="size-4 text-ink" strokeWidth={3} aria-hidden /> : null}
+                  {c.id === current.id ? (
+                    <Check
+                      className="size-4 text-ink"
+                      strokeWidth={3}
+                      aria-hidden
+                    />
+                  ) : null}
                 </div>
               )}
             </li>
@@ -125,22 +189,42 @@ function GoalCard() {
   const xp = today(s).xp;
   const met = xp >= goal;
   return (
-    <Link href="/quests" className="glass mt-4 block rounded-lg p-4 transition-colors hover:border-line-strong">
+    <Link
+      href="/quests"
+      className="glass mt-4 block rounded-lg p-4 transition-colors hover:border-line-strong"
+    >
       <p className="flex items-center justify-between text-small font-bold">
         Daily goal
         <span className={cn("tabular", met ? "text-ok" : "text-fg-2")}>
           {Math.min(xp, goal)}/{goal} XP
         </span>
       </p>
-      <ProgressBar value={Math.min(xp, goal)} max={goal} className="mt-2.5" color={met ? "var(--ok-strong)" : "var(--hl-strong)"} label="Daily goal" />
-      <p className="mt-2 text-caption font-semibold text-fg-2">{met ? "Goal reached. Great work today!" : xp > 0 ? "Keep going, you're close." : "Do a lesson to start today."}</p>
+      <ProgressBar
+        value={Math.min(xp, goal)}
+        max={goal}
+        className="mt-2.5"
+        color={met ? "var(--ok-strong)" : "var(--hl-strong)"}
+        label="Daily goal"
+      />
+      <p className="mt-2 text-caption font-semibold text-fg-2">
+        {met
+          ? "Goal reached. Great work today!"
+          : xp > 0
+            ? "Keep going, you're close."
+            : "Do a lesson to start today."}
+      </p>
     </Link>
   );
 }
 
 function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Dialog open={open} onClose={onClose} title="Everything in Wisdawn" size="lg">
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Everything in Wisdawn"
+      size="lg"
+    >
       <div className="space-y-5 pb-2">
         {secondaryNav.map((g) => (
           <div key={g.group}>
@@ -149,7 +233,12 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
               {g.items.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <Link key={item.href} href={item.href} onClick={onClose} className="flex items-center gap-3 rounded-md border border-line bg-subtle p-3 font-semibold hover:border-line-strong">
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={onClose}
+                    className="flex items-center gap-3 rounded-md border border-line bg-subtle p-3 font-semibold hover:border-line-strong"
+                  >
                     <Icon className="size-5 shrink-0 text-ink" aria-hidden />
                     <span className="truncate">{item.label}</span>
                   </Link>
@@ -176,13 +265,48 @@ function ThemeRow() {
   );
 }
 
+/** The white pill that glides behind the current page in a menu panel. */
+function useDockIndicator(key: string) {
+  const nav = useRef<HTMLElement>(null);
+  const marker = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const box = nav.current;
+    const pill = marker.current;
+    if (!box || !pill) return;
+    const place = () => {
+      const current = box.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!current) {
+        pill.style.opacity = "0";
+        return;
+      }
+      pill.style.width = `${current.offsetWidth}px`;
+      pill.style.height = `${current.offsetHeight}px`;
+      pill.style.transform = `translate(${current.offsetLeft}px, ${current.offsetTop}px)`;
+      pill.style.opacity = "1";
+      // Jump into place the first time, glide after that.
+      requestAnimationFrame(() => (pill.dataset.ready = "true"));
+    };
+    const ro = new ResizeObserver(place);
+    ro.observe(box);
+    box.querySelectorAll("a").forEach((a) => ro.observe(a));
+    place();
+    return () => ro.disconnect();
+  }, [key]);
+  return { nav, marker };
+}
+
 function Sidebar({ onMore }: { onMore: () => void }) {
   const pathname = usePathname();
   const mini = usePref(MENU_KEY);
+  const { nav, marker } = useDockIndicator(pathname);
   return (
     <aside className="side-glass sticky top-3 my-3 ml-3 hidden h-[calc(100dvh-24px)] w-[224px] shrink-0 flex-col rounded-[28px] px-3.5 py-5 transition-[width,padding] duration-300 lg:flex [.menu-mini_&]:w-[76px] [.menu-mini_&]:px-2.5">
       <div className="mb-6 flex items-center gap-2">
-        <Link href="/home" className="min-w-0 flex-1 rounded-md px-2 [.menu-mini_&]:px-1" aria-label="Wisdawn home">
+        <Link
+          href="/home"
+          className="min-w-0 flex-1 rounded-md px-2 [.menu-mini_&]:px-1"
+          aria-label="Wisdawn home"
+        >
           <span className="[.menu-mini_&]:hidden">
             <Logo size={30} />
           </span>
@@ -190,17 +314,34 @@ function Sidebar({ onMore }: { onMore: () => void }) {
             <Logo size={34} wordmark={false} />
           </span>
         </Link>
-        <button type="button" onClick={() => setPref(MENU_KEY, !mini)} className="grid size-9 shrink-0 place-items-center rounded-full text-fg-2 hover:bg-subtle hover:text-fg [.menu-mini_&]:hidden" aria-label="Hide the menu" title="Hide the menu">
+        <button
+          type="button"
+          onClick={() => setPref(MENU_KEY, !mini)}
+          className="grid size-9 shrink-0 place-items-center rounded-full text-fg-2 hover:bg-subtle hover:text-fg [.menu-mini_&]:hidden"
+          aria-label="Hide the menu"
+          title="Hide the menu"
+        >
           <PanelLeftClose className="size-[18px]" aria-hidden />
         </button>
       </div>
-      <button type="button" onClick={() => setPref(MENU_KEY, false)} className="mb-3 hidden size-11 place-items-center self-center rounded-full text-fg-2 hover:bg-subtle hover:text-fg [.menu-mini_&]:grid" aria-label="Show the menu" title="Show the menu">
+      <button
+        type="button"
+        onClick={() => setPref(MENU_KEY, false)}
+        className="mb-3 hidden size-11 place-items-center self-center rounded-full text-fg-2 hover:bg-subtle hover:text-fg [.menu-mini_&]:grid"
+        aria-label="Show the menu"
+        title="Show the menu"
+      >
         <PanelLeftOpen className="size-[18px]" aria-hidden />
       </button>
       <div className="[.menu-mini_&]:hidden">
         <CourseSwitcher />
       </div>
-      <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto scrollbar-none">
+      <nav
+        ref={nav}
+        aria-label="Main"
+        className="relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto scrollbar-none [.menu-mini_&]:overflow-visible"
+      >
+        <span ref={marker} className="dock-indicator" aria-hidden />
         {sidebarNav.map((item) => {
           const active = isActive(pathname, item.href);
           const Icon = item.icon;
@@ -211,18 +352,36 @@ function Sidebar({ onMore }: { onMore: () => void }) {
               aria-current={active ? "page" : undefined}
               title={item.label}
               className={cn(
-                "flex h-11 shrink-0 items-center gap-3.5 rounded-md px-3.5 text-body font-semibold transition-all [.menu-mini_&]:justify-center [.menu-mini_&]:px-0",
-                active ? "bg-brand glow text-white" : "text-fg-2 hover:bg-subtle hover:text-fg",
+                "dock-item flex h-11 shrink-0 items-center gap-3.5 px-3.5 text-body font-semibold transition-colors [.menu-mini_&]:justify-center [.menu-mini_&]:px-0",
+                active ? "" : "text-fg-2",
               )}
             >
-              <Icon className="icon-glow size-[20px] shrink-0" strokeWidth={active ? 2.4 : 2} aria-hidden />
+              <Icon
+                className={cn("size-[20px] shrink-0", !active && "icon-glow")}
+                strokeWidth={active ? 2.4 : 2}
+                aria-hidden
+              />
               <span className="[.menu-mini_&]:sr-only">{item.label}</span>
+              <span className="dock-tip" aria-hidden>
+                {item.label}
+              </span>
             </Link>
           );
         })}
-        <button type="button" onClick={onMore} title="More" className="flex h-11 shrink-0 items-center gap-3.5 rounded-md px-3.5 text-body font-semibold text-fg-2 hover:bg-subtle hover:text-fg [.menu-mini_&]:justify-center [.menu-mini_&]:px-0">
-          <MoreHorizontal className="icon-glow size-[20px] shrink-0" aria-hidden />
+        <button
+          type="button"
+          onClick={onMore}
+          title="More"
+          className="dock-item flex h-11 shrink-0 items-center gap-3.5 px-3.5 text-body font-semibold text-fg-2 [.menu-mini_&]:justify-center [.menu-mini_&]:px-0"
+        >
+          <MoreHorizontal
+            className="icon-glow size-[20px] shrink-0"
+            aria-hidden
+          />
           <span className="[.menu-mini_&]:sr-only">More</span>
+          <span className="dock-tip" aria-hidden>
+            More
+          </span>
         </button>
       </nav>
       <div className="[.menu-mini_&]:hidden">
@@ -255,11 +414,24 @@ function TopBar({ onMore }: { onMore: () => void }) {
   const [q, setQ] = useState("");
   const s = useLearner();
   const m = s ? missions(s) : null;
-  const ready = m ? [...m.daily, ...m.weekly, ...m.monthly].filter((x) => x.done && !x.claimed).length : 0;
+  const ready = m
+    ? [...m.daily, ...m.weekly, ...m.monthly].filter(
+        (x) => x.done && !x.claimed,
+      ).length
+    : 0;
   return (
-    <header className={cn("top-glass sticky top-3 z-40 mx-3 mt-3 rounded-[22px] transition-transform duration-300 lg:ml-4", hidden && "-translate-y-[130%]")}>
+    <header
+      className={cn(
+        "top-glass sticky top-3 z-40 mx-3 mt-3 rounded-full transition-transform duration-300 lg:ml-4",
+        hidden && "-translate-y-[130%]",
+      )}
+    >
       <div className="mx-auto flex h-14 w-full max-w-[1240px] items-center gap-3 px-3 sm:px-5 lg:h-[62px] lg:px-6">
-        <Link href="/home" className="rounded-md lg:hidden" aria-label="Wisdawn home">
+        <Link
+          href="/home"
+          className="rounded-md lg:hidden"
+          aria-label="Wisdawn home"
+        >
           <Logo size={26} wordmark={false} />
         </Link>
         <form
@@ -273,27 +445,63 @@ function TopBar({ onMore }: { onMore: () => void }) {
           <label htmlFor="global-search" className="sr-only">
             Search words, lessons and rules
           </label>
-          <Search className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-fg-3" aria-hidden />
+          <span
+            className="dock-orb pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2"
+            aria-hidden
+          />
           <input
             id="global-search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search anything…"
-            className="h-11 w-full rounded-full border border-line bg-subtle pl-11 pr-4 text-small text-fg placeholder:text-fg-3 focus:border-ink focus:outline-none focus:ring-4 focus:ring-ink/20"
+            className="dock-ask h-11 w-full rounded-full pl-12 pr-10 text-small font-semibold text-fg placeholder:text-fg-2 focus:outline-none focus:ring-4 focus:ring-ink/20"
+          />
+          <Search
+            className="pointer-events-none absolute right-4 top-1/2 size-[15px] -translate-y-1/2 text-fg-3"
+            aria-hidden
           />
         </form>
         <StatPills className="ml-auto" />
         <SkyChip />
         <ThemeToggle className="hidden sm:block" />
         <ControlCenter />
-        <Link href="/notifications" className="relative grid size-10 place-items-center rounded-full text-fg-2 hover:bg-subtle hover:text-fg" aria-label={ready ? `Notifications, ${ready} rewards ready` : "Notifications"}>
+        <Link
+          href="/notifications"
+          className="dock-icon"
+          aria-label={
+            ready ? `Notifications, ${ready} rewards ready` : "Notifications"
+          }
+        >
           <Bell className="size-5" aria-hidden />
-          {ready ? <span className="absolute right-1.5 top-1.5 grid size-4 place-items-center rounded-full bg-bad-strong text-[10px] font-bold text-white ring-2 ring-canvas">{ready}</span> : null}
+          {ready ? (
+            <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-bad-strong text-[10px] font-bold text-white ring-2 ring-canvas">
+              {ready}
+            </span>
+          ) : null}
         </Link>
-        <Link href="/profile" className="hidden rounded-full sm:block" aria-label="Your profile">
-          {s?.profile ? <PersonAvatar look={s.profile.look} name={s.profile.name} size={40} ring /> : <span className="block size-10 rounded-full bg-subtle" />}
+        <Link
+          href="/profile"
+          className="hidden rounded-full sm:block"
+          aria-label="Your profile"
+        >
+          {s?.profile ? (
+            <PersonAvatar
+              look={s.profile.look}
+              name={s.profile.name}
+              size={40}
+              ring
+            />
+          ) : (
+            <span className="block size-10 rounded-full bg-subtle" />
+          )}
         </Link>
-        <button type="button" onClick={onMore} className="grid size-10 place-items-center rounded-full text-fg-2 hover:bg-subtle hover:text-fg lg:hidden" aria-label="More destinations" aria-haspopup="dialog">
+        <button
+          type="button"
+          onClick={onMore}
+          className="dock-icon lg:hidden"
+          aria-label="More destinations"
+          aria-haspopup="dialog"
+        >
           <LayoutGrid className="size-5" aria-hidden />
         </button>
       </div>
@@ -303,33 +511,46 @@ function TopBar({ onMore }: { onMore: () => void }) {
 
 function BottomNav() {
   const pathname = usePathname();
+  const { nav, marker } = useDockIndicator(pathname);
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-[rgb(9_10_36/0.82)] pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden light:bg-surface">
-      <ul className="mx-auto grid h-[4.5rem] max-w-xl grid-cols-5 px-2">
-        {primaryNav.map((item) => {
-          const active = isActive(pathname, item.href);
-          const Icon = item.icon;
-          return (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={cn("flex h-full flex-col items-center justify-center gap-1 text-caption font-semibold transition-colors", active ? "text-fg" : "text-fg-3 hover:text-fg")}
-              >
-                <span className={cn("grid h-8 w-14 place-items-center rounded-full transition-all", active && "bg-brand glow text-white")}>
-                  <Icon className="size-[21px]" strokeWidth={active ? 2.4 : 2} aria-hidden />
-                </span>
-                {item.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+    <nav
+      ref={nav}
+      aria-label="Main"
+      className="dock-bar fixed inset-x-3 bottom-[calc(9px+env(safe-area-inset-bottom))] z-40 flex items-center gap-0.5 rounded-full p-1 lg:hidden"
+    >
+      <span ref={marker} className="dock-indicator" aria-hidden />
+      {primaryNav.map((item) => {
+        const active = isActive(pathname, item.href);
+        const Icon = item.icon;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "dock-item flex min-h-[50px] flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[10.5px] font-bold leading-tight transition-colors",
+              !active && "text-fg-2",
+            )}
+          >
+            <Icon
+              className="size-[19px]"
+              strokeWidth={active ? 2.4 : 2}
+              aria-hidden
+            />
+            {item.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
 
-export function AppShell({ children }: { children: ReactNode; rail?: ReactNode }) {
+export function AppShell({
+  children,
+}: {
+  children: ReactNode;
+  rail?: ReactNode;
+}) {
   const [more, setMore] = useState(false);
   const s = useLearner();
   const router = useRouter();
@@ -342,7 +563,10 @@ export function AppShell({ children }: { children: ReactNode; rail?: ReactNode }
       <Sidebar onMore={() => setMore(true)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar onMore={() => setMore(true)} />
-        <main id="main" className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-14 lg:pt-8">
+        <main
+          id="main"
+          className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-14 lg:pt-8"
+        >
           {children}
         </main>
       </div>
