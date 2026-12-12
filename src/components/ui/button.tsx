@@ -4,20 +4,20 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /**
- * Buttons are pills. Containers are rounded rectangles. Lesson tiles are
+ * Buttons are liquid-glass pills. Containers are rounded rectangles. Lesson tiles are
  * squircles. Keeping shapes distinct tells people what can be pressed.
  */
 export type ButtonVariant = "primary" | "secondary" | "soft" | "ghost" | "highlight" | "danger" | "success";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-brand text-on-ink glow hover:brightness-110 active:brightness-95",
-  secondary: "bg-surface text-fg border border-line-strong hover:bg-subtle hover:border-fg-3",
-  soft: "bg-ink-soft text-ink-soft-fg hover:bg-ink-soft/70",
+  primary: "liquid-btn liquid-brand text-white",
+  secondary: "liquid-btn liquid-clear text-fg",
+  soft: "liquid-btn liquid-tint text-ink-soft-fg",
   ghost: "text-fg-2 hover:bg-subtle hover:text-fg",
-  highlight: "bg-hl text-on-hl hover:bg-hl-strong",
-  danger: "bg-bad-strong text-white hover:brightness-95 dark:text-canvas",
-  success: "bg-ok-strong text-white hover:brightness-95 dark:text-canvas",
+  highlight: "liquid-btn liquid-gold text-on-hl",
+  danger: "liquid-btn liquid-red text-white",
+  success: "liquid-btn liquid-green text-white",
 };
 
 const sizes: Record<ButtonSize, string> = {

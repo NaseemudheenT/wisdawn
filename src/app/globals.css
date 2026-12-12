@@ -95,11 +95,24 @@
   --dur-fast: 120ms;
   --dur-base: 200ms;
   --dur-slow: 360ms;
+
+  /* Liquid glass: fill, rim, the bright specular line along the top, sheen and depth. */
+  --lg-fill: rgb(255 255 255 / 0.56);
+  --lg-edge: rgb(255 255 255 / 0.72);
+  --lg-spec: rgb(255 255 255 / 0.95);
+  --lg-sheen: rgb(255 255 255 / 0.6);
+  --lg-depth: rgb(40 50 140 / 0.14);
 }
 
 /* Dark theme: deep space, neon violet and blue, glass panels. The default. */
 .dark {
   color-scheme: dark;
+
+  --lg-fill: rgb(30 32 86 / 0.56);
+  --lg-edge: rgb(255 255 255 / 0.16);
+  --lg-spec: rgb(255 255 255 / 0.34);
+  --lg-sheen: rgb(255 255 255 / 0.1);
+  --lg-depth: rgb(0 0 0 / 0.3);
 
   --canvas: #070920;
   --surface: rgb(22 24 70 / 0.8);
@@ -380,13 +393,15 @@
   background-clip: text;
   color: transparent;
 }
+/* Liquid glass: a clear, frosted pane with a bright rim of light along its top edge, a soft
+   sheen in the upper corner and a little depth at the bottom, like Apple's Liquid Glass. */
 @utility glass {
-  background-color: var(--surface);
-  background-image: linear-gradient(160deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0) 45%);
-  border: 1px solid var(--line);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), var(--shadow-2);
-  backdrop-filter: blur(32px) saturate(140%);
-  -webkit-backdrop-filter: blur(32px) saturate(140%);
+  background-color: var(--lg-fill);
+  background-image: radial-gradient(130% 90% at 10% -25%, var(--lg-sheen), transparent 55%), linear-gradient(180deg, rgb(255 255 255 / 0.07), transparent 32%);
+  border: 1px solid var(--lg-edge);
+  box-shadow: inset 0 1.5px 0.5px -0.5px var(--lg-spec), inset 0 -14px 28px -22px var(--lg-depth), inset 0 0 0 0.5px rgb(255 255 255 / 0.1), var(--shadow-2);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
 }
 @utility glow {
   box-shadow: var(--glow);
@@ -759,8 +774,8 @@ html.text-large { font-size: 112.5%; }
 html.calm-motion *, html.calm-motion *::before, html.calm-motion *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
 
 /* Control Center: frosted panel and tiles, in the spirit of macOS */
-.cc-panel { background: rgb(244 247 255 / 0.8); -webkit-backdrop-filter: blur(44px) saturate(190%); backdrop-filter: blur(44px) saturate(190%); border: 1px solid rgb(255 255 255 / 0.75); box-shadow: 0 50px 100px -30px rgb(10 14 50 / 0.55), 0 0 0 0.5px rgb(10 14 50 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.9); }
-html.dark .cc-panel { background: rgb(18 20 54 / 0.74); border-color: rgb(255 255 255 / 0.14); box-shadow: 0 50px 100px -30px rgb(0 0 0 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.12); }
+.cc-panel { background: radial-gradient(120% 50% at 12% -8%, rgb(255 255 255 / 0.6), transparent 55%), rgb(244 247 255 / 0.62); -webkit-backdrop-filter: blur(44px) saturate(190%); backdrop-filter: blur(44px) saturate(190%); border: 1px solid rgb(255 255 255 / 0.75); box-shadow: 0 50px 100px -30px rgb(10 14 50 / 0.55), 0 0 0 0.5px rgb(10 14 50 / 0.08), inset 0 1.5px 0.5px -0.5px rgb(255 255 255 / 0.95), inset 0 -24px 48px -36px rgb(255 255 255 / 0.6); }
+html.dark .cc-panel { background: radial-gradient(120% 50% at 12% -8%, rgb(255 255 255 / 0.08), transparent 55%), rgb(18 20 54 / 0.62); border-color: rgb(255 255 255 / 0.14); box-shadow: 0 50px 100px -30px rgb(0 0 0 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.12); }
 .cc-tile { background: rgb(255 255 255 / 0.72); border: 1px solid rgb(255 255 255 / 0.85); box-shadow: 0 1px 2px rgb(10 14 50 / 0.06), 0 8px 20px -14px rgb(10 14 50 / 0.25); }
 html.dark .cc-tile { background: rgb(255 255 255 / 0.08); border-color: rgb(255 255 255 / 0.1); box-shadow: none; }
 .cc-round { background: rgb(20 24 70 / 0.08); }
@@ -826,8 +841,8 @@ html.dark .water[data-gl] .water-reflection { mix-blend-mode: screen; opacity: 0
 
 /* The two panels are clear glass: the sky shows through */
 /* Floating glass panels: the menu and the top bar hover over the sky */
-.side-glass, .top-glass { background: rgb(255 255 255 / 0.2); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); border: 1px solid rgb(255 255 255 / 0.55); box-shadow: 0 24px 60px -28px rgb(10 14 50 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.55); }
-html.dark :is(.side-glass, .top-glass) { background: rgb(12 14 48 / 0.32); border-color: rgb(255 255 255 / 0.1); box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.08); }
+.side-glass, .top-glass { background: radial-gradient(120% 60% at 15% -10%, rgb(255 255 255 / 0.5), transparent 55%), rgb(255 255 255 / 0.22); -webkit-backdrop-filter: blur(30px) saturate(200%); backdrop-filter: blur(30px) saturate(200%); border: 1px solid rgb(255 255 255 / 0.6); box-shadow: 0 24px 60px -28px rgb(10 14 50 / 0.45), inset 0 1.5px 0.5px -0.5px rgb(255 255 255 / 0.95), inset 0 -18px 36px -28px rgb(255 255 255 / 0.55), inset 0 0 0 0.5px rgb(255 255 255 / 0.2); }
+html.dark :is(.side-glass, .top-glass) { background: radial-gradient(120% 60% at 15% -10%, rgb(255 255 255 / 0.09), transparent 55%), rgb(12 14 48 / 0.34); border-color: rgb(255 255 255 / 0.13); box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.65), inset 0 1.5px 0.5px -0.5px rgb(255 255 255 / 0.3), inset 0 -18px 36px -28px rgb(140 130 255 / 0.3), inset 0 0 0 0.5px rgb(255 255 255 / 0.06); }
 /* Icons carry a faint glow */
 .icon-glow { filter: drop-shadow(0 0 6px color-mix(in oklab, currentColor 45%, transparent)); }
 
@@ -980,3 +995,20 @@ html.calm-motion .castle-flag { animation: none; }
 [data-lesson-style="code"] .lesson-blank { font-size: clamp(20px, 2.6vw, 28px); font-weight: 600; white-space: pre-wrap; }
 [data-lesson-style="code"] .lesson-speak { display: none; }
 [data-lesson-style="code"] .lesson-token { width: 100%; text-align: left; white-space: pre; }
+
+/* Liquid glass buttons: coloured glass pills with a light highlight on top and depth below. */
+@layer components {
+  .liquid-btn { position: relative; isolation: isolate; box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.55), inset 0 -4px 10px -4px rgb(0 0 0 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 10px 24px -12px var(--lb-glow, rgb(87 65 238 / 0.6)); -webkit-backdrop-filter: blur(14px) saturate(180%); backdrop-filter: blur(14px) saturate(180%); }
+  .liquid-btn::before { content: ""; position: absolute; z-index: -1; left: 7%; right: 7%; top: 1.5px; height: 48%; border-radius: 999px; background: linear-gradient(180deg, rgb(255 255 255 / 0.45), rgb(255 255 255 / 0)); pointer-events: none; }
+  .liquid-btn:hover { filter: brightness(1.07) saturate(1.05); }
+  .liquid-brand { background-color: rgb(87 65 238 / 0.86); background-image: linear-gradient(120deg, rgb(120 76 255 / 0.9), rgb(90 76 242 / 0.86) 45%, rgb(59 109 240 / 0.88)); }
+  .liquid-clear { background-color: var(--lg-fill); border: 1px solid var(--lg-edge); --lb-glow: rgb(20 18 61 / 0.2); }
+  .liquid-tint { background-color: color-mix(in oklab, var(--ink) 20%, transparent); border: 1px solid color-mix(in oklab, var(--ink) 30%, transparent); --lb-glow: color-mix(in oklab, var(--ink) 35%, transparent); }
+  .liquid-gold { background-color: rgb(255 200 60 / 0.9); background-image: linear-gradient(135deg, rgb(255 220 100 / 0.92), rgb(255 173 47 / 0.9)); --lb-glow: rgb(230 150 20 / 0.55); }
+  .liquid-red { background-color: rgb(224 68 82 / 0.9); --lb-glow: rgb(224 68 82 / 0.5); }
+  .liquid-green { background-color: rgb(20 176 117 / 0.9); --lb-glow: rgb(20 176 117 / 0.5); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .side-glass, .top-glass, .liquid-btn, .cc-panel { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass, .liquid-clear { background-color: var(--elevated); }
+}

@@ -54,6 +54,7 @@ import {
 } from "@/lib/theme";
 import { setAmbient, useAmbient } from "@/components/studio/ambient";
 import { MOTION_KEY, TEXT_KEY, setPref, usePref } from "@/lib/prefs";
+import { ThemeDial } from "@/components/shell/theme-dial";
 
 /* Building blocks, in the manner of iOS Settings ---------------------------------- */
 
@@ -380,7 +381,7 @@ export function SettingsView() {
         footer={
           theme === "auto"
             ? `Auto follows your clock (${zone}). Now: ${phaseNames[phase].toLowerCase()} in London.`
-            : "The day and night switch appears in the top bar."
+            : "Turn the dial for day or night, or choose Auto to follow your clock."
         }
       >
         <Row
@@ -393,6 +394,9 @@ export function SettingsView() {
           onClick={() => toggle("theme")}
           open={open === "theme"}
         >
+          <div className="mb-3 flex justify-center">
+            <ThemeDial size={200} />
+          </div>
           <Choices
             label="Sky and theme"
             value={theme}
