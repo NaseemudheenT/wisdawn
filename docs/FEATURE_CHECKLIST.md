@@ -153,3 +153,10 @@ Design and animation (25)
 - [x] 68. Sing-along rhymes with words that light up
 - [x] 69. Swipe right to delete with Undo
 - [x] 70. Live spelling and grammar check with one-tap fixes
+
+## Cloud (12 Dec 2026)
+
+- [x] 71. Wisdawn account: email code or link sign-in, the same account on every device (needs the Supabase keys on the live site)
+- [x] 72. Wisdawn ID reserved for you across everyone
+- [x] 73. End-to-end locked cloud vault for progress (sync password, AES-256-GCM)
+- [x] 74. Owner console live numbers: accounts, new this week, synced today, Royal customers, latest sign-ups
