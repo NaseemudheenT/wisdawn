@@ -168,3 +168,10 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 
 - Took only the menu design from the owner's reference: glossy glass rail with a light top-left edge and a shaded bottom-right edge, and a white pill that glides behind the current page (spring easing). Applied to the sidebar, the top bar (now a pill, with an iridescent orb in the search field and round glass icon buttons) and the phone dock (now floating). Tips show labels in the narrow sidebar.
 - Checked: typecheck, lint, build, 337 pages 0 problems, the pill lines up with the current page on desktop and phone, by day and night.
+
+## 2026-12-12: Shorter panels, thick glass, slim side rail with hover peek
+
+- Side panel: a slim glass icon rail by default (tips show labels). Resting the pointer on it for a moment slides the full panel out over the page; moving away slides it back. The pin button keeps the full panel open and the page makes room; the choice is remembered (`wisdawn-menu-open`).
+- Both panels are shorter: the side panel hugs its content, the top bar is slimmer with 38px glass icon buttons.
+- Every card and panel uses thick liquid glass: bevelled rim (light top-left, shade bottom-right), gloss band, inner glow, lifted shadow.
+- Checked: typecheck, lint, build, 337 pages 0 problems, setup journey, rail / peek / pin / reload by day and night, the gliding pill lines up in every state.

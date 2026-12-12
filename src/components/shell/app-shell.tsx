@@ -191,7 +191,7 @@ function GoalCard() {
   return (
     <Link
       href="/quests"
-      className="glass mt-4 block rounded-lg p-4 transition-colors hover:border-line-strong"
+      className="glass mt-3 block rounded-[18px] px-3.5 py-3 transition-colors hover:border-line-strong"
     >
       <p className="flex items-center justify-between text-small font-bold">
         Daily goal
@@ -295,99 +295,161 @@ function useDockIndicator(key: string) {
   return { nav, marker };
 }
 
+/**
+ * The side panel. By default a slim glass rail of icons (labels pop up as tips). Rest the pointer
+ * on it and the full panel glides out over the page; move away and it slides back. The pin button
+ * keeps the full panel open, and the page makes room for it.
+ */
 function Sidebar({ onMore }: { onMore: () => void }) {
   const pathname = usePathname();
-  const mini = usePref(MENU_KEY);
-  const { nav, marker } = useDockIndicator(pathname);
+  const open = usePref(MENU_KEY);
+  const [peek, setPeek] = useState(false);
+  const timer = useRef(0);
+  const full = open || peek;
+  const { nav, marker } = useDockIndicator(`${pathname}|${full}`);
+  const startPeek = () => {
+    if (open || !window.matchMedia("(hover: hover)").matches) return;
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setPeek(true), 650);
+  };
+  const endPeek = () => {
+    window.clearTimeout(timer.current);
+    setPeek(false);
+  };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const item =
+    "dock-item flex h-10 shrink-0 items-center gap-3 whitespace-nowrap text-body font-semibold transition-colors";
   return (
-    <aside className="side-glass sticky top-3 my-3 ml-3 hidden h-[calc(100dvh-24px)] w-[224px] shrink-0 flex-col rounded-[28px] px-3.5 py-5 transition-[width,padding] duration-300 lg:flex [.menu-mini_&]:w-[76px] [.menu-mini_&]:px-2.5">
-      <div className="mb-6 flex items-center gap-2">
-        <Link
-          href="/home"
-          className="min-w-0 flex-1 rounded-md px-2 [.menu-mini_&]:px-1"
-          aria-label="Wisdawn home"
-        >
-          <span className="[.menu-mini_&]:hidden">
-            <Logo size={30} />
-          </span>
-          <span className="hidden [.menu-mini_&]:block">
-            <Logo size={34} wordmark={false} />
-          </span>
-        </Link>
-        <button
-          type="button"
-          onClick={() => setPref(MENU_KEY, !mini)}
-          className="grid size-9 shrink-0 place-items-center rounded-full text-fg-2 hover:bg-subtle hover:text-fg [.menu-mini_&]:hidden"
-          aria-label="Hide the menu"
-          title="Hide the menu"
-        >
-          <PanelLeftClose className="size-[18px]" aria-hidden />
-        </button>
-      </div>
-      <button
-        type="button"
-        onClick={() => setPref(MENU_KEY, false)}
-        className="mb-3 hidden size-11 place-items-center self-center rounded-full text-fg-2 hover:bg-subtle hover:text-fg [.menu-mini_&]:grid"
-        aria-label="Show the menu"
-        title="Show the menu"
+    <div
+      className={cn(
+        "sticky top-3 z-50 my-3 ml-3 hidden shrink-0 self-start transition-[width] duration-300 ease-[cubic-bezier(0.24,0.89,0.26,1)] lg:block",
+        open ? "w-[208px]" : "w-[68px]",
+      )}
+    >
+      <aside
+        data-full={full}
+        onPointerEnter={startPeek}
+        onPointerLeave={endPeek}
+        onKeyDown={(e) => e.key === "Escape" && endPeek()}
+        className={cn(
+          "side-glass absolute left-0 top-0 flex max-h-[calc(100dvh-24px)] flex-col rounded-[28px] py-3.5 transition-[width,padding,box-shadow] duration-300 ease-[cubic-bezier(0.24,0.89,0.26,1)]",
+          full ? "w-[208px] overflow-x-clip px-3" : "w-[68px] px-2",
+          peek && !open && "shadow-[0_30px_70px_-20px_rgb(10_14_50/0.5)]",
+        )}
       >
-        <PanelLeftOpen className="size-[18px]" aria-hidden />
-      </button>
-      <div className="[.menu-mini_&]:hidden">
-        <CourseSwitcher />
-      </div>
-      <nav
-        ref={nav}
-        aria-label="Main"
-        className="relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto scrollbar-none [.menu-mini_&]:overflow-visible"
-      >
-        <span ref={marker} className="dock-indicator" aria-hidden />
-        {sidebarNav.map((item) => {
-          const active = isActive(pathname, item.href);
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              title={item.label}
-              className={cn(
-                "dock-item flex h-11 shrink-0 items-center gap-3.5 px-3.5 text-body font-semibold transition-colors [.menu-mini_&]:justify-center [.menu-mini_&]:px-0",
-                active ? "" : "text-fg-2",
-              )}
+        <div
+          className={cn("mb-3.5 flex items-center gap-2", !full && "flex-col")}
+        >
+          <Link
+            href="/home"
+            className={cn("min-w-0 rounded-md", full ? "flex-1 px-2" : "px-1")}
+            aria-label="Wisdawn home"
+          >
+            {full ? <Logo size={26} /> : <Logo size={34} wordmark={false} />}
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              setPref(MENU_KEY, !open);
+              setPeek(false);
+            }}
+            className={cn(
+              "grid shrink-0 place-items-center rounded-full text-fg-2 hover:bg-[var(--dk-inner)] hover:text-fg",
+              full ? "size-9" : "mt-3 size-11",
+            )}
+            aria-label={open ? "Make the menu slim" : "Keep the full menu open"}
+            title={open ? "Make the menu slim" : "Keep the full menu open"}
+            aria-pressed={open}
+          >
+            {open ? (
+              <PanelLeftClose className="size-[18px]" aria-hidden />
+            ) : (
+              <PanelLeftOpen className="size-[18px]" aria-hidden />
+            )}
+          </button>
+        </div>
+        {full ? (
+          <div className="animate-[fade-in_0.25s_ease-out]">
+            <CourseSwitcher />
+          </div>
+        ) : null}
+        <nav
+          ref={nav}
+          aria-label="Main"
+          className={cn(
+            "relative mt-1 flex min-h-0 flex-col gap-0.5 scrollbar-none",
+            full ? "overflow-y-auto" : "overflow-visible",
+          )}
+        >
+          <span ref={marker} className="dock-indicator" aria-hidden />
+          {sidebarNav.map((n) => {
+            const active = isActive(pathname, n.href);
+            const Icon = n.icon;
+            return (
+              <Link
+                key={n.href}
+                href={n.href}
+                aria-current={active ? "page" : undefined}
+                title={full ? undefined : n.label}
+                className={cn(
+                  item,
+                  full ? "px-3.5" : "justify-center px-0",
+                  !active && "text-fg-2",
+                )}
+              >
+                <Icon
+                  className={cn("size-[20px] shrink-0", !active && "icon-glow")}
+                  strokeWidth={active ? 2.4 : 2}
+                  aria-hidden
+                />
+                <span
+                  className={
+                    full ? "animate-[fade-in_0.25s_ease-out]" : "sr-only"
+                  }
+                >
+                  {n.label}
+                </span>
+                {full ? null : (
+                  <span className="dock-tip" aria-hidden>
+                    {n.label}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={onMore}
+            title={full ? undefined : "More"}
+            className={cn(
+              item,
+              "text-fg-2",
+              full ? "px-3.5" : "justify-center px-0",
+            )}
+          >
+            <MoreHorizontal
+              className="icon-glow size-[20px] shrink-0"
+              aria-hidden
+            />
+            <span
+              className={full ? "animate-[fade-in_0.25s_ease-out]" : "sr-only"}
             >
-              <Icon
-                className={cn("size-[20px] shrink-0", !active && "icon-glow")}
-                strokeWidth={active ? 2.4 : 2}
-                aria-hidden
-              />
-              <span className="[.menu-mini_&]:sr-only">{item.label}</span>
+              More
+            </span>
+            {full ? null : (
               <span className="dock-tip" aria-hidden>
-                {item.label}
+                More
               </span>
-            </Link>
-          );
-        })}
-        <button
-          type="button"
-          onClick={onMore}
-          title="More"
-          className="dock-item flex h-11 shrink-0 items-center gap-3.5 px-3.5 text-body font-semibold text-fg-2 [.menu-mini_&]:justify-center [.menu-mini_&]:px-0"
-        >
-          <MoreHorizontal
-            className="icon-glow size-[20px] shrink-0"
-            aria-hidden
-          />
-          <span className="[.menu-mini_&]:sr-only">More</span>
-          <span className="dock-tip" aria-hidden>
-            More
-          </span>
-        </button>
-      </nav>
-      <div className="[.menu-mini_&]:hidden">
-        <GoalCard />
-      </div>
-    </aside>
+            )}
+          </button>
+        </nav>
+        {full ? (
+          <div className="animate-[fade-in_0.25s_ease-out]">
+            <GoalCard />
+          </div>
+        ) : null}
+      </aside>
+    </div>
   );
 }
 
@@ -426,7 +488,7 @@ function TopBar({ onMore }: { onMore: () => void }) {
         hidden && "-translate-y-[130%]",
       )}
     >
-      <div className="mx-auto flex h-14 w-full max-w-[1240px] items-center gap-3 px-3 sm:px-5 lg:h-[62px] lg:px-6">
+      <div className="mx-auto flex h-[52px] w-full max-w-[1240px] items-center gap-2.5 px-2 sm:px-3 lg:h-[54px] lg:pl-2 lg:pr-2">
         <Link
           href="/home"
           className="rounded-md lg:hidden"
@@ -454,7 +516,7 @@ function TopBar({ onMore }: { onMore: () => void }) {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search anything…"
-            className="dock-ask h-11 w-full rounded-full pl-12 pr-10 text-small font-semibold text-fg placeholder:text-fg-2 focus:outline-none focus:ring-4 focus:ring-ink/20"
+            className="dock-ask h-[38px] w-full rounded-full pl-11 pr-10 text-small font-semibold text-fg placeholder:text-fg-2 focus:outline-none focus:ring-4 focus:ring-ink/20"
           />
           <Search
             className="pointer-events-none absolute right-4 top-1/2 size-[15px] -translate-y-1/2 text-fg-3"
@@ -488,11 +550,11 @@ function TopBar({ onMore }: { onMore: () => void }) {
             <PersonAvatar
               look={s.profile.look}
               name={s.profile.name}
-              size={40}
+              size={36}
               ring
             />
           ) : (
-            <span className="block size-10 rounded-full bg-subtle" />
+            <span className="block size-9 rounded-full bg-subtle" />
           )}
         </Link>
         <button

@@ -15,14 +15,21 @@ const read = (k: string) => {
   }
 };
 
-export const MENU_KEY = "wisdawn-menu-mini";
+/** "1" keeps the full side menu open; otherwise it is the slim icon rail. */
+export const MENU_KEY = "wisdawn-menu-open";
 type PrefKey = typeof MOTION_KEY | typeof TEXT_KEY | typeof MENU_KEY;
 
 export function setPref(key: PrefKey, on: boolean) {
   try {
     localStorage.setItem(key, on ? "1" : "0");
   } catch {}
-  document.documentElement.classList.toggle(key === MOTION_KEY ? "calm-motion" : key === TEXT_KEY ? "text-large" : "menu-mini", on);
+  if (key === MENU_KEY)
+    document.documentElement.classList.toggle("menu-mini", !on);
+  else
+    document.documentElement.classList.toggle(
+      key === MOTION_KEY ? "calm-motion" : "text-large",
+      on,
+    );
   listeners.forEach((l) => l());
 }
 
