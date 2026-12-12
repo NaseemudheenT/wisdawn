@@ -186,3 +186,9 @@ Design and animation (25)
 - [x] 86. Daylight Dial day/night switch (Louis Studios component) in the Control Center and in Settings → Appearance; Auto chip gives control back to the clock
 - [x] 87. Liquid glass panels everywhere: clearer frosted fill, a bright rim of light along the top, corner sheen and depth (day and night)
 - [x] 88. Coloured liquid-glass buttons: violet, clear, tinted, gold, red and green; solid fallback for people who turn on reduced transparency
+
+## Menu panels (12 Dec 2026)
+
+- [x] 89. Menu panels in the owner's chosen style: glossy glass rail with a gliding white pill (sidebar, top bar, phone dock)
+- [x] 90. Slim side rail by default with tips; the full panel glides out on hover and can be pinned open
+- [x] 91. Shorter panels and thick liquid glass on every card
