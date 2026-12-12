@@ -1,19 +1,34 @@
 "use client";
 
-import { useState } from "react";
-import { Check } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
+import { Check, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ChessGame } from "./chess-game";
-import { LESSONS, PUZZLES } from "@/data/chess";
+import { ChessLessonPlayer } from "./chess-lesson";
+import { PUZZLES } from "@/data/chess";
+import { CHESS_COURSE } from "@/data/chess-lessons";
+import { DEFAULT_BOARD, DEFAULT_PIECES, isBoardTheme, isPieceSet } from "./board-themes";
+
+const noop = () => () => {};
+const readBoard = () => {
+  const b = localStorage.getItem("wisdawn-chess-board");
+  return isBoardTheme(b) ? b : DEFAULT_BOARD;
+};
+const readPieces = () => {
+  const p = localStorage.getItem("wisdawn-chess-pieces");
+  return isPieceSet(p) ? p : DEFAULT_PIECES;
+};
 
 export function ChessHome() {
   const [tab, setTab] = useState<"play" | "puzzles" | "learn">("learn");
   const [p, setP] = useState(0);
-  const [openLesson, setOpenLesson] = useState<string | null>(null);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const board = useSyncExternalStore(noop, readBoard, () => DEFAULT_BOARD);
+  const pieces = useSyncExternalStore(noop, readPieces, () => DEFAULT_PIECES);
   const [done, setDone] = useState<string[]>(() => {
     try {
       return JSON.parse(
-        localStorage.getItem("wisdawn-chess-lessons") ?? "[]",
+        localStorage.getItem("wisdawn-chess-course") ?? "[]",
       ) as string[];
     } catch {
       return [];
@@ -23,7 +38,7 @@ export function ChessHome() {
     const next = Array.from(new Set([...done, id]));
     setDone(next);
     try {
-      localStorage.setItem("wisdawn-chess-lessons", JSON.stringify(next));
+      localStorage.setItem("wisdawn-chess-course", JSON.stringify(next));
     } catch {}
   };
   const [solved, setSolved] = useState<number[]>(() => {
@@ -101,85 +116,54 @@ export function ChessHome() {
         </div>
       ) : null}
       {tab === "learn" ? (
-        <div className="grid gap-4">
-          <p className="text-fg-2">
-            {done.length} of {LESSONS.length} lessons read. Open a lesson, then
-            practise it with a puzzle.
-          </p>
-          <ul className="grid gap-3 md:grid-cols-2">
-            {LESSONS.map((l) => {
-              const isOpen = openLesson === l.id;
-              const read = done.includes(l.id);
-              return (
-                <li
-                  key={l.id}
-                  className={cn(
-                    "glass overflow-hidden rounded-2xl transition-shadow",
-                    isOpen && "md:col-span-2 shadow-[0_0_0_2px_#d9a42c]",
-                  )}
-                >
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    onClick={() => {
-                      setOpenLesson(isOpen ? null : l.id);
-                      if (!read) markRead(l.id);
-                    }}
-                    className="flex w-full items-center gap-4 p-4 text-left"
-                  >
-                    <span
-                      className="chess-white grid size-12 shrink-0 place-items-center rounded-xl bg-[linear-gradient(160deg,#2a3aa8,#121a5c)] text-[28px] leading-none text-[#ffd86b]"
-                      aria-hidden
+        playing ? (
+          <ChessLessonPlayer
+            key={playing}
+            lesson={CHESS_COURSE.find((l) => l.id === playing)!}
+            board={board}
+            pieces={pieces}
+            onClose={() => setPlaying(null)}
+            onDone={() => markRead(playing)}
+          />
+        ) : (
+          <div className="grid gap-4">
+            <div className="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
+              <p className="font-semibold">
+                <span className="font-display text-h3 font-[700]">{done.length}</span>
+                <span className="text-fg-2"> of {CHESS_COURSE.length} lessons done. Each one takes about two minutes.</span>
+              </p>
+              {done.length < CHESS_COURSE.length ? (
+                <button type="button" onClick={() => setPlaying(CHESS_COURSE.find((l) => !done.includes(l.id))!.id)} className="liquid-btn liquid-brand inline-flex h-11 items-center gap-2 rounded-full px-5 font-bold text-white">
+                  <Play className="size-4" aria-hidden /> {done.length ? "Continue" : "Start the first lesson"}
+                </button>
+              ) : null}
+            </div>
+            <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {CHESS_COURSE.map((l, k) => {
+                const isDone = done.includes(l.id);
+                const isNext = !isDone && CHESS_COURSE.findIndex((x) => !done.includes(x.id)) === k;
+                return (
+                  <li key={l.id}>
+                    <button
+                      type="button"
+                      onClick={() => setPlaying(l.id)}
+                      className={cn("glass flex w-full items-center gap-4 rounded-2xl p-4 text-left transition-transform hover:-translate-y-0.5", isNext && "shadow-[0_0_0_2px_#d9a42c]")}
                     >
-                      {l.icon}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-display text-h3 font-[600]">
-                        {l.title}
+                      <span className={cn("grid size-14 shrink-0 place-items-center rounded-[18px] text-[28px] leading-none", isDone ? "bg-[linear-gradient(160deg,#3fe6aa,#0b9474)] text-white" : "bg-[linear-gradient(160deg,#2a3aa8,#121a5c)] text-[#ffd86b]")} aria-hidden>
+                        {isDone ? <Check className="size-7" /> : l.icon}
                       </span>
-                      {!isOpen ? (
-                        <span className="block truncate text-small text-fg-2">
-                          {l.body}
-                        </span>
-                      ) : null}
-                    </span>
-                    {read ? (
-                      <Check className="size-5 text-ok" aria-label="Read" />
-                    ) : null}
-                  </button>
-                  {isOpen ? (
-                    <div className="grid gap-3 px-4 pb-5">
-                      <p className="text-[1.05rem] leading-relaxed">{l.body}</p>
-                      <ul className="grid gap-1.5">
-                        {l.points.map((pt) => (
-                          <li key={pt} className="flex gap-2 font-semibold">
-                            <span
-                              className="mt-2 size-1.5 shrink-0 rounded-full bg-[#d9a42c]"
-                              aria-hidden
-                            />
-                            {pt}
-                          </li>
-                        ))}
-                      </ul>
-                      {l.practice !== undefined ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setP(l.practice!);
-                            setTab("puzzles");
-                          }}
-                          className="mt-1 inline-flex h-11 items-center gap-2 justify-self-start rounded-xl bg-brand px-5 font-bold text-white"
-                        >
-                          Practise: {PUZZLES[l.practice].title}
-                        </button>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-caption font-bold text-fg-3">Lesson {k + 1}</span>
+                        <span className="block truncate font-display text-h3 font-[600]">{l.title}</span>
+                        <span className="block truncate text-small text-fg-2">{l.goal}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        )
       ) : null}
     </div>
   );

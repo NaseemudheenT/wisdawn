@@ -923,21 +923,36 @@ html.dark {
 .library-board { display: block; width: 172px; height: 14px; margin-top: -12px; border-radius: 3px; background: linear-gradient(180deg, #a8743c, #6b4219 60%, #4a2b10); box-shadow: 0 6px 10px -2px rgb(0 0 0 / 0.55); }
 @keyframes ch-talk { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-3deg); } }
 
-/* The chess-set gallery: a dark studio wall, like a printed catalogue of sets. */
-.chess-gallery { background: radial-gradient(ellipse at 50% 0%, #3a3d44, #17181b 70%); }
-
-/* Wisdawn chess boards (2D): seven sets, each a frame with engraved names, squares and pieces. */
-.chess-frame { --line: transparent; background: var(--frame); box-shadow: var(--edge); }
-.chess-frame .chess-light, .chess-thumb .chess-light { background: var(--light); }
-.chess-frame .chess-dark, .chess-thumb .chess-dark { background: var(--dark); }
+/* Wisdawn chess boards (2D): seven sets, each a frame with engraved names, squares and pieces. The frame and the
+   squares are partly see-through, so the Wisdawn sky always shows behind the board (no black backgrounds). */
+.chess-frame { --line: transparent; isolation: isolate; box-shadow: var(--edge); -webkit-backdrop-filter: blur(8px) saturate(1.15); backdrop-filter: blur(8px) saturate(1.15); }
+.chess-frame::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--frame); opacity: 0.4; z-index: -1; }
+.chess-sq { isolation: isolate; }
+.chess-sq::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.7; pointer-events: none; }
+.chess-sq::after { content: none; position: absolute; inset: 0; pointer-events: none; }
+.chess-squares :is(.chess-last, .chess-check, .chess-mark, .chess-wrong)::after { content: ""; }
+.chess-sq > .chess-svg { position: relative; z-index: 1; }
+.chess-sq > :is(.chess-dot, .chess-capture) { z-index: 2; }
+.chess-frame .chess-light::before { background: var(--light); }
+.chess-frame .chess-dark::before { background: var(--dark); opacity: 0.66; }
+.chess-small { border-radius: 14px; }
+.chess-squares .chess-mark::after { background: radial-gradient(circle, rgb(255 205 70 / 0.8) 0 26%, rgb(255 205 70 / 0.28) 28% 70%, transparent 72%); }
+.chess-squares .chess-wrong { animation: chess-shake 0.45s; }
+.chess-squares .chess-wrong::after { background: rgb(255 70 80 / 0.45); }
+@keyframes chess-shake { 20%, 60% { translate: -4px 0; } 40%, 80% { translate: 4px 0; } }
+/* Full screen: only the board and the sky. */
+html.chess-focus :is(header.top-island, aside.side-glass, nav.dock-bar) { display: none !important; }
+html.chess-focus main { visibility: hidden; }
+html.chess-focus .chess-stage-full { visibility: visible; position: fixed; inset: 0; z-index: 70; display: grid; place-content: center; justify-items: center; padding: 16px; }
+.chess-board-full { width: min(86vh, 94vw); }
 .chess-squares { box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25); }
 .chess-sq { box-shadow: inset 0 0 0 0.75px var(--line); transition: background-color 0.15s; }
 .chess-label { position: absolute; display: grid; place-items: center; pointer-events: none; font: 600 clamp(9px, 1.5vw, 14px) / 1 Georgia, "Times New Roman", serif; letter-spacing: 0.02em; color: var(--label); text-shadow: var(--label-glow, none); }
 .chess-svg { width: 104%; height: 104%; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35)); pointer-events: none; }
 .chess-squares .chess-sel { box-shadow: inset 0 0 0 4px #3d5cff; }
-.chess-squares .chess-last { background-image: linear-gradient(rgb(255 210 63 / 0.42), rgb(255 210 63 / 0.42)); }
+.chess-squares .chess-last::after { background: rgb(255 210 63 / 0.42); }
 .chess-squares .chess-hint { box-shadow: inset 0 0 0 4px #22c55e; }
-.chess-squares .chess-check { background-image: radial-gradient(circle, rgb(255 60 60 / 0.85), rgb(255 60 60 / 0) 70%); }
+.chess-squares .chess-check::after { background: radial-gradient(circle, rgb(255 60 60 / 0.85), rgb(255 60 60 / 0) 70%); }
 [data-board="wood"] {
   --frame: repeating-linear-gradient(90deg, rgb(0 0 0 / 0.07) 0 1px, transparent 1px 5px), repeating-linear-gradient(90deg, rgb(255 255 255 / 0.04) 0 2px, transparent 2px 11px), linear-gradient(135deg, #6b3d1f, #4a2812 55%, #3a1e0d);
   --edge: inset 0 0 0 1px rgb(255 220 170 / 0.18), 0 30px 60px -24px rgb(0 0 0 / 0.7);

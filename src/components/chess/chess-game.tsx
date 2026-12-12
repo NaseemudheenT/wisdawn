@@ -1,28 +1,20 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useId,
-  useSyncExternalStore,
-} from "react";
-import dynamic from "next/dynamic";
+import { useCallback, useEffect, useMemo, useRef, useState, useId } from "react";
 import { Chess, type Move, type Square } from "chess.js";
-import { Crown, Lightbulb, RotateCcw, Undo2 } from "lucide-react";
+import { Crown, Lightbulb, Maximize2, Minimize2, RotateCcw, Undo2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { playSfx } from "@/lib/sfx";
 import { logActivity } from "@/lib/learner-store";
 import { useToast } from "@/components/ui/overlays";
 import { confetti } from "@/lib/confetti";
-import Image from "next/image";
 import { PieceSvg } from "./piece-svg";
+import { Board2D } from "./board-2d";
 
 /**
  * Wisdawn Chess: the full rules (castling, en passant, promotion, check, mate, stalemate)
- * from chess.js, a board in the Wisdawn style, and a computer opponent with three levels.
+ * from chess.js, a flat glass board over the Wisdawn sky, a computer opponent with three levels, and a full-screen
+ * mode where only the board and the sky remain.
  */
 
 const VALUE: Record<string, number> = {
@@ -130,24 +122,9 @@ import {
   matchingPieces,
   type BoardTheme,
   type PieceSet,
-} from "./board-3d-themes";
-import { useTheme } from "@/components/shell/preview";
+} from "./board-themes";
 
-const Board3D = dynamic(() => import("./board-3d").then((m) => m.Board3D), {
-  ssr: false,
-  loading: () => (
-    <div className="chess-3d grid aspect-square w-full animate-pulse place-items-center rounded-2xl bg-subtle font-bold text-fg-3">
-      Setting up the royal board…
-    </div>
-  ),
-});
-const webgl = () => {
-  try {
-    return Boolean(document.createElement("canvas").getContext("webgl2"));
-  } catch {
-    return false;
-  }
-};
+const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 export function ChessGame({
   startFen,
@@ -168,20 +145,24 @@ export function ChessGame({
   const [hint, setHint] = useState<{ from: string; to: string } | null>(null);
   const [flip, setFlip] = useState(false);
   const puzzle = Boolean(puzzleGoal);
-  const canGl = useSyncExternalStore(
-    () => () => {},
-    webgl,
-    () => false,
-  );
-  const [view3d, setView3d] = useState(() => {
-    try {
-      return localStorage.getItem("wisdawn-chess-view") !== "2d";
-    } catch {
-      return true;
-    }
-  });
-  const show3d = view3d && canGl;
-  const { dark: night } = useTheme();
+  const [full, setFull] = useState(false);
+  // Full screen: only the board and the sky. Uses the browser's full screen too, where allowed.
+  useEffect(() => {
+    if (!full) return;
+    const root = document.documentElement;
+    root.classList.add("chess-focus");
+    root.requestFullscreen?.().catch(() => {});
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
+    const onFs = () => !document.fullscreenElement && setFull(false);
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("fullscreenchange", onFs);
+    return () => {
+      root.classList.remove("chess-focus");
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("fullscreenchange", onFs);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
+  }, [full]);
   const uid = useId().replace(/:/g, "");
   const [boardStyle, setBoardStyle] = useState<BoardTheme>(() => {
     try {
@@ -348,8 +329,6 @@ export function ChessGame({
     if (m) setHint({ from: m.from, to: m.to });
   };
 
-  const files = flip ? "hgfedcba" : "abcdefgh";
-  const ranks = flip ? "12345678" : "87654321";
   const status = view.isCheckmate()
     ? view.turn() === you
       ? "Checkmate. The computer wins."
@@ -366,149 +345,50 @@ export function ChessGame({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,640px)_1fr]">
-      <div>
-        {canGl ? (
-          <div
-            role="radiogroup"
-            aria-label="Board view"
-            className="glass mb-3 inline-flex gap-1 rounded-xl p-1"
-          >
-            {(
-              [
-                [true, "3D board"],
-                [false, "2D board"],
-              ] as const
-            ).map(([v, label]) => (
-              <button
-                key={label}
-                type="button"
-                role="radio"
-                aria-checked={view3d === v}
-                onClick={() => {
-                  setView3d(v);
-                  try {
-                    localStorage.setItem("wisdawn-chess-view", v ? "3d" : "2d");
-                  } catch {}
-                }}
-                className={cn(
-                  "h-9 rounded-lg px-3 text-small font-bold",
-                  view3d === v ? "bg-brand text-white" : "text-fg-2",
-                )}
-              >
-                {label}
+      <div className={cn(full && "chess-stage-full")}>
+        <Board2D
+          fen={fen}
+          flip={flip}
+          selected={selected}
+          targets={targets}
+          last={last}
+          hint={hint}
+          onSquare={click}
+          board={boardStyle}
+          pieces={pieceStyle}
+          className={full ? "chess-board-full" : undefined}
+        />
+        {full ? (
+          <div className="chess-full-bar glass mt-3 flex flex-wrap items-center justify-center gap-2 rounded-full px-3 py-2">
+            <p className="px-2 font-bold" role="status">
+              {status}
+            </p>
+            <button type="button" onClick={reset} className="liquid-btn liquid-brand inline-flex h-10 items-center gap-1.5 rounded-full px-4 font-bold text-white">
+              <RotateCcw className="size-4" aria-hidden /> {puzzle ? "Again" : "New game"}
+            </button>
+            {!puzzle ? (
+              <button type="button" onClick={undo} disabled={thinking} className="liquid-btn liquid-clear inline-flex h-10 items-center gap-1.5 rounded-full px-4 font-bold">
+                <Undo2 className="size-4" aria-hidden /> Undo
               </button>
-            ))}
+            ) : null}
+            <button type="button" onClick={showHint} disabled={thinking} className="liquid-btn liquid-clear inline-flex h-10 items-center gap-1.5 rounded-full px-4 font-bold">
+              <Lightbulb className="size-4" aria-hidden /> Hint
+            </button>
+            <button type="button" onClick={() => setFull(false)} className="liquid-btn liquid-clear inline-flex h-10 items-center gap-1.5 rounded-full px-4 font-bold">
+              <Minimize2 className="size-4" aria-hidden /> Exit full screen
+            </button>
           </div>
         ) : null}
-        {show3d ? (
-          <Board3D
-            fen={fen}
-            flip={flip}
-            selected={selected}
-            targets={targets}
-            last={last}
-            hint={hint}
-            onSquare={click}
-            board={boardStyle}
-            pieces={pieceStyle}
-            night={night}
-          />
-        ) : (
-          <div
-            className="chess-frame relative aspect-square w-full rounded-2xl"
-            data-board={boardStyle}
-            role="grid"
-            aria-label="Chess board"
-          >
-            {[...ranks].map((r, ri) => (
-              <span
-                key={`r${r}`}
-                className="chess-label"
-                aria-hidden
-                style={{
-                  left: 0,
-                  width: "7%",
-                  top: `${3 + ri * 11.25}%`,
-                  height: "11.25%",
-                }}
-              >
-                {r}
-              </span>
-            ))}
-            {[...files].map((f, fi) => (
-              <span
-                key={`f${f}`}
-                className="chess-label"
-                aria-hidden
-                style={{
-                  bottom: 0,
-                  height: "7%",
-                  left: `${7 + fi * 11.25}%`,
-                  width: "11.25%",
-                }}
-              >
-                {f.toUpperCase()}
-              </span>
-            ))}
-            <div
-              className="chess-squares absolute"
-              style={{ left: "7%", top: "3%", right: "3%", bottom: "7%" }}
-            >
-              {[...ranks].map((r, ri) =>
-                [...files].map((f, fi) => {
-                  const sq = `${f}${r}` as Square;
-                  const p = view.get(sq);
-                  const dark = (ri + fi) % 2 === 1;
-                  const isTarget = targets.has(sq);
-                  const isLast = last && (last.from === sq || last.to === sq);
-                  const isHint = hint && (hint.from === sq || hint.to === sq);
-                  const inCheck =
-                    p?.type === "k" &&
-                    p.color === view.turn() &&
-                    view.inCheck();
-                  return (
-                    <button
-                      key={sq}
-                      type="button"
-                      role="gridcell"
-                      aria-label={`${sq}${p ? `, ${p.color === "w" ? "white" : "black"} ${({ k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" } as Record<string, string>)[p.type]}` : ""}`}
-                      onClick={() => click(sq)}
-                      className={cn(
-                        "chess-sq absolute grid place-items-center",
-                        dark ? "chess-dark" : "chess-light",
-                        selected === sq && "chess-sel",
-                        isLast && "chess-last",
-                        isHint && "chess-hint",
-                        inCheck && "chess-check",
-                      )}
-                      style={{
-                        left: `${fi * 12.5}%`,
-                        top: `${ri * 12.5}%`,
-                        width: "12.5%",
-                        height: "12.5%",
-                      }}
-                    >
-                      {p ? (
-                        <PieceSvg
-                          type={p.type}
-                          white={p.color === "w"}
-                          set={pieceStyle}
-                          id={uid}
-                        />
-                      ) : null}
-                      {isTarget ? (
-                        <span className={p ? "chess-capture" : "chess-dot"} />
-                      ) : null}
-                    </button>
-                  );
-                }),
-              )}
-            </div>
+        {full ? null : (
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <p className="font-bold" role="status">
+              {status}
+            </p>
+            <button type="button" onClick={() => setFull(true)} className="liquid-btn liquid-clear inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-small font-bold">
+              <Maximize2 className="size-4" aria-hidden /> Full screen
+            </button>
           </div>
         )}
-        <p className="mt-3 text-center font-bold" role="status">
-          {status}
-        </p>
       </div>
       <div className="grid content-start gap-4">
         <div className="glass grid gap-3 rounded-2xl p-4">
@@ -554,11 +434,6 @@ export function ChessGame({
               </button>
             ))}
           </div>
-          {night ? (
-            <p className="text-caption font-semibold text-fg-2">
-              Night: the board glows softly.
-            </p>
-          ) : null}
         </div>
         {!puzzle ? (
           <div className="glass grid gap-3 rounded-2xl p-4">
@@ -656,63 +531,25 @@ export function ChessGame({
           </div>
         ) : null}
       </div>
-      <section aria-label="Chess sets" className="contents">
-        <div className="chess-gallery rounded-3xl px-4 pb-6 pt-6 text-center sm:px-8 lg:col-span-2">
-          <p className="font-serif-book text-[26px] font-[500] leading-tight text-white sm:text-[32px]">
-            Chess sets
-          </p>
-          <p className="mt-1 font-serif-book text-small text-white/70">
-            Classic · Modern · Premium · Timeless
-          </p>
-          <div
-            role="radiogroup"
-            aria-label="Chess set"
-            className="mx-auto mt-5 grid max-w-[1100px] grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-3"
-          >
-            {boardThemes.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="radio"
-                aria-checked={boardStyle === t.id}
-                onClick={() => pickStyle("board", t.id)}
-                className={cn(
-                  "group grid gap-2 rounded-xl text-white outline-none",
-                  t.id === "royal" &&
-                    "col-span-2 mx-auto w-[calc(50%-0.5rem)] md:col-span-1 md:col-start-2 md:w-auto",
-                )}
-              >
-                <span
-                  className={cn(
-                    "block overflow-hidden rounded-xl ring-2 transition-[box-shadow,transform] duration-200 group-hover:-translate-y-0.5 group-focus-visible:ring-[#e9c060]",
-                    boardStyle === t.id
-                      ? "ring-[#e9c060] shadow-[0_0_0_4px_rgb(233_192_96/0.25)]"
-                      : "ring-white/10",
-                  )}
-                >
-                  <Image
-                    src={`/chess/sets/${t.id}.webp`}
-                    alt=""
-                    width={640}
-                    height={480}
-                    className="block h-auto w-full"
-                  />
-                </span>
-                <span className="flex items-center gap-2 px-1">
-                  <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#c9a45c]" />
-                  <span
-                    className={cn(
-                      "font-serif-book text-[15px] leading-tight sm:text-[17px]",
-                      boardStyle === t.id ? "text-[#f1d48a]" : "text-white/90",
-                    )}
-                  >
-                    {t.name}
-                  </span>
-                  <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#c9a45c]" />
-                </span>
-              </button>
-            ))}
-          </div>
+      <section aria-label="Chess sets" className="glass rounded-3xl px-4 pb-6 pt-6 text-center sm:px-8 lg:col-span-2">
+        <p className="font-serif-book text-[26px] font-[500] leading-tight sm:text-[32px]">Chess sets</p>
+        <p className="mt-1 font-serif-book text-small text-fg-2">Classic · Modern · Premium · Timeless</p>
+        <div role="radiogroup" aria-label="Chess set" className="mx-auto mt-5 grid max-w-[1100px] grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-4">
+          {boardThemes.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={boardStyle === t.id}
+              onClick={() => pickStyle("board", t.id)}
+              className="group grid gap-2 rounded-xl outline-none"
+            >
+              <span className={cn("block rounded-2xl p-1 ring-2 transition-[box-shadow,transform] duration-200 group-hover:-translate-y-0.5 group-focus-visible:ring-[#e9c060]", boardStyle === t.id ? "ring-[#e9c060] shadow-[0_0_0_4px_rgb(233_192_96/0.25)]" : "ring-transparent")}>
+                <Board2D fen={START} board={t.id} pieces={matchingPieces(t.id)} small label={t.name} />
+              </span>
+              <span className={cn("font-serif-book text-[15px] leading-tight sm:text-[17px]", boardStyle === t.id ? "text-[#b8860b] dark:text-[#f1d48a]" : "text-fg")}>{t.name}</span>
+            </button>
+          ))}
         </div>
       </section>
     </div>
