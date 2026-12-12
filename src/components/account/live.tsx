@@ -63,6 +63,8 @@ import { ProgressBar } from "@/components/ui/primitives";
 import { Chest, Crown, GlowIcon, PersonAvatar, Trophy as TrophyArt, type GlowTone } from "@/components/art/objects";
 import { Emblem } from "@/components/art/brand";
 import { MissionRow } from "@/components/home/rail";
+import { MyPass } from "./my-pass";
+import { AvatarFigure } from "@/components/art/avatar-figure";
 import { playSfx } from "@/lib/sfx";
 
 /* Shared ------------------------------------------------------------------ */
@@ -138,7 +140,7 @@ export function ProfileView() {
         <section className="glass relative overflow-hidden rounded-xl p-6 sm:p-8">
           <div className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full bg-[radial-gradient(circle,rgb(124_77_255/0.35),transparent_65%)]" aria-hidden />
           <div className="relative flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-            <PersonAvatar name={p.name} look={p.look} size={120} ring />
+            <AvatarFigure name={p.name} look={p.look} height={210} className="-my-4 self-center sm:self-auto" />
             <div className="min-w-0 flex-1">
               <h1 className="font-display text-display font-[700] leading-none">{p.name}</h1>
               <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-small font-semibold text-fg-2">
@@ -178,6 +180,8 @@ export function ProfileView() {
           )}
         </Panel>
       </div>
+      <div className="flex h-fit flex-col gap-5">
+      <MyPass />
       <nav aria-label="Profile" className="glass h-fit divide-y divide-line overflow-hidden rounded-xl">
         {menu.map((m) => (
           <Link key={m.href} href={m.href} className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-subtle">
@@ -189,6 +193,7 @@ export function ProfileView() {
           </Link>
         ))}
       </nav>
+      </div>
     </div>
   );
 }

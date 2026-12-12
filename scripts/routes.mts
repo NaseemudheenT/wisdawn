@@ -29,6 +29,8 @@ for (const r of [
   "/dictation",
   "/notebook",
   "/verify",
+  "/card",
+  "/card?n=Amira&h=amira&l=Pre-A1&s=December%202026&x=120&k=3&d=4&c=English,French&id=WD3937116225",
   "/books/my",
   "/royal",
   "/chess",

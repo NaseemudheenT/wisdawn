@@ -3,6 +3,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { Shuffle } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { AvatarFigure } from "./avatar-figure";
 
 /**
  * Wisdawn avatars: friendly, flat, clean portraits in the spirit of Duolingo's.
@@ -170,7 +171,7 @@ function Landmark({ kind, color }: { kind: number; color: string }) {
 
 const INK = "#1f1a2e";
 
-function shade(hex: string, t: number) {
+export function shade(hex: string, t: number) {
   const to = t < 0 ? 0 : 255;
   const k = Math.abs(t);
   return `#${[1, 3, 5]
@@ -221,14 +222,18 @@ export function PersonAvatar({
   className,
   ring,
   look,
+  part = "bust",
 }: {
   name: string;
   size?: number;
   className?: string;
   ring?: boolean;
   look?: AvatarLook;
+  /** "head": just the head and neck on a clear background, for the full-body figure. */
+  part?: "bust" | "head";
 }) {
   const id = useId().replace(/:/g, "");
+  const headOnly = part === "head";
   const L = resolveLook(name, look);
   const skin = skins[L.skin];
   const skinDark = shade(skin, -0.14);
@@ -688,43 +693,39 @@ export function PersonAvatar({
       role="img"
       aria-label={name}
       className={cn(
-        "relative inline-grid shrink-0 place-items-center rounded-full",
-        ring && "p-[3px] [background:var(--grad-brand)] glow",
+        "relative inline-grid shrink-0 place-items-center",
+        !headOnly && "rounded-full",
+        ring && "avatar-ring p-[3px]",
         className,
       )}
       style={{ width: size, height: size }}
     >
-      <svg viewBox="0 0 100 100" className="size-full rounded-full" aria-hidden>
+      <svg viewBox="0 0 100 100" className={cn("size-full", !headOnly && "rounded-full")} overflow={headOnly ? "visible" : undefined} aria-hidden>
         <defs>
           <clipPath id={`${id}c`}>
             <circle cx="50" cy="50" r="50" />
           </clipPath>
         </defs>
-        <g clipPath={`url(#${id}c)`}>
-          <rect width="100" height="100" fill={bg} />
-          <circle
-            cx="50"
-            cy="40"
-            r="34"
-            fill="#fff"
-            opacity={L.bg >= 7 ? 0.06 : 0.35}
-          />
-          <g opacity={L.bg >= 7 ? 0.22 : 0.5}>
-            <Landmark kind={L.scene} color={L.bg >= 7 ? "#ffffff" : shade(bg, -0.22)} />
-          </g>
+        <g clipPath={headOnly ? undefined : `url(#${id}c)`}>
+          {headOnly ? null : (
+            <>
+              <rect width="100" height="100" fill={bg} />
+              <circle cx="50" cy="40" r="34" fill="#fff" opacity={L.bg >= 7 ? 0.06 : 0.35} />
+              <g opacity={L.bg >= 7 ? 0.22 : 0.5}>
+                <Landmark kind={L.scene} color={L.bg >= 7 ? "#ffffff" : shade(bg, -0.22)} />
+              </g>
+            </>
+          )}
           <g transform="translate(50 60) scale(1.08) translate(-50 -58)">
             {scarf ? null : back[L.style]}
             {/* top and neck */}
-            <path
-              d="M16 100 C16 86 30 77 50 77 C70 77 84 86 84 100 Z"
-              fill={top}
-            />
-            <path
-              d="M70 82 C78 86 84 93 84 100 H70 Z"
-              fill={topDark}
-              opacity="0.35"
-            />
-            {clothes()}
+            {headOnly ? null : (
+              <>
+                <path d="M16 100 C16 86 30 77 50 77 C70 77 84 86 84 100 Z" fill={top} />
+                <path d="M70 82 C78 86 84 93 84 100 H70 Z" fill={topDark} opacity="0.35" />
+                {clothes()}
+              </>
+            )}
             <path
               d="M43 61 H57 V76.5 C57 80 53.5 82 50 82 C46.5 82 43 80 43 76.5 Z"
               fill={skin}
@@ -1047,6 +1048,7 @@ export function AvatarEditor({
   onChange: (look: AvatarLook) => void;
   gender?: string;
 }) {
+  const [view, setView] = useState<"face" | "body">("face");
   const [tab, setTab] = useState<string>("quick");
   const current = TABS.find((t) => t.id === tab) ?? TABS[0];
   const L = resolveLook(name || "You", value);
@@ -1082,7 +1084,24 @@ export function AvatarEditor({
   return (
     <div className="grid gap-5 lg:grid-cols-[220px_1fr]">
       <div className="flex flex-col items-center gap-3">
-        <PersonAvatar name={name || "You"} look={L} size={180} ring />
+        {view === "body" ? (
+          <AvatarFigure name={name || "You"} look={L} height={240} />
+        ) : (
+          <PersonAvatar name={name || "You"} look={L} size={180} ring />
+        )}
+        <div className="flex rounded-full bg-subtle p-1" role="group" aria-label="Preview">
+          {(["face", "body"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
+              className={cn("h-8 rounded-full px-3.5 text-small font-bold transition-colors", view === v ? "bg-elevated text-fg shadow-sm" : "text-fg-2 hover:text-fg")}
+            >
+              {v === "face" ? "Face" : "Full look"}
+            </button>
+          ))}
+        </div>
         <button
           type="button"
           onClick={shuffle}

@@ -1,0 +1,244 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { CreditIcon, StreakIcon } from "@/components/art/symbols";
+import { cn } from "@/lib/cn";
+import { useLearner } from "@/lib/learner-store";
+import { currentLesson, dailyXpGoal, liveStreak, missions, studiedToday } from "@/lib/progress";
+import { dayKey } from "@/lib/dates";
+import { weatherNames } from "@/lib/theme";
+import { useTheme } from "./preview";
+import { readClock, subscribeClock, WEATHER_ICON } from "./sky-chip";
+
+/**
+ * The Wisdawn Island: a live capsule in the middle of the top bar, like the Dynamic Island on a phone.
+ * It morphs between live activities (the clock and weather, today's goal, the streak, the next lesson, rewards
+ * waiting), bursts with "+XP" the moment points are earned, and opens into a live panel when tapped.
+ * Hover pauses it; it never moves with Calm motion.
+ */
+
+type Activity = { key: string; lead: ReactNode; text: ReactNode; label: string };
+
+function Ring({ value, size = 20, stroke = 3 }: { value: number; size?: number; stroke?: number }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgb(255 255 255 / 0.18)" strokeWidth={stroke} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="url(#island-ring)" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${c * Math.min(1, value)} ${c}`} />
+    </svg>
+  );
+}
+
+export function DynamicIsland({ className }: { className?: string }) {
+  const s = useLearner();
+  const { weather, phase } = useTheme();
+  const now = useSyncExternalStore(subscribeClock, readClock, () => "");
+  const [time, date] = now.split("|");
+  const [clock, ampm] = (time ?? "").split(" ");
+  const short = clock ? clock.replace(/:\d\d$/, "") : "";
+  const [index, setIndex] = useState(0);
+  const [hover, setHover] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [burst, setBurst] = useState<{ xp: number; n: number } | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const lastXp = useRef<number | null>(null);
+
+  const goal = dailyXpGoal(s?.profile ?? null);
+  const today = s ? (s.days[dayKey()]?.xp ?? 0) : 0;
+  const streak = s ? liveStreak(s) : 0;
+  const lit = s ? studiedToday(s) : false;
+  const next = useMemo(() => (s ? currentLesson(s) : null), [s]);
+  const ready = useMemo(() => {
+    if (!s) return 0;
+    const m = missions(s);
+    return [...m.daily, ...m.weekly, ...m.monthly].filter((x) => x.done && !x.claimed).length;
+  }, [s]);
+  const icon = phase === "night" && weather === "clear" ? "🌙" : WEATHER_ICON[weather];
+
+  const activities: Activity[] = [];
+  if (ready) activities.push({ key: "rewards", lead: <span className="text-[15px]">🎁</span>, text: `${ready} reward${ready > 1 ? "s" : ""} ready`, label: `${ready} rewards ready to claim` });
+  activities.push({
+    key: "clock",
+    lead: <span className="text-[15px] leading-none">{icon}</span>,
+    text: (
+      <span className="tabular">
+        {short}
+        <span className="ml-1 text-[10.5px] font-extrabold opacity-70">{ampm}</span>
+      </span>
+    ),
+    label: `${time}, ${weatherNames[weather]}`,
+  });
+  activities.push({
+    key: "goal",
+    lead: <Ring value={today / goal} />,
+    text: (
+      <span className="tabular">
+        {today}
+        <span className="opacity-60">/{goal} XP</span>
+      </span>
+    ),
+    label: `${today} of ${goal} XP today`,
+  });
+  activities.push({
+    key: "streak",
+    lead: <StreakIcon lit={lit} />,
+    text: streak ? `${streak}-day streak` : "Start a streak",
+    label: streak ? `${streak}-day streak` : "No streak yet",
+  });
+  if (next) activities.push({ key: "next", lead: <span className="island-dot" aria-hidden />, text: <span className="max-w-[150px] truncate">{next.title}</span>, label: `Next lesson: ${next.title}` });
+
+  const shown = burst
+    ? { key: `burst-${burst.n}`, lead: <span className="text-[15px]">✨</span>, text: <span className="island-burst-text">+{burst.xp} XP</span>, label: `You earned ${burst.xp} XP` }
+    : activities[index % activities.length];
+
+  // Move to the next activity every few seconds, unless the learner is looking at it.
+  useEffect(() => {
+    if (hover || open || burst) return;
+    const calm = document.documentElement.classList.contains("calm-motion") || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (calm) return;
+    const id = window.setInterval(() => setIndex((i) => i + 1), 6500);
+    return () => window.clearInterval(id);
+  }, [hover, open, burst]);
+
+  // Points just earned: show them for a moment.
+  const xp = s?.xp ?? null;
+  useEffect(() => {
+    const prev = lastXp.current;
+    lastXp.current = xp;
+    if (prev === null || xp === null || xp <= prev) return;
+    const gained = xp - prev;
+    const t1 = window.setTimeout(() => setBurst({ xp: gained, n: Date.now() }), 0);
+    const t2 = window.setTimeout(() => setBurst(null), 2800);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [xp]);
+
+  // Close the panel on Escape or a click elsewhere.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onDown = (e: PointerEvent) => {
+      if (root.current && !root.current.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onDown);
+    };
+  }, [open]);
+
+  if (!now) return <span className={cn("island h-9 w-[150px]", className)} aria-hidden />;
+
+  return (
+    <div ref={root} className={cn("relative", className)} onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
+      <svg width="0" height="0" className="absolute" aria-hidden>
+        <defs>
+          <linearGradient id="island-ring" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#ffd36b" />
+            <stop offset="1" stopColor="#ff7eb3" />
+          </linearGradient>
+        </defs>
+      </svg>
+      <motion.button
+        type="button"
+        layout
+        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls="island-panel"
+        aria-label={`${shown.label}. Open the live panel`}
+        className={cn("island flex h-9 items-center gap-2 overflow-hidden rounded-full pl-2.5 pr-3.5 text-small font-bold text-white", burst && "is-burst")}
+      >
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={shown.key}
+            className="flex items-center gap-2 whitespace-nowrap"
+            initial={{ opacity: 0, y: 8, filter: "blur(4px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
+            transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}
+          >
+            <span className="grid size-5 place-items-center">{shown.lead}</span>
+            {shown.text}
+          </motion.span>
+        </AnimatePresence>
+      </motion.button>
+
+      <AnimatePresence>
+        {open ? (
+          <motion.div
+            id="island-panel"
+            role="dialog"
+            aria-label="Live panel"
+            className="island island-panel absolute left-1/2 top-[calc(100%+10px)] z-50 w-[330px] rounded-[30px] p-4 text-white"
+            initial={{ opacity: 0, scaleX: 0.42, scaleY: 0.2, x: "-50%", y: -18 }}
+            animate={{ opacity: 1, scaleX: 1, scaleY: 1, x: "-50%", y: 0 }}
+            exit={{ opacity: 0, scaleX: 0.42, scaleY: 0.2, x: "-50%", y: -18 }}
+            transition={{ type: "spring", stiffness: 380, damping: 30 }}
+            style={{ transformOrigin: "50% 0%" }}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-display text-[34px] font-[700] leading-none tabular">
+                  {short}
+                  <span className="ml-1 text-[14px] font-extrabold opacity-70">{ampm}</span>
+                </p>
+                <p className="mt-1 text-small font-semibold text-white/65">{date}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-[28px] leading-none">{icon}</p>
+                <p className="mt-1 text-small font-semibold text-white/65">{weatherNames[weather]}</p>
+              </div>
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              <div className="island-tile">
+                <span className="relative grid place-items-center">
+                  <Ring value={today / goal} size={44} stroke={5} />
+                  <span className="absolute text-[11px] font-extrabold tabular">{Math.min(100, Math.round((today / goal) * 100))}%</span>
+                </span>
+                <span className="text-[11px] font-bold text-white/65">
+                  {today}/{goal} XP
+                </span>
+              </div>
+              <div className="island-tile">
+                <span className="grid h-11 place-items-center text-[26px]">
+                  <StreakIcon lit={lit} />
+                </span>
+                <span className="text-[11px] font-bold text-white/65">{streak ? `${streak}-day streak` : "No streak yet"}</span>
+              </div>
+              <div className="island-tile">
+                <span className="grid h-11 place-items-center">
+                  <CreditIcon />
+                </span>
+                <span className="text-[11px] font-bold text-white/65">{s?.quills ?? 0} credits</span>
+              </div>
+            </div>
+            {ready ? (
+              <Link href="/quests" onClick={() => setOpen(false)} className="mt-3 flex items-center justify-between rounded-2xl bg-white/10 px-3.5 py-2.5 text-small font-bold ring-1 ring-white/12 hover:bg-white/15">
+                <span>🎁 {ready} reward{ready > 1 ? "s" : ""} ready to claim</span>
+                <span aria-hidden>›</span>
+              </Link>
+            ) : null}
+            {next ? (
+              <Link href={`/lesson/${next.id}`} onClick={() => setOpen(false)} className="island-go mt-3 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 font-bold">
+                <span className="min-w-0">
+                  <span className="block text-[11px] font-extrabold tracking-wide text-white/75">CONTINUE</span>
+                  <span className="block truncate">{next.title}</span>
+                </span>
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-[#3b24c8]" aria-hidden>
+                  ▶
+                </span>
+              </Link>
+            ) : null}
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}

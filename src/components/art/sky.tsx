@@ -4,16 +4,16 @@
  * One sky, four times of day (set on <html data-phase> from the learner's clock):
  * the gradients cross-fade, the sun travels a real arc from sunrise on the left to
  * sunset on the right, and at night the moon crosses in its real phase among the stars.
- * Clouds are drawn by a WebGL shader (cloud-canvas.tsx) as they look in a photograph: soft
- * masses lit from the sun's side, with blue-grey bases and silver edges near the light. The
- * older SVG clouds stay underneath for devices without WebGL.
+ * On devices with WebGL our own sky engine (sky-canvas.tsx) draws all of it for real: the air
+ * scatters sunlight like the real atmosphere, the clouds are volumetric and lit by the sun or moon,
+ * and the river mirrors them. The CSS and SVG sky below stays for devices without WebGL.
  * A British city stands on the horizon with its river in front (see world.tsx), and
  * the weather (rain, snow, fog, storms, rainbows) is layered on top. Planes cross by
  * day.
  * All motion stops with Reduce motion.
  */
 
-import { CloudCanvas } from "./cloud-canvas";
+import { SkyCanvas } from "./sky-canvas";
 import { Moon } from "./moon";
 import { WeatherCanvas } from "./weather";
 import { World } from "./world";
@@ -430,7 +430,6 @@ export function Sky() {
         stars={STARS.near}
         className="stars parallax-near absolute -inset-8"
       />
-      <span className="comet" />
 
       <div className="parallax-far absolute inset-0">
         <div className="sun-pos">
@@ -444,6 +443,9 @@ export function Sky() {
         </div>
       </div>
 
+
+      <Cirrus />
+      <SkyCanvas />
       {/* A rainbow on some rainy days, opposite the sun */}
       <svg className="rainbow absolute" viewBox="0 0 1000 520" aria-hidden>
         {[
@@ -464,9 +466,7 @@ export function Sky() {
           />
         ))}
       </svg>
-
-      <Cirrus />
-      <CloudCanvas />
+      <span className="comet" />
       <div className="clouds parallax-far absolute inset-0">
         {BACK.map((c, i) => (
           <Cloud key={c.seed} c={c} className={`cl-b${i}`} />
