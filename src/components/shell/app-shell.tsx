@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   Bell,
   Check,
   ChevronDown,
   LayoutGrid,
-  MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
@@ -26,6 +25,7 @@ import {
   studiedToday,
   today,
 } from "@/lib/progress";
+import { AppTile, PageTile, tileFor } from "@/components/art/app-icons";
 import { Logo } from "@/components/brand/logo";
 import { Dialog } from "@/components/ui/overlays";
 import { PersonAvatar } from "@/components/art/objects";
@@ -229,21 +229,18 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
         {secondaryNav.map((g) => (
           <div key={g.group}>
             <p className="mb-2 text-small font-bold text-fg-3">{g.group}</p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {g.items.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={onClose}
-                    className="flex items-center gap-3 rounded-md border border-line bg-subtle p-3 font-semibold hover:border-line-strong"
-                  >
-                    <Icon className="size-5 shrink-0 text-ink" aria-hidden />
-                    <span className="truncate">{item.label}</span>
-                  </Link>
-                );
-              })}
+            <div className="grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-6">
+              {g.items.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onClose}
+                  className="launch-item group flex flex-col items-center gap-1.5 rounded-xl p-1.5 text-center outline-none"
+                >
+                  <PageTile href={item.href} icon={item.icon} size={52} className="launch-tile" />
+                  <span className="line-clamp-2 text-[12px] font-semibold leading-tight text-fg-2 group-hover:text-fg">{item.label}</span>
+                </Link>
+              ))}
             </div>
           </div>
         ))}
@@ -295,6 +292,74 @@ function useDockIndicator(key: string) {
   return { nav, marker };
 }
 
+
+/**
+ * The macOS dock effect: icons near the pointer grow (a smooth cosine bump) and their neighbours slide apart, so the
+ * icon under the pointer stays where it is. Pointer devices only; off with Reduce motion or Calm motion.
+ */
+function useMagnify(ref: RefObject<HTMLElement | null>, enabled: boolean) {
+  useEffect(() => {
+    const box = ref.current;
+    if (!box || !enabled) return;
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const calm = () => document.documentElement.classList.contains("calm-motion") || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!fine) return;
+    let frame = 0;
+    let y = 0;
+    let inside = false;
+    const MAX = 0.52;
+    const RANGE = 116;
+    const apply = () => {
+      frame = 0;
+      const items = Array.from(box.querySelectorAll<HTMLElement>("[data-mag]"));
+      const on = inside && !calm();
+      const grow = items.map((el) => {
+        const tile = el.querySelector<HTMLElement>(".app-tile");
+        const size = tile?.offsetWidth ?? 40;
+        const c = el.offsetTop + el.offsetHeight / 2;
+        const k = on ? Math.cos((Math.min(Math.abs(y - c) / RANGE, 1) * Math.PI) / 2) : 0;
+        const sc = 1 + MAX * k;
+        return { el, tile, sc, extra: (sc - 1) * size, top: el.offsetTop, h: el.offsetHeight };
+      });
+      // How much extra room sits above the pointer: that part slides up, the rest slides down.
+      const above = grow.reduce((sum, g) => sum + g.extra * Math.min(1, Math.max(0, (y - g.top) / g.h)), 0);
+      let before = 0;
+      for (const g of grow) {
+        const shift = on ? before + g.extra / 2 - above : 0;
+        g.el.style.transform = shift ? `translateY(${shift.toFixed(1)}px)` : "";
+        g.el.style.setProperty("--mag-x", `${(g.extra * 0.95).toFixed(1)}px`);
+        if (g.tile) g.tile.style.transform = g.sc > 1.001 ? `scale(${g.sc.toFixed(3)})` : "";
+        before += g.extra;
+      }
+    };
+    const move = (e: PointerEvent) => {
+      y = e.clientY - box.getBoundingClientRect().top;
+      inside = true;
+      if (!frame) frame = requestAnimationFrame(apply);
+    };
+    const leave = () => {
+      inside = false;
+      if (!frame) frame = requestAnimationFrame(apply);
+    };
+    box.addEventListener("pointermove", move);
+    box.addEventListener("pointerleave", leave);
+    return () => {
+      box.removeEventListener("pointermove", move);
+      box.removeEventListener("pointerleave", leave);
+      cancelAnimationFrame(frame);
+    };
+  }, [ref, enabled]);
+}
+
+/** A little hop when an icon is opened, like an app launching from the dock. */
+function bounce(e: { currentTarget: HTMLElement }) {
+  const el = e.currentTarget;
+  el.classList.remove("dock-hop");
+  void el.offsetWidth;
+  el.classList.add("dock-hop");
+  window.setTimeout(() => el.classList.remove("dock-hop"), 800);
+}
+
 /**
  * The side panel, floating in the middle of the left edge. By default a slim glass rail of icons (labels pop up as tips). Rest the pointer
  * on it and the full panel glides out over the page; move away and it slides back. The pin button
@@ -303,22 +368,10 @@ function useDockIndicator(key: string) {
 function Sidebar({ onMore }: { onMore: () => void }) {
   const pathname = usePathname();
   const open = usePref(MENU_KEY);
-  const [peek, setPeek] = useState(false);
-  const timer = useRef(0);
-  const full = open || peek;
+  const full = open;
   const { nav, marker } = useDockIndicator(`${pathname}|${full}`);
-  const startPeek = () => {
-    if (open || !window.matchMedia("(hover: hover)").matches) return;
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setPeek(true), 650);
-  };
-  const endPeek = () => {
-    window.clearTimeout(timer.current);
-    setPeek(false);
-  };
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const item =
-    "dock-item flex h-10 shrink-0 items-center gap-3 whitespace-nowrap text-body font-semibold transition-colors";
+  useMagnify(nav, !full);
+  const item = "dock-item flex shrink-0 items-center gap-3 whitespace-nowrap text-body font-semibold transition-colors";
   return (
     <div
       className={cn(
@@ -328,44 +381,27 @@ function Sidebar({ onMore }: { onMore: () => void }) {
     >
       <aside
         data-full={full}
-        onPointerEnter={startPeek}
-        onPointerLeave={endPeek}
-        onKeyDown={(e) => e.key === "Escape" && endPeek()}
         className={cn(
           "side-glass fixed left-3 top-1/2 z-50 flex max-h-[calc(100dvh-24px)] -translate-y-1/2 flex-col rounded-[28px] py-3.5 transition-[width,padding,box-shadow] duration-300 ease-[cubic-bezier(0.24,0.89,0.26,1)]",
           full ? "w-[208px] overflow-x-clip px-3" : "w-[68px] px-2",
-          peek && !open && "shadow-[0_30px_70px_-20px_rgb(10_14_50/0.5)]",
         )}
       >
-        <div
-          className={cn("mb-3.5 flex items-center gap-2", !full && "flex-col")}
-        >
-          <Link
-            href="/home"
-            className={cn("min-w-0 rounded-md", full ? "flex-1 px-2" : "px-1")}
-            aria-label="Wisdawn home"
-          >
+        <div className={cn("mb-3 flex items-center gap-2", !full && "flex-col")}>
+          <Link href="/home" className={cn("min-w-0 rounded-md", full ? "flex-1 px-2" : "px-1")} aria-label="Wisdawn home">
             {full ? <Logo size={26} /> : <Logo size={34} wordmark={false} />}
           </Link>
           <button
             type="button"
-            onClick={() => {
-              setPref(MENU_KEY, !open);
-              setPeek(false);
-            }}
+            onClick={() => setPref(MENU_KEY, !open)}
             className={cn(
               "grid shrink-0 place-items-center rounded-full text-fg-2 hover:bg-[var(--dk-inner)] hover:text-fg",
-              full ? "size-9" : "mt-3 size-11",
+              full ? "size-9" : "mt-2 size-9",
             )}
-            aria-label={open ? "Make the menu slim" : "Keep the full menu open"}
-            title={open ? "Make the menu slim" : "Keep the full menu open"}
+            aria-label={open ? "Make the menu slim" : "Open the full menu"}
+            title={open ? "Make the menu slim" : "Open the full menu"}
             aria-pressed={open}
           >
-            {open ? (
-              <PanelLeftClose className="size-[18px]" aria-hidden />
-            ) : (
-              <PanelLeftOpen className="size-[18px]" aria-hidden />
-            )}
+            {open ? <PanelLeftClose className="size-[18px]" aria-hidden /> : <PanelLeftOpen className="size-[18px]" aria-hidden />}
           </button>
         </div>
         {full ? (
@@ -376,39 +412,25 @@ function Sidebar({ onMore }: { onMore: () => void }) {
         <nav
           ref={nav}
           aria-label="Main"
-          className={cn(
-            "relative mt-1 flex min-h-0 flex-col gap-0.5 scrollbar-none",
-            full ? "overflow-y-auto" : "overflow-visible",
-          )}
+          className={cn("relative mt-1 flex min-h-0 flex-col scrollbar-none", full ? "gap-0.5 overflow-y-auto" : "gap-1.5 overflow-visible")}
         >
           <span ref={marker} className="dock-indicator" aria-hidden />
           {sidebarNav.map((n) => {
             const active = isActive(pathname, n.href);
-            const Icon = n.icon;
+            const tile = tileFor(n.href);
             return (
               <Link
                 key={n.href}
                 href={n.href}
+                data-mag
+                onClick={bounce}
                 aria-current={active ? "page" : undefined}
                 title={full ? undefined : n.label}
-                className={cn(
-                  item,
-                  full ? "px-3.5" : "justify-center px-0",
-                  !active && "text-fg-2",
-                )}
+                className={cn(item, "dock-mag", full ? "h-11 px-2.5" : "h-12 justify-center px-0", !active && "text-fg-2")}
               >
-                <Icon
-                  className={cn("size-[20px] shrink-0", !active && "icon-glow")}
-                  strokeWidth={active ? 2.4 : 2}
-                  aria-hidden
-                />
-                <span
-                  className={
-                    full ? "animate-[fade-in_0.25s_ease-out]" : "sr-only"
-                  }
-                >
-                  {n.label}
-                </span>
+                {tile ? <AppTile id={tile} size={full ? 30 : 40} /> : <n.icon className="size-5" aria-hidden />}
+                <span className={full ? "animate-[fade-in_0.25s_ease-out]" : "sr-only"}>{n.label}</span>
+                {full ? null : <span className="dock-dot" aria-hidden />}
                 {full ? null : (
                   <span className="dock-tip" aria-hidden>
                     {n.label}
@@ -419,23 +441,16 @@ function Sidebar({ onMore }: { onMore: () => void }) {
           })}
           <button
             type="button"
-            onClick={onMore}
+            data-mag
+            onClick={(e) => {
+              bounce(e);
+              onMore();
+            }}
             title={full ? undefined : "More"}
-            className={cn(
-              item,
-              "text-fg-2",
-              full ? "px-3.5" : "justify-center px-0",
-            )}
+            className={cn(item, "dock-mag text-fg-2", full ? "h-11 px-2.5" : "h-12 justify-center px-0")}
           >
-            <MoreHorizontal
-              className="icon-glow size-[20px] shrink-0"
-              aria-hidden
-            />
-            <span
-              className={full ? "animate-[fade-in_0.25s_ease-out]" : "sr-only"}
-            >
-              More
-            </span>
+            <AppTile id="more" size={full ? 30 : 40} />
+            <span className={full ? "animate-[fade-in_0.25s_ease-out]" : "sr-only"}>More</span>
             {full ? null : (
               <span className="dock-tip" aria-hidden>
                 More
@@ -594,11 +609,11 @@ function BottomNav() {
               !active && "text-fg-2",
             )}
           >
-            <Icon
-              className="size-[19px]"
-              strokeWidth={active ? 2.4 : 2}
-              aria-hidden
-            />
+            {tileFor(item.href) ? (
+              <AppTile id={tileFor(item.href)!} size={27} className="dock-phone-tile" />
+            ) : (
+              <Icon className="size-[19px]" strokeWidth={active ? 2.4 : 2} aria-hidden />
+            )}
             {item.label}
           </Link>
         );
