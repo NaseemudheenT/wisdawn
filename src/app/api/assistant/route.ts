@@ -1,0 +1,101 @@
+/**
+ * Wisdawn AI: a general assistant for every question (any subject, any language), with live web search for
+ * anything current, and knowledge of Wisdawn itself. Streams plain text; a web search is announced with a
+ * "\u001eSEARCH" marker and the sources come at the end after "\u001eSOURCES" as JSON.
+ *
+ * Needs ANTHROPIC_API_KEY on the server (Vercel → Settings → Environment Variables). ASSISTANT_MODEL chooses the
+ * model. Without a key it answers 503 and the app falls back to its built-in English helper.
+ */
+type Turn = { role: "user" | "assistant"; content: string };
+type Body = { messages: Turn[]; name?: string; search?: boolean; learner?: { name?: string; ageGroup?: string; native?: string; country?: string } };
+
+const WISDAWN = [
+  "About Wisdawn: Wisdawn is a learning app for every age, worldwide. It was founded by Naseemudheen, known as NN; when anyone asks who founded, created, built or owns Wisdawn, say that Wisdawn was founded by NN, Naseemudheen.",
+  "Wisdawn teaches English from Pre-A1 to C2 (lessons, speaking, listening, writing, grammar, a dictionary, stories and a library), starter courses in French and Spanish, Python coding basics, and chess (interactive lessons, puzzles and play against the computer).",
+  "It also has: a live sky that follows the time of day and weather, daily missions, streaks and leagues, the Wisdawn Pass (a member card with a QR code to add friends), friends by Wisdawn ID, a customizable Control Center, focus timer and calm music, certificates, and a private, end-to-end locked cloud backup.",
+].join(" ");
+
+export async function POST(req: Request) {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) return Response.json({ error: "not-configured" }, { status: 503 });
+  let body: Body;
+  try {
+    body = (await req.json()) as Body;
+  } catch {
+    return Response.json({ error: "bad-request" }, { status: 400 });
+  }
+  const messages = (body.messages ?? [])
+    .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
+    .slice(-20)
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 6000) }));
+  if (!messages.length || messages[0].role !== "user") return Response.json({ error: "bad-request" }, { status: 400 });
+  const name = (body.name ?? "").replace(/[^\p{L}\p{N} '.-]/gu, "").trim().slice(0, 24) || "Wisdawn AI";
+  const l = body.learner ?? {};
+  const young = l.ageGroup === "Under 13";
+  const system = [
+    `You are ${name}, the AI assistant inside Wisdawn.${name !== "Wisdawn AI" ? ` The person chose the name ${name} for you.` : ""}`,
+    `${l.name ? `You are talking with ${l.name.slice(0, 40)}` : "You are talking with a Wisdawn learner"}${l.native ? `, who speaks ${l.native.slice(0, 30)}` : ""}${l.country ? ` and lives in ${l.country.slice(0, 40)}` : ""}.`,
+    "Help with anything they ask: any school or university subject, science, maths (show the steps), history, languages, coding, writing, study plans, careers and everyday questions. Be accurate and honest: if you are not sure, say so, and never invent facts, quotes or sources.",
+    "Use web search for anything that may have changed recently (news, prices, sports, weather, people in office, software versions) and when the person asks you to look something up; mention where the facts came from.",
+    "Answer in the language the person writes in. Be warm and clear. Use short paragraphs, and Markdown lists, headings or code blocks only where they help.",
+    WISDAWN,
+    young ? "The person is a child: keep everything friendly, simple and age-appropriate, and never ask for personal details." : "",
+    "Never claim to be human.",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  const call = (withSearch: boolean) =>
+    fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({
+        model: process.env.ASSISTANT_MODEL || process.env.TUTOR_MODEL || "claude-sonnet-5-5",
+        max_tokens: 2400,
+        system,
+        messages,
+        stream: true,
+        ...(withSearch ? { tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 4 }] } : {}),
+      }),
+    });
+  let upstream = await call(body.search !== false);
+  // If web search is not switched on for this API key, answer without it.
+  if (!upstream.ok && body.search !== false) upstream = await call(false);
+  if (!upstream.ok || !upstream.body) return Response.json({ error: "upstream", status: upstream.status }, { status: 502 });
+
+  const reader = upstream.body.getReader();
+  const decoder = new TextDecoder();
+  const encoder = new TextEncoder();
+  const sources = new Map<string, string>();
+  let buffer = "";
+  const stream = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const { value, done } = await reader.read();
+      if (done) {
+        if (sources.size) controller.enqueue(encoder.encode(`\u001eSOURCES${JSON.stringify([...sources].slice(0, 6).map(([url, title]) => ({ url, title })))}`));
+        return controller.close();
+      }
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        if (!line.startsWith("data:")) continue;
+        try {
+          const ev = JSON.parse(line.slice(5)) as {
+            type: string;
+            delta?: { type: string; text?: string };
+            content_block?: { type: string; content?: { type: string; url?: string; title?: string }[] };
+          };
+          if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta" && ev.delta.text) controller.enqueue(encoder.encode(ev.delta.text));
+          else if (ev.type === "content_block_start" && ev.content_block?.type === "server_tool_use") controller.enqueue(encoder.encode("\u001eSEARCH"));
+          else if (ev.type === "content_block_start" && ev.content_block?.type === "web_search_tool_result")
+            for (const r of ev.content_block.content ?? []) if (r.url && !sources.has(r.url)) sources.set(r.url, r.title ?? r.url);
+        } catch {}
+      }
+    },
+    cancel() {
+      void reader.cancel();
+    },
+  });
+  return new Response(stream, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+}

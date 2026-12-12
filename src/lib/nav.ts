@@ -27,6 +27,7 @@ import {
   ShieldCheck,
   Wrench,
   Users,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 
@@ -53,6 +54,7 @@ export const sidebarNav: NavItem[] = [
   { href: "/learn", label: "Learn", icon: MapIcon },
   { href: "/practice", label: "Practice", icon: Dumbbell },
   { href: "/speak", label: "Speak", icon: Mic },
+  { href: "/assistant", label: "Wisdawn AI", icon: Sparkles },
   { href: "/books", label: "Library", icon: Library },
   { href: "/tools", label: "Tools", icon: Wrench },
 ];
