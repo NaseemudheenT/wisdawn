@@ -156,3 +156,10 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Spanish (`src/data/spanish.ts`) in Madrid; Coding (`src/data/coding.ts`) in a tech city; new skylines in `world.tsx`.
 - Lesson player: a code style (typewriter face, kept indentation, no listen buttons), translation text marked with its language.
 - Checked: typecheck, lint, every question answerable in all three courses, 45 code snippets run in Python 3 and compared with the answers, build, 337 pages 0 problems, one lesson of each course played in the browser.
+
+## 2026-12-12: Liquid glass and the Daylight Dial
+
+- `src/components/ui/daylight-dial.tsx`: the owner's chosen Daylight Dial (credit kept). Small changes to pass this project's checks: onProgress removed from the inherited div props, the frame loop's settings refreshed after render, size taken from props without setting state in an effect, typed roundRect.
+- `src/components/shell/theme-dial.tsx` wraps it for the app theme; used in the Control Center sky tile (with an Auto chip) and in Settings → Appearance.
+- Liquid glass: new --lg-* tokens, the glass utility, the floating menu, top bar and Control Center, and liquid button variants in `button.tsx`.
+- Checked: typecheck, lint, content, build, 337 pages 0 problems, the setup journey, the dial switching day to night and back in the browser.

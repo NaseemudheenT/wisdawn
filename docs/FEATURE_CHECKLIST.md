@@ -180,3 +180,9 @@ Design and animation (25)
 - [x] 83. Code lessons show code in a typewriter face with indentation kept, and programs to put in order line by line
 - [x] 84. Tech city skyline for Coding: glass towers, data dome, cable bridge
 - [x] 85. All short courses share one engine: lessons open one at a time, unit reviews (70%) open the next unit, each course has its own guide character
+
+## Liquid glass and the Daylight Dial (12 Dec 2026)
+
+- [x] 86. Daylight Dial day/night switch (Louis Studios component) in the Control Center and in Settings → Appearance; Auto chip gives control back to the clock
+- [x] 87. Liquid glass panels everywhere: clearer frosted fill, a bright rim of light along the top, corner sheen and depth (day and night)
+- [x] 88. Coloured liquid-glass buttons: violet, clear, tinted, gold, red and green; solid fallback for people who turn on reduced transparency
