@@ -4,16 +4,15 @@
  * One sky, four times of day (set on <html data-phase> from the learner's clock):
  * the gradients cross-fade, the sun travels a real arc from sunrise on the left to
  * sunset on the right, and at night the moon crosses in its real phase among the stars.
- * Clouds are drawn by a WebGL shader (cloud-canvas.tsx) as they look in a photograph: soft
- * masses lit from the sun's side, with blue-grey bases and silver edges near the light. The
- * older SVG clouds stay underneath for devices without WebGL.
- * A British city stands on the horizon with its river in front (see world.tsx), and
- * the weather (rain, snow, fog, storms, rainbows) is layered on top. Planes cross by
- * day.
+ * The clouds are the original Wisdawn clouds: soft, natural masses shaped by fractal noise,
+ * lit on top and shaded underneath, drifting with the wind (the owner chose these over the
+ * later shader clouds).
+ * Each course's city stands on the horizon with its living river and street in front (see
+ * world.tsx), and the weather (rain, snow, fog, storms, rainbows) is layered on top. Planes,
+ * birds and shooting stars cross the sky.
  * All motion stops with Reduce motion.
  */
 
-import { CloudCanvas } from "./cloud-canvas";
 import { Moon } from "./moon";
 import { WeatherCanvas } from "./weather";
 import { World } from "./world";
@@ -499,7 +498,6 @@ export function Sky() {
       </div>
 
       <Cirrus />
-      <CloudCanvas />
       <div className="clouds parallax-far absolute inset-0">
         {BACK.map((c, i) => (
           <Cloud key={c.seed} c={c} className={`cl-b${i}`} />

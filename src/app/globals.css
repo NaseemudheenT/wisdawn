@@ -834,8 +834,8 @@ html.calm-motion .comet { display: none !important; }
 
 /* When the WebGL river is running it draws the waves, the sky and the glitter itself */
 
-/* The city holds still: only the clouds (and the water) move */
-.eye-spin, .bus-drive, .w-win, .w-win * , .lamp-glow { animation: none !important; }
+/* The city is alive: the Eye turns, the bus crosses the bridge and windows light up; Calm motion holds it still. */
+html.calm-motion :is(.eye-spin, .bus-drive, .w-win, .w-win *) { animation-play-state: paused; }
 /* Festival card: soft points of light */
 .festive-lights { background-image: radial-gradient(2px 2px at 12% 30%, rgb(255 255 255 / 0.8), transparent), radial-gradient(2px 2px at 28% 70%, rgb(255 236 170 / 0.8), transparent), radial-gradient(3px 3px at 48% 22%, rgb(255 255 255 / 0.6), transparent), radial-gradient(2px 2px at 66% 60%, rgb(255 236 170 / 0.8), transparent), radial-gradient(3px 3px at 84% 26%, rgb(255 255 255 / 0.7), transparent), radial-gradient(2px 2px at 92% 76%, rgb(255 236 170 / 0.7), transparent); opacity: 0.8; }
 
@@ -1093,8 +1093,7 @@ html.calm-motion .castle-flag { animation: none; }
 
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
-/* With the WebGL clouds running, the SVG clouds step aside. */
-.sky[data-gl-clouds] :is(.clouds, .wx-clouds, .cirrus) { display: none; }
+/* With the WebGL river running, it draws the ripples, glitter and sky itself. */
 .water[data-gl] :is(.water-ripples, .glitter, .water-sky) { display: none; }
 .water[data-gl] .water-reflection { opacity: 0.42; mix-blend-mode: normal; }
 .water[data-gl] .water-reflection-2 { opacity: 0.22; }
@@ -1236,16 +1235,13 @@ html:is([data-weather="rain"], [data-weather="storm"], [data-weather="snow"], [d
 .sail-by { top: 4%; animation: sail-by 150s linear 25s infinite both; }
 .sail-by .bob { animation-duration: 4.2s; }
 @keyframes sail-by { from { transform: translateX(calc(100vw + 40px)) scale(0.8); } to { transform: translateX(-60px) scale(0.8); } }
-.swans { top: 50%; animation: swans 200s linear infinite; }
-.swans .bob { animation-duration: 2.6s; }
-@keyframes swans { 0% { transform: translateX(8vw); } 50% { transform: translateX(34vw); } 100% { transform: translateX(8vw); } }
 .wake { stroke: rgb(255 255 255 / 0.55); stroke-dasharray: 6 5; animation: wake 1.4s linear infinite; }
 @keyframes wake { to { stroke-dashoffset: -22; } }
 .boat-win { fill: #8fa6c8; transition: fill 2s; }
 .boat-light { fill: #4cff8a; opacity: 0; }
 html.dark .boat-win { fill: #ffd98a; filter: drop-shadow(0 0 2px rgb(255 200 110 / 0.9)); }
 html.dark .boat-light { opacity: 1; filter: drop-shadow(0 0 3px #4cff8a); }
-html:is([data-weather="storm"], [data-weather="snow"]) :is(.sail-by, .swans) { display: none; }
+html:is([data-weather="storm"], [data-weather="snow"]) .sail-by { display: none; }
 /* Lanterns drift on the water after dark. */
 .lantern { position: absolute; display: none; width: 6px; height: 8px; border-radius: 2px 2px 3px 3px; background: linear-gradient(#ffe7a8, #ff9a3c); box-shadow: 0 0 8px 3px rgb(255 170 70 / 0.55); animation: lantern-drift 120s linear infinite, bob 3s ease-in-out infinite; }
 .lantern-glow { position: absolute; left: -8px; top: 9px; width: 22px; height: 10px; border-radius: 50%; background: radial-gradient(rgb(255 180 90 / 0.5), transparent 70%); }
@@ -1297,3 +1293,29 @@ html[data-season="autumn"] .willow-leaves { fill: #c08a2e; }
 @keyframes pole { 0%, 100% { rotate: 0deg; } 50% { rotate: 6deg; } }
 html.calm-motion :is(.flame, .torch-glow, .drone, .rotor, .willow-leaves, .banner-cloth, .oar, .punt-pole) { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { :is(.flame, .torch-glow, .drone, .rotor, .willow-leaves, .banner-cloth, .oar, .punt-pole) { animation: none; } }
+
+/* Island: a little equaliser while calm music plays. */
+.island-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.island-eq i { display: block; width: 3px; border-radius: 2px; background: #fff; animation: eq 0.9s ease-in-out infinite alternate; }
+.island-eq i:nth-child(1) { height: 6px; } .island-eq i:nth-child(2) { height: 12px; animation-delay: -0.3s; } .island-eq i:nth-child(3) { height: 8px; animation-delay: -0.6s; }
+@keyframes eq { from { transform: scaleY(0.35); } to { transform: scaleY(1); } }
+.island-eq i { transform-origin: bottom; }
+@media (prefers-reduced-motion: reduce) { .island-eq i { animation: none; } }
+
+/* Traffic on the riverside road, behind the lamps. */
+.traffic { position: absolute; left: 0; right: 0; bottom: 5px; height: 16px; pointer-events: none; }
+.vehicle { position: absolute; left: 0; bottom: 0; will-change: transform; animation-timing-function: linear; animation-iteration-count: infinite; }
+.vehicle-r { animation-name: drive-r; }
+.vehicle-l { animation-name: drive-l; bottom: 2px; opacity: 0.92; scale: 0.88; }
+@keyframes drive-r { from { transform: translateX(-60px); } to { transform: translateX(calc(100vw + 60px)); } }
+@keyframes drive-l { from { transform: translateX(calc(100vw + 60px)); } to { transform: translateX(-60px); } }
+.car-win { fill: color-mix(in oklab, var(--w-near) 35%, #cfe0f5); }
+html.dark .car-win { fill: #ffe3a0; opacity: 0.85; }
+.headlight { fill: #fff3c4; }
+.taillight { fill: #d8302b; }
+html.dark .headlight { fill: #fff8d8; filter: drop-shadow(0 0 2px #ffe9a0) drop-shadow(2px 0 3px #ffe9a0); }
+html.dark .taillight { fill: #ff4d4d; filter: drop-shadow(0 0 2px #ff4d4d); }
+.pod-strip { fill: #2fd0ff; }
+html.dark .pod-strip { filter: drop-shadow(0 0 3px #2fd0ff); }
+html.calm-motion .vehicle { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .vehicle { animation: none; display: none; } }

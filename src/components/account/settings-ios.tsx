@@ -33,7 +33,7 @@ import { useAccounts } from "@/lib/accounts";
 import { NotificationsGroup, PrivacyGroup } from "./settings-extra";
 import { CloudGroup } from "./cloud-group";
 import { PersonAvatar } from "@/components/art/avatar";
-import { useTheme } from "@/components/shell/preview";
+import { ThemeToggle, useTheme } from "@/components/shell/preview";
 import { useToast, Dialog } from "@/components/ui/overlays";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/fields";
@@ -54,7 +54,6 @@ import {
 } from "@/lib/theme";
 import { setAmbient, useAmbient } from "@/components/studio/ambient";
 import { MOTION_KEY, TEXT_KEY, setPref, usePref } from "@/lib/prefs";
-import { ThemeDial } from "@/components/shell/theme-dial";
 
 /* Building blocks, in the manner of iOS Settings ---------------------------------- */
 
@@ -395,7 +394,9 @@ export function SettingsView() {
           open={open === "theme"}
         >
           <div className="mb-3 flex justify-center">
-            <ThemeDial size={200} />
+            <span className="block h-[72px] w-[172px]">
+              <ThemeToggle className="origin-top-left scale-200" />
+            </span>
           </div>
           <Choices
             label="Sky and theme"

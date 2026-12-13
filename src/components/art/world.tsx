@@ -944,9 +944,9 @@ export function World() {
   useTowerClock();
   // The place follows the course (London for English, the royal castle for Chess), unless a city
   // was chosen in the Control Center.
-  const course = courseFor(usePathname()).scene;
-  const choice = useScene();
-  const place = choice === "auto" ? course : choice;
+  const course = courseFor(usePathname());
+  const choice = useScene(course.id);
+  const place = choice === "auto" ? course.scene : choice;
   return (
     <div
       className="world pointer-events-none absolute inset-x-0 bottom-0"

@@ -115,6 +115,17 @@ export type SkyState = {
   pos: ReturnType<typeof celestial>;
 };
 
+/** The real local weather, if the learner turned it on and it is less than three hours old. */
+function liveWeatherNow(): Weather | null {
+  try {
+    if (typeof localStorage === "undefined") return null;
+    const v = JSON.parse(localStorage.getItem("wisdawn-live-weather") ?? "null") as { at: number; weather: Weather } | null;
+    return v && Date.now() - v.at < 3 * 60 * 60 * 1000 ? v.weather : null;
+  } catch {
+    return null;
+  }
+}
+
 export function resolveSky(choice: ThemeChoice, weatherChoice: WeatherChoice, placeChoice: PlaceChoice, now: Date): SkyState {
   const timePhase = phaseAt(now.getHours());
   let phase: Phase = timePhase;
@@ -122,7 +133,7 @@ export function resolveSky(choice: ThemeChoice, weatherChoice: WeatherChoice, pl
   else if (choice === "dark") phase = "night";
   else if (choice !== "auto") phase = choice;
   const dark = phase === "evening" || phase === "night";
-  const weather = weatherChoice === "auto" ? weatherOn(now) : weatherChoice;
+  const weather = weatherChoice === "auto" ? (liveWeatherNow() ?? weatherOn(now)) : weatherChoice;
   const place = placeChoice === "auto" ? placeOn(now) : placeChoice;
   const pos = celestial(phase);
   return {
@@ -190,7 +201,7 @@ if(t==='light')p='day';else if(t==='dark')p='night';else if(t!=='auto')p=t;
 var M=function(a,b){return((a%b)+b)%b};
 var day=Math.floor(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5);
 var P=${JSON.stringify(WEATHER_PATTERN)},Q=${JSON.stringify(PLACE_ORDER)};
-var mo=n.getMonth(),win=mo===11||mo<=1;if(w==='auto'||P.indexOf(w)<0){w=P[M(Math.floor(day/2),P.length)];if(w==='snow'&&!win)w='clear';}
+var mo=n.getMonth(),win=mo===11||mo<=1;if(w==='auto'||P.indexOf(w)<0){w=P[M(Math.floor(day/2),P.length)];if(w==='snow'&&!win)w='clear';try{var lw=JSON.parse(L.getItem('wisdawn-live-weather')||'null');if(lw&&Date.now()-lw.at<108e5&&['clear','cloudy','rain','snow','fog','storm'].indexOf(lw.weather)>=0)w=lw.weather;}catch(e){}}
 if(pl==='auto'||Q.indexOf(pl)<0)pl=Q[M(day,Q.length)];
 if(p!==tp)hf=p==='morning'?8:p==='day'?13:p==='evening'?18.5:23.5;
 
