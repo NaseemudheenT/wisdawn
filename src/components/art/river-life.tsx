@@ -1,8 +1,8 @@
 import type { Scene } from "@/lib/courses";
 
 /**
- * Life on the river: a tour boat with lit windows and a wake, a little sailing boat, a pair of swans
- * and, after dark, floating lanterns. Everything bobs on the waves and is mirrored in the water.
+ * Life on the river: each place's own boats (tour boat, bateau-mouche, rowing boats, royal barge, punts)
+ * with lit windows and wakes, a little sailing boat and, after dark, floating lanterns. Everything bobs on the waves and is mirrored in the water.
  * The boat takes the colours of the course's city. Pure CSS animation; it pauses with Calm motion and
  * hides when "Live details" is off.
  */
@@ -113,18 +113,6 @@ function Sailboat() {
   );
 }
 
-function Swan({ flip = false }: { flip?: boolean }) {
-  return (
-    <svg viewBox="0 0 30 22" className={flip ? "block h-full w-full -scale-x-100" : "block h-full w-full"}>
-      <path d="M3 16 Q6 10 15 12 Q22 13 27 11 Q25 18 16 19 Q7 20 3 16 Z" fill="#fbfbf8" />
-      <path d="M8 13.5 Q7 6 11 3.2 Q13.6 1.6 14.6 3.6" fill="none" stroke="#fbfbf8" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M14.4 3.4 L17 4.4 L14.6 5" fill="#f08a24" />
-      <circle cx={12.9} cy={3.4} r={0.6} fill="#20222e" />
-      <path d="M14 14.6 Q19 13.4 23 12.4" stroke="#e5e6ee" strokeWidth="1" fill="none" />
-    </svg>
-  );
-}
-
 function Floating({ className, children, w, h }: { className: string; children: React.ReactNode; w: number; h: number }) {
   return (
     <div className={`life river-float ${className}`} style={{ width: w, height: h }}>
@@ -183,14 +171,6 @@ export function RiverLife({ scene }: { scene: Scene }) {
           <Rowboat colour={scene === "madrid" ? "#2f7fbf" : "#2f6b4c"} />
         </Floating>
       ) : null}
-      <Floating className="swans" w={42} h={16}>
-        <div className="flex h-full gap-1.5">
-          <Swan />
-          <span className="w-4 shrink-0 pt-1">
-            <Swan />
-          </span>
-        </div>
-      </Floating>
       {[0, 1, 2, 3, 4].map((i) => (
         <span key={i} className={`life lantern lantern-${i}`}>
           <span className="lantern-glow" />

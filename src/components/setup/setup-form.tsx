@@ -9,7 +9,7 @@ import {
 } from "@/lib/audience";
 import { setPref, TEXT_KEY } from "@/lib/prefs";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowRight,
   Briefcase,
@@ -23,7 +23,8 @@ import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { GlowIcon, type GlowTone } from "@/components/art/objects";
 import { AvatarEditor, type AvatarLook } from "@/components/art/avatar";
-import { addPasskey, currentAccountId, ensureAccounts, handleError, passkeySupported, setHandle as setAccountHandle, suggestHandle, useAccounts } from "@/lib/accounts";
+import { addPasskey, currentAccountId, ensureAccounts, fixId, passkeySupported, previewId, useAccounts } from "@/lib/accounts";
+import { idNamePart, OWNER_ID } from "@/lib/wisdawn-id";
 import { FaceIdGlyph } from "@/components/account/face-id";
 import {
   dayKey,
@@ -267,9 +268,14 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
   const [lookTouched, setLookTouched] = useState(Boolean(initial));
   const accounts = useAccounts();
   const me = accounts.list.find((a) => a.id === accounts.current);
-  const [handle, setHandle] = useState(me?.handle ?? (initial?.name ? suggestHandle(initial.name) : ""));
-  const [handleEdited, setHandleEdited] = useState(Boolean(me?.handle));
-  const handleProblem = handleError(handle);
+  // The Wisdawn ID is made by Wisdawn from the first name and two words; it cannot be edited.
+  const namePart = idNamePart(name || initial?.name || me?.name || "");
+  const handle = useMemo(
+    () => (me ? previewId(me.id, namePart) : ""),
+    // A new ID only when the first name itself changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [me?.id, me?.handle, me?.idReserved, namePart],
+  );
   const hasPasskey = Boolean(me?.passkey);
   const [passkeyOk, setPasskeyOk] = useState(false);
   const [protect, setProtect] = useState(true);
@@ -337,7 +343,7 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
   const finish = async () => {
     if (!ready) return;
     const acct = currentAccountId() || ensureAccounts()[0].id;
-    setAccountHandle(acct, handle, name.trim());
+    fixId(acct, name.trim(), handle || previewId(acct, name.trim()));
     if (protect && passkeyOk && !hasPasskey) {
       try {
         await addPasskey(acct);
@@ -390,35 +396,26 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value.slice(0, 24));
-                  if (!handleEdited) setHandle(e.target.value.trim() ? suggestHandle(e.target.value) : "");
                 }}
                 autoComplete="given-name"
                 placeholder="Your first name"
                 required
               />
             </label>
-            <label className="grid gap-1.5 sm:col-span-2">
+            <div className="grid gap-1.5 sm:col-span-2">
               <span className="text-small font-bold">Your Wisdawn ID</span>
-              <span className="flex items-center gap-2 rounded-md border-2 border-line bg-subtle px-4 focus-within:border-ink">
+              <span className="flex items-center gap-2 rounded-md border-2 border-line bg-subtle px-4 py-2.5" aria-live="polite">
                 <span className="font-bold text-ink" aria-hidden>
                   @
                 </span>
-                <input
-                  className="h-11 min-w-0 flex-1 bg-transparent text-body font-bold text-fg outline-none"
-                  value={handle}
-                  onChange={(e) => {
-                    setHandle(e.target.value.toLowerCase().replace(/\s+/g, ".").slice(0, 24));
-                    setHandleEdited(true);
-                  }}
-                  aria-describedby="id-help"
-                  autoComplete="username"
-                  spellCheck={false}
-                />
+                <span className="min-w-0 flex-1 truncate text-body font-bold text-fg">{handle || "made from your first name"}</span>
+                {handle === OWNER_ID ? <span className="rounded-full bg-[#ffd36b] px-2 py-0.5 text-caption font-bold text-[#5a3a00]">Owner</span> : null}
               </span>
-              <span id="id-help" className={cn("text-small", handle && handleProblem ? "font-bold text-bad" : "text-fg-3")}>
-                {handle && handleProblem ? handleProblem : "Made from your name. Letters and . _ - ~ only, no numbers. Your name is your identity."}
+              <span className="text-small text-fg-3">
+                Made for you by Wisdawn from your first name and two words, so nobody else has the same one. It never changes.
+                {me?.idReserved ? " Reserved for you on every device." : " It is reserved worldwide when you sign in to your Wisdawn account."}
               </span>
-            </label>
+            </div>
             {passkeyOk && !hasPasskey ? (
               <label className="flex items-center gap-3 rounded-xl border-2 border-line bg-subtle p-3 sm:col-span-2">
                 <FaceIdGlyph state="idle" size={40} />

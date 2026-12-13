@@ -84,21 +84,40 @@ const CRESTS = `url("data:image/svg+xml;utf8,${encodeURIComponent(
   "<svg xmlns='http://www.w3.org/2000/svg' width='84' height='44' viewBox='0 0 84 44'><g fill='white'><path d='M14 5l2.6 6 6.4.5-4.9 4.1 1.5 6.2L14 18.5l-5.6 3.3 1.5-6.2L5 11.5l6.4-.5z' fill-opacity='.9'/><text x='30' y='38' font-family='Georgia,serif' font-size='6.5' letter-spacing='1.1' fill-opacity='.75'>WISDAWN</text></g></svg>",
 )}")`;
 
-function QrMark({ text, className }: { text: string; className?: string }) {
+/**
+ * The scan code: a QR code made of round dots with rounded corner eyes and the learner's own avatar in the
+ * middle, like a Snapcode. High error correction keeps it scannable with the avatar on top.
+ */
+function QrMark({ text, className, name, look }: { text: string; className?: string; name: string; look?: AvatarLook }) {
   const cells = useMemo(() => {
-    const q = QRCode.create(text, { errorCorrectionLevel: "M" });
+    const q = QRCode.create(text, { errorCorrectionLevel: "H" });
     const n = q.modules.size;
+    const hole = Math.floor(n * 0.3) | 1;
+    const h0 = Math.floor((n - hole) / 2);
+    const inEye = (x: number, y: number) => (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7);
+    const inHole = (x: number, y: number) => x >= h0 && x < h0 + hole && y >= h0 && y < h0 + hole;
     const on: [number, number][] = [];
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.modules.get(y, x)) on.push([x, y]);
-    return { n, on };
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.modules.get(y, x) && !inEye(x, y) && !inHole(x, y)) on.push([x, y]);
+    return { n, on, eyes: [[0, 0], [n - 7, 0], [0, n - 7]] as [number, number][] };
   }, [text]);
   return (
-    <svg viewBox={`-1 -1 ${cells.n + 2} ${cells.n + 2}`} className={className} role="img" aria-label="QR code that opens this Wisdawn Pass" shapeRendering="crispEdges">
-      <rect x={-1} y={-1} width={cells.n + 2} height={cells.n + 2} rx={1.5} fill="#fff" />
-      {cells.on.map(([x, y]) => (
-        <rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} fill="#160f3a" />
-      ))}
-    </svg>
+    <span className={cn("relative block", className)}>
+      <svg viewBox={`-1.5 -1.5 ${cells.n + 3} ${cells.n + 3}`} className="block w-full" role="img" aria-label="Scan code that opens this Wisdawn Pass">
+        <rect x={-1.5} y={-1.5} width={cells.n + 3} height={cells.n + 3} rx={3} fill="#fff" />
+        {cells.on.map(([x, y]) => (
+          <circle key={`${x}-${y}`} cx={x + 0.5} cy={y + 0.5} r={0.43} fill="#1b1460" />
+        ))}
+        {cells.eyes.map(([x, y]) => (
+          <g key={`${x}-${y}`}>
+            <rect x={x + 0.5} y={y + 0.5} width={6} height={6} rx={1.8} fill="none" stroke="#1b1460" strokeWidth={1} />
+            <rect x={x + 2} y={y + 2} width={3} height={3} rx={0.9} fill="#4f3df0" />
+          </g>
+        ))}
+      </svg>
+      <span className="absolute inset-0 m-auto grid size-[30%] place-items-center overflow-hidden rounded-full bg-white p-[2.5%] shadow-[0_0_0_2px_#fff] [&>span]:!size-full">
+        <PersonAvatar name={name} look={look} size={64} />
+      </span>
+    </span>
   );
 }
 
@@ -278,7 +297,7 @@ export function WisdawnPass({ data, className }: { data: PassData; className?: s
             {foil(CRESTS, "84px 44px", holoBack)}
             <span className="relative flex size-full items-center gap-[6%] p-[6%]">
               <span className="flex w-[40%] shrink-0 flex-col items-center gap-1.5">
-                <QrMark text={data.link} className="w-full rounded-xl shadow-[0_8px_24px_rgb(0_0_0/0.4)]" />
+                <QrMark text={data.link} name={data.name} look={data.look} className="w-full overflow-hidden rounded-xl shadow-[0_8px_24px_rgb(0_0_0/0.4)]" />
                 <span className="text-center text-[10px] font-bold leading-tight text-white/75">Scan to add me</span>
               </span>
               <span className="flex min-w-0 flex-1 flex-col justify-between self-stretch">

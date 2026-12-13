@@ -112,29 +112,28 @@ export async function signOutCloud() {
   await need().auth.signOut();
 }
 
-/** Claims the Wisdawn ID for this cloud account. Throws if someone else has it. */
-export async function claimHandle(handle: string, name: string) {
+/**
+ * Asks the Wisdawn cloud for this account's Wisdawn ID. The server makes it (first name + two words, no
+ * numbers), keeps it unique across every account and never lets it change; the owner gets the owner ID.
+ */
+export async function assignWisdawnId(name: string): Promise<string> {
   const c = need();
   if (!user) throw new Error("Sign in first.");
-  const { error } = await c
-    .from("profiles")
-    .upsert({
-      id: user.id,
-      handle,
-      display_name: name,
-      updated_at: new Date().toISOString(),
-    });
+  const { data, error } = await c.rpc("assign_wisdawn_id", { display: name });
   if (error)
     throw new Error(
-      error.code === "23505"
-        ? `The Wisdawn ID @${handle} belongs to someone else. Choose another in Settings.`
+      /function .* does not exist|schema cache/i.test(error.message)
+        ? "The Wisdawn database is not set up yet: run supabase/RUN_ME.sql once in Supabase."
         : error.message,
     );
+  return String(data);
 }
 
-export async function handleAvailable(handle: string) {
-  const { data, error } = await need().rpc("handle_available", { h: handle });
-  if (error) throw new Error(error.message);
+/** Is the signed-in account the owner (the owner ID, on an owner email)? */
+export async function isWisdawnOwner(): Promise<boolean> {
+  if (!user) return false;
+  const { data, error } = await need().rpc("is_wisdawn_owner");
+  if (error) return false;
   return Boolean(data);
 }
 

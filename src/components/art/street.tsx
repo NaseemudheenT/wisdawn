@@ -212,12 +212,128 @@ const EXTRAS: Record<Extra, { w: number; h: number; draw: ReactNode; className?:
   },
 };
 
+
+/* Traffic along the riverside road: each place's own vehicles, lit at night. */
+type Vehicle = "ddbus" | "cab" | "car" | "scooter" | "bus" | "carriage" | "pod" | "cyclist";
+const TRAFFIC: Record<Scene, [Vehicle, string, number, number, "r" | "l"][]> = {
+  // [kind, colour, seconds to cross, start offset (s), direction]
+  london: [["ddbus", "#d8302b", 46, 0, "r"], ["cab", "#1c1c24", 30, 12, "l"], ["car", "#e8e8ee", 34, 25, "r"], ["ddbus", "#d8302b", 52, 30, "l"], ["cab", "#1c1c24", 28, 40, "r"]],
+  paris: [["car", "#e9e2cf", 32, 0, "r"], ["scooter", "#5aa0d8", 24, 9, "l"], ["bus", "#3c7f5a", 48, 20, "r"], ["car", "#b8322f", 30, 31, "l"], ["scooter", "#e0b24a", 22, 44, "r"]],
+  madrid: [["bus", "#d8302b", 46, 0, "r"], ["car", "#f2f2f2", 30, 10, "l"], ["car", "#2f6fbf", 33, 22, "r"], ["scooter", "#e0b24a", 24, 36, "l"]],
+  castle: [["carriage", "#6b1d2e", 70, 0, "r"], ["carriage", "#2a3550", 80, 40, "l"]],
+  tech: [["pod", "#eef4fb", 20, 0, "r"], ["pod", "#eef4fb", 22, 7, "l"], ["pod", "#eef4fb", 18, 13, "r"], ["pod", "#eef4fb", 24, 19, "l"], ["pod", "#eef4fb", 21, 27, "r"]],
+  edinburgh: [["bus", "#7a1f3d", 46, 0, "r"], ["car", "#e8e8ee", 30, 12, "l"], ["cab", "#1c1c24", 30, 26, "r"]],
+  oxford: [["cyclist", "#2b3140", 40, 0, "r"], ["cyclist", "#2b3140", 44, 14, "l"], ["car", "#3c5a8f", 30, 24, "r"], ["cyclist", "#2b3140", 38, 33, "l"]],
+  cambridge: [["cyclist", "#2b3140", 42, 0, "l"], ["cyclist", "#2b3140", 38, 12, "r"], ["bus", "#2f6b4c", 50, 22, "l"], ["cyclist", "#2b3140", 40, 35, "r"]],
+};
+
+function VehicleArt({ kind, colour }: { kind: Vehicle; colour: string }) {
+  switch (kind) {
+    case "ddbus":
+      return (
+        <svg viewBox="0 0 26 15" width="26" height="15">
+          <rect x="0" y="0.5" width="25" height="12.5" rx="2" fill={colour} />
+          <g className="w-buswin">{[2, 7, 12, 17].map((x) => [1.8, 7.4].map((y) => <rect key={`${x}${y}`} x={x} y={y} width="4" height="3" rx="0.6" />))}</g>
+          <circle cx="5" cy="13.4" r="1.6" fill="#1b1340" /><circle cx="20" cy="13.4" r="1.6" fill="#1b1340" />
+          <rect className="headlight" x="24.2" y="10" width="1.2" height="1.4" /><rect className="taillight" x="0" y="10" width="1" height="1.4" />
+        </svg>
+      );
+    case "bus":
+      return (
+        <svg viewBox="0 0 26 11" width="26" height="11">
+          <rect x="0" y="0.5" width="25" height="8.5" rx="2" fill={colour} />
+          <g className="w-buswin">{[2, 7, 12, 17].map((x) => <rect key={x} x={x} y={2} width="4" height="3" rx="0.6" />)}</g>
+          <circle cx="5" cy="9.4" r="1.5" fill="#1b1340" /><circle cx="20" cy="9.4" r="1.5" fill="#1b1340" />
+          <rect className="headlight" x="24.2" y="6.4" width="1.2" height="1.3" /><rect className="taillight" x="0" y="6.4" width="1" height="1.3" />
+        </svg>
+      );
+    case "cab":
+      return (
+        <svg viewBox="0 0 16 8" width="16" height="8">
+          <path d="M1 6 V4 Q1 3 3 3 L4.5 0.8 Q5 0.2 6 0.2 H10.5 Q11.4 0.2 12 1 L13.4 3 Q15.4 3.2 15.4 4.6 V6 Z" fill={colour} />
+          <path className="car-win" d="M5.2 1.2 H7.6 V3 H4.2 Z M8.4 1.2 H10.6 L11.8 3 H8.4 Z" />
+          <circle cx="4" cy="6.4" r="1.4" fill="#111" /><circle cx="12.4" cy="6.4" r="1.4" fill="#111" />
+          <rect className="headlight" x="14.8" y="3.8" width="1" height="1" /><rect className="taillight" x="0.6" y="3.8" width="0.8" height="1" />
+        </svg>
+      );
+    case "car":
+      return (
+        <svg viewBox="0 0 16 7" width="16" height="7">
+          <path d="M0.6 5.4 V3.6 Q0.6 2.6 2.4 2.4 L4.6 0.6 H10 L12.4 2.4 Q15.4 2.6 15.4 4 V5.4 Z" fill={colour} />
+          <path className="car-win" d="M5 1.2 H7.4 V2.4 H3.6 Z M8.2 1.2 H9.8 L11.2 2.4 H8.2 Z" />
+          <circle cx="4" cy="5.6" r="1.3" fill="#111" /><circle cx="12" cy="5.6" r="1.3" fill="#111" />
+          <rect className="headlight" x="14.8" y="3.2" width="0.9" height="0.9" /><rect className="taillight" x="0.4" y="3.2" width="0.8" height="0.9" />
+        </svg>
+      );
+    case "scooter":
+      return (
+        <svg viewBox="0 0 10 9" width="10" height="9">
+          <circle cx="5" cy="1.6" r="1.3" fill="#2b2b36" />
+          <path d="M4.2 3 L5.8 3 L6.2 5.6 L3.6 5.6 Z" fill="#3a3f55" />
+          <path d="M1.6 6.6 H7.4 L8.4 4.2" stroke={colour} strokeWidth="1.6" fill="none" strokeLinecap="round" />
+          <circle cx="2" cy="7.6" r="1.1" fill="#111" /><circle cx="8" cy="7.6" r="1.1" fill="#111" />
+          <rect className="headlight" x="8.4" y="4" width="0.9" height="0.9" />
+        </svg>
+      );
+    case "carriage":
+      return (
+        <svg viewBox="0 0 30 13" width="30" height="13">
+          <path d="M22 5 Q24 3 27 3.4 L28.6 2 L29 3.6 Q29.4 5.4 27.6 6 L27.6 10 M23 6.4 V10 M26 6.4 V10" stroke="#3a2a20" strokeWidth="1.2" fill="none" />
+          <path d="M21 4.8 Q24.6 4 27.6 6 L27 7.6 Q24 7 21.4 7.6 Z" fill="#5b3a22" />
+          <path d="M2 2 Q2 0.5 4 0.5 H16 Q18 0.5 18 2 V8 H2 Z" fill={colour} />
+          <path d="M2 2 H18" stroke="#e0b04a" strokeWidth="0.8" />
+          <g className="w-buswin"><rect x="4.5" y="2.6" width="4" height="3" rx="0.5" /><rect x="11" y="2.6" width="4" height="3" rx="0.5" /></g>
+          <circle cx="5" cy="10.4" r="2.4" fill="none" stroke="#e0b04a" strokeWidth="0.9" /><circle cx="15" cy="10.4" r="2.4" fill="none" stroke="#e0b04a" strokeWidth="0.9" />
+          <path d="M18 6 H21.4" stroke="#3a2a20" strokeWidth="0.8" />
+          <circle className="headlight" cx="19" cy="2.4" r="0.8" />
+        </svg>
+      );
+    case "pod":
+      return (
+        <svg viewBox="0 0 18 7" width="18" height="7">
+          <path d="M1 5.6 Q1 1 6 0.6 H12 Q17 1 17 5.6 Z" fill={colour} />
+          <path className="car-win" d="M5 1.6 H12.6 Q15 2 15.6 3.6 H3.2 Q3.6 2 5 1.6 Z" />
+          <rect className="pod-strip" x="1" y="5" width="16" height="1" rx="0.5" />
+        </svg>
+      );
+    case "cyclist":
+      return (
+        <svg viewBox="0 0 12 12" width="12" height="12">
+          <circle cx="6.6" cy="1.6" r="1.3" fill={colour} />
+          <path d="M6.4 3 L5 6.4 L7.4 7.6 M5.4 4.4 L8.2 4.8" stroke={colour} strokeWidth="1.2" fill="none" strokeLinecap="round" />
+          <g stroke={colour} strokeWidth="0.8" fill="none"><circle cx="2.6" cy="9" r="2.2" /><circle cx="9.4" cy="9" r="2.2" /><path d="M2.6 9 L5 6.4 H8.4 L9.4 9" /></g>
+          <circle className="headlight" cx="10.6" cy="6" r="0.6" />
+        </svg>
+      );
+  }
+}
+
+function Traffic({ place }: { place: Scene }) {
+  const list = TRAFFIC[place] ?? TRAFFIC.london;
+  return (
+    <div className="traffic life" aria-hidden>
+      {list.map(([kind, colour, secs, offset, dir], i) => (
+        <span
+          key={i}
+          className={`vehicle vehicle-${dir}`}
+          style={{ animationDuration: `${secs}s`, animationDelay: `${-offset}s` }}
+        >
+          <span className={dir === "l" ? "block -scale-x-100" : "block"}>
+            <VehicleArt kind={kind} colour={colour} />
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function Embankment({ place }: { place: Scene }) {
   const st = STREET[place] ?? STREET.london;
   const lamp = LAMPS[st.lamp];
   const lamps = Array.from({ length: 10 }, (_, i) => i * 10 + 5);
   return (
     <div className="embankment" data-street={place}>
+      <Traffic place={place} />
       {st.extras.map(([kind, x], i) => {
         const e = EXTRAS[kind];
         return (

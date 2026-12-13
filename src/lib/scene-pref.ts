@@ -4,37 +4,46 @@ import { useSyncExternalStore } from "react";
 import type { Scene } from "./courses";
 
 /**
- * The view behind every page. "auto" follows the course you are in (London for English, Paris for French and so on);
- * a city chosen in the Control Center stays until you set it back to Auto. "Live details" (boats, swans, birds, planes,
+ * The view behind every page. Each course has its own places (English: London, Edinburgh, Oxford, Cambridge;
+ * French: Paris; Spanish: Madrid; Chess: the royal castle; Coding: the tech city). "auto" shows the course's own
+ * place; a place chosen in the Control Center is remembered for that course only. "Live details" (boats, swans, birds, planes,
  * lanterns) can be switched off for a quieter background.
  */
 export const SCENE_KEY = "wisdawn-scene";
 export const LIFE_KEY = "wisdawn-life";
 export type SceneChoice = "auto" | Scene;
 
-export const SCENE_CHOICES: { id: SceneChoice; name: string; icon: string }[] = [
-  { id: "auto", name: "My course", icon: "✨" },
-  { id: "london", name: "London", icon: "🇬🇧" },
-  { id: "paris", name: "Paris", icon: "🇫🇷" },
-  { id: "madrid", name: "Madrid", icon: "🇪🇸" },
-  { id: "castle", name: "Royal castle", icon: "🏰" },
-  { id: "tech", name: "Tech city", icon: "🌆" },
-  { id: "edinburgh", name: "Edinburgh", icon: "🏴" },
-  { id: "oxford", name: "Oxford", icon: "🎓" },
-  { id: "cambridge", name: "Cambridge", icon: "🚣" },
-];
+export const SCENE_INFO: Record<Scene, { name: string; icon: string }> = {
+  london: { name: "London", icon: "🇬🇧" },
+  edinburgh: { name: "Edinburgh", icon: "🏰" },
+  oxford: { name: "Oxford", icon: "🎓" },
+  cambridge: { name: "Cambridge", icon: "🚣" },
+  paris: { name: "Paris", icon: "🇫🇷" },
+  madrid: { name: "Madrid", icon: "🇪🇸" },
+  castle: { name: "Royal castle", icon: "👑" },
+  tech: { name: "Tech city", icon: "🌆" },
+};
+
+/** The places each course can be seen in. The first one is the course's own. */
+export const SCENES_BY_COURSE: Record<string, Scene[]> = {
+  english: ["london", "edinburgh", "oxford", "cambridge"],
+  french: ["paris"],
+  spanish: ["madrid"],
+  chess: ["castle"],
+  coding: ["tech"],
+};
+
+const keyFor = (course: string) => `${SCENE_KEY}-${course}`;
 
 const listeners = new Set<() => void>();
 const subscribe = (fn: () => void) => {
   listeners.add(fn);
   return () => listeners.delete(fn);
 };
-const known = new Set(SCENE_CHOICES.map((c) => c.id));
-
-function readScene(): SceneChoice {
+function readSceneFor(course: string): SceneChoice {
   try {
-    const v = localStorage.getItem(SCENE_KEY) as SceneChoice | null;
-    return v && known.has(v) ? v : "auto";
+    const v = localStorage.getItem(keyFor(course)) as SceneChoice | null;
+    return v && (v === "auto" || (SCENES_BY_COURSE[course] ?? []).includes(v)) ? v : "auto";
   } catch {
     return "auto";
   }
@@ -47,9 +56,9 @@ function readLife(): boolean {
   }
 }
 
-export function setScene(v: SceneChoice) {
+export function setScene(course: string, v: SceneChoice) {
   try {
-    localStorage.setItem(SCENE_KEY, v);
+    localStorage.setItem(keyFor(course), v);
   } catch {}
   listeners.forEach((l) => l());
 }
@@ -62,8 +71,9 @@ export function setLife(on: boolean) {
   listeners.forEach((l) => l());
 }
 
-export function useScene(): SceneChoice {
-  return useSyncExternalStore(subscribe, readScene, () => "auto");
+/** The place chosen for this course ("auto" = the course's own place). */
+export function useScene(course: string): SceneChoice {
+  return useSyncExternalStore(subscribe, () => readSceneFor(course), () => "auto");
 }
 
 export function useLife(): boolean {

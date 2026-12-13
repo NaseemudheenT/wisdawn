@@ -12,12 +12,17 @@ import { dayKey } from "@/lib/dates";
 import { weatherNames } from "@/lib/theme";
 import { useTheme } from "./preview";
 import { readClock, subscribeClock, WEATHER_ICON } from "./sky-chip";
+import { setAmbient, useAmbient } from "@/components/studio/ambient";
+import { stopFocus, useFocus } from "@/lib/focus";
+import { readLiveWeather } from "@/lib/live-weather";
 
 /**
- * The Wisdawn Island: a live capsule in the middle of the top bar, like the Dynamic Island on a phone.
- * It morphs between live activities (the clock and weather, today's goal, the streak, the next lesson, rewards
- * waiting), bursts with "+XP" the moment points are earned, and opens into a live panel when tapped.
- * Hover pauses it; it never moves with Calm motion.
+ * The Wisdawn Island: a live capsule in the middle of the top panel, like the Dynamic Island on a phone.
+ * It keeps one fixed width (so the panel around it never jumps) and changes between live activities inside:
+ * a running focus timer always comes first, then rewards waiting, the clock with the weather (the real
+ * temperature when live weather is on), today's goal, the streak, music playing and the next lesson.
+ * It bursts with "+XP" the moment points are earned and opens into a live panel when tapped, with sounds.
+ * Pointing at it pauses it; it never moves with Calm motion.
  */
 
 type Activity = { key: string; lead: ReactNode; text: ReactNode; label: string };
@@ -58,6 +63,13 @@ export function DynamicIsland({ className }: { className?: string }) {
     return [...m.daily, ...m.weekly, ...m.monthly].filter((x) => x.done && !x.claimed).length;
   }, [s]);
   const icon = phase === "night" && weather === "clear" ? "🌙" : WEATHER_ICON[weather];
+  const amb = useAmbient();
+  const focus = useFocus();
+  // Only the shown text needs the real temperature; it is read when the clock ticks.
+  const live = now ? readLiveWeather() : null;
+  const temp = live ? `${live.temp}°` : null;
+  const mm = String(Math.floor(focus.left / 60)).padStart(2, "0");
+  const ss = String(focus.left % 60).padStart(2, "0");
 
   const activities: Activity[] = [];
   if (ready) activities.push({ key: "rewards", lead: <span className="text-[15px]">🎁</span>, text: `${ready} reward${ready > 1 ? "s" : ""} ready`, label: `${ready} rewards ready to claim` });
@@ -68,9 +80,10 @@ export function DynamicIsland({ className }: { className?: string }) {
       <span className="tabular">
         {short}
         <span className="ml-0.5 text-[10px] font-extrabold opacity-70">{ampm}</span>
+        {temp ? <span className="ml-1.5 opacity-85">{temp}</span> : null}
       </span>
     ),
-    label: `${time}, ${weatherNames[weather]}`,
+    label: `${time}, ${weatherNames[weather]}${temp ? `, ${temp}` : ""}`,
   });
   activities.push({
     key: "goal",
@@ -89,13 +102,19 @@ export function DynamicIsland({ className }: { className?: string }) {
     text: streak ? `${streak}-day streak` : "Start a streak",
     label: streak ? `${streak}-day streak` : "No streak yet",
   });
-  if (next) activities.push({ key: "next", lead: <span className="island-dot" aria-hidden />, text: <span className="max-w-[150px] truncate">{next.title}</span>, label: `Next lesson: ${next.title}` });
+  if (amb.on) activities.push({ key: "music", lead: <span className="island-eq" aria-hidden><i /><i /><i /></span>, text: "Calm music", label: "Calm music is playing" });
+  if (next) activities.push({ key: "next", lead: <span className="island-dot" aria-hidden />, text: <span className="truncate">{next.title}</span>, label: `Next lesson: ${next.title}` });
 
-  // On hover the island opens out a little and shows the time, today's goal and the streak together.
-  const wide = hover && !burst && !open;
+  const focusing = focus.mode !== "idle";
   const shown = burst
     ? { key: `burst-${burst.n}`, lead: <span className="text-[15px]">✨</span>, text: <span className="island-burst-text">+{burst.xp} XP</span>, label: `You earned ${burst.xp} XP` }
-    : activities[index % activities.length];
+    : focusing
+      ? { key: "focus", lead: <Ring value={1 - focus.left / Math.max(1, focus.length)} />, text: <span className="tabular">{focus.mode === "break" ? "Break" : "Focus"} {mm}:{ss}</span>, label: `${focus.mode === "break" ? "Break" : "Focus"}: ${mm}:${ss} left` }
+      : activities[index % activities.length];
+  const toggleOpen = () => {
+    playSfx(open ? "close" : "pop");
+    setOpen((o) => !o);
+  };
 
   // Move to the next activity every few seconds, unless the learner is looking at it.
   useEffect(() => {
@@ -151,60 +170,28 @@ export function DynamicIsland({ className }: { className?: string }) {
           </linearGradient>
         </defs>
       </svg>
-      <motion.button
+      <button
         type="button"
-        layout
-        transition={{ type: "spring", stiffness: 420, damping: 32 }}
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggleOpen}
         aria-expanded={open}
         aria-controls="island-panel"
         aria-label={`${shown.label}. Open the live panel`}
-        className={cn("island island-rim flex h-[38px] items-center gap-2 overflow-hidden rounded-full pl-3 pr-4 text-[14px] font-bold text-white", burst && "is-burst")}
+        className={cn("island island-rim flex h-[38px] w-[150px] items-center justify-center overflow-hidden rounded-full px-3 text-[14px] font-bold text-white transition-transform active:scale-95 sm:w-[184px]", burst && "is-burst")}
       >
         <AnimatePresence mode="popLayout" initial={false}>
-          {wide ? (
-            <motion.span
-              key="wide"
-              className="flex items-center gap-3 whitespace-nowrap"
-              initial={{ opacity: 0, scale: 0.96, filter: "blur(4px)" }}
-              animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-              exit={{ opacity: 0, scale: 0.96, filter: "blur(4px)" }}
-              transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
-            >
-              <span className="flex items-center gap-1.5">
-                <span className="text-[15px] leading-none">{icon}</span>
-                <span className="tabular">
-                  {short}
-                  <span className="ml-0.5 text-[10px] font-extrabold opacity-70">{ampm}</span>
-                </span>
-              </span>
-              <span className="h-4 w-px bg-white/20" aria-hidden />
-              <span className="flex items-center gap-1.5 tabular">
-                <Ring value={today / goal} />
-                {today}
-                <span className="opacity-60">/{goal}</span>
-              </span>
-              <span className="h-4 w-px bg-white/20" aria-hidden />
-              <span className="flex items-center gap-1">
-                <StreakIcon lit={lit} />
-                {streak}
-              </span>
-            </motion.span>
-          ) : (
           <motion.span
             key={shown.key}
-            className="flex items-center gap-2 whitespace-nowrap"
+            className="flex min-w-0 max-w-full items-center gap-2 whitespace-nowrap"
             initial={{ opacity: 0, y: 8, filter: "blur(4px)" }}
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
             transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}
           >
-            <span className="grid size-5 place-items-center">{shown.lead}</span>
-            {shown.text}
+            <span className="grid size-5 shrink-0 place-items-center">{shown.lead}</span>
+            <span className="min-w-0 truncate">{shown.text}</span>
           </motion.span>
-          )}
         </AnimatePresence>
-      </motion.button>
+      </button>
 
       <AnimatePresence>
         {open ? (
@@ -229,7 +216,11 @@ export function DynamicIsland({ className }: { className?: string }) {
               </div>
               <div className="text-right">
                 <p className="text-[28px] leading-none">{icon}</p>
-                <p className="mt-1 text-small font-semibold text-white/65">{weatherNames[weather]}</p>
+                <p className="mt-1 text-small font-semibold text-white/65">
+                  {temp ? `${temp} ` : ""}
+                  {weatherNames[weather]}
+                </p>
+                {live ? <p className="text-[10.5px] font-bold text-white/50">Live, your location</p> : null}
               </div>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2">
@@ -255,14 +246,30 @@ export function DynamicIsland({ className }: { className?: string }) {
                 <span className="text-[11px] font-bold text-white/65">{s?.quills ?? 0} credits</span>
               </div>
             </div>
+            {focusing || amb.on ? (
+              <div className="mt-3 grid gap-2">
+                {focusing ? (
+                  <div className="flex items-center justify-between rounded-2xl bg-white/10 px-3.5 py-2.5 text-small font-bold ring-1 ring-white/12">
+                    <span className="tabular">⏱ {focus.mode === "break" ? "Break" : "Focus"} · {mm}:{ss} left</span>
+                    <button type="button" onClick={() => stopFocus()} className="rounded-full bg-white/15 px-3 py-1 text-[12px] hover:bg-white/25">Stop</button>
+                  </div>
+                ) : null}
+                {amb.on ? (
+                  <div className="flex items-center justify-between rounded-2xl bg-white/10 px-3.5 py-2.5 text-small font-bold ring-1 ring-white/12">
+                    <span className="flex items-center gap-2"><span className="island-eq" aria-hidden><i /><i /><i /></span> Calm music playing</span>
+                    <button type="button" onClick={() => setAmbient({ on: false })} className="rounded-full bg-white/15 px-3 py-1 text-[12px] hover:bg-white/25">Pause</button>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
             {ready ? (
-              <Link href="/quests" onClick={() => setOpen(false)} className="mt-3 flex items-center justify-between rounded-2xl bg-white/10 px-3.5 py-2.5 text-small font-bold ring-1 ring-white/12 hover:bg-white/15">
+              <Link href="/quests" onClick={() => { playSfx("nav"); setOpen(false); }} className="mt-3 flex items-center justify-between rounded-2xl bg-white/10 px-3.5 py-2.5 text-small font-bold ring-1 ring-white/12 hover:bg-white/15">
                 <span>🎁 {ready} reward{ready > 1 ? "s" : ""} ready to claim</span>
                 <span aria-hidden>›</span>
               </Link>
             ) : null}
             {next ? (
-              <Link href={`/lesson/${next.id}`} onClick={() => setOpen(false)} className="island-go mt-3 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 font-bold">
+              <Link href={`/lesson/${next.id}`} onClick={() => { playSfx("whoosh"); setOpen(false); }} className="island-go mt-3 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 font-bold">
                 <span className="min-w-0">
                   <span className="block text-[11px] font-extrabold tracking-wide text-white/75">CONTINUE</span>
                   <span className="block truncate">{next.title}</span>

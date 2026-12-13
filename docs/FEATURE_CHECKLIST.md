@@ -227,10 +227,23 @@ Design and animation (25)
 ## Living background, island top panel, learning plan (13 Dec 2026, later)
 
 - [x] 117. The top panel is one Dynamic Island in the middle: it opens out of the island on load, folds back into it while scrolling down, opens on scroll up, hover or keyboard; search opens inside it; a ring of colour runs round its edge
-- [x] 118. Real cumulus clouds: flat shaded bases, heaped sunlit tops, silver edges near the sun, gold at sunset, moonlit at night; smaller and hazier towards the horizon (no more cut-off cloud tops)
+- [~] 118. (Replaced 13 Dec at the owner's request by the original clouds, item 129) Real cumulus clouds: flat shaded bases, heaped sunlit tops, silver edges near the sun, gold at sunset, moonlit at night; smaller and hazier towards the horizon (no more cut-off cloud tops)
 - [x] 119. Real river: long swells, crossing waves and fine ripples, sky-bright wave faces, a glitter path under the sun or moon, and the city mirrored in the water (the reflection was hidden before; fixed)
 - [x] 120. Life on the river, different in every place: tour boat (London, Edinburgh, tech city), bateau-mouche (Paris), rowing boats (Madrid, Edinburgh), royal barge (castle), punts (Oxford, Cambridge), sail boats, swans, lanterns after dark, all bobbing with reflections and wakes
 - [x] 121. Each place has its own riverside: London dolphin lamps and red phone boxes; Paris lantern posts, book stalls and café umbrellas; Madrid three-globe lamps and orange trees; castle torches and banners; tech light bars and drones; Edinburgh gas lamps and post boxes; Oxford and Cambridge willows and bicycles
 - [x] 122. Restored: the plane (contrail by day, blinking lights at night), birds, shooting stars, Edinburgh, Oxford and Cambridge skylines, December festive lights along the river
 - [x] 123. Control Center View tile: choose the city behind the app (My course, London, Paris, Madrid, Royal castle, Tech city, Edinburgh, Oxford, Cambridge) and switch Live details on or off
 - [x] 124. Smart learning plan on Home for every course (English, French, Spanish, Chess, Coding): now learning, next lesson with what you will learn, why it matters and where you will use it, a schedule for the coming days at your own pace, and the ladder of units that builds the foundation
+
+## Owner's fixes: sounds, Control Center, island, Wisdawn ID, avatars (13 Dec 2026, evening)
+
+- [x] 125. Sounds everywhere: one soft sound for every button, switch, tab and link; clearer, louder sounds through a compressor; plays on iPhone even with the silent switch (audio session "playback")
+- [x] 126. Control Center: the weather choices open right under the Weather tile (they used to appear at the very bottom); "Use my local weather" shows the real sky and temperature (Open-Meteo, location asked once, rounded to ~1 km)
+- [x] 127. Sky tile: one big switch that steps morning → day → evening → night, plus Auto; the emoji buttons and the two-way dial are gone (Settings uses the same switch)
+- [x] 128. View tile shows the places of the course you are in (English: London, Edinburgh, Oxford, Cambridge; French: Paris; Spanish: Madrid; Chess: the royal castle; Coding: the tech city), remembered per course; "Live city" switch
+- [x] 129. The original Wisdawn clouds are back (the shader clouds removed); the water stays
+- [x] 130. No swans on the river, only boats; the city moves again (London Eye turns, the bus crosses the bridge, windows light up) and each place has its own traffic (buses and cabs, cars and scooters, carriages, light pods, cyclists) with lights at night
+- [x] 131. Dynamic Island keeps one width (no more jumping), plays sounds when opened and closed, and shows every live activity: focus timer, calm music, live weather and temperature, goal, streak, rewards, next lesson
+- [x] 132. Wisdawn ID made by Wisdawn: first name + two words, letters only, no numbers (e.g. amira.silverlark), unique across all accounts, never editable; every old ID replaced; the owner ID @naseemudheen is reserved for the owner email and is the only key to the owner console
+- [x] 133. Avatar maker in the phone-avatar style: big stage, a row of 19 categories, every option shown on your own avatar (face details close up); new face shapes, real eyes with coloured irises, eye colour, noses, freckles, more skin tones, hair colours and mouths; shaded skin and glossy hair
+- [x] 134. The Pass scan code: round dots, rounded corner eyes and your avatar in the middle (high error correction; tested readable at 120 px)
