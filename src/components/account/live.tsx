@@ -775,7 +775,6 @@ export function ShopView() {
               icon={<CreditIcon />}
               onClick={() => {
                 if (buyFreeze(cost)) {
-                  playSfx("correct");
                   toast({ title: "Streak freeze equipped", tone: "ok" });
                 }
               }}

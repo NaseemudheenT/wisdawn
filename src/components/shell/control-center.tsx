@@ -29,7 +29,6 @@ import { dayKey } from "@/lib/dates";
 import { anyLock, lockNow } from "@/lib/accounts";
 import { BookA, Mic, RotateCcw, BookOpenText } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { playSfx } from "@/lib/sfx";
 import { SCENE_INFO, SCENES_BY_COURSE, setLife, setScene, useLife, useScene } from "@/lib/scene-pref";
 import { courseFor } from "@/lib/courses";
 import { disableLiveWeather, enableLiveWeather, readLiveWeather, type LiveWeather } from "@/lib/live-weather";
@@ -148,7 +147,6 @@ function WeatherPicker({
       const w = await enableLiveWeather();
       onLive(w);
       onPick("auto");
-      playSfx("pop");
     } catch (e) {
       setNote((e as Error).message);
     } finally {
@@ -422,7 +420,6 @@ export function ControlCenter() {
                       role="switch"
                       aria-checked={life}
                       onClick={() => {
-                        playSfx("switch");
                         setLife(!life);
                       }}
                       className={cn(
@@ -558,7 +555,6 @@ export function ControlCenter() {
         ref={button}
         type="button"
         onClick={() => {
-          playSfx(open ? "tap" : "whoosh");
           setOpen((v) => !v);
         }}
         aria-expanded={open}

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { SkyDial } from "@/components/ui/sky-dial";
 import { cn } from "@/lib/cn";
-import { playSfx } from "@/lib/sfx";
 import { applySky, PLACE_KEY, readChoices, resolveSky, THEME_KEY, WEATHER_KEY, type Phase, type Place, type PlaceChoice, type ThemeChoice, type Weather, type WeatherChoice } from "@/lib/theme";
 
 /* Theme, time of day and weather ------------------------------------------ */
@@ -108,7 +107,6 @@ export function ThemeToggle({ className, size = 46 }: { className?: string; size
         value={phase}
         label={`Time of day: ${PHASE_NAME[phase]}`}
         onChange={(v) => {
-          playSfx("switch");
           const r = box.current?.getBoundingClientRect();
           setTheme(v, r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined);
         }}

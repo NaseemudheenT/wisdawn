@@ -29,7 +29,7 @@ import {
 import { cn } from "@/lib/cn";
 import { PRAISE, useAudience } from "@/lib/use-audience";
 import { CreditIcon } from "@/components/art/symbols";
-import { canSpeak, getRecognition, normalize, speak } from "@/lib/speech";
+import { canSpeak, getRecognition, normalize, speak, speakLines } from "@/lib/speech";
 import { isInfo, type Exercise, type LessonContent } from "@/data/types";
 import { dailyXpGoal } from "@/lib/progress";
 import {
@@ -353,29 +353,18 @@ const voices = [
   { rate: 0.92, pitch: 1.0 },
 ];
 
-function speakLine(text: string, who: number, lang = "en-GB") {
-  if (!canSpeak()) return;
-  const v = voices[who % voices.length];
-  const synth = window.speechSynthesis;
-  const u = new SpeechSynthesisUtterance(text);
-  const all = synth.getVoices().filter((x) => x.lang === lang);
-  if (all.length) u.voice = all[who % all.length];
-  u.lang = lang;
-  u.rate = v.rate;
-  u.pitch = v.pitch;
-  synth.speak(u);
-}
-
 function DialogueView({ ex }: { ex: Extract<Exercise, { kind: "dialogue" }> }) {
   const lang = useContext(LessonLang);
   const speakers = Array.from(new Set(ex.lines.map((l) => l.speaker)));
-  const playAll = () => {
-    if (!canSpeak()) return;
-    window.speechSynthesis.cancel();
-    ex.lines.forEach((l) =>
-      speakLine(l.text, speakers.indexOf(l.speaker), lang),
+  const playAll = () =>
+    speakLines(
+      ex.lines.map((l) => {
+        const who = speakers.indexOf(l.speaker);
+        const v = voices[who % voices.length];
+        return { text: l.text, voice: who, rate: v.rate, pitch: v.pitch };
+      }),
+      { accent: lang, label: "Dialogue" },
     );
-  };
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -425,8 +414,8 @@ function DialogueView({ ex }: { ex: Extract<Exercise, { kind: "dialogue" }> }) {
               <button
                 type="button"
                 onClick={() => {
-                  window.speechSynthesis?.cancel();
-                  speakLine(l.text, who, lang);
+                  const v = voices[who % voices.length];
+                  speakLines([{ text: l.text, voice: who, rate: v.rate, pitch: v.pitch }], { accent: lang, label: l.speaker });
                 }}
                 className="mb-2 grid size-9 shrink-0 place-items-center rounded-full text-ink hover:bg-ink-soft"
                 aria-label={`Play: ${l.text}`}

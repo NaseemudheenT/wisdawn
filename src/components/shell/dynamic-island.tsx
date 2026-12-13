@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CreditIcon, StreakIcon } from "@/components/art/symbols";
 import { cn } from "@/lib/cn";
-import { playSfx } from "@/lib/sfx";
 import { useLearner } from "@/lib/learner-store";
 import { currentLesson, dailyXpGoal, liveStreak, missions, studiedToday } from "@/lib/progress";
 import { dayKey } from "@/lib/dates";
@@ -112,7 +111,6 @@ export function DynamicIsland({ className }: { className?: string }) {
       ? { key: "focus", lead: <Ring value={1 - focus.left / Math.max(1, focus.length)} />, text: <span className="tabular">{focus.mode === "break" ? "Break" : "Focus"} {mm}:{ss}</span>, label: `${focus.mode === "break" ? "Break" : "Focus"}: ${mm}:${ss} left` }
       : activities[index % activities.length];
   const toggleOpen = () => {
-    playSfx(open ? "close" : "pop");
     setOpen((o) => !o);
   };
 
@@ -134,7 +132,6 @@ export function DynamicIsland({ className }: { className?: string }) {
     const gained = xp - prev;
     const t1 = window.setTimeout(() => {
       setBurst({ xp: gained, n: Date.now() });
-      playSfx("coin");
     }, 0);
     const t2 = window.setTimeout(() => setBurst(null), 2800);
     return () => {
@@ -263,13 +260,13 @@ export function DynamicIsland({ className }: { className?: string }) {
               </div>
             ) : null}
             {ready ? (
-              <Link href="/quests" onClick={() => { playSfx("nav"); setOpen(false); }} className="mt-3 flex items-center justify-between rounded-2xl bg-white/10 px-3.5 py-2.5 text-small font-bold ring-1 ring-white/12 hover:bg-white/15">
+              <Link href="/quests" onClick={() => setOpen(false)} className="mt-3 flex items-center justify-between rounded-2xl bg-white/10 px-3.5 py-2.5 text-small font-bold ring-1 ring-white/12 hover:bg-white/15">
                 <span>🎁 {ready} reward{ready > 1 ? "s" : ""} ready to claim</span>
                 <span aria-hidden>›</span>
               </Link>
             ) : null}
             {next ? (
-              <Link href={`/lesson/${next.id}`} onClick={() => { playSfx("whoosh"); setOpen(false); }} className="island-go mt-3 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 font-bold">
+              <Link href={`/lesson/${next.id}`} onClick={() => setOpen(false)} className="island-go mt-3 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 font-bold">
                 <span className="min-w-0">
                   <span className="block text-[11px] font-extrabold tracking-wide text-white/75">CONTINUE</span>
                   <span className="block truncate">{next.title}</span>

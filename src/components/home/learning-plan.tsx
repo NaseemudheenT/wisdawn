@@ -7,7 +7,6 @@ import { cn } from "@/lib/cn";
 import type { LearnerState } from "@/lib/learner-store";
 import { buildPlan, readChessDone, schedule, type PlanCourseId } from "@/lib/learning-plan";
 import { FOUNDATIONS } from "@/data/course-foundations";
-import { playSfx } from "@/lib/sfx";
 import { ProgressBar } from "@/components/ui/primitives";
 
 const ORDER: PlanCourseId[] = ["english", "fr", "es", "chess", "code"];
@@ -34,7 +33,6 @@ export function LearningPlan({ s }: { s: LearnerState }) {
   const f = FOUNDATIONS[id];
   const now = plan.steps.find((x) => x.current) ?? plan.steps[0] ?? null;
   const pick = (c: PlanCourseId) => {
-    playSfx("tap");
     setId(c);
     try {
       localStorage.setItem(PLAN_KEY, c);
@@ -110,7 +108,6 @@ export function LearningPlan({ s }: { s: LearnerState }) {
                 </div>
                 <Link
                   href={now.href}
-                  onClick={() => playSfx("whoosh")}
                   className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-brand px-4 font-bold text-white glow"
                 >
                   {plan.started ? "Continue" : "Start"} <ArrowRight className="size-4" aria-hidden />

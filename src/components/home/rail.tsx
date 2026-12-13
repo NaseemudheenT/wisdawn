@@ -50,7 +50,6 @@ export function MissionRow({ m }: { m: LiveMission }) {
             const el = e.currentTarget;
             if (claim(m.key, m.reward)) {
               burstFrom(el, { shape: "coin", colors: ["#ffc43a", "#ffd86b", "#f5a40c", "#ffe9a3"] });
-              playSfx("complete");
               toast({ title: `+${m.reward} credits`, body: m.title, tone: "ok" });
             }
           }}
@@ -172,7 +171,6 @@ export function UnitChest({ unitId, ready, s }: { unitId: string; ready: boolean
         const el = e.currentTarget;
         if (claim(key, 25)) {
           burstFrom(el, { shape: "coin", count: 60, colors: ["#ffc43a", "#ffd86b", "#f5a40c", "#ffe9a3"] });
-          playSfx("complete");
           toast({ title: "+25 credits", body: "Unit chest opened", tone: "ok" });
         }
       }}

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Pause, Play, RotateCcw, Volume2 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { canSpeak, speak } from "@/lib/speech";
+import { speak, stopSpeech } from "@/lib/speech";
 import { stories } from "@/data/library";
 import { Button } from "@/components/ui/button";
 import { Tip } from "@/components/ui/overlays";
@@ -45,7 +45,7 @@ export function StoryReader({ storyId }: { storyId: string }) {
           >
             Listen to the whole story
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => canSpeak() && window.speechSynthesis.cancel()}>
+          <Button size="sm" variant="ghost" onClick={() => stopSpeech()}>
             Stop
           </Button>
         </div>
