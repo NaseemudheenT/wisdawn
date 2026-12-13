@@ -206,3 +206,12 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - `scene-pref.ts` (`wisdawn-scene`, `wisdawn-life`), View tile in the Control Center; `no-life` class applied before paint.
 - `learning-plan.ts` + `learning-plan.tsx` + `data/course-foundations.ts`; the dashboard's old Up next list is now part of the plan. `/chess?lesson=<id>` opens a lesson.
 - Checked: typecheck, lint, content, chess, build; screenshots of all eight places day and night, the plan per course, the folded island, phone width (no overflow), no page errors.
+
+## 13 Dec 2026 (evening): owner's fix list
+
+- Sound: `sfx.ts` compressor + master gain, `navigator.audioSession.type = "playback"`, `wireUiSounds()` (capture-phase click listener; a control's own sound wins via `lastPlay`).
+- Control Center: weather picker rendered inside the module list right after `weather` (`Fragment`), `WeatherPicker` with `live-weather.ts`; `theme.ts` Auto weather and the boot script use fresh live weather; Sky tile uses `ThemeToggle` scaled 1.5; `theme-dial.tsx` removed; View tile uses `SCENES_BY_COURSE` with per-course keys `wisdawn-scene-<course>`.
+- Island: fixed `w-[150px] sm:w-[184px]`, no `layout` animation, focus/music/live-temperature activities, `pop`/`close` sounds.
+- Background: `cloud-canvas.tsx` removed (original SVG clouds shown again), swans removed, the "city holds still" rule replaced by Calm-motion pausing, `Traffic` in `street.tsx`.
+- IDs: `wisdawn-id.ts`, accounts migrate old IDs on load, setup shows a read-only ID; `20261214000000_wisdawn_ids.sql` (+ RUN_ME.sql): `assign_wisdawn_id`, `is_wisdawn_owner`, handle lock trigger, regeneration of all old IDs, owner-ID guard. Tested on PostgreSQL 16: two people named Amira get different IDs, edits and typed owner IDs are ignored, no duplicates.
+- Avatars: `avatar.tsx` gradients (skin, hair, iris, lips), real eyes, noses, face shapes, freckles; new `AvatarEditor` (stage, `CATS`, close-up face previews, `randomLook`); `QrMark` with avatar centre (level H), decoded with zxing at 120–180 px.
