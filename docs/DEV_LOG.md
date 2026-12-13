@@ -215,3 +215,20 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Background: `cloud-canvas.tsx` removed (original SVG clouds shown again), swans removed, the "city holds still" rule replaced by Calm-motion pausing, `Traffic` in `street.tsx`.
 - IDs: `wisdawn-id.ts`, accounts migrate old IDs on load, setup shows a read-only ID; `20261214000000_wisdawn_ids.sql` (+ RUN_ME.sql): `assign_wisdawn_id`, `is_wisdawn_owner`, handle lock trigger, regeneration of all old IDs, owner-ID guard. Tested on PostgreSQL 16: two people named Amira get different IDs, edits and typed owner IDs are ignored, no duplicates.
 - Avatars: `avatar.tsx` gradients (skin, hair, iris, lips), real eyes, noses, face shapes, freckles; new `AvatarEditor` (stage, `CATS`, close-up face previews, `randomLook`); `QrMark` with avatar centre (level H), decoded with zxing at 120–180 px.
+
+## 13 Dec 2026 (night): the phased plan, Phases 0 to 6 and the start of Phase 8
+
+- Phase 0: `docs/audit/WISDAWN_IMPLEMENTATION_ROADMAP.md` (12 phases with an honest audit). `scripts/content-stats.mts` counts content per course.
+- Audio: `wireUiSounds()` removed and every button, menu, tab, card, dial and navigation sound taken out; `sfx.ts` keeps learning sounds only (right, wrong, complete, chess). `speech.ts` is one controller: no overlap (token per job), sentence chunks for long texts, `pauseSpeech/resumeSpeech/replaySpeech/stopSpeech`, `subscribeSpeech`, `audioProblem()` events. `SpeechBar` (floating player, stops on page change and when the app is hidden). Reader, studio, dialogues and stories use it.
+- Sky: planes and birds removed; clouds unchanged.
+- Sign-in: `login-panel.tsx` has three choices (Face ID with set-up, passkey with "make one", create account), each explained first. Email sign-in stays in Settings → Wisdawn cloud.
+- Setup: course chosen first (`Profile.courses`, `my-courses.ts`), course-worded levels, `Profile.appLanguage`, gender optional; notifications offered after setup.
+- Permissions: `permissions.ts` (`explainThenAsk`) and `PermissionSheet`; microphone before every speech-recognition start; notifications in setup and Settings.
+- Shell: route-aware Control Center (`placement="side"` with the island embedded on non-Home pages), `PlaceExplorer` (passport stamps `wisdawn-visited`, arrival animation), Wisdawn sky tile (`cc-sky-*`, `cc-wx-*` CSS) replacing the Apple-style card (`weather-card.tsx` deleted), menu label/tile staggered animations, card entrance (`card-in`) for every `.glass` in `#main`.
+- Home: hero + `HomeTabs` (Today / Progress / Explore); Continue follows the main course.
+- River: `Water` in `river-life.tsx` (Kelvin wake arms, wash, foam, hull rings, bow wave, glints); old dashed wakes removed.
+- Library: `book-import.ts` accepts EPUB, PDF and TXT only, sniffs file headers, needs 400+ words, Wisdawn cover colours and a motif from the text; fly-in animation and highlight; reader board takes the book's colours and the paper follows the sky phase.
+- Learning brain: `learning-engine.ts` (FSRS 4.5 weights, `recordEvidence`, `skillState` with six states, `classifyMistake`, `hintFor`, `dueItems`, `weakestSkill`); lesson player records evidence, shows the mistake type, four-step hints with a later check, re-teaches after two misses in a row. `SkillsPanel` on Home → Progress and /profile/stats.
+- Guide: `guide-modes.ts` (nine modes) sent to `/api/assistant` with the learner's weakest skill and common mistake.
+- Languages: `languages.ts` registry, `data/i18n.ts` (hi, ml, ta, ar, es, fr for menus, sign-in, Home tabs, lesson buttons, Control Center), `i18n.ts` (`useT`, `LanguageSync`); right-to-left applies to page content.
+- Checked: `npm run check`, build, crawl of 339 pages (0 problems), seeded pages in English, Malayalam and Arabic with no errors; tests of login, setup course choice, side Control Center with island, Place Explorer, sky tile, boat water, book picker types and the hint ladder.

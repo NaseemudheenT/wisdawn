@@ -50,13 +50,16 @@ export function useT() {
   return (key: MessageKey) => m[key] ?? MESSAGES.en[key];
 }
 
-/** Keeps <html lang> and the reading direction (right-to-left for Arabic) in step with the choice. */
+/**
+ * Keeps <html lang> in step with the choice. Right-to-left languages (Arabic) flip the page content;
+ * the frame around it (menu, top bar, Control Center) keeps its places so nothing moves under the learner's hand.
+ */
 export function LanguageSync() {
   const lang = useAppLanguage();
   useEffect(() => {
     const l = languageByCode(lang);
     document.documentElement.lang = lang === "en" ? "en-GB" : lang;
-    document.documentElement.dir = l.dir;
+    document.documentElement.dataset.dir = l.dir;
   }, [lang]);
   return null;
 }

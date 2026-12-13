@@ -247,3 +247,26 @@ Design and animation (25)
 - [x] 132. Wisdawn ID made by Wisdawn: first name + two words, letters only, no numbers (e.g. amira.silverlark), unique across all accounts, never editable; every old ID replaced; the owner ID @naseemudheen is reserved for the owner email and is the only key to the owner console
 - [x] 133. Avatar maker in the phone-avatar style: big stage, a row of 19 categories, every option shown on your own avatar (face details close up); new face shapes, real eyes with coloured irises, eye colour, noses, freckles, more skin tones, hair colours and mouths; shaded skin and glossy hair
 - [x] 134. The Pass scan code: round dots, rounded corner eyes and your avatar in the middle (high error correction; tested readable at 120 px)
+
+## Phased plan: Phases 0 to 6, Phase 8 started (13 Dec 2026, night)
+
+- [x] Roadmap and audit (`docs/audit/WISDAWN_IMPLEMENTATION_ROADMAP.md`)
+- [x] Silent buttons, menus, cards and navigation; learning audio with Pause, Resume, Replay, Stop and clear errors
+- [x] Planes and birds removed from the sky
+- [x] Login: Face ID, passkey, create account only
+- [x] Setup: choose a course (only chosen courses show), Wisdawn's language, gender optional
+- [x] Permission sheets for notifications and the microphone
+- [x] Control Center at the side of feature pages with the island inside; Home keeps the island on top
+- [x] Wisdawn sky tile; View tile and Place Explorer with passport stamps
+- [x] Home: hero plus Today, Progress and Explore tabs
+- [x] Menu panel animations; one card entrance everywhere
+- [x] Real water around boats
+- [x] Book picker: only real books, Wisdawn covers, fly-in animation, reader follows the sky
+- [x] Learning brain: FSRS memory, eight skills with six mastery states, mistake types, four-step hints, re-teaching
+- [x] Guide with nine teaching modes
+- [~] Interface languages: menus, sign-in, Home tabs, lesson buttons in six languages; lessons and long pages still English
+- [ ] Phase 7: English A2 to C2 lesson content, more French, Spanish and Python
+- [ ] Phase 9: chess.com-style chess
+- [ ] Phase 10: human-style guide characters, house ads, avatar and scan code polish
+- [ ] Phase 11: server-checked rewards, teacher, class and guardian views (live classrooms and payments need accounts)
+- [ ] Phase 12: accessibility pass, browser tests, launch
