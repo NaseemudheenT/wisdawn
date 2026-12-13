@@ -11,10 +11,10 @@ import {
   Users,
 } from "lucide-react";
 import {
-  addPasskey,
+  addFaceId,
   ensureAccounts,
   useAccounts,
-  verifyPasskey,
+  verifyFaceId,
 } from "@/lib/accounts";
 import { FaceIdGlyph, type FaceState } from "@/components/account/face-id";
 import { cn } from "@/lib/cn";
@@ -412,7 +412,7 @@ function DeviceOverview() {
               <td className="px-4 py-3 tabular">
                 {r.xp.toLocaleString("en-GB")}
               </td>
-              <td className="px-4 py-3">{r.passkey ? "On" : "Off"}</td>
+              <td className="px-4 py-3">{r.faceId ? "Face ID" : r.passkey ? "Passkey" : "Off"}</td>
             </tr>
           ))}
         </tbody>
@@ -528,8 +528,8 @@ export function OwnerConsole() {
     if (!me || !isOwnerId) return;
     setState("scanning");
     try {
-      if (!owner || owner.id !== me.id) await addPasskey(me.id, true);
-      else await verifyPasskey(owner.id);
+      if (!owner || owner.id !== me.id || !owner.faceId) await addFaceId(me.id, true);
+      else await verifyFaceId(owner.id);
       setState("success");
       window.setTimeout(() => setOpen(true), 600);
     } catch {
@@ -565,9 +565,9 @@ export function OwnerConsole() {
           <p className="font-display text-h2 font-[700]">Owner console</p>
           <p className="mt-1 text-white/80">
             @{OWNER_ID} ·{" "}
-            {owner?.id === me?.id
-              ? "Confirm it's you with Face ID, Touch ID or your passkey."
-              : "First time on this device: set up your owner passkey."}
+            {owner?.id === me?.id && owner?.faceId
+              ? "Confirm it's you with Face ID."
+              : "First time on this device: turn on Face ID for the owner."}
           </p>
         </div>
         <button
@@ -576,7 +576,7 @@ export function OwnerConsole() {
           className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white font-bold text-[#121a5c]"
         >
           <Lock className="size-4" aria-hidden />{" "}
-          {owner?.id === me?.id ? "Open" : "Set up owner access"}
+          {owner?.id === me?.id && owner?.faceId ? "Open with Face ID" : "Turn on Face ID"}
         </button>
         {state === "error" ? (
           <p className="text-small font-bold text-[#ffb4b4]">

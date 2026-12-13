@@ -13,7 +13,10 @@ export type Account = {
   id: string;
   name: string;
   created: string;
+  /** A passkey: a sign-in key (any device, phone or security key) chosen from the passkey picker. */
   passkey?: string;
+  /** Face ID / Touch ID / fingerprint: this device's own biometric lock for this account. */
+  faceId?: string;
   owner?: boolean;
   /** The Wisdawn ID: made by Wisdawn, never edited (see wisdawn-id.ts). */
   handle?: string;
@@ -157,7 +160,70 @@ export async function passkeySupported() {
   }
 }
 
-/** Creates a passkey for an account (the device asks for Face ID, Touch ID, a PIN or a key). */
+/**
+ * Face ID (also Touch ID, a fingerprint or Windows Hello): the device's own biometric sensor locks this
+ * account on this device. It is bound to this device's built-in authenticator and never shown in sign-in pickers.
+ */
+export async function addFaceId(accountId: string, owner = false) {
+  const list = ensureAccounts();
+  const acct = list.find((a) => a.id === accountId);
+  if (!acct) throw new Error("Account not found");
+  const cred = (await navigator.credentials.create({
+    publicKey: {
+      challenge: random(32),
+      rp: { name: "Wisdawn", id: location.hostname },
+      user: { id: new TextEncoder().encode(`${accountId}:face`), name: `${acct.handle ? `@${acct.handle}` : acct.name} (Face ID)`, displayName: acct.name },
+      pubKeyCredParams: [
+        { type: "public-key", alg: -7 },
+        { type: "public-key", alg: -257 },
+      ],
+      authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged", requireResidentKey: false },
+      timeout: 60000,
+    },
+  })) as PublicKeyCredential | null;
+  if (!cred) throw new Error("Face ID was not set up");
+  write(list.map((a) => (a.id === accountId ? { ...a, faceId: b64(cred.rawId), owner: owner || a.owner } : a)));
+  sessionStorage.setItem(`wisdawn-unlocked-${accountId}`, "1");
+  return true;
+}
+
+/** Face ID check: the device's sensor confirms it is you, for this account only. */
+export async function verifyFaceId(accountId: string) {
+  const acct = ensureAccounts().find((a) => a.id === accountId);
+  if (!acct?.faceId) return true;
+  const got = await navigator.credentials.get({
+    publicKey: {
+      challenge: random(32),
+      rpId: location.hostname,
+      allowCredentials: [{ type: "public-key", id: unb64(acct.faceId), transports: ["internal"] }],
+      userVerification: "required",
+      timeout: 60000,
+    },
+  });
+  if (!got) return false;
+  sessionStorage.setItem(`wisdawn-unlocked-${accountId}`, "1");
+  emit();
+  return true;
+}
+
+export function removeFaceId(accountId: string) {
+  write(ensureAccounts().map((a) => (a.id === accountId ? { ...a, faceId: undefined } : a)));
+}
+
+/** Unlock an account: Face ID if it has it, otherwise its passkey. */
+export async function unlockAccount(accountId: string) {
+  const acct = ensureAccounts().find((a) => a.id === accountId);
+  if (acct?.faceId) return verifyFaceId(accountId);
+  return verifyPasskey(accountId);
+}
+
+/** Is this account locked behind Face ID or a passkey? */
+export const hasLock = (a?: Account) => Boolean(a?.faceId || a?.passkey);
+
+/**
+ * A passkey: a sign-in key kept by the device's password manager (or a phone or security key). It signs in
+ * from the passkey picker, without a password, and can be used from another device by scanning a code.
+ */
 export async function addPasskey(accountId: string, owner = false) {
   const list = ensureAccounts();
   const acct = list.find((a) => a.id === accountId);
@@ -172,8 +238,9 @@ export async function addPasskey(accountId: string, owner = false) {
         { type: "public-key", alg: -257 },
       ],
       authenticatorSelection: { userVerification: "required", residentKey: "required", requireResidentKey: true },
+      hints: ["client-device", "hybrid", "security-key"],
       timeout: 60000,
-    },
+    } as PublicKeyCredentialCreationOptions,
   })) as PublicKeyCredential | null;
   if (!cred) throw new Error("No passkey was made");
   write(list.map((a) => (a.id === accountId ? { ...a, passkey: b64(cred.rawId), owner: owner || a.owner } : a)));
@@ -244,7 +311,7 @@ export async function signInWithPasskey() {
   const got = (await navigator.credentials.get({ publicKey: { challenge: random(32), rpId: location.hostname, userVerification: "required", timeout: 60000 } })) as PublicKeyCredential | null;
   const handle = (got?.response as AuthenticatorAssertionResponse | undefined)?.userHandle;
   if (!got || !handle) return false;
-  const id = new TextDecoder().decode(handle).replace(/:owner$/, "");
+  const id = new TextDecoder().decode(handle).replace(/:(owner|face)$/, "");
   const acct = ensureAccounts().find((a) => a.id === id);
   if (!acct) throw new Error("This passkey belongs to a Wisdawn account on another device.");
   sessionStorage.setItem(`wisdawn-unlocked-${id}`, "1");
@@ -260,6 +327,38 @@ export async function signInWithPasskey() {
     window.location.assign(data ? "/home" : "/setup");
   }
   return true;
+}
+
+/** Accounts on this device that Face ID can open. */
+export function faceIdAccounts() {
+  try {
+    return read().filter((a) => a.faceId);
+  } catch {
+    return [];
+  }
+}
+
+/** Open an account with Face ID: the sensor confirms it is you, then the account opens. */
+export async function signInWithFaceId(accountId: string) {
+  const ok = await verifyFaceId(accountId);
+  if (!ok) return false;
+  if (accountId !== currentAccountId()) {
+    saveCurrentSlot();
+    const data = localStorage.getItem(slot(accountId));
+    if (data) localStorage.setItem(LEARNER, data);
+    localStorage.setItem(CURRENT, accountId);
+  }
+  emit();
+  return true;
+}
+
+/** Any account here locked with Face ID or a passkey. */
+export function anyLock() {
+  try {
+    return read().some((a) => a.faceId || a.passkey);
+  } catch {
+    return false;
+  }
 }
 
 export function anyPasskey() {

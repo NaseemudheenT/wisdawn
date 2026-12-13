@@ -23,7 +23,7 @@ import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { GlowIcon, type GlowTone } from "@/components/art/objects";
 import { AvatarEditor, type AvatarLook } from "@/components/art/avatar";
-import { addPasskey, currentAccountId, ensureAccounts, fixId, passkeySupported, previewId, useAccounts } from "@/lib/accounts";
+import { addFaceId, currentAccountId, ensureAccounts, fixId, passkeySupported, previewId, useAccounts } from "@/lib/accounts";
 import { idNamePart, OWNER_ID } from "@/lib/wisdawn-id";
 import { FaceIdGlyph } from "@/components/account/face-id";
 import {
@@ -276,9 +276,10 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [me?.id, me?.handle, me?.idReserved, namePart],
   );
-  const hasPasskey = Boolean(me?.passkey);
+  const hasPasskey = Boolean(me?.faceId);
   const [passkeyOk, setPasskeyOk] = useState(false);
-  const [protect, setProtect] = useState(true);
+  // When editing, Face ID is set up in Settings, not by surprise on Save.
+  const [protect, setProtect] = useState(!edit);
   useEffect(() => {
     void passkeySupported().then(setPasskeyOk);
   }, []);
@@ -346,7 +347,7 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
     fixId(acct, name.trim(), handle || previewId(acct, name.trim()));
     if (protect && passkeyOk && !hasPasskey) {
       try {
-        await addPasskey(acct);
+        await addFaceId(acct);
       } catch {
         // The learner closed the Face ID prompt: they can add a passkey later in Settings.
       }
@@ -420,8 +421,8 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
               <label className="flex items-center gap-3 rounded-xl border-2 border-line bg-subtle p-3 sm:col-span-2">
                 <FaceIdGlyph state="idle" size={40} />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-bold">Sign in with Face ID or a passkey</span>
-                  <span className="block text-small text-fg-2">Your face, fingerprint or device PIN becomes your key. No password to remember.</span>
+                  <span className="block font-bold">Lock Wisdawn with Face ID</span>
+                  <span className="block text-small text-fg-2">Your face or fingerprint opens Wisdawn on this device. You can add a passkey for other devices in Settings.</span>
                 </span>
                 <input type="checkbox" checked={protect} onChange={(e) => setProtect(e.target.checked)} className="size-6 accent-[#3552f0]" />
               </label>
@@ -701,18 +702,19 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
   );
 }
 
-export function SetupForm() {
+/** New learners set up here; with `edit` (the /profile/edit page) the saved profile opens for changes. */
+export function SetupForm({ edit = false }: { edit?: boolean }) {
   const state = useLearner();
   const router = useRouter();
-  const edit =
-    state !== null && new URLSearchParams(window.location.search).has("edit");
   const done = state !== null && Boolean(state.profile) && !edit;
 
   useEffect(() => {
     if (done) router.replace("/home");
-  }, [done, router]);
+    // Editing with no profile yet: there is nothing to edit, so set one up.
+    if (edit && state !== null && !state.profile) router.replace("/setup");
+  }, [done, edit, state, router]);
 
-  if (!state || done) {
+  if (!state || done || (edit && !state.profile)) {
     return (
       <div className="grid h-96 place-items-center" aria-busy="true">
         <span className="size-10 animate-spin rounded-full border-4 border-ink border-t-transparent" />

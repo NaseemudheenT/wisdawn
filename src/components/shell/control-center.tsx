@@ -26,7 +26,7 @@ import {
 import { StreakIcon } from "@/components/art/symbols";
 import { currentLesson, dailyXpGoal, liveStreak, studiedToday } from "@/lib/progress";
 import { dayKey } from "@/lib/dates";
-import { anyPasskey, lockNow } from "@/lib/accounts";
+import { anyLock, lockNow } from "@/lib/accounts";
 import { BookA, Mic, RotateCcw, BookOpenText } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { playSfx } from "@/lib/sfx";
@@ -647,9 +647,9 @@ export function ControlCenter() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">Privacy</span>
-              <span className="block truncate text-small font-bold">{anyPasskey() ? "Lock with Face ID or fingerprint" : "Set up Face ID in Settings"}</span>
+              <span className="block truncate text-small font-bold">{anyLock() ? "Lock with Face ID or fingerprint" : "Set up Face ID in Settings"}</span>
             </span>
-            {anyPasskey() ? (
+            {anyLock() ? (
               <button type="button" onClick={() => { setOpen(false); lockNow(); }} className="cc-round h-9 shrink-0 rounded-full px-3.5 text-small font-bold">
                 Lock now
               </button>

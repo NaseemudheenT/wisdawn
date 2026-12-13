@@ -2,11 +2,11 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { ensureAccounts, isUnlocked, switchAccount, useAccounts, verifyPasskey } from "@/lib/accounts";
+import { ensureAccounts, hasLock, isUnlocked, switchAccount, unlockAccount, useAccounts } from "@/lib/accounts";
 import { Logo } from "@/components/brand/logo";
 import { FaceIdGlyph, type FaceState } from "./face-id";
 
-/** When the current account is protected with a passkey, the app opens behind this lock. */
+/** When the current account is locked with Face ID (or a passkey), the app opens behind this lock. */
 export function LockScreen() {
   const pathname = usePathname();
   const ready = useSyncExternalStore(
@@ -21,11 +21,12 @@ export function LockScreen() {
   const [state, setState] = useState<FaceState>("idle");
   const [, force] = useState(0);
   const acct = list.find((a) => a.id === current);
-  if (!ready || !acct?.passkey || isUnlocked(acct.id) || pathname === "/" || pathname.startsWith("/verify")) return null;
+  if (!ready || !hasLock(acct) || !acct || isUnlocked(acct.id) || pathname === "/" || pathname === "/login" || pathname.startsWith("/verify")) return null;
+  const how = acct.faceId ? "Face ID" : "your passkey";
   const unlock = async () => {
     setState("scanning");
     try {
-      const ok = await verifyPasskey(acct.id);
+      const ok = await unlockAccount(acct.id);
       setState(ok ? "success" : "error");
       if (ok) window.setTimeout(() => force((n) => n + 1), 700);
     } catch {
@@ -36,12 +37,12 @@ export function LockScreen() {
     <div role="dialog" aria-modal="true" aria-label="Unlock Wisdawn" className="fixed inset-0 z-[200] grid place-items-center bg-[rgb(8_10_40/0.55)] p-6 backdrop-blur-2xl">
       <div className="grid w-full max-w-sm justify-items-center gap-6 rounded-[32px] border border-white/15 bg-white/10 p-8 text-center text-white shadow-[0_40px_80px_-30px_rgb(0_0_0/0.7)]">
         <Logo size={30} className="[&_*]:!text-white" />
-        <button type="button" onClick={unlock} className="grid place-items-center rounded-[28px] p-4 hover:bg-white/10" aria-label="Unlock with Face ID or passkey">
+        <button type="button" onClick={unlock} className="grid place-items-center rounded-[28px] p-4 hover:bg-white/10" aria-label={`Unlock with ${how}`}>
           <FaceIdGlyph state={state} size={108} />
         </button>
         <div>
           <p className="font-display text-h2 font-[700]">Hello, {acct.name}</p>
-          <p className="mt-1 text-white/80">{state === "error" ? "That didn't work. Try again." : state === "scanning" ? "Looking for you…" : state === "success" ? "Welcome back!" : "Unlock with Face ID, Touch ID or your passkey."}</p>
+          <p className="mt-1 text-white/80">{state === "error" ? "That didn't work. Try again." : state === "scanning" ? "Looking for you…" : state === "success" ? "Welcome back!" : `Unlock with ${how}.`}</p>
         </div>
         <button type="button" onClick={unlock} className="h-12 w-full rounded-2xl bg-white font-bold text-[#1c1f5e]">
           Unlock

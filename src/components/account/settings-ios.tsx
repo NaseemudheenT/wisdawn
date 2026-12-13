@@ -301,7 +301,7 @@ export function SettingsView() {
     <div className="mx-auto grid max-w-2xl gap-7 pb-10">
       {/* Profile card, like an Apple ID card */}
       <Link
-        href="/setup?edit=1"
+        href="/profile/edit"
         className="ios-group flex items-center gap-4 rounded-2xl p-4 transition-colors hover:bg-subtle"
       >
         <PersonAvatar name={p.name} look={p.look} size={68} ring />

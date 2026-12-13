@@ -154,7 +154,7 @@ export function ProfileView() {
                 {p.nativeLanguage ? <span>Speaks {p.nativeLanguage}</span> : null}
               </p>
             </div>
-            <Link href="/setup?edit=1" className="inline-flex h-11 items-center gap-2 rounded-xl border-2 border-line px-4 font-bold text-fg-2 transition-colors hover:border-line-strong hover:text-fg">
+            <Link href="/profile/edit" className="inline-flex h-11 items-center gap-2 rounded-xl border-2 border-line px-4 font-bold text-fg-2 transition-colors hover:border-line-strong hover:text-fg">
               <Pencil className="size-4" aria-hidden /> Edit profile
             </Link>
           </div>
