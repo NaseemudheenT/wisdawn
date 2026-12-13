@@ -1,5 +1,7 @@
 "use client";
 
+import { languageByCode, usableLanguages } from "@/lib/languages";
+import { setAppLanguage } from "@/lib/i18n";
 import { AccountsGroup } from "./accounts-group";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,6 +28,7 @@ import {
   Target,
   Trash2,
   Type,
+  Languages,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ageFrom } from "@/lib/audience";
@@ -352,6 +355,28 @@ export function SettingsView() {
               });
             }}
           />
+        </Row>
+        <Row
+          icon={Languages}
+          color="#5856d6"
+          label="Wisdawn's language"
+          value={languageByCode(p.appLanguage).native}
+          onClick={() => toggle("lang")}
+          open={open === "lang"}
+        >
+          <Choices
+            label="Wisdawn's language"
+            value={p.appLanguage ?? "en"}
+            options={usableLanguages().map((l) => ({ value: l.code, label: l.native }))}
+            onChange={(v) => {
+              saveProfile({ ...p, appLanguage: v });
+              setAppLanguage(v);
+            }}
+          />
+          <p className="px-1 pt-2 text-caption font-semibold text-fg-3">
+            Menus, sign-in, Home and lesson buttons are translated; lessons and longer pages are still in English while
+            the rest is translated.
+          </p>
         </Row>
         <Row
           icon={Gauge}

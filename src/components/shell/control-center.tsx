@@ -37,6 +37,7 @@ import { disableLiveWeather, enableLiveWeather, readLiveWeather, type LiveWeathe
 import { usePathname } from "next/navigation";
 import { useTheme } from "./preview";
 import { DynamicIsland } from "./dynamic-island";
+import { useT } from "@/lib/i18n";
 import { PlaceExplorer } from "./place-explorer";
 import { phaseNames, weatherNames, type WeatherChoice } from "@/lib/theme";
 import { setAmbient, useAmbient } from "@/components/studio/ambient";
@@ -272,6 +273,7 @@ function Slider({
 /** Mac-style Control Center: sky, weather, place, calm music, focus timer, comfort settings and today. */
 export function ControlCenter({ placement = "top" }: { placement?: "top" | "side" }) {
   const side = placement === "side";
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [explore, setExplore] = useState(false);
   const [anchor, setAnchor] = useState(12);
@@ -618,7 +620,7 @@ export function ControlCenter({ placement = "top" }: { placement?: "top" | "side
                 </div>
               ) : null}
               <div className="mb-2.5 flex items-center justify-between px-1">
-                <p className="text-small font-bold text-fg-2">{editing ? "Move, remove or add tiles" : "Control Center"}</p>
+                <p className="text-small font-bold text-fg-2">{editing ? "Move, remove or add tiles" : t("cc.title")}</p>
                 <button type="button" onClick={() => setEditing((e) => !e)} aria-pressed={editing} className={cn("inline-flex h-8 items-center gap-1 rounded-full px-3 text-small font-bold", editing ? "bg-brand text-white" : "cc-round")}>
                   {editing ? <Check className="size-3.5" aria-hidden /> : null}
                   {editing ? "Done" : "Edit"}

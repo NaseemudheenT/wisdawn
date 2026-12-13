@@ -29,6 +29,7 @@ import { TodayCards } from "./today-cards";
 import { AudienceCorner } from "./audience-corner";
 import { LearningPlan } from "./learning-plan";
 import { SkillsPanel } from "./skills-panel";
+import { useT } from "@/lib/i18n";
 
 /** The greeting speaks to each age in its own way. */
 function greeting(p: Profile) {
@@ -65,31 +66,32 @@ function otherCourseNext(id: string, s: LearnerState): { href: string; sub: stri
 }
 
 const TABS = [
-  { id: "today", label: "Today" },
-  { id: "progress", label: "Progress" },
-  { id: "explore", label: "Explore" },
+  { id: "today", label: "home.today" },
+  { id: "progress", label: "home.progress" },
+  { id: "explore", label: "home.explore" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
 /** Home shows one thing at a time: today's plan, your progress, or more to explore. */
 function HomeTabs(panels: Record<TabId, ReactNode>) {
   const [tab, setTab] = useState<TabId>("today");
+  const t = useT();
   return (
     <section aria-label="Your learning">
       <div role="tablist" aria-label="Home sections" className="glass no-card-in relative mb-5 grid w-full max-w-md grid-cols-3 rounded-full p-1">
-        {TABS.map((t) => (
+        {TABS.map((item) => (
           <button
-            key={t.id}
+            key={item.id}
             type="button"
             role="tab"
-            id={`home-tab-${t.id}`}
-            aria-selected={tab === t.id}
-            aria-controls={`home-panel-${t.id}`}
-            onClick={() => setTab(t.id)}
-            className={cn("relative h-10 rounded-full text-small font-bold transition-colors", tab === t.id ? "text-white" : "text-fg-2 hover:text-fg")}
+            id={`home-tab-${item.id}`}
+            aria-selected={tab === item.id}
+            aria-controls={`home-panel-${item.id}`}
+            onClick={() => setTab(item.id)}
+            className={cn("relative h-10 rounded-full text-small font-bold transition-colors", tab === item.id ? "text-white" : "text-fg-2 hover:text-fg")}
           >
-            {tab === t.id ? <motion.span layoutId="home-tab" className="absolute inset-0 rounded-full bg-brand shadow-[0_8px_20px_-10px_rgb(53_82_240/0.9)]" transition={{ type: "spring", stiffness: 420, damping: 34 }} /> : null}
-            <span className="relative">{t.label}</span>
+            {tab === item.id ? <motion.span layoutId="home-tab" className="absolute inset-0 rounded-full bg-brand shadow-[0_8px_20px_-10px_rgb(53_82_240/0.9)]" transition={{ type: "spring", stiffness: 420, damping: 34 }} /> : null}
+            <span className="relative">{t(item.label)}</span>
           </button>
         ))}
       </div>

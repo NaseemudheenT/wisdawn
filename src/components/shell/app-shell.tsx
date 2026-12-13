@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
+import type { MessageKey } from "@/data/i18n";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
@@ -73,6 +75,21 @@ export function StatPills({ className }: { className?: string }) {
       </Link>
     </div>
   );
+}
+
+const NAV_KEYS: Record<string, MessageKey> = {
+  "/home": "nav.home",
+  "/learn": "nav.learn",
+  "/practice": "nav.practice",
+  "/speak": "nav.speak",
+  "/profile": "nav.profile",
+  "/books": "nav.library",
+  "/tools": "nav.tools",
+};
+/** A menu label in the learner's language (falls back to the English label). */
+function useNavLabel() {
+  const t = useT();
+  return (href: string, label: string) => (NAV_KEYS[href] ? t(NAV_KEYS[href]) : label);
 }
 
 /** Wisdawn grows course by course: English first, then more languages, chess and coding. */
@@ -232,11 +249,13 @@ function GoalCard() {
 }
 
 function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
+  const label = useNavLabel();
   return (
     <Dialog
       open={open}
       onClose={onClose}
-      title="Everything in Wisdawn"
+      title={t("more.title")}
       size="lg"
     >
       <div className="space-y-5 pb-2">
@@ -259,7 +278,7 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
                     <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-ink-soft text-ink transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
                       <Icon className="size-5" aria-hidden />
                     </span>
-                    <span className="truncate">{item.label}</span>
+                    <span className="truncate">{label(item.href, item.label)}</span>
                   </Link>
                 );
               })}
@@ -391,6 +410,7 @@ function Sidebar({ onMore }: { onMore: () => void }) {
   const open = usePref(MENU_KEY);
   const full = open;
   const { nav, marker } = useDockIndicator(`${pathname}|${full}`);
+  const label = useNavLabel();
   useMagnify(nav, !full);
   const item =
     "dock-item flex h-10 shrink-0 items-center gap-3 whitespace-nowrap text-body font-semibold transition-colors";
@@ -462,11 +482,11 @@ function Sidebar({ onMore }: { onMore: () => void }) {
                   className={full ? "menu-label" : "sr-only"}
                   style={full ? ({ "--i": i } as CSSProperties) : undefined}
                 >
-                  {n.label}
+                  {label(n.href, n.label)}
                 </span>
                 {full ? null : (
                   <span className="dock-tip" aria-hidden>
-                    {n.label}
+                    {label(n.href, n.label)}
                   </span>
                 )}
               </Link>
@@ -675,6 +695,7 @@ function TopBar({ onMore, dashboard }: { onMore: () => void; dashboard: boolean 
 function BottomNav() {
   const pathname = usePathname();
   const { nav, marker } = useDockIndicator(pathname);
+  const label = useNavLabel();
   return (
     <nav
       ref={nav}
@@ -700,7 +721,7 @@ function BottomNav() {
               strokeWidth={active ? 2.4 : 2}
               aria-hidden
             />
-            {item.label}
+            {label(item.href, item.label)}
           </Link>
         );
       })}

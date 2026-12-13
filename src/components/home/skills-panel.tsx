@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 import { motion } from "motion/react";
 import { Brain as BrainIcon, CalendarClock } from "lucide-react";
 import type { Skill } from "@/data/types";
@@ -23,8 +24,13 @@ const STATE_TONE: Record<(typeof MASTERY)[number], string> = {
  * across days, separate from XP), how many items are due to be remembered today, the most common kind of
  * mistake, and the one thing to practise next.
  */
+const noop = () => () => {};
+
 export function SkillsPanel() {
   const brain = useBrain();
+  // Memory decay depends on the time now, so the panel is worked out in the browser only.
+  const ready = useSyncExternalStore(noop, () => true, () => false);
+  if (!ready) return <div className="glass h-64 animate-pulse rounded-xl" aria-busy="true" />;
   const due = dueItems(brain).length;
   const weak = weakestSkill(brain);
   const topMistake = (Object.entries(brain.mistakes) as [MistakeType, number][]).sort((a, b) => b[1] - a[1])[0];

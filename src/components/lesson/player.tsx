@@ -31,6 +31,7 @@ import { cn } from "@/lib/cn";
 import { PRAISE, useAudience } from "@/lib/use-audience";
 import { CreditIcon } from "@/components/art/symbols";
 import { canSpeak, getRecognition, normalize, speak, speakLines } from "@/lib/speech";
+import { useT } from "@/lib/i18n";
 import { classifyMistake, hintFor, MISTAKE_INFO, recordEvidence, skillOf, type Hint, type MistakeType } from "@/lib/learning-engine";
 import { isInfo, type Exercise, type LessonContent } from "@/data/types";
 import { dailyXpGoal } from "@/lib/progress";
@@ -1458,6 +1459,7 @@ function HintCard({ hint }: { hint: Hint }) {
 
 function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
   const audience = useAudience();
+  const t = useT();
   const router = useRouter();
   const [queue, setQueue] = useState<Exercise[]>(lesson.exercises);
   const [index, setIndex] = useState(0);
@@ -1925,7 +1927,7 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
                 className="sm:min-w-44"
                 autoFocus
               >
-                Continue
+                {t("lesson.continue")}
               </Button>
             </div>
           ) : (
@@ -1942,14 +1944,14 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
                   ) : null}
                   {!isInfo(ex) && hintStep < 4 ? (
                     <Button variant="ghost" onClick={() => setHintStep((h) => Math.min(4, h + 1) as 1 | 2 | 3 | 4)}>
-                      {hintStep === 0 ? "Hint" : hintStep === 3 ? "Show the answer" : "Another hint"}
+                      {hintStep === 0 ? t("lesson.hint") : hintStep === 3 ? t("lesson.showAnswer") : t("lesson.anotherHint")}
                     </Button>
                   ) : null}
                 </div>
               </div>
               {isInfo(ex) ? (
                 <Button size="lg" onClick={next} className="min-w-44">
-                  Got it
+                  {t("lesson.gotit")}
                 </Button>
               ) : ex.kind === "speak" ? (
                 <span className="text-small text-fg-3">
@@ -1962,7 +1964,7 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
                   disabled={!answered}
                   className="min-w-44"
                 >
-                  Check
+                  {t("lesson.check")}
                 </Button>
               )}
             </div>

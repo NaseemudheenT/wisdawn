@@ -210,6 +210,8 @@ export const MISTAKE_INFO: Record<MistakeType, { name: string; tip: string }> = 
 export function classifyMistake(ex: Exercise, yours: string, correct: string, seconds: number): MistakeType {
   if (ex.kind === "speak") return "pronunciation";
   if (seconds > 0 && seconds < 1.5) return "rushed";
+  // Picked answers (not typed) can't be spelling slips: it is the meaning, or what was heard.
+  if (ex.kind === "choice" || ex.kind === "multi" || ex.kind === "blank") return ex.kind === "choice" && ex.audio ? "listening" : "meaning";
   const a = norm(yours);
   const b = norm(correct);
   const wa = a.split(" ");
@@ -220,7 +222,7 @@ export function classifyMistake(ex: Exercise, yours: string, correct: string, se
     const diffAtEnd = wa.some((w, i) => w !== wb[i] && w.length > 2 && wb[i]?.slice(0, 3) === w.slice(0, 3) && edits(w, wb[i]) <= 3 && (w.endsWith("s") !== wb[i].endsWith("s") || w.endsWith("ed") !== wb[i].endsWith("ed") || w.endsWith("ing") !== wb[i].endsWith("ing")));
     return diffAtEnd ? "form" : "spelling";
   }
-  if (ex.kind === "spell" || (ex.kind === "choice" && ex.audio)) return "listening";
+  if (ex.kind === "spell") return "listening";
   return "meaning";
 }
 
@@ -297,6 +299,24 @@ const NUDGE: Partial<Record<Exercise["kind"], string>> = {
   write: "Plan one sentence for each point you need to make, then join them.",
 };
 
+/** Step 3: take away wrong options, or show how the answer starts. */
+function narrow(ex: Exercise, answer: string): string {
+  const not = (opts: string[], right: string) => {
+    const wrong = opts.filter((o) => o !== right).slice(0, Math.max(1, Math.floor((opts.length - 1) / 2)));
+    return wrong.length ? `It is not ${wrong.map((w) => `“${w}”`).join(" or ")}.` : "";
+  };
+  if (ex.kind === "choice") return not(ex.options, ex.options[ex.answer]);
+  if (ex.kind === "blank") return not(ex.options, ex.answer);
+  if (ex.kind === "multi") return `${ex.answers.length} of the options are right.`;
+  if (ex.kind === "arrange") return `It starts: “${ex.answer.slice(0, 2).join(" ")} …”`;
+  if (ex.kind === "spell") return `${ex.answer.length} letters, starting with “${ex.answer.slice(0, 2)}”.`;
+  if (ex.kind === "translate") {
+    const a = ex.accepted[0] ?? answer;
+    return `${a.split(/\s+/).length} words, starting with “${a.split(/\s+/).slice(0, 2).join(" ")} …”`;
+  }
+  return "";
+}
+
 export type Hint = { step: 1 | 2 | 3 | 4; title: string; body: string };
 
 /** The hint for a step (1–4). `teach` is the lesson's teaching text, used for the rule and the worked example. */
@@ -304,6 +324,6 @@ export function hintFor(ex: Exercise, step: 1 | 2 | 3 | 4, teach: { rule?: strin
   const explanation = "explanation" in ex ? ex.explanation : "";
   if (step === 1) return { step, title: "A nudge", body: NUDGE[ex.kind] ?? "Take it one part at a time." };
   if (step === 2) return { step, title: "The rule", body: teach.rule || explanation.split(/(?<=[.!?])\s/)[0] || "Look back at what this lesson taught." };
-  if (step === 3) return { step, title: "A worked example", body: teach.example || "Look at a sentence like this one that you got right before, and use the same pattern." };
+  if (step === 3) return { step, title: "Narrow it down", body: narrow(ex, answer) || teach.example || "Look at a sentence like this one that you got right before, and use the same pattern." };
   return { step, title: "The answer, and why", body: `${answer}. ${explanation}`.trim() };
 }

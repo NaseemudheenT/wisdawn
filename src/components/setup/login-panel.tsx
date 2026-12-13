@@ -21,6 +21,7 @@ import { readLearner } from "@/lib/learner-store";
 import { PersonAvatar } from "@/components/art/avatar";
 import { FaceIdGlyph, type FaceState } from "@/components/account/face-id";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 
 const noop = () => () => {};
 type Open = null | "face" | "passkey";
@@ -30,8 +31,22 @@ type Open = null | "face" | "passkey";
  * explained before the device asks, so nothing pops up by surprise. After it, a new learner goes to setup
  * and a returning learner goes Home.
  */
+/** The login page's title, in the device's language when Wisdawn has it. */
+export function LoginHeading() {
+  const t = useT();
+  return (
+    <>
+      <h1 className="animate-cine-up text-center font-display text-h1 font-[700] [text-shadow:0_1px_18px_rgb(255_255_255/0.5)] dark:[text-shadow:none]">{t("login.welcome")}</h1>
+      <p className="mx-auto mt-1 max-w-[36ch] animate-cine-up text-center font-semibold text-fg-2" style={{ animationDelay: "0.05s" }}>
+        {t("login.sub")}
+      </p>
+    </>
+  );
+}
+
 export function LoginPanel() {
   const router = useRouter();
+  const t = useT();
   const ready = useSyncExternalStore(noop, () => true, () => false);
   useEffect(() => {
     ensureAccounts();
@@ -178,7 +193,7 @@ export function LoginPanel() {
         onClick={() => toggle("passkey")}
         icon={<KeyRound className="size-5 text-white" aria-hidden />}
         tone="bg-[linear-gradient(160deg,#14a38b,#0f4c5c)]"
-        title="Passkey"
+        title={t("login.passkey")}
         note="Sign in from this device, your phone or a security key"
       >
         <Explain>
@@ -205,8 +220,8 @@ export function LoginPanel() {
         onClick={create}
         icon={<UserPlus className="size-5 text-white" aria-hidden />}
         tone="bg-[linear-gradient(160deg,#ffb020,#f2711c)]"
-        title="Create my account"
-        note="Free. Takes about a minute."
+        title={t("login.create")}
+        note={t("login.createNote")}
         arrow
       />
 

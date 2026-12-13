@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { courses } from "@/lib/courses";
 import { APP_LANGUAGES } from "@/lib/languages";
+import { setAppLanguage } from "@/lib/i18n";
 import { explainThenAsk } from "@/lib/permissions";
 import { setReminder } from "@/lib/reminders";
 import { cn } from "@/lib/cn";
@@ -492,11 +493,18 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
             </label>
             <label className="grid gap-1.5">
               <span className="text-small font-bold">Wisdawn&apos;s language</span>
-              <select className={field} value={appLang} onChange={(e) => setAppLang(e.target.value)}>
+              <select
+                className={field}
+                value={appLang}
+                onChange={(e) => {
+                  setAppLang(e.target.value);
+                  setAppLanguage(e.target.value);
+                }}
+              >
                 {APP_LANGUAGES.map((l) => (
                   <option key={l.code} value={l.code} disabled={l.screens === "none"}>
                     {l.native === l.english ? l.english : `${l.native} (${l.english})`}
-                    {l.screens === "core" ? " · main screens" : l.screens === "none" ? " · translation in progress" : ""}
+                    {l.screens === "core" ? " · menus and lessons" : l.screens === "none" ? " · translation in progress" : ""}
                   </option>
                 ))}
               </select>
