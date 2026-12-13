@@ -1,9 +1,10 @@
 "use client";
 
+import { explainThenAsk } from "@/lib/permissions";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { Bell, ChevronRight, FileLock2, FileText, KeyRound, ShieldCheck, Upload } from "lucide-react";
 import Link from "next/link";
-import { askNotifications, notificationState, setReminder, useReminder } from "@/lib/reminders";
+import { notificationState, setReminder, useReminder } from "@/lib/reminders";
 import { makeBackup, restoreBackup } from "@/lib/backup";
 import { Dialog, useToast } from "@/components/ui/overlays";
 
@@ -40,8 +41,8 @@ export function NotificationsGroup() {
             aria-label="Daily reminder"
             onClick={async () => {
               setReminder({ on: !r.on });
-              if (!r.on && perm === "default") {
-                await askNotifications();
+              if (!r.on && perm !== "granted") {
+                await explainThenAsk("notifications");
                 force((n) => n + 1);
               }
             }}

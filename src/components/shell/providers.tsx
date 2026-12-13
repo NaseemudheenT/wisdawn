@@ -10,6 +10,7 @@ import { Shortcuts } from "./shortcuts";
 import { ReminderWatcher } from "./reminder-watcher";
 import { LockScreen } from "@/components/account/lock-screen";
 import { SpeechBar } from "./speech-bar";
+import { PermissionSheet } from "./permission-sheet";
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
@@ -22,6 +23,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <Shortcuts />
       <ReminderWatcher />
       <SpeechBar />
+      <PermissionSheet />
       <LockScreen />
     </ToastProvider>
   );

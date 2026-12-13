@@ -1,5 +1,6 @@
 "use client";
 
+import { explainThenAsk } from "@/lib/permissions";
 import { useState, type FormEvent } from "react";
 import { ArrowUp, Bot, Info, Mic, Volume2 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -134,9 +135,10 @@ export function TutorChat() {
     }
   };
 
-  const dictate = () => {
+  const dictate = async () => {
     const r = getRecognition();
     if (!r) return setMsgs((m) => [...m, { from: "system", text: "Speaking works in Chrome, Edge and Safari." }]);
+    if (!(await explainThenAsk("microphone"))) return;
     r.lang = "en-GB";
     r.interimResults = false;
     r.onresult = (e) => setText((t) => `${t ? `${t} ` : ""}${(e.results[0] as ArrayLike<{ transcript: string }>)[0].transcript}`);

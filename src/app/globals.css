@@ -1319,3 +1319,31 @@ html.dark .taillight { fill: #ff4d4d; filter: drop-shadow(0 0 2px #ff4d4d); }
 html.dark .pod-strip { filter: drop-shadow(0 0 3px #2fd0ff); }
 html.calm-motion .vehicle { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .vehicle { animation: none; display: none; } }
+
+/* One card style everywhere, taken from the setup page: the same glass, the same soft rise-in
+   (a short blur and lift, staggered down the page), a gentle lift on hover and a small press.
+   The entrance only uses opacity, translate, scale and filter with "backwards" fill, so it never
+   fights cards that are moved by script afterwards. */
+@keyframes card-in {
+  from { opacity: 0; translate: 0 18px; scale: 0.97; filter: blur(5px); }
+  to { opacity: 1; translate: 0 0; scale: 1; filter: blur(0); }
+}
+:is(#main, .app-main) .glass:not(.no-card-in) { animation: card-in 0.75s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+:is(#main, .app-main) :nth-child(2 of .glass) { animation-delay: 0.06s; }
+:is(#main, .app-main) :nth-child(3 of .glass) { animation-delay: 0.12s; }
+:is(#main, .app-main) :nth-child(4 of .glass) { animation-delay: 0.18s; }
+:is(#main, .app-main) :nth-child(5 of .glass) { animation-delay: 0.24s; }
+:is(#main, .app-main) :nth-child(n + 6 of .glass) { animation-delay: 0.3s; }
+:is(#main, .app-main) :is(a, button, [role="button"], .card-lift).glass,
+.card-lift { transition: translate 0.28s cubic-bezier(0.16, 1, 0.3, 1), scale 0.18s ease, box-shadow 0.28s ease; }
+@media (hover: hover) {
+  :is(#main, .app-main) :is(a, button, [role="button"], .card-lift).glass:hover,
+  .card-lift:hover { translate: 0 -2px; }
+}
+:is(#main, .app-main) :is(a, button, [role="button"]).glass:active,
+.card-lift:active { scale: 0.985; }
+@media (prefers-reduced-motion: reduce) {
+  :is(#main, .app-main) .glass { animation: none !important; }
+  .card-lift, :is(#main, .app-main) :is(a, button, [role="button"]).glass { transition: none; translate: none !important; scale: none !important; }
+}
+html.calm-motion :is(#main, .app-main) .glass { animation: none !important; }

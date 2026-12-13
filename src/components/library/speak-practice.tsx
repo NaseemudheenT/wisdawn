@@ -1,5 +1,6 @@
 "use client";
 
+import { explainThenAsk } from "@/lib/permissions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Mic, Square, Volume2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -45,12 +46,13 @@ export function SpeakPractice({ passages, onClose, title = "Read aloud" }: { pas
 
   useEffect(() => () => rec.current?.stop(), []);
 
-  const start = () => {
+  const start = async () => {
     setError(null);
     setResult(null);
     setHeard("");
     const r = getRecognition();
     if (!r) return;
+    if (!(await explainThenAsk("microphone"))) return;
     rec.current = r;
     r.lang = "en-GB";
     r.interimResults = true;

@@ -14,7 +14,8 @@ import {
 import { MENU_KEY, setPref, usePref } from "@/lib/prefs";
 import { CreditIcon, StreakIcon, XpIcon } from "@/components/art/symbols";
 import { cn } from "@/lib/cn";
-import { courseFor, courses } from "@/lib/courses";
+import { courseFor } from "@/lib/courses";
+import { addCourse, courseHome, myCourses, otherCourses } from "@/lib/my-courses";
 import { isActive, primaryNav, secondaryNav, sidebarNav } from "@/lib/nav";
 import { useLearner } from "@/lib/learner-store";
 import {
@@ -77,7 +78,12 @@ export function StatPills({ className }: { className?: string }) {
 /** Wisdawn grows course by course: English first, then more languages, chess and coding. */
 function CourseSwitcher() {
   const [open, setOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
   const current = courseFor(usePathname());
+  const router = useRouter();
+  const learner = useLearner();
+  const mine = myCourses(learner?.profile);
+  const others = otherCourses(learner?.profile);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -119,64 +125,72 @@ function CourseSwitcher() {
         />
       </button>
       {open ? (
-        <ul
+        <div
           role="menu"
           className="absolute inset-x-0 top-[calc(100%+6px)] z-50 animate-rise overflow-hidden rounded-xl border border-line-strong bg-elevated p-1.5 shadow-float"
         >
-          {courses.map((c) => (
-            <li key={c.id} role="none">
-              {c.live && c.id !== current.id ? (
-                <Link
-                  href={c.href ?? "/learn"}
-                  role="menuitem"
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-subtle"
-                >
-                  <span className="text-xl" aria-hidden>
-                    {c.flag}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-bold leading-tight">
-                      {c.name}
-                    </span>
-                    <span className="block text-caption font-semibold text-fg-2">
-                      {c.note}
-                    </span>
-                  </span>
-                </Link>
-              ) : (
-                <div
-                  role="menuitem"
-                  aria-disabled={!c.live || undefined}
-                  aria-current={c.id === current.id || undefined}
-                  className={cn(
-                    "flex items-center gap-3 rounded-lg px-2.5 py-2",
-                    c.id === current.id ? "bg-ink-soft" : "opacity-70",
-                  )}
-                >
-                  <span className="text-xl" aria-hidden>
-                    {c.flag}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-bold leading-tight">
-                      {c.name}
-                    </span>
-                    <span className="block text-caption font-semibold text-fg-2">
-                      {c.note}
-                    </span>
-                  </span>
-                  {c.id === current.id ? (
-                    <Check
-                      className="size-4 text-ink"
-                      strokeWidth={3}
-                      aria-hidden
-                    />
-                  ) : null}
-                </div>
-              )}
-            </li>
+          <p className="px-2.5 pb-1 pt-1.5 text-caption font-bold text-fg-3">My courses</p>
+          {mine.map((c) => (
+            <Link
+              key={c.id}
+              href={courseHome(c)}
+              role="menuitem"
+              aria-current={c.id === current.id || undefined}
+              onClick={() => setOpen(false)}
+              className={cn("flex items-center gap-3 rounded-lg px-2.5 py-2", c.id === current.id ? "bg-ink-soft" : "hover:bg-subtle")}
+            >
+              <span className="text-xl" aria-hidden>
+                {c.flag}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold leading-tight">{c.name}</span>
+                <span className="block text-caption font-semibold text-fg-2">{c.note}</span>
+              </span>
+              {c.id === current.id ? <Check className="size-4 text-ink" strokeWidth={3} aria-hidden /> : null}
+            </Link>
           ))}
-        </ul>
+          {others.length ? (
+            <>
+              <button
+                type="button"
+                role="menuitem"
+                aria-expanded={adding}
+                onClick={() => setAdding((a) => !a)}
+                className="mt-1 flex w-full items-center gap-3 rounded-lg border-t border-line px-2.5 pb-2 pt-2.5 text-left font-bold text-ink hover:bg-subtle"
+              >
+                <span className="grid size-7 place-items-center rounded-full bg-ink-soft text-lg leading-none" aria-hidden>
+                  +
+                </span>
+                Add a course
+              </button>
+              {adding
+                ? others.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        addCourse(c.id);
+                        setOpen(false);
+                        setAdding(false);
+                        router.push(courseHome(c));
+                      }}
+                      className="flex w-full animate-rise items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-subtle"
+                    >
+                      <span className="text-xl" aria-hidden>
+                        {c.flag}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-bold leading-tight">{c.name}</span>
+                        <span className="block text-caption font-semibold text-fg-2">{c.note}</span>
+                      </span>
+                      <span className="text-caption font-bold text-ink">Add</span>
+                    </button>
+                  ))
+                : null}
+            </>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

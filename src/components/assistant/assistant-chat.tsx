@@ -1,5 +1,6 @@
 "use client";
 
+import { explainThenAsk } from "@/lib/permissions";
 import { ArrowUp, Check, Copy, Globe, Mic, Pencil, Plus, Square, Volume2 } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
@@ -198,9 +199,10 @@ export function AssistantChat() {
     }
   };
 
-  const dictate = () => {
+  const dictate = async () => {
     const r = getRecognition();
     if (!r) return;
+    if (!(await explainThenAsk("microphone"))) return;
     r.lang = navigator.language || "en-GB";
     r.interimResults = false;
     r.onresult = (e) => setText((t) => `${t ? `${t} ` : ""}${(e.results[0] as ArrayLike<{ transcript: string }>)[0].transcript}`);

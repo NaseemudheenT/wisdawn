@@ -1,5 +1,6 @@
 "use client";
 
+import { explainThenAsk } from "@/lib/permissions";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -590,9 +591,11 @@ function SpeakView({
     setSupported(getRecognition() !== null);
   }, []);
 
-  const start = () => {
+  const start = async () => {
     const rec = getRecognition();
     if (!rec) return;
+    // Wisdawn explains the microphone first; the browser asks only after "Allow".
+    if (!(await explainThenAsk("microphone"))) return;
     recRef.current = rec;
     rec.lang = lang;
     rec.interimResults = false;

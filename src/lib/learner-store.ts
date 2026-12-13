@@ -25,6 +25,10 @@ export interface Profile {
   joined: string; // YYYY-MM-DD
   /** Set by the placement test: the unit to start from. */
   placedUnit?: string;
+  /** The courses this learner chose, main course first. Only these show in the app (others can be added). */
+  courses?: string[];
+  /** The language Wisdawn's own screens use (a code from the language registry). */
+  appLanguage?: string;
 }
 
 export interface DayLog {
@@ -159,6 +163,13 @@ export function readLearner() {
 export function saveProfile(profile: Profile) {
   const s = getSnapshot();
   commit({ ...s, profile });
+}
+
+/** Change a few profile fields without touching the rest. */
+export function updateProfile(patch: Partial<Profile>) {
+  const s = getSnapshot();
+  if (!s.profile) return;
+  commit({ ...s, profile: { ...s.profile, ...patch } });
 }
 
 export function setSound(on: boolean) {
