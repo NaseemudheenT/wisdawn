@@ -8,8 +8,11 @@ import type { LearnerState } from "@/lib/learner-store";
 import { buildPlan, readChessDone, schedule, type PlanCourseId } from "@/lib/learning-plan";
 import { FOUNDATIONS } from "@/data/course-foundations";
 import { ProgressBar } from "@/components/ui/primitives";
+import { myCourseIds } from "@/lib/my-courses";
 
 const ORDER: PlanCourseId[] = ["english", "fr", "es", "chess", "code"];
+/** Course ids in the plan use short keys; the learner's chosen courses use full ids. */
+const PLAN_ID: Record<string, PlanCourseId> = { english: "english", french: "fr", spanish: "es", chess: "chess", coding: "code" };
 const PLAN_KEY = "wisdawn-plan-course";
 
 function readChoice(): PlanCourseId {
@@ -27,7 +30,13 @@ function readChoice(): PlanCourseId {
  * your foundation. It moves on by itself as lessons are finished, so it is new every day.
  */
 export function LearningPlan({ s }: { s: LearnerState }) {
-  const [id, setId] = useState<PlanCourseId>(readChoice);
+  // Only the learner's own courses, main course first (the Duolingo way).
+  const mine = myCourseIds(s.profile).map((c) => PLAN_ID[c]).filter(Boolean);
+  const [picked, setId] = useState<PlanCourseId>(() => {
+    const saved = readChoice();
+    return mine.includes(saved) ? saved : (mine[0] ?? "english");
+  });
+  const id = mine.includes(picked) ? picked : (mine[0] ?? "english");
   const plan = useMemo(() => buildPlan(id, s, id === "chess" ? readChessDone() : []), [id, s]);
   const days = useMemo(() => schedule(plan.steps, s.profile?.dailyMinutes ?? 10, new Date()), [plan, s.profile?.dailyMinutes]);
   const f = FOUNDATIONS[id];
@@ -49,7 +58,7 @@ export function LearningPlan({ s }: { s: LearnerState }) {
           <p className="text-small font-semibold text-fg-2">What you are learning, what comes next and why it matters.</p>
         </div>
         <div role="tablist" aria-label="Course" className="-mx-1 flex max-w-full gap-1.5 overflow-x-auto px-1 pb-1 scrollbar-none">
-          {ORDER.map((c) => (
+          {ORDER.filter((c) => mine.includes(c)).map((c) => (
             <button
               key={c}
               type="button"
