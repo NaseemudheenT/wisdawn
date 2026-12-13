@@ -9,6 +9,9 @@ import { AmbientEngine } from "@/components/studio/ambient";
 import { Shortcuts } from "./shortcuts";
 import { ReminderWatcher } from "./reminder-watcher";
 import { LockScreen } from "@/components/account/lock-screen";
+import { SpeechBar } from "./speech-bar";
+import { PermissionSheet } from "./permission-sheet";
+import { LanguageSync } from "@/lib/i18n";
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
@@ -20,6 +23,9 @@ export function Providers({ children }: { children: ReactNode }) {
       <AmbientEngine />
       <Shortcuts />
       <ReminderWatcher />
+      <SpeechBar />
+      <PermissionSheet />
+      <LanguageSync />
       <LockScreen />
     </ToastProvider>
   );

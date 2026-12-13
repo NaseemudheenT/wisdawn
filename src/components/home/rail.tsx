@@ -10,7 +10,6 @@ import { dailyXpGoal, lastDays, league, liveStreak, missions, studiedToday, toda
 import { ProgressBar } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/overlays";
 import { Chest } from "@/components/art/objects";
-import { playSfx } from "@/lib/sfx";
 import { burstFrom } from "@/lib/confetti";
 import { Flame as LiveFlame } from "@/components/art/flame";
 
@@ -50,7 +49,6 @@ export function MissionRow({ m }: { m: LiveMission }) {
             const el = e.currentTarget;
             if (claim(m.key, m.reward)) {
               burstFrom(el, { shape: "coin", colors: ["#ffc43a", "#ffd86b", "#f5a40c", "#ffe9a3"] });
-              playSfx("complete");
               toast({ title: `+${m.reward} credits`, body: m.title, tone: "ok" });
             }
           }}
@@ -172,7 +170,6 @@ export function UnitChest({ unitId, ready, s }: { unitId: string; ready: boolean
         const el = e.currentTarget;
         if (claim(key, 25)) {
           burstFrom(el, { shape: "coin", count: 60, colors: ["#ffc43a", "#ffd86b", "#f5a40c", "#ffe9a3"] });
-          playSfx("complete");
           toast({ title: "+25 credits", body: "Unit chest opened", tone: "ok" });
         }
       }}

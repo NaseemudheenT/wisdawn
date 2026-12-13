@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Lock, Plus, ScanFace, Trash2, UserRound, Users } from "lucide-react";
-import { addPasskey, createAccount, ensureAccounts, lockNow, passkeySupported, removeAccount, removePasskey, switchAccount, useAccounts } from "@/lib/accounts";
+import { KeyRound, Lock, Plus, ScanFace, Trash2, UserRound, Users } from "lucide-react";
+import { addFaceId, addPasskey, createAccount, ensureAccounts, hasLock, lockNow, passkeySupported, removeAccount, removeFaceId, removePasskey, switchAccount, useAccounts } from "@/lib/accounts";
 import { useToast } from "@/components/ui/overlays";
 import { FaceIdGlyph, type FaceState } from "./face-id";
 import { cn } from "@/lib/cn";
 
-/** Accounts on this device and Face ID / passkey protection, in the style of the Settings page. */
+/**
+ * Accounts on this device, Face ID and passkeys, in the style of the Settings page. Face ID (or Touch ID, a
+ * fingerprint, Windows Hello) locks this account on this device; a passkey is a sign-in key for any device.
+ */
 export function AccountsGroup() {
   const { toast } = useToast();
   const { list, current } = useAccounts();
@@ -15,6 +18,7 @@ export function AccountsGroup() {
   const [name, setName] = useState("");
   const [adding, setAdding] = useState(false);
   const [face, setFace] = useState<FaceState>("idle");
+  const [keyBusy, setKeyBusy] = useState(false);
   useEffect(() => {
     ensureAccounts();
     void passkeySupported().then(setSupported);
@@ -24,12 +28,24 @@ export function AccountsGroup() {
     if (!me) return;
     setFace("scanning");
     try {
-      await addPasskey(me.id);
+      await addFaceId(me.id);
       setFace("success");
-      toast({ title: "Face ID is on", body: "Wisdawn will ask for it when it opens.", tone: "ok" });
+      toast({ title: "Face ID is on", body: "Wisdawn will ask for your face or fingerprint when it opens on this device.", tone: "ok" });
     } catch {
       setFace("error");
-      toast({ title: "Passkey not set", body: "Your device did not confirm. You can try again.", tone: "warn" });
+      toast({ title: "Face ID was not turned on", body: "Your device did not confirm. You can try again.", tone: "warn" });
+    }
+  };
+  const makeKey = async () => {
+    if (!me) return;
+    setKeyBusy(true);
+    try {
+      await addPasskey(me.id);
+      toast({ title: "Passkey saved", body: "Sign in from the login page with “Use a passkey”, on this or another device.", tone: "ok" });
+    } catch {
+      toast({ title: "Passkey not saved", body: "Your device or password manager did not confirm. You can try again.", tone: "warn" });
+    } finally {
+      setKeyBusy(false);
     }
   };
   return (
@@ -38,25 +54,51 @@ export function AccountsGroup() {
         Accounts and sign-in
       </h2>
       <div className="ios-group overflow-hidden rounded-2xl">
+        {/* Face ID: the device's own biometric lock */}
         <div className="flex items-center gap-4 p-4">
-          <span className="grid size-14 place-items-center rounded-2xl bg-[linear-gradient(160deg,#2234b8,#121a5c)]">
-            <FaceIdGlyph state={me?.passkey ? "success" : face} size={40} />
+          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(160deg,#2234b8,#121a5c)]">
+            <FaceIdGlyph state={me?.faceId ? "success" : face} size={40} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-bold">{me?.passkey ? "Protected with Face ID / passkey" : "Face ID, Touch ID or passkey"}</p>
-            <p className="text-small text-fg-2">{supported === false ? "This device has no Face ID, Touch ID or Windows Hello. A security key still works." : "Unlock Wisdawn with your face, fingerprint or device PIN. Nothing leaves your device."}</p>
+            <p className="font-bold">Face ID{me?.faceId ? " is on" : ""}</p>
+            <p className="text-small text-fg-2">
+              {supported === false
+                ? "This device has no Face ID, Touch ID, fingerprint or Windows Hello."
+                : "Lock Wisdawn on this device with your face or fingerprint. Your face never leaves your device."}
+            </p>
           </div>
-          {me?.passkey ? (
-            <button type="button" onClick={() => me && removePasskey(me.id)} className="h-10 rounded-xl border-2 border-line px-3 text-small font-bold">
+          {me?.faceId ? (
+            <button type="button" onClick={() => me && removeFaceId(me.id)} className="h-10 shrink-0 rounded-xl border-2 border-line px-3 text-small font-bold">
               Turn off
             </button>
           ) : (
-            <button type="button" onClick={protect} className="h-10 rounded-xl bg-brand px-3 text-small font-bold text-white">
+            <button type="button" disabled={supported === false} onClick={protect} className="h-10 shrink-0 rounded-xl bg-brand px-3 text-small font-bold text-white disabled:opacity-50">
               Turn on
             </button>
           )}
         </div>
-        {me?.passkey ? (
+        {/* Passkey: a sign-in key for any device */}
+        <div className="ios-row flex items-center gap-4 p-4">
+          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(160deg,#14a38b,#0f4c5c)] text-white">
+            <KeyRound className="size-7" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-bold">Passkey{me?.passkey ? " saved" : ""}</p>
+            <p className="text-small text-fg-2">
+              Sign in without a password from the login page, on this device or another one: your phone, a security key or your password manager keeps the key.
+            </p>
+          </div>
+          {me?.passkey ? (
+            <button type="button" onClick={() => me && removePasskey(me.id)} className="h-10 shrink-0 rounded-xl border-2 border-line px-3 text-small font-bold">
+              Remove
+            </button>
+          ) : (
+            <button type="button" disabled={keyBusy} onClick={makeKey} className="h-10 shrink-0 rounded-xl bg-brand px-3 text-small font-bold text-white disabled:opacity-50">
+              Add
+            </button>
+          )}
+        </div>
+        {hasLock(me) ? (
           <button type="button" onClick={lockNow} className="ios-row flex w-full items-center gap-3 px-4 py-3 text-left font-semibold hover:bg-subtle">
             <Lock className="size-5 text-fg-2" aria-hidden /> Lock now
           </button>
@@ -72,7 +114,8 @@ export function AccountsGroup() {
               <UserRound className="size-5 text-fg-2" aria-hidden />
               <span className="min-w-0 flex-1 truncate font-semibold">
                 {a.name}
-                {a.passkey ? <ScanFace className="ml-2 inline size-4 text-ok" aria-label="Face ID on" /> : null}
+                {a.faceId ? <ScanFace className="ml-2 inline size-4 text-ok" aria-label="Face ID on" /> : null}
+                {a.passkey ? <KeyRound className="ml-1.5 inline size-4 text-ok" aria-label="Passkey saved" /> : null}
               </span>
               {a.id === current ? (
                 <span className="text-small font-bold text-ink">This is you</span>

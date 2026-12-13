@@ -24,6 +24,52 @@ export const SCENE_INFO: Record<Scene, { name: string; icon: string }> = {
   tech: { name: "Tech city", icon: "🌆" },
 };
 
+/** What each place is, for the Place Explorer: a line to read and the sights in the drawing. */
+export const SCENE_STORY: Record<Scene, { line: string; sights: string[]; course: string }> = {
+  london: { line: "The Thames runs past Big Ben while the London Eye turns and red buses cross the bridge.", sights: ["Big Ben", "London Eye", "Tower Bridge", "The Thames"], course: "english" },
+  edinburgh: { line: "A castle on an old volcano looks down on the Old Town and the Scott Monument.", sights: ["Castle Rock", "Old Town", "Scott Monument", "Arthur's Seat"], course: "english" },
+  oxford: { line: "The city of dreaming spires, where colleges have taught for nine hundred years.", sights: ["Radcliffe Camera", "College spires", "Willows", "Punts"], course: "english" },
+  cambridge: { line: "Punts drift along the river behind King's College Chapel.", sights: ["King's College Chapel", "The Backs", "Punts", "Bridges"], course: "english" },
+  paris: { line: "Boats glide along the Seine under the Eiffel Tower.", sights: ["Eiffel Tower", "The Seine", "Bateaux-mouches", "Rooftops"], course: "french" },
+  madrid: { line: "From the Cuatro Torres to the Royal Palace and the Puerta de Alcalá.", sights: ["Royal Palace", "Puerta de Alcalá", "Cuatro Torres", "Plazas"], course: "spanish" },
+  castle: { line: "The royal castle above a still lake, home of every chess piece.", sights: ["Castle towers", "Torches", "Banners", "The lake"], course: "chess" },
+  tech: { line: "Glass towers, a data dome and a cable bridge, with drones over the bay.", sights: ["Data dome", "Glass towers", "Cable bridge", "Drones"], course: "coding" },
+};
+
+const VISITED_KEY = "wisdawn-visited";
+/** Places the learner has visited (their passport stamps). */
+export function readVisited(): Scene[] {
+  try {
+    return JSON.parse(localStorage.getItem(VISITED_KEY) ?? "[]") as Scene[];
+  } catch {
+    return [];
+  }
+}
+export function stampVisited(p: Scene) {
+  const v = readVisited();
+  if (v.includes(p)) return;
+  try {
+    localStorage.setItem(VISITED_KEY, JSON.stringify([...v, p]));
+  } catch {}
+  listeners.forEach((l) => l());
+}
+let visitedRaw = "";
+let visitedSnap: Scene[] = [];
+export function useVisited(): Scene[] {
+  return useSyncExternalStore(
+    subscribe,
+    () => {
+      const raw = (typeof localStorage !== "undefined" && localStorage.getItem(VISITED_KEY)) || "[]";
+      if (raw !== visitedRaw) {
+        visitedRaw = raw;
+        visitedSnap = readVisited();
+      }
+      return visitedSnap;
+    },
+    () => visitedSnap,
+  );
+}
+
 /** The places each course can be seen in. The first one is the course's own. */
 export const SCENES_BY_COURSE: Record<string, Scene[]> = {
   english: ["london", "edinburgh", "oxford", "cambridge"],

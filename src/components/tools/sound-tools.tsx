@@ -1,5 +1,6 @@
 "use client";
 
+import { explainThenAsk } from "@/lib/permissions";
 import { useMemo, useState } from "react";
 import { Check, Mic, RotateCcw, Volume2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -57,9 +58,10 @@ export function MinimalPairs() {
     if (ok) setScore(score + 1);
     playSfx(ok ? "correct" : "wrong");
   };
-  const say = (w: string) => {
+  const say = async (w: string) => {
     const r = getRecognition();
     if (!r) return setSaid("Speech recognition works in Chrome, Edge and Safari.");
+    if (!(await explainThenAsk("microphone"))) return;
     r.lang = "en-GB";
     r.interimResults = false;
     r.maxAlternatives = 3;

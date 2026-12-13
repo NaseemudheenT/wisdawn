@@ -3,24 +3,18 @@
 import { readLearner } from "./learner-store";
 
 /**
- * Short, friendly sound effects made with Web Audio (no files to load, so they always work offline).
- * Browsers keep audio asleep until the first tap; unlockAudio() wakes it on that first touch, and every sound
- * wakes it again if the system paused it (phones do this after a call or when the screen locks).
+ * Learning sounds only: right and wrong answers, finishing a lesson, a level up, chess moves. They are made with
+ * Web Audio (no files to load). Buttons, menus, tabs, cards and navigation are silent: there is no click sound
+ * anywhere in Wisdawn. The audio context is created the first time a learning sound plays (always after a tap).
  */
 let ctx: AudioContext | null = null;
 /** Every sound goes through one gentle compressor so it is clear and loud enough, but never harsh. */
 let out: AudioNode | null = null;
-let lastPlay = 0;
 
 function audio() {
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) return null;
   if (!ctx) {
-    // iPhone and iPad: play like media, so the silent switch does not mute the app's sounds.
-    try {
-      const nav = navigator as Navigator & { audioSession?: { type: string } };
-      if (nav.audioSession) nav.audioSession.type = "playback";
-    } catch {}
     ctx = new AC();
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -18;
@@ -32,27 +26,6 @@ function audio() {
   }
   if (ctx.state === "suspended" || (ctx.state as string) === "interrupted") void ctx.resume();
   return ctx;
-}
-
-/** Call once: the first tap or key press anywhere wakes the audio, so the first sound is never lost. */
-export function unlockAudio() {
-  const wake = () => {
-    try {
-      const c = audio();
-      if (c) {
-        // A silent blip finishes the unlock on iPhone and iPad.
-        const b = c.createBuffer(1, 1, 22050);
-        const s = c.createBufferSource();
-        s.buffer = b;
-        s.connect(c.destination);
-        s.start(0);
-      }
-    } catch {}
-    window.removeEventListener("pointerdown", wake);
-    window.removeEventListener("keydown", wake);
-  };
-  window.addEventListener("pointerdown", wake, { once: true });
-  window.addEventListener("keydown", wake, { once: true });
 }
 
 function tone(freq: number, start: number, dur: number, type: OscillatorType = "sine", gain = 0.12, slideTo?: number) {
@@ -86,7 +59,6 @@ export function playSfx(kind: Sfx) {
   try {
     if (!soundOn()) return;
     if (!audio()) return;
-    lastPlay = performance.now();
     switch (kind) {
       case "correct":
         tone(784, 0, 0.12, "triangle");
@@ -133,25 +105,4 @@ export function playSfx(kind: Sfx) {
         tone(1320, 0.012, 0.03, "sine", 0.04);
     }
   } catch {}
-}
-
-/**
- * One soft sound for every button, switch, tab and link in the app. A control that plays its own
- * sound (a right answer, the island opening) wins, so nothing doubles up. data-no-sfx opts out.
- */
-export function wireUiSounds() {
-  const onClick = (e: MouseEvent) => {
-    const el = (e.target as Element | null)?.closest?.('button, a[href], [role="switch"], [role="tab"], [role="radio"], [role="menuitem"], summary, input[type="checkbox"], input[type="radio"], select');
-    if (!el || el.closest("[data-no-sfx]") || (el as HTMLButtonElement).disabled) return;
-    const role = el.getAttribute("role");
-    const kind: Sfx =
-      role === "switch" || (el as HTMLInputElement).type === "checkbox" ? "switch" : role === "tab" || role === "radio" || (el as HTMLInputElement).type === "radio" ? "tick" : el.tagName === "A" ? "nav" : "tap";
-    const at = performance.now();
-    window.setTimeout(() => {
-      if (lastPlay >= at) return;
-      playSfx(kind);
-    }, 0);
-  };
-  document.addEventListener("click", onClick, true);
-  return () => document.removeEventListener("click", onClick, true);
 }

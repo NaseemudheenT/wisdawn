@@ -8,8 +8,8 @@
  * lit on top and shaded underneath, drifting with the wind (the owner chose these over the
  * later shader clouds).
  * Each course's city stands on the horizon with its living river and street in front (see
- * world.tsx), and the weather (rain, snow, fog, storms, rainbows) is layered on top. Planes,
- * birds and shooting stars cross the sky.
+ * world.tsx), and the weather (rain, snow, fog, storms, rainbows) is layered on top. Shooting
+ * stars cross the night sky.
  * All motion stops with Reduce motion.
  */
 
@@ -318,22 +318,6 @@ function StarLayer({
 }
 
 /** The sun with bloom, soft rays and a faint lens flare. Its colour follows the time of day. */
-function Bird({ x, y, s, d }: { x: number; y: number; s: number; d: number }) {
-  return (
-    <svg x={x} y={y} width={22 * s} height={10 * s} viewBox="0 0 22 10" overflow="visible">
-      <path
-        className="bird-wing"
-        style={{ animationDelay: `${d}s` }}
-        d="M1 3 Q6 0 11 6 Q16 0 21 3"
-        fill="none"
-        stroke="var(--bird, #4b4f80)"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 function SunBody() {
   return (
     <div className="sun">
@@ -482,40 +466,12 @@ export function Sky() {
         ))}
       </svg>
 
-      {/* Planes: contrails by day, blinking lights by night */}
-      <div className="life plane plane-day">
-        <span className="contrail" />
-        <svg viewBox="0 0 24 10" className="plane-body">
-          <path
-            d="M1 5 L18 4 L23 5 L18 6 Z M9 4.6 L5 0.5 L7 0.5 L13 4.4 Z M9 5.4 L5 9.5 L7 9.5 L13 5.6 Z M2 5 L0.5 2.5 L2 2.5 L4 4.8 Z"
-            fill="#f4f6fb"
-          />
-        </svg>
-      </div>
-      <div className="life plane plane-night">
-        <span className="blink blink-red" />
-        <span className="blink blink-white" />
-      </div>
-
       <Cirrus />
       <div className="clouds parallax-far absolute inset-0">
         {BACK.map((c, i) => (
           <Cloud key={c.seed} c={c} className={`cl-b${i}`} />
         ))}
       </div>
-
-      {/* Birds in the morning and by day: one flock near, one far */}
-      <svg className="life birds absolute left-0 top-0 h-24 w-40 overflow-visible">
-        <Bird x={0} y={20} s={1.1} d={0} />
-        <Bird x={30} y={6} s={0.9} d={0.2} />
-        <Bird x={52} y={30} s={0.8} d={0.4} />
-        <Bird x={78} y={14} s={0.7} d={0.1} />
-      </svg>
-      <svg className="life birds birds-far absolute left-0 top-0 h-16 w-28 overflow-visible">
-        <Bird x={0} y={10} s={0.6} d={0.3} />
-        <Bird x={16} y={2} s={0.5} d={0.1} />
-        <Bird x={30} y={14} s={0.55} d={0.5} />
-      </svg>
 
       <World />
 

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { brand } from "@/lib/brand";
-import { StartButton } from "@/components/setup/start-button";
-import { ThemeToggle } from "@/components/shell/preview";
+import { ButtonLink } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
 import { GlassLogo } from "@/components/brand/glass-logo";
 
 export const metadata: Metadata = { title: { absolute: `${brand.name}: learn English from your first letter to fluency` } };
 
 /**
  * Cinematic start: the mark forms in liquid glass, the name rises letter by letter,
- * then the tagline, then the single Start button. No sign-in anywhere.
+ * then the tagline, then the single Start button, which leads to the login page.
  */
 export default function StartPage() {
   const letters = brand.name.split("");
@@ -16,9 +16,6 @@ export default function StartPage() {
     <main id="main" className="start-screen relative flex min-h-dvh flex-col overflow-hidden">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[85%] animate-halo light:opacity-30 bg-[radial-gradient(ellipse_45%_50%_at_50%_42%,rgb(124_77_255/0.42),rgb(60_108_242/0.14)_55%,transparent_100%)]" aria-hidden />
 
-      <div className="absolute right-5 top-5 z-30 animate-cine-up" style={{ animationDelay: "0.4s" }}>
-        <ThemeToggle />
-      </div>
       <div className="relative z-20 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 pb-4 pt-12 text-center">
         {/* The mark forms in a drop of liquid glass, slowly, every time Wisdawn opens. */}
         <GlassLogo tile={150} className="-my-10 size-[270px]" />
@@ -40,7 +37,15 @@ export default function StartPage() {
         </p>
 
         <div className="mt-10 w-full max-w-xs animate-cine-up" style={{ animationDelay: "2.8s" }}>
-          <StartButton />
+          <ButtonLink
+            href="/login"
+            size="lg"
+            block
+            iconRight={<ArrowRight aria-hidden />}
+            className="h-16 text-h3 shadow-[0_18px_50px_-12px_rgb(53_82_240/0.95)] hover:-translate-y-0.5"
+          >
+            Start
+          </ButtonLink>
         </div>
       </div>
 

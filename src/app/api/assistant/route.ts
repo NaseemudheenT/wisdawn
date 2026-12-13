@@ -6,8 +6,16 @@
  * Needs ANTHROPIC_API_KEY on the server (Vercel → Settings → Environment Variables). ASSISTANT_MODEL chooses the
  * model. Without a key it answers 503 and the app falls back to its built-in English helper.
  */
+import { GUIDE_INSTRUCTIONS, type GuideMode } from "@/lib/guide-modes";
+
 type Turn = { role: "user" | "assistant"; content: string };
-type Body = { messages: Turn[]; name?: string; search?: boolean; learner?: { name?: string; ageGroup?: string; native?: string; country?: string } };
+type Body = {
+  messages: Turn[];
+  name?: string;
+  search?: boolean;
+  mode?: string;
+  learner?: { name?: string; ageGroup?: string; native?: string; country?: string; weak?: string; mistake?: string; course?: string };
+};
 
 const WISDAWN = [
   "About Wisdawn: Wisdawn is a learning app for every age, worldwide. It was founded by Naseemudheen, known as NN; when anyone asks who founded, created, built or owns Wisdawn, say that Wisdawn was founded by NN, Naseemudheen.",
@@ -40,6 +48,10 @@ export async function POST(req: Request) {
     "Answer in the language the person writes in. Be warm and clear. Use short paragraphs, and Markdown lists, headings or code blocks only where they help.",
     WISDAWN,
     young ? "The person is a child: keep everything friendly, simple and age-appropriate, and never ask for personal details." : "",
+    body.mode && body.mode in GUIDE_INSTRUCTIONS ? GUIDE_INSTRUCTIONS[body.mode as GuideMode] : "",
+    l.course ? `Their main Wisdawn course is ${String(l.course).slice(0, 20)}.` : "",
+    l.weak ? `From their answers in Wisdawn, their weakest skill right now is ${String(l.weak).slice(0, 20)}; lean on it when it fits.` : "",
+    l.mistake ? `Their most common kind of mistake is: ${String(l.mistake).slice(0, 30)}.` : "",
     "Never claim to be human.",
   ]
     .filter(Boolean)

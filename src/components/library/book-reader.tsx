@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import type { Book } from "@/data/books";
 import { confetti } from "@/lib/confetti";
 import { BookCover } from "./book-cover";
+import { speak, speechState, stopSpeech, subscribeSpeech } from "@/lib/speech";
 
 /**
  * A real book in the middle of the page: two paper pages on a hard cover, a spine
@@ -113,12 +114,6 @@ function rustle() {
   } catch {}
 }
 
-function britishVoice() {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
-  const voices = window.speechSynthesis.getVoices();
-  return voices.find((v) => v.lang === "en-GB" && /female|libby|sonia|serena|kate|martha/i.test(v.name)) ?? voices.find((v) => v.lang === "en-GB") ?? voices.find((v) => v.lang.startsWith("en")) ?? null;
-}
-
 type Reading = { page: number; para: number; char: number } | null;
 
 function Words({ text, active, char, onWord }: { text: string; active: boolean; char: number; onWord: (w: string, el: HTMLElement) => void }) {
@@ -165,6 +160,7 @@ export function BookReader({ book }: { book: Book }) {
   const [practice, setPractice] = useState(false);
   const { toast } = useToast();
   const playingRef = useRef(false);
+  const turningRef = useRef(false);
   const restored = useRef(false);
 
   // Restore the saved page once.
@@ -256,7 +252,7 @@ export function BookReader({ book }: { book: Book }) {
     playingRef.current = false;
     setPlaying(false);
     setReading(null);
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    stopSpeech();
   }, []);
   useEffect(() => stopReading, [stopReading]);
 
@@ -275,28 +271,45 @@ export function BookReader({ book }: { book: Book }) {
         const lastVisible = (pageNo - (pageNo % per)) + per - 1;
         if (pageNo >= lastVisible && nextPage < pages.length) {
           turn("next");
-          window.setTimeout(() => readFrom(nextPage, 0), 950);
+          turningRef.current = true;
+          window.setTimeout(() => {
+            turningRef.current = false;
+            readFrom(nextPage, 0);
+          }, 950);
         } else readFrom(nextPage, 0);
         return;
       }
       const text = (paraNo === 0 && page.heading ? `${page.heading}. ` : "") + page.paras[paraNo];
       const offset = paraNo === 0 && page.heading ? page.heading.length + 2 : 0;
-      const u = new SpeechSynthesisUtterance(text.replace(/’/g, "'"));
-      const v = britishVoice();
-      if (v) u.voice = v;
-      u.lang = "en-GB";
-      u.rate = rate;
       setReading({ page: pageNo, para: paraNo, char: -1 });
-      u.onboundary = (e) => setReading({ page: pageNo, para: paraNo, char: e.charIndex - offset });
-      u.onend = () => readFrom(pageNo, paraNo + 1);
-      u.onerror = () => stopReading();
-      window.speechSynthesis.speak(u);
+      const ok = speak(text, {
+        rate,
+        accent: "en-GB",
+        label: book.title,
+        onBoundary: (c) => setReading({ page: pageNo, para: paraNo, char: c - offset }),
+        onEnd: () => readFrom(pageNo, paraNo + 1),
+      });
+      if (!ok) stopReading();
     };
     readRef.current = readFrom;
-  }, [pages, per, rate, stopReading, turn]);
+  }, [book.title, pages, per, rate, stopReading, turn]);
+
+  // Stopped from the floating player (or anything else): the reader stops too.
+  useEffect(
+    () =>
+      subscribeSpeech(() => {
+        window.setTimeout(() => {
+          if (playingRef.current && !turningRef.current && speechState() === "idle") {
+            playingRef.current = false;
+            setPlaying(false);
+            setReading(null);
+          }
+        }, 60);
+      }),
+    [],
+  );
 
   const togglePlay = () => {
-    if (!("speechSynthesis" in window)) return;
     if (playingRef.current) {
       stopReading();
       return;
@@ -313,15 +326,7 @@ export function BookReader({ book }: { book: Book }) {
     const r = el.getBoundingClientRect();
     const clean = w.replace(/[’']s$/i, "").replace(/[’']/g, "'").toLowerCase();
     setWord({ w: clean, x: r.left + r.width / 2, y: r.bottom + 8, loading: true });
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(clean);
-      const v = britishVoice();
-      if (v) u.voice = v;
-      u.lang = "en-GB";
-      u.rate = 0.85;
-      window.speechSynthesis.speak(u);
-    }
+    speak(clean, { rate: 0.85, accent: "en-GB" });
     try {
       const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(clean)}`);
       const data = (await res.json()) as { meanings?: { partOfSpeech: string; definitions: { definition: string }[] }[] }[];
@@ -452,7 +457,7 @@ export function BookReader({ book }: { book: Book }) {
       {/* The book */}
       <div className="book-stage relative w-full">
         <div className={cn("book relative mx-auto", per === 2 ? "book-spread" : "book-single")}>
-          <div className="book-board" aria-hidden />
+          <div className="book-board" aria-hidden style={{ "--board-from": book.cover.from, "--board-to": book.cover.to } as React.CSSProperties} />
           <div className="book-edges" aria-hidden />
           <div className="relative grid h-full" style={{ gridTemplateColumns: `repeat(${per}, minmax(0, 1fr))` }}>
             {visible.map((p, i) => {

@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { cn } from "@/lib/cn";
+import { myCourses } from "@/lib/my-courses";
+import { courseCurrent } from "@/lib/course-progress";
+import { french } from "@/data/french";
+import { spanish } from "@/data/spanish";
+import { coding } from "@/data/coding";
+import type { LearnerState } from "@/lib/learner-store";
 import { ArrowRight, BookA, Clock, Ear, Mic, RotateCcw, Star, Target, Trophy, Zap } from "lucide-react";
 import { useLearner } from "@/lib/learner-store";
 import { accuracy, course, currentLesson, currentLevelId, dailyXpGoal, levelProgress, liveStreak, sumDays, today } from "@/lib/progress";
@@ -20,6 +28,8 @@ import { LeagueCard, MissionsCard, StreakCard } from "./rail";
 import { TodayCards } from "./today-cards";
 import { AudienceCorner } from "./audience-corner";
 import { LearningPlan } from "./learning-plan";
+import { SkillsPanel } from "./skills-panel";
+import { useT } from "@/lib/i18n";
 
 /** The greeting speaks to each age in its own way. */
 function greeting(p: Profile) {
@@ -44,6 +54,65 @@ function Stat({ tone, icon, value, label }: { tone: GlowTone; icon: ReactNode; v
   );
 }
 
+/** The next lesson in a non-English main course, for the Continue card. */
+function otherCourseNext(id: string, s: LearnerState): { href: string; sub: string; done: number } | null {
+  if (id === "chess") return { href: "/chess", sub: "Lessons, puzzles and games at the royal court", done: 1 };
+  const c = id === "french" ? french : id === "spanish" ? spanish : id === "coding" ? coding : null;
+  if (!c) return null;
+  const done = c.list.filter((l) => s.lessons[l.id]).length;
+  const l = courseCurrent(c, s);
+  if (!l) return { href: `/${id}`, sub: `Course complete: ${c.list.length} lessons`, done };
+  return { href: `/lesson/${c.key}/${l.id}`, sub: `${l.title}, Unit ${l.unit}: ${l.unitTitle} · ${done}/${c.list.length} done`, done };
+}
+
+const TABS = [
+  { id: "today", label: "home.today" },
+  { id: "progress", label: "home.progress" },
+  { id: "explore", label: "home.explore" },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
+
+/** Home shows one thing at a time: today's plan, your progress, or more to explore. */
+function HomeTabs(panels: Record<TabId, ReactNode>) {
+  const [tab, setTab] = useState<TabId>("today");
+  const t = useT();
+  return (
+    <section aria-label="Your learning">
+      <div role="tablist" aria-label="Home sections" className="glass no-card-in relative mb-5 grid w-full max-w-md grid-cols-3 rounded-full p-1">
+        {TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            id={`home-tab-${item.id}`}
+            aria-selected={tab === item.id}
+            aria-controls={`home-panel-${item.id}`}
+            onClick={() => setTab(item.id)}
+            className={cn("relative h-10 rounded-full text-small font-bold transition-colors", tab === item.id ? "text-white" : "text-fg-2 hover:text-fg")}
+          >
+            {tab === item.id ? <motion.span layoutId="home-tab" className="absolute inset-0 rounded-full bg-brand shadow-[0_8px_20px_-10px_rgb(53_82_240/0.9)]" transition={{ type: "spring", stiffness: 420, damping: 34 }} /> : null}
+            <span className="relative">{t(item.label)}</span>
+          </button>
+        ))}
+      </div>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={tab}
+          role="tabpanel"
+          id={`home-panel-${tab}`}
+          aria-labelledby={`home-tab-${tab}`}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+        >
+          {panels[tab]}
+        </motion.div>
+      </AnimatePresence>
+    </section>
+  );
+}
+
 export function HomeDashboard() {
   const s = useLearner();
   if (!s || !s.profile) return <div className="h-[70vh] animate-pulse rounded-xl bg-subtle" aria-busy="true" />;
@@ -60,6 +129,8 @@ export function HomeDashboard() {
   const levelId = currentLevelId(s);
   const level = levels.find((l) => l.id === levelId)!;
   const progress = levelProgress(s, levelId);
+  const main = myCourses(p)[0];
+  const other = main && main.id !== "english" ? otherCourseNext(main.id, s) : null;
 
   const subline = firstVisit
     ? "Your first lesson is ready. It takes about five minutes."
@@ -109,7 +180,23 @@ export function HomeDashboard() {
               </Link>
             </div>
 
-            {next ? (
+            {other ? (
+              <div className="mt-6 flex flex-col gap-4 rounded-xl bg-brand p-4 glow sm:flex-row sm:items-center sm:p-5">
+                <span className="grid size-[54px] shrink-0 place-items-center rounded-2xl bg-white/15 text-[30px]" aria-hidden>
+                  {main.flag}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-display text-h3 font-[700] text-white">{other.done ? `Continue ${main.name}` : `Start ${main.name}`}</p>
+                  <p className="truncate text-small font-semibold text-white/85">{other.sub}</p>
+                </div>
+                <Link
+                  href={other.href}
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 font-display text-body font-[700] text-[#4b2fe0] shadow-[0_4px_0_rgb(0_0_0/0.2)] transition-transform active:translate-y-[3px] active:shadow-none"
+                >
+                  {other.done ? "Continue" : "Start"} <ArrowRight className="size-4" aria-hidden />
+                </Link>
+              </div>
+            ) : next ? (
               <div className="mt-6 flex flex-col gap-4 rounded-xl bg-brand p-4 glow sm:flex-row sm:items-center sm:p-5">
                 <GlowIcon tone="gold" size={54} className="animate-float">
                   <Star className="size-full" fill="currentColor" aria-hidden />
@@ -136,81 +223,95 @@ export function HomeDashboard() {
           </div>
         </section>
 
-        <LearningPlan s={s} />
+        <HomeTabs
+          today={
+            <div className="grid gap-6">
+              <LearningPlan s={s} />
+              {/* Mistakes */}
+              {s.mistakes.length ? (
+                <section aria-labelledby="review-h" className="flex flex-col gap-4 rounded-xl border border-[rgb(255_200_60/0.35)] bg-[linear-gradient(120deg,rgb(255_190_60/0.18),rgb(255_120_60/0.08))] p-5 sm:flex-row sm:items-center">
+                  <GlowIcon tone="gold" size={48}>
+                    <RotateCcw className="size-full" aria-hidden />
+                  </GlowIcon>
+                  <div className="flex-1">
+                    <h2 id="review-h" className="font-display text-h3 font-[600]">
+                      {s.mistakes.length} {s.mistakes.length === 1 ? "mistake" : "mistakes"} to review
+                    </h2>
+                    <p className="text-small font-semibold text-fg-2">Go over them once and they will stick.</p>
+                  </div>
+                  <Link href="/mistakes" className="inline-flex h-11 items-center justify-center rounded-xl bg-brand px-5 font-bold text-white glow">
+                    Review now
+                  </Link>
+                </section>
+              ) : null}
 
-        <AudienceCorner s={s} />
-
-        {/* Numbers */}
-        <section aria-label="Your numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat tone="gold" icon={<Zap className="size-full" fill="currentColor" aria-hidden />} value={s.xp.toLocaleString("en-GB")} label="Total XP" />
-          <Stat tone="green" icon={<Target className="size-full" aria-hidden />} value={firstVisit ? "–" : `${accuracy(s)}%`} label="Accuracy" />
-          <Stat tone="indigo" icon={<BookA className="size-full" aria-hidden />} value={s.words.length} label="Words learned" />
-          <Stat tone="cyan" icon={<Clock className="size-full" aria-hidden />} value={`${week.minutes} min`} label="This week" />
-        </section>
-
-        <TodayCards s={s} />
-
-        {/* Mistakes */}
-        {s.mistakes.length ? (
-          <section aria-labelledby="review-h" className="flex flex-col gap-4 rounded-xl border border-[rgb(255_200_60/0.35)] bg-[linear-gradient(120deg,rgb(255_190_60/0.18),rgb(255_120_60/0.08))] p-5 sm:flex-row sm:items-center">
-            <GlowIcon tone="gold" size={48}>
-              <RotateCcw className="size-full" aria-hidden />
-            </GlowIcon>
-            <div className="flex-1">
-              <h2 id="review-h" className="font-display text-h3 font-[600]">
-                {s.mistakes.length} {s.mistakes.length === 1 ? "mistake" : "mistakes"} to review
-              </h2>
-              <p className="text-small font-semibold text-fg-2">Go over them once and they will stick.</p>
+              <TodayCards s={s} />
             </div>
-            <Link href="/mistakes" className="inline-flex h-11 items-center justify-center rounded-xl bg-brand px-5 font-bold text-white glow">
-              Review now
-            </Link>
-          </section>
-        ) : null}
+          }
+          progress={
+            <div className="grid gap-6">
+              <SkillsPanel />
+              {/* Numbers */}
+              <section aria-label="Your numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <Stat tone="gold" icon={<Zap className="size-full" fill="currentColor" aria-hidden />} value={s.xp.toLocaleString("en-GB")} label="Total XP" />
+                <Stat tone="green" icon={<Target className="size-full" aria-hidden />} value={firstVisit ? "–" : `${accuracy(s)}%`} label="Accuracy" />
+                <Stat tone="indigo" icon={<BookA className="size-full" aria-hidden />} value={s.words.length} label="Words learned" />
+                <Stat tone="cyan" icon={<Clock className="size-full" aria-hidden />} value={`${week.minutes} min`} label="This week" />
+              </section>
 
-        {/* Explore */}
-        <section aria-labelledby="rec-h">
-          <SectionTitle id="rec-h">More ways to practise</SectionTitle>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Link href={`/stories/${stories[0].id}`} data-tilt="7" className="glass group overflow-hidden rounded-xl">
-              <div className="h-28 overflow-hidden">
-                <Scene kind={sceneFor(stories[0].id)} className="transition-transform duration-500 group-hover:scale-105" />
+              <div className="grid gap-5 lg:grid-cols-2">
+                <LeagueCard s={s} />
+                <section className="glass rounded-xl p-5">
+                  <h2 className="mb-4 font-display text-h3 font-[600]">Your path</h2>
+                  <LevelPath compact />
+                </section>
               </div>
-              <div className="p-4">
-                <p className="font-bold">{stories[0].title}</p>
-                <p className="text-small text-fg-2">Story, {stories[0].minutes} min</p>
-              </div>
-            </Link>
-            <Link href="/practice-session/listening" data-tilt="7" className="glass flex flex-col gap-3 rounded-xl p-4 transition-colors hover:border-line-strong">
-              <GlowIcon tone="indigo" size={46}>
-                <Ear className="size-full" aria-hidden />
-              </GlowIcon>
-              <span>
-                <span className="block font-bold">Listening lab</span>
-                <span className="block text-small text-fg-2">Train your ear with short sounds</span>
-              </span>
-            </Link>
-            <Link href="/speak" data-tilt="7" className="glass flex flex-col gap-3 rounded-xl p-4 transition-colors hover:border-line-strong">
-              <GlowIcon tone="red" size={46}>
-                <Mic className="size-full" aria-hidden />
-              </GlowIcon>
-              <span>
-                <span className="block font-bold">Speaking</span>
-                <span className="block text-small text-fg-2">Say words and get instant feedback</span>
-              </span>
-            </Link>
-          </div>
-        </section>
+            </div>
+          }
+          explore={
+            <div className="grid gap-6">
+              {/* Explore */}
+              <section aria-labelledby="rec-h">
+                <SectionTitle id="rec-h">More ways to practise</SectionTitle>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <Link href={`/stories/${stories[0].id}`} data-tilt="7" className="glass group overflow-hidden rounded-xl">
+                    <div className="h-28 overflow-hidden">
+                      <Scene kind={sceneFor(stories[0].id)} className="transition-transform duration-500 group-hover:scale-105" />
+                    </div>
+                    <div className="p-4">
+                      <p className="font-bold">{stories[0].title}</p>
+                      <p className="text-small text-fg-2">Story, {stories[0].minutes} min</p>
+                    </div>
+                  </Link>
+                  <Link href="/practice-session/listening" data-tilt="7" className="glass flex flex-col gap-3 rounded-xl p-4 transition-colors hover:border-line-strong">
+                    <GlowIcon tone="indigo" size={46}>
+                      <Ear className="size-full" aria-hidden />
+                    </GlowIcon>
+                    <span>
+                      <span className="block font-bold">Listening lab</span>
+                      <span className="block text-small text-fg-2">Train your ear with short sounds</span>
+                    </span>
+                  </Link>
+                  <Link href="/speak" data-tilt="7" className="glass flex flex-col gap-3 rounded-xl p-4 transition-colors hover:border-line-strong">
+                    <GlowIcon tone="red" size={46}>
+                      <Mic className="size-full" aria-hidden />
+                    </GlowIcon>
+                    <span>
+                      <span className="block font-bold">Speaking</span>
+                      <span className="block text-small text-fg-2">Say words and get instant feedback</span>
+                    </span>
+                  </Link>
+                </div>
+              </section>
+              <AudienceCorner s={s} />
+            </div>
+          }
+        />
       </div>
 
       <aside className="flex h-fit flex-col gap-5 xl:sticky xl:top-24">
         <StreakCard s={s} />
         <MissionsCard s={s} />
-        <LeagueCard s={s} />
-        <section className="glass rounded-xl p-5">
-          <h2 className="mb-4 font-display text-h3 font-[600]">Your path</h2>
-          <LevelPath compact />
-        </section>
       </aside>
     </div>
   );

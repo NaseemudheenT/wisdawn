@@ -19,11 +19,16 @@ import {
   Home as HomeIcon,
   Plane,
 } from "lucide-react";
+import { courses } from "@/lib/courses";
+import { APP_LANGUAGES } from "@/lib/languages";
+import { setAppLanguage } from "@/lib/i18n";
+import { explainThenAsk } from "@/lib/permissions";
+import { setReminder } from "@/lib/reminders";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { GlowIcon, type GlowTone } from "@/components/art/objects";
 import { AvatarEditor, type AvatarLook } from "@/components/art/avatar";
-import { addPasskey, currentAccountId, ensureAccounts, fixId, passkeySupported, previewId, useAccounts } from "@/lib/accounts";
+import { addFaceId, currentAccountId, ensureAccounts, fixId, passkeySupported, previewId, useAccounts } from "@/lib/accounts";
 import { idNamePart, OWNER_ID } from "@/lib/wisdawn-id";
 import { FaceIdGlyph } from "@/components/account/face-id";
 import {
@@ -36,20 +41,30 @@ import {
 } from "@/lib/learner-store";
 import { dailyGoals } from "@/lib/progress";
 
-const levels: { id: StartLevel; title: string; body: string }[] = [
-  { id: "zero", title: "I'm new to English", body: "Start with the alphabet" },
-  { id: "few", title: "I know a few words", body: "Start with letter sounds" },
-  {
-    id: "simple",
-    title: "I can say simple things",
-    body: "Start with everyday words",
-  },
-  {
-    id: "confident",
-    title: "I can have a conversation",
-    body: "Start with greetings and sentences",
-  },
-];
+/** Starting levels, worded for the chosen course. */
+function levelsFor(course: string): { id: StartLevel; title: string; body: string }[] {
+  if (course === "chess")
+    return [
+      { id: "zero", title: "I'm new to chess", body: "Start with the board and the pieces" },
+      { id: "few", title: "I know how the pieces move", body: "Start with check and checkmate" },
+      { id: "simple", title: "I play casual games", body: "Start with tactics" },
+      { id: "confident", title: "I play well", body: "Start with openings and endgames" },
+    ];
+  if (course === "coding")
+    return [
+      { id: "zero", title: "I have never coded", body: "Start with what a program is" },
+      { id: "few", title: "I have tried a little", body: "Start with values and variables" },
+      { id: "simple", title: "I can write small programs", body: "Start with loops and functions" },
+      { id: "confident", title: "I code regularly", body: "Start with data and projects" },
+    ];
+  const lang = course === "french" ? "French" : course === "spanish" ? "Spanish" : "English";
+  return [
+    { id: "zero", title: `I'm new to ${lang}`, body: lang === "English" ? "Start with the alphabet" : "Start with sounds and greetings" },
+    { id: "few", title: "I know a few words", body: lang === "English" ? "Start with letter sounds" : "Start with everyday words" },
+    { id: "simple", title: "I can say simple things", body: "Start with everyday sentences" },
+    { id: "confident", title: "I can have a conversation", body: "Start with real conversations" },
+  ];
+}
 
 const goals: {
   id: string;
@@ -276,9 +291,10 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [me?.id, me?.handle, me?.idReserved, namePart],
   );
-  const hasPasskey = Boolean(me?.passkey);
+  const hasPasskey = Boolean(me?.faceId);
   const [passkeyOk, setPasskeyOk] = useState(false);
-  const [protect, setProtect] = useState(true);
+  // When editing, Face ID is set up in Settings, not by surprise on Save.
+  const [protect, setProtect] = useState(!edit);
   useEffect(() => {
     void passkeySupported().then(setPasskeyOk);
   }, []);
@@ -286,6 +302,10 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
   const [country, setCountry] = useState(initial?.country ?? "");
   const [level, setLevel] = useState<StartLevel | "">(initial?.level ?? "");
   const [picked, setPicked] = useState<string[]>(initial?.goals ?? []);
+  // Duolingo-style: the learner picks a course; only their courses appear in the app.
+  const [course, setCourse] = useState<string>(initial?.courses?.[0] ?? (initial ? "english" : ""));
+  const [appLang, setAppLang] = useState<string>(initial?.appLanguage ?? "en");
+  const chosen = courses.find((c) => c.id === course);
   const [minutes, setMinutes] = useState(initial?.dailyMinutes ?? 10);
   const dateError = validDate(year, month, day);
   const birthDate =
@@ -303,16 +323,17 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
     age !== null && !ageError
       ? audienceOf({ ageGroup: ageGroupFor(age) })
       : null;
+  // Gender is optional: it only shapes the first avatar.
   const ready =
+    course !== "" &&
     name.trim().length > 0 &&
     level !== "" &&
     Boolean(birthDate) &&
-    !ageError &&
-    gender !== "";
+    !ageError;
   const missing = [
+    !course && "a course",
     !name.trim() && "your first name",
     (!birthDate || ageError) && "your date of birth",
-    !gender && "your gender",
     !level && "your level",
   ].filter(Boolean) as string[];
 
@@ -346,7 +367,7 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
     fixId(acct, name.trim(), handle || previewId(acct, name.trim()));
     if (protect && passkeyOk && !hasPasskey) {
       try {
-        await addPasskey(acct);
+        await addFaceId(acct);
       } catch {
         // The learner closed the Face ID prompt: they can add a passkey later in Settings.
       }
@@ -363,7 +384,12 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
       goals: picked,
       dailyMinutes: minutes,
       joined: initial?.joined ?? dayKey(),
+      placedUnit: initial?.placedUnit,
+      courses: [course, ...(initial?.courses ?? []).filter((c) => c !== course)],
+      appLanguage: appLang,
     });
+    // Like Duolingo: after setup, offer the daily reminder (Wisdawn explains first; the browser asks on Allow).
+    if (!edit && (await explainThenAsk("notifications"))) setReminder({ on: true });
     router.push(edit ? "/profile" : "/home");
   };
 
@@ -375,6 +401,32 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
         void finish();
       }}
     >
+      <Section title={edit ? "Your main course" : "What do you want to learn?"} delay="0.05s">
+        <div role="radiogroup" aria-label="Course" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {courses
+            .filter((c) => c.live)
+            .map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                role="radio"
+                aria-checked={course === c.id}
+                onClick={() => setCourse(c.id)}
+                className={cn(
+                  "card-lift flex flex-col items-center gap-2 rounded-lg border-2 px-3 py-4 text-center transition-colors",
+                  course === c.id ? "border-ink bg-ink-soft shadow-[0_0_0_4px_rgb(124_104_255/0.15)]" : "border-line bg-subtle hover:border-line-strong",
+                )}
+              >
+                <span className="text-[40px] leading-none" aria-hidden>
+                  {c.flag}
+                </span>
+                <span className="font-display text-lead font-[650] leading-tight">{c.name}</span>
+                <span className="text-caption font-semibold text-fg-2">{c.note === "Your course" ? "A1 to C2, in London" : c.note}</span>
+              </button>
+            ))}
+        </div>
+        <p className="mt-3 text-small text-fg-3">Only the courses you choose appear in Wisdawn. You can add another course at any time.</p>
+      </Section>
       <Section title="Your avatar" delay="0.1s">
         <AvatarEditor
           name={name || "You"}
@@ -420,8 +472,8 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
               <label className="flex items-center gap-3 rounded-xl border-2 border-line bg-subtle p-3 sm:col-span-2">
                 <FaceIdGlyph state="idle" size={40} />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-bold">Sign in with Face ID or a passkey</span>
-                  <span className="block text-small text-fg-2">Your face, fingerprint or device PIN becomes your key. No password to remember.</span>
+                  <span className="block font-bold">Lock Wisdawn with Face ID</span>
+                  <span className="block text-small text-fg-2">Your face or fingerprint opens Wisdawn on this device. You can add a passkey for other devices in Settings.</span>
                 </span>
                 <input type="checkbox" checked={protect} onChange={(e) => setProtect(e.target.checked)} className="size-6 accent-[#3552f0]" />
               </label>
@@ -436,6 +488,24 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
                 <option value="">Choose…</option>
                 {languages.map((l) => (
                   <option key={l}>{l}</option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1.5">
+              <span className="text-small font-bold">Wisdawn&apos;s language</span>
+              <select
+                className={field}
+                value={appLang}
+                onChange={(e) => {
+                  setAppLang(e.target.value);
+                  setAppLanguage(e.target.value);
+                }}
+              >
+                {APP_LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code} disabled={l.screens === "none"}>
+                    {l.native === l.english ? l.english : `${l.native} (${l.english})`}
+                    {l.screens === "core" ? " · menus and lessons" : l.screens === "none" ? " · translation in progress" : ""}
+                  </option>
                 ))}
               </select>
             </label>
@@ -533,7 +603,9 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
               ) : null}
             </fieldset>
             <fieldset className="grid gap-1.5 sm:col-span-2">
-              <legend className="mb-1.5 text-small font-bold">Gender</legend>
+              <legend className="mb-1.5 text-small font-bold">
+                Gender <span className="font-semibold text-fg-3">(optional)</span>
+              </legend>
               <div
                 role="radiogroup"
                 aria-label="Gender"
@@ -562,21 +634,21 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
                 ))}
               </div>
               <span className="text-small text-fg-3">
-                Used for your first avatar and how characters talk to you. It
-                stays on this device.
+                Optional. It only helps make your first avatar, and it stays on
+                this device.
               </span>
             </fieldset>
           </div>
         </div>
       </Section>
 
-      <Section title="Your English" delay="0.2s">
+      <Section title={chosen ? `Your ${chosen.id === "coding" ? "coding" : chosen.id === "chess" ? "chess" : chosen.name}` : "Your level"} delay="0.2s">
         <div
           role="radiogroup"
-          aria-label="Your English level"
+          aria-label={`Your ${chosen?.name ?? ""} level`}
           className="grid gap-3 sm:grid-cols-2"
         >
-          {levels.map((l, i) => (
+          {levelsFor(course).map((l, i) => (
             <button
               key={l.id}
               type="button"
@@ -701,18 +773,19 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
   );
 }
 
-export function SetupForm() {
+/** New learners set up here; with `edit` (the /profile/edit page) the saved profile opens for changes. */
+export function SetupForm({ edit = false }: { edit?: boolean }) {
   const state = useLearner();
   const router = useRouter();
-  const edit =
-    state !== null && new URLSearchParams(window.location.search).has("edit");
   const done = state !== null && Boolean(state.profile) && !edit;
 
   useEffect(() => {
     if (done) router.replace("/home");
-  }, [done, router]);
+    // Editing with no profile yet: there is nothing to edit, so set one up.
+    if (edit && state !== null && !state.profile) router.replace("/setup");
+  }, [done, edit, state, router]);
 
-  if (!state || done) {
+  if (!state || done || (edit && !state.profile)) {
     return (
       <div className="grid h-96 place-items-center" aria-busy="true">
         <span className="size-10 animate-spin rounded-full border-4 border-ink border-t-transparent" />

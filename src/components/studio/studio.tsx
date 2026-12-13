@@ -1,5 +1,7 @@
 "use client";
 
+import { speak, stopSpeech } from "@/lib/speech";
+
 import { GrammarCheck } from "./grammar-check";
 import { MyMusic } from "./my-music";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -13,15 +15,8 @@ import { AmbientSwitch, setAmbient, useAmbient } from "./ambient";
 
 /* Shared ---------------------------------------------------------------- */
 
-function speakText(text: string, rate = 0.95, onend?: () => void) {
-  if (!("speechSynthesis" in window)) return;
-  const u = new SpeechSynthesisUtterance(text);
-  const v = window.speechSynthesis.getVoices().find((x) => x.lang === "en-GB") ?? null;
-  if (v) u.voice = v;
-  u.lang = "en-GB";
-  u.rate = rate;
-  if (onend) u.onend = onend;
-  window.speechSynthesis.speak(u);
+function speakText(text: string, rate = 0.95, onEnd?: () => void) {
+  speak(text, { rate, accent: "en-GB", onEnd });
 }
 
 /** Rough English syllable count: good enough to help with rhythm. */
@@ -350,7 +345,7 @@ function Chants() {
     setCurrent(null);
     setLine(-1);
     setBeat(-1);
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    stopSpeech();
   };
   useEffect(() => stop, []);
 

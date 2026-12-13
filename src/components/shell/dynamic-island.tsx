@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CreditIcon, StreakIcon } from "@/components/art/symbols";
 import { cn } from "@/lib/cn";
-import { playSfx } from "@/lib/sfx";
 import { useLearner } from "@/lib/learner-store";
 import { currentLesson, dailyXpGoal, liveStreak, missions, studiedToday } from "@/lib/progress";
 import { dayKey } from "@/lib/dates";
@@ -38,7 +37,11 @@ function Ring({ value, size = 20, stroke = 3 }: { value: number; size?: number; 
   );
 }
 
-export function DynamicIsland({ className }: { className?: string }) {
+/**
+ * `embedded`: the island inside the Control Center on feature pages. It fills the panel's width and its
+ * live panel opens in place below it instead of floating.
+ */
+export function DynamicIsland({ className, embedded = false }: { className?: string; embedded?: boolean }) {
   const s = useLearner();
   const { weather, phase } = useTheme();
   const now = useSyncExternalStore(subscribeClock, readClock, () => "");
@@ -112,7 +115,6 @@ export function DynamicIsland({ className }: { className?: string }) {
       ? { key: "focus", lead: <Ring value={1 - focus.left / Math.max(1, focus.length)} />, text: <span className="tabular">{focus.mode === "break" ? "Break" : "Focus"} {mm}:{ss}</span>, label: `${focus.mode === "break" ? "Break" : "Focus"}: ${mm}:${ss} left` }
       : activities[index % activities.length];
   const toggleOpen = () => {
-    playSfx(open ? "close" : "pop");
     setOpen((o) => !o);
   };
 
@@ -134,7 +136,6 @@ export function DynamicIsland({ className }: { className?: string }) {
     const gained = xp - prev;
     const t1 = window.setTimeout(() => {
       setBurst({ xp: gained, n: Date.now() });
-      playSfx("coin");
     }, 0);
     const t2 = window.setTimeout(() => setBurst(null), 2800);
     return () => {
@@ -158,7 +159,7 @@ export function DynamicIsland({ className }: { className?: string }) {
     };
   }, [open]);
 
-  if (!now) return <span className={cn("island h-9 w-[150px]", className)} aria-hidden />;
+  if (!now) return <span className={cn("island block h-9", embedded ? "w-full" : "w-[150px]", className)} aria-hidden />;
 
   return (
     <div ref={root} className={cn("relative", className)} onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
@@ -176,7 +177,11 @@ export function DynamicIsland({ className }: { className?: string }) {
         aria-expanded={open}
         aria-controls="island-panel"
         aria-label={`${shown.label}. Open the live panel`}
-        className={cn("island island-rim flex h-[38px] w-[150px] items-center justify-center overflow-hidden rounded-full px-3 text-[14px] font-bold text-white transition-transform active:scale-95 sm:w-[184px]", burst && "is-burst")}
+        className={cn(
+          "island island-rim flex items-center justify-center overflow-hidden rounded-full px-3 text-[14px] font-bold text-white transition-transform active:scale-95",
+          embedded ? "h-[46px] w-full" : "h-[38px] w-[150px] sm:w-[184px]",
+          burst && "is-burst",
+        )}
       >
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span
@@ -199,10 +204,13 @@ export function DynamicIsland({ className }: { className?: string }) {
             id="island-panel"
             role="dialog"
             aria-label="Live panel"
-            className="island island-panel absolute left-1/2 top-[calc(100%+10px)] z-50 w-[330px] rounded-[30px] p-4 text-white"
-            initial={{ opacity: 0, scaleX: 0.42, scaleY: 0.2, x: "-50%", y: -18 }}
-            animate={{ opacity: 1, scaleX: 1, scaleY: 1, x: "-50%", y: 0 }}
-            exit={{ opacity: 0, scaleX: 0.42, scaleY: 0.2, x: "-50%", y: -18 }}
+            className={cn(
+              "island island-panel z-50 rounded-[30px] p-4 text-white",
+              embedded ? "relative mt-2 w-full" : "absolute left-1/2 top-[calc(100%+10px)] w-[330px]",
+            )}
+            initial={embedded ? { opacity: 0, scaleY: 0.6, y: -10 } : { opacity: 0, scaleX: 0.42, scaleY: 0.2, x: "-50%", y: -18 }}
+            animate={embedded ? { opacity: 1, scaleY: 1, y: 0 } : { opacity: 1, scaleX: 1, scaleY: 1, x: "-50%", y: 0 }}
+            exit={embedded ? { opacity: 0, scaleY: 0.6, y: -10 } : { opacity: 0, scaleX: 0.42, scaleY: 0.2, x: "-50%", y: -18 }}
             transition={{ type: "spring", stiffness: 380, damping: 30 }}
             style={{ transformOrigin: "50% 0%" }}
           >
@@ -263,13 +271,13 @@ export function DynamicIsland({ className }: { className?: string }) {
               </div>
             ) : null}
             {ready ? (
-              <Link href="/quests" onClick={() => { playSfx("nav"); setOpen(false); }} className="mt-3 flex items-center justify-between rounded-2xl bg-white/10 px-3.5 py-2.5 text-small font-bold ring-1 ring-white/12 hover:bg-white/15">
+              <Link href="/quests" onClick={() => setOpen(false)} className="mt-3 flex items-center justify-between rounded-2xl bg-white/10 px-3.5 py-2.5 text-small font-bold ring-1 ring-white/12 hover:bg-white/15">
                 <span>🎁 {ready} reward{ready > 1 ? "s" : ""} ready to claim</span>
                 <span aria-hidden>›</span>
               </Link>
             ) : null}
             {next ? (
-              <Link href={`/lesson/${next.id}`} onClick={() => { playSfx("whoosh"); setOpen(false); }} className="island-go mt-3 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 font-bold">
+              <Link href={`/lesson/${next.id}`} onClick={() => setOpen(false)} className="island-go mt-3 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 font-bold">
                 <span className="min-w-0">
                   <span className="block text-[11px] font-extrabold tracking-wide text-white/75">CONTINUE</span>
                   <span className="block truncate">{next.title}</span>

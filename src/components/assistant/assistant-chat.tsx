@@ -1,5 +1,8 @@
 "use client";
 
+import { GUIDE_MODES, type GuideMode } from "@/lib/guide-modes";
+import { MISTAKE_INFO, useBrain, weakestSkill, type MistakeType } from "@/lib/learning-engine";
+import { explainThenAsk } from "@/lib/permissions";
 import { ArrowUp, Check, Copy, Globe, Mic, Pencil, Plus, Square, Volume2 } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
@@ -149,6 +152,8 @@ export function AssistantChat() {
     end.current?.scrollIntoView({ block: "end", behavior: "smooth" });
   }, [msgs]);
 
+  const brain = useBrain();
+  const [mode, setMode] = useState<GuideMode>("teacher");
   const send = async (value: string) => {
     const v = value.trim();
     if (!v || busy) return;
@@ -168,8 +173,15 @@ export function AssistantChat() {
         body: JSON.stringify({
           name,
           search,
+          mode,
           messages: history.filter((m) => m.text).map((m) => ({ role: m.role, content: m.text })),
-          learner: p ? { name: p.name, ageGroup: p.ageGroup, native: p.nativeLanguage, country: p.country } : undefined,
+          learner: p
+            ? (() => {
+                const weak = weakestSkill(brain);
+                const top = (Object.entries(brain.mistakes) as [MistakeType, number][]).sort((a, b) => b[1] - a[1])[0];
+                return { name: p.name, ageGroup: p.ageGroup, native: p.nativeLanguage, country: p.country, course: p.courses?.[0], weak: weak ?? undefined, mistake: top ? MISTAKE_INFO[top[0]].name : undefined };
+              })()
+            : undefined,
         }),
       });
       if (!res.ok || !res.body) throw new Error(String(res.status));
@@ -198,9 +210,10 @@ export function AssistantChat() {
     }
   };
 
-  const dictate = () => {
+  const dictate = async () => {
     const r = getRecognition();
     if (!r) return;
+    if (!(await explainThenAsk("microphone"))) return;
     r.lang = navigator.language || "en-GB";
     r.interimResults = false;
     r.onresult = (e) => setText((t) => `${t ? `${t} ` : ""}${(e.results[0] as ArrayLike<{ transcript: string }>)[0].transcript}`);
@@ -333,12 +346,32 @@ export function AssistantChat() {
         <div ref={end} />
       </div>
 
+      {/* How the Guide teaches: pick a mode. */}
+      <div role="radiogroup" aria-label="How the Guide helps" className="flex gap-1.5 overflow-x-auto border-t border-line px-3 pt-2.5 scrollbar-none">
+        {GUIDE_MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            role="radio"
+            aria-checked={mode === m.id}
+            title={m.line}
+            onClick={() => setMode(m.id)}
+            className={cn("inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-bold transition-colors", mode === m.id ? "bg-brand text-white" : "bg-subtle text-fg-2 hover:text-fg")}
+          >
+            <span aria-hidden>{m.icon}</span>
+            {m.label}
+          </button>
+        ))}
+      </div>
+      <p className="px-4 pt-1 text-caption font-semibold text-fg-3" aria-live="polite">
+        {GUIDE_MODES.find((m) => m.id === mode)?.line}
+      </p>
       <form
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
           void send(text);
         }}
-        className="flex items-end gap-2 border-t border-line p-3"
+        className="flex items-end gap-2 p-3"
       >
         <label htmlFor="ai-input" className="sr-only">
           Message {name}

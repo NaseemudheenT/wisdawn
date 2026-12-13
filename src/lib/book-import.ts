@@ -2,23 +2,64 @@
 
 /**
  * Turns a book file into chapters and paragraphs for the Wisdawn reader.
- * EPUB (the usual e-book format), PDF, plain text (including Project Gutenberg
- * files), HTML and Markdown. Everything happens in the browser; nothing is uploaded.
+ * EPUB (the usual e-book format), PDF and plain-text books (including Project Gutenberg
+ * files). Everything happens in the browser; nothing is uploaded.
  */
 import type { BookChapter } from "@/data/books";
 import type { MyBook } from "./my-books";
 
-export const ACCEPT = ".epub,.pdf,.txt,.text,.md,.markdown,.html,.htm,.xhtml";
+/**
+ * Only books: EPUB, PDF and plain-text books. The picker on phones and laptops shows just these types, and every
+ * file is checked by its contents too (a renamed photo or a short form is refused with a clear message).
+ */
+export const ACCEPT = ".epub,.pdf,.txt,application/epub+zip,application/pdf,text/plain";
 export const MAX_BYTES = 40 * 1024 * 1024;
+/** Fewer words than this is a document, not a book. */
+export const MIN_WORDS = 400;
 
-const COVERS: MyBook["cover"][] = [
-  { from: "#1f6f4a", to: "#0e3f2b", ink: "#f4d27a", motif: "lantern" },
-  { from: "#2a4fb8", to: "#16276b", ink: "#ffe08a", motif: "rose" },
-  { from: "#7a1f22", to: "#3a0d10", ink: "#f2dcb0", motif: "lion" },
-  { from: "#1d4a7a", to: "#0b1f3a", ink: "#ffe7b0", motif: "pipe" },
-  { from: "#b8862a", to: "#6b4410", ink: "#fff4d6", motif: "rabbit" },
-  { from: "#3a2f8f", to: "#1a1552", ink: "#ffd98a", motif: "lantern" },
+/** Covers in Wisdawn's own colours (dawn, sky, royal, mint, rose, night), so every added book looks at home. */
+const COVERS: Omit<MyBook["cover"], "motif">[] = [
+  { from: "#ffb020", to: "#e2561c", ink: "#fff6e0" },
+  { from: "#1fa8f0", to: "#3552f0", ink: "#fff4c8" },
+  { from: "#6a4bf0", to: "#2a1f86", ink: "#ffd98a" },
+  { from: "#14a38b", to: "#0f4c5c", ink: "#fff1c4" },
+  { from: "#ff6fa5", to: "#b0185a", ink: "#fff0f5" },
+  { from: "#2c3b86", to: "#070d33", ink: "#ffe08a" },
 ];
+
+/** A cover picture that fits the book, from words in its title and opening pages. */
+function motifFor(text: string): MyBook["cover"]["motif"] {
+  const t = text.toLowerCase();
+  const pick: [RegExp, MyBook["cover"]["motif"]][] = [
+    [/\b(sea|ship|sail|voyage|island|whale|captain|pirate)/, "ship"],
+    [/\b(ghost|haunt|spirit|christmas carol|scrooge)/, "ghost"],
+    [/\b(detective|holmes|mystery|murder|crime|clue)/, "pipe"],
+    [/\b(rabbit|hare|wonderland|alice)/, "rabbit"],
+    [/\b(lion|king|kingdom|throne|crown)/, "lion"],
+    [/\b(tiger|jungle|forest|wild)/, "tiger"],
+    [/\b(rose|love|garden|flower|heart)/, "rose"],
+    [/\b(road|journey|travel|adventure|quest)/, "road"],
+    [/\b(tea|cup|cake|kitchen)/, "teacup"],
+    [/\b(swan|lake|bird)/, "swan"],
+    [/\b(arrow|war|battle|hunt)/, "arrow"],
+  ];
+  return pick.find(([re]) => re.test(t))?.[1] ?? "lantern";
+}
+
+/** Look inside the file: is it really the kind of book its name says? */
+async function sniff(file: File, ext: string) {
+  const head = new Uint8Array(await file.slice(0, 64).arrayBuffer());
+  const ascii = String.fromCharCode(...head);
+  if (ext === "pdf" && !ascii.startsWith("%PDF")) throw new Error("This file is named .pdf but is not a PDF. Choose a real PDF book.");
+  if (ext === "epub") {
+    if (!(head[0] === 0x50 && head[1] === 0x4b)) throw new Error("This file is named .epub but is not an e-book. Choose a real EPUB book.");
+  }
+  if (ext === "txt") {
+    // A text book has no zero bytes; images, music and programs do.
+    const sample = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
+    if (sample.some((b) => b === 0)) throw new Error("This is not a text book. Choose an EPUB, a PDF or a TXT book.");
+  }
+}
 
 const clean = (t: string) =>
   t
@@ -108,30 +149,6 @@ function blocksFromDoc(doc: Document): { heading?: string; paras: string[] } {
   return { heading: heading ? clean(heading) : undefined, paras };
 }
 
-function fromHtml(raw: string, fallbackTitle: string) {
-  const doc = new DOMParser().parseFromString(raw, "text/html");
-  const title = clean(doc.querySelector("title")?.textContent ?? "") || fallbackTitle;
-  const author = doc.querySelector('meta[name="author"]')?.getAttribute("content") ?? "Unknown author";
-  // Split on h1/h2 headings when there are several.
-  const heads = Array.from(doc.body.querySelectorAll("h1, h2"));
-  if (heads.length >= 2) {
-    const chapters: BookChapter[] = [];
-    heads.forEach((h, i) => {
-      const paras: string[] = [];
-      let n = h.nextElementSibling;
-      while (n && n !== heads[i + 1]) {
-        if (/^(P|BLOCKQUOTE|LI|DIV|H3|H4)$/.test(n.tagName)) {
-          const t = clean(n.textContent ?? "");
-          if (t) paras.push(t);
-        }
-        n = n.nextElementSibling;
-      }
-      if (paras.length) chapters.push({ title: clean(h.textContent ?? `Chapter ${i + 1}`), paragraphs: paras });
-    });
-    if (chapters.length) return { title, author, chapters };
-  }
-  return { title, author, chapters: chunk(blocksFromDoc(doc).paras) };
-}
 
 async function fromEpub(buf: ArrayBuffer, fallbackTitle: string) {
   const JSZip = (await import("jszip")).default;
@@ -197,19 +214,22 @@ async function fromPdf(buf: ArrayBuffer, fallbackTitle: string) {
 /** Reads a file into a book for the library. Throws a learner-friendly message if it can't. */
 export async function importBook(file: File): Promise<MyBook> {
   if (file.size > MAX_BYTES) throw new Error("That file is over 40 MB. Try a smaller edition or an EPUB.");
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const named = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const ext = named === "text" ? "txt" : named;
+  if (!["epub", "pdf", "txt"].includes(ext)) throw new Error("Only books can be added: EPUB, PDF or TXT files.");
+  await sniff(file, ext);
   const fallbackTitle = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "My book";
   let parsed: { title: string; author: string; chapters: BookChapter[] };
   if (ext === "epub") parsed = await fromEpub(await file.arrayBuffer(), fallbackTitle);
   else if (ext === "pdf") parsed = await fromPdf(await file.arrayBuffer(), fallbackTitle);
-  else if (ext === "html" || ext === "htm" || ext === "xhtml") parsed = fromHtml(await file.text(), fallbackTitle);
-  else if (["txt", "text", "md", "markdown"].includes(ext)) parsed = fromPlainText(await file.text(), fallbackTitle);
-  else throw new Error("Wisdawn can open EPUB, PDF, TXT, HTML and Markdown books.");
+  else parsed = fromPlainText(await file.text(), fallbackTitle);
   const chapters = parsed.chapters.filter((c) => c.paragraphs.length);
   const words = chapters.reduce((n, c) => n + c.paragraphs.join(" ").split(/\s+/).length, 0);
   if (words < 30) throw new Error("This file has almost no text. Scanned PDFs (pictures of pages) can't be read yet.");
+  if (words < MIN_WORDS) throw new Error(`This looks like a short document (${words} words), not a book. Books need at least ${MIN_WORDS} words.`);
   let h = 0;
   for (const ch of parsed.title) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const opening = `${parsed.title} ${chapters.slice(0, 2).flatMap((c) => c.paragraphs.slice(0, 12)).join(" ")}`;
   return {
     id: `mine-${Date.now().toString(36)}-${(h % 46656).toString(36)}`,
     title: parsed.title.slice(0, 120),
@@ -217,7 +237,7 @@ export async function importBook(file: File): Promise<MyBook> {
     year: new Date().getFullYear(),
     level: "Mine",
     blurb: `Your own book: ${words.toLocaleString("en-GB")} words in ${chapters.length} ${chapters.length === 1 ? "part" : "parts"}.`,
-    cover: COVERS[h % COVERS.length],
+    cover: { ...COVERS[h % COVERS.length], motif: motifFor(opening) },
     chapters,
     added: new Date().toISOString(),
     source: ext.toUpperCase(),

@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { BrandLockup } from "@/components/art/brand";
+import { LoginHeading, LoginPanel } from "@/components/setup/login-panel";
+
+export const metadata: Metadata = { title: "Sign in" };
+
+/** After Start: Face ID, a passkey, or a new account. */
+export default function LoginPage() {
+  return (
+    <div className="flex min-h-dvh flex-col px-4 pb-16 pt-6">
+      <header className="mx-auto flex w-full max-w-md items-center justify-center">
+        <Link href="/" className="rounded-md" aria-label="Wisdawn, back to the start">
+          <BrandLockup size={38} />
+        </Link>
+      </header>
+      <main id="main" className="mx-auto mt-8 w-full max-w-md">
+        <LoginHeading />
+        <div className="mt-6">
+          <LoginPanel />
+        </div>
+      </main>
+    </div>
+  );
+}
