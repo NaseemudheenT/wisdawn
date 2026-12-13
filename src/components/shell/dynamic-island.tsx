@@ -37,7 +37,11 @@ function Ring({ value, size = 20, stroke = 3 }: { value: number; size?: number; 
   );
 }
 
-export function DynamicIsland({ className }: { className?: string }) {
+/**
+ * `embedded`: the island inside the Control Center on feature pages. It fills the panel's width and its
+ * live panel opens in place below it instead of floating.
+ */
+export function DynamicIsland({ className, embedded = false }: { className?: string; embedded?: boolean }) {
   const s = useLearner();
   const { weather, phase } = useTheme();
   const now = useSyncExternalStore(subscribeClock, readClock, () => "");
@@ -155,7 +159,7 @@ export function DynamicIsland({ className }: { className?: string }) {
     };
   }, [open]);
 
-  if (!now) return <span className={cn("island h-9 w-[150px]", className)} aria-hidden />;
+  if (!now) return <span className={cn("island block h-9", embedded ? "w-full" : "w-[150px]", className)} aria-hidden />;
 
   return (
     <div ref={root} className={cn("relative", className)} onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
@@ -173,7 +177,11 @@ export function DynamicIsland({ className }: { className?: string }) {
         aria-expanded={open}
         aria-controls="island-panel"
         aria-label={`${shown.label}. Open the live panel`}
-        className={cn("island island-rim flex h-[38px] w-[150px] items-center justify-center overflow-hidden rounded-full px-3 text-[14px] font-bold text-white transition-transform active:scale-95 sm:w-[184px]", burst && "is-burst")}
+        className={cn(
+          "island island-rim flex items-center justify-center overflow-hidden rounded-full px-3 text-[14px] font-bold text-white transition-transform active:scale-95",
+          embedded ? "h-[46px] w-full" : "h-[38px] w-[150px] sm:w-[184px]",
+          burst && "is-burst",
+        )}
       >
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span
@@ -196,10 +204,13 @@ export function DynamicIsland({ className }: { className?: string }) {
             id="island-panel"
             role="dialog"
             aria-label="Live panel"
-            className="island island-panel absolute left-1/2 top-[calc(100%+10px)] z-50 w-[330px] rounded-[30px] p-4 text-white"
-            initial={{ opacity: 0, scaleX: 0.42, scaleY: 0.2, x: "-50%", y: -18 }}
-            animate={{ opacity: 1, scaleX: 1, scaleY: 1, x: "-50%", y: 0 }}
-            exit={{ opacity: 0, scaleX: 0.42, scaleY: 0.2, x: "-50%", y: -18 }}
+            className={cn(
+              "island island-panel z-50 rounded-[30px] p-4 text-white",
+              embedded ? "relative mt-2 w-full" : "absolute left-1/2 top-[calc(100%+10px)] w-[330px]",
+            )}
+            initial={embedded ? { opacity: 0, scaleY: 0.6, y: -10 } : { opacity: 0, scaleX: 0.42, scaleY: 0.2, x: "-50%", y: -18 }}
+            animate={embedded ? { opacity: 1, scaleY: 1, y: 0 } : { opacity: 1, scaleX: 1, scaleY: 1, x: "-50%", y: 0 }}
+            exit={embedded ? { opacity: 0, scaleY: 0.6, y: -10 } : { opacity: 0, scaleX: 0.42, scaleY: 0.2, x: "-50%", y: -18 }}
             transition={{ type: "spring", stiffness: 380, damping: 30 }}
             style={{ transformOrigin: "50% 0%" }}
           >

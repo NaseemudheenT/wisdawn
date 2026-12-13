@@ -724,7 +724,7 @@ html[data-weather="storm"] .wx-flash { display: block; background: rgb(226 233 2
 .book { perspective: 2600px; }
 .book-spread { width: min(100%, 1040px); min-height: 620px; }
 .book-single { width: min(100%, 560px); min-height: 640px; }
-.book-board { position: absolute; inset: -16px -18px -20px; border-radius: 12px; background: linear-gradient(135deg, #2c3a6e, #141c3c); box-shadow: 0 50px 90px -30px rgb(0 0 0 / 0.75), 0 18px 34px -18px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.14); }
+.book-board { position: absolute; inset: -16px -18px -20px; border-radius: 12px; background: linear-gradient(135deg, var(--board-from, #2c3a6e), color-mix(in oklab, var(--board-to, #141c3c) 80%, #000)); box-shadow: 0 50px 90px -30px rgb(0 0 0 / 0.75), 0 18px 34px -18px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.14); }
 .book-edges { position: absolute; inset: -6px -9px -11px; border-radius: 6px; background: repeating-linear-gradient(0deg, #efe6d2 0 1px, #d6c8aa 1px 2px); box-shadow: 0 2px 0 #b9a985; }
 .paper { background-color: #fbf6ea; min-height: 620px; }
 .book-single .paper { min-height: 640px; }
@@ -1347,3 +1347,80 @@ html.calm-motion .vehicle { animation-play-state: paused; }
   .card-lift, :is(#main, .app-main) :is(a, button, [role="button"]).glass { transition: none; translate: none !important; scale: none !important; }
 }
 html.calm-motion :is(#main, .app-main) .glass { animation: none !important; }
+
+/* Control Center sky tile: Wisdawn's own sky (the gradient for the time of day, the sun or moon, stars at night)
+   with the weather moving inside it: drifting clouds, rain, snow, fog and a storm flash. */
+.cc-sky-orb { animation: cc-orb 6s ease-in-out infinite; }
+@keyframes cc-orb { 0%, 100% { scale: 1; } 50% { scale: 1.07; } }
+.cc-sky-cloud { position: absolute; height: 18px; width: 54px; border-radius: 999px; background: rgb(255 255 255 / 0.85); filter: blur(0.4px); opacity: 0; animation: cc-cloud 14s linear infinite; }
+.cc-sky-cloud::before, .cc-sky-cloud::after { content: ""; position: absolute; border-radius: 50%; background: inherit; }
+.cc-sky-cloud::before { width: 26px; height: 26px; left: 9px; top: -12px; }
+.cc-sky-cloud::after { width: 20px; height: 20px; left: 26px; top: -8px; }
+.cc-sky-cloud.c1 { top: 62px; animation-delay: -2s; }
+.cc-sky-cloud.c2 { top: 70px; scale: 0.7; animation-duration: 19s; animation-delay: -11s; }
+.cc-sky-cloud.c3 { top: 40px; scale: 0.55; animation-duration: 23s; animation-delay: -6s; }
+@keyframes cc-cloud { from { translate: -70px 0; } to { translate: 420px 0; } }
+.cc-wx-cloudy .cc-sky-cloud, .cc-wx-rain .cc-sky-cloud, .cc-wx-storm .cc-sky-cloud, .cc-wx-snow .cc-sky-cloud, .cc-wx-fog .cc-sky-cloud { opacity: 0.7; }
+.cc-wx-clear .cc-sky-cloud.c2 { opacity: 0.55; }
+:is(.cc-wx-rain, .cc-wx-storm) .cc-sky-cloud { background: rgb(214 222 236 / 0.92); }
+.cc-sky-night .cc-sky-cloud { background: rgb(160 172 210 / 0.45); }
+.cc-sky-fall { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+:is(.cc-wx-rain, .cc-wx-storm) .cc-sky-fall { opacity: 0.75; background-image: repeating-linear-gradient(104deg, transparent 0 9px, rgb(255 255 255 / 0.55) 9px 10px, transparent 10px 22px); background-size: 44px 44px; animation: cc-rain 0.6s linear infinite; }
+@keyframes cc-rain { to { background-position: -12px 44px; } }
+.cc-wx-snow .cc-sky-fall { opacity: 0.95; background-image: radial-gradient(2px 2px at 10% 20%, #fff, transparent), radial-gradient(2.5px 2.5px at 40% 60%, #fff, transparent), radial-gradient(2px 2px at 70% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 85% 75%, #fff, transparent), radial-gradient(2px 2px at 25% 85%, #fff, transparent); background-size: 120px 120px; animation: cc-snow 5s linear infinite; }
+@keyframes cc-snow { to { background-position: 18px 120px; } }
+.cc-wx-fog .cc-sky-fall { opacity: 1; background: linear-gradient(180deg, transparent 30%, rgb(235 240 248 / 0.55) 60%, rgb(235 240 248 / 0.75)); animation: cc-fog 7s ease-in-out infinite alternate; }
+@keyframes cc-fog { to { translate: 0 -8px; } }
+.cc-wx-storm::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; animation: cc-flash 7s steps(1) infinite; pointer-events: none; }
+@keyframes cc-flash { 0%, 91%, 93%, 100% { opacity: 0; } 92% { opacity: 0.55; } }
+.cc-wx-storm, .cc-wx-rain { filter: saturate(0.78) brightness(0.92); }
+html.calm-motion :is(.cc-sky-orb, .cc-sky-cloud, .cc-sky-fall) { animation: none !important; }
+html.calm-motion .cc-wx-storm::after { display: none; }
+
+/* The Control Center at the side of feature pages, with the island inside it. */
+.cc-side-handle { position: absolute; left: 6px; top: 0; translate: 0 -50%; pointer-events: auto; }
+@keyframes cc-side-in { from { opacity: 0; transform: translateX(-24px) scale(0.97); } to { opacity: 1; transform: none; } }
+.animate-cc-side { animation: cc-side-in 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+@media (prefers-reduced-motion: reduce) { .animate-cc-side { animation: none; } }
+
+/* Menu panels: labels glide in one after another when the side menu opens; icons pop and tilt under the
+   pointer; the More menu's tiles rise in a wave. */
+@keyframes menu-label-in { from { opacity: 0; translate: -12px 0; filter: blur(3px); } to { opacity: 1; translate: 0 0; filter: blur(0); } }
+.menu-label { animation: menu-label-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: calc(var(--i, 0) * 32ms + 70ms); }
+.dock-item .mag-icon { transition: rotate 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@media (hover: hover) { .side-glass[data-full="true"] .dock-item:hover .mag-icon { rotate: -8deg; scale: 1.14; } }
+.dock-item:active .mag-icon { scale: 0.88; }
+.side-glass[data-full="true"] { box-shadow: 0 30px 60px -28px rgb(30 40 120 / 0.45), var(--tw-shadow, 0 0 #0000); }
+@keyframes menu-tile-in { from { opacity: 0; translate: 0 14px; scale: 0.96; } to { opacity: 1; translate: 0 0; scale: 1; } }
+.menu-tile { animation: menu-tile-in 0.46s cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: calc(var(--i, 0) * 24ms + 40ms); }
+@media (prefers-reduced-motion: reduce) { .menu-label, .menu-tile { animation: none; } .dock-item .mag-icon { transition: none; } }
+html.calm-motion :is(.menu-label, .menu-tile) { animation: none !important; }
+
+/* Real water around each boat: the V-shaped wake opens and fades, the wash churns, foam flickers,
+   rings spread from the hull, the bow wave pulses and glints sparkle on the disturbed water. */
+.boat-water { position: absolute; pointer-events: none; z-index: 0; }
+.river-float .bob { z-index: 1; }
+.kelvin { stroke: rgb(255 255 255 / 0.75); stroke-width: 1.1; animation: kelvin 2.6s cubic-bezier(0.25, 0.6, 0.4, 1) infinite; opacity: 0; }
+@keyframes kelvin { 0% { opacity: 0; transform: translateX(0) scale(0.5, 0.6); } 12% { opacity: 0.8; } 100% { opacity: 0; transform: translateX(-70px) scale(2.1, 2.6); } }
+.wash { animation: wash 1.6s ease-in-out infinite alternate; }
+@keyframes wash { from { transform: scaleX(0.92) scaleY(0.85); opacity: 0.75; } to { transform: scaleX(1.06) scaleY(1.12); opacity: 1; } }
+.foam { fill: rgb(255 255 255 / 0.8); animation: foam 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes foam { 0%, 100% { opacity: 0.2; scale: 0.7 1; } 50% { opacity: 0.9; scale: 1.2 1; } }
+.hull-ring { stroke: rgb(255 255 255 / 0.55); stroke-width: 0.7; animation: hull-ring 2.7s ease-out infinite; opacity: 0; }
+@keyframes hull-ring { 0% { opacity: 0.7; transform: scale(0.5); } 100% { opacity: 0; transform: scale(2.2, 2.6); } }
+.bow-wave { stroke: rgb(255 255 255 / 0.9); stroke-width: 1.3; animation: bow-wave 0.9s ease-in-out infinite alternate; }
+@keyframes bow-wave { from { transform: scale(0.85); opacity: 0.6; } to { transform: scale(1.18); opacity: 1; } }
+.glint { fill: #fff; opacity: 0; animation: glint 2.2s ease-in-out infinite; }
+@keyframes glint { 0%, 100% { opacity: 0; } 40% { opacity: 0.95; } 60% { opacity: 0.2; } }
+html.dark .boat-water { opacity: 0.55; }
+html.dark .glint { fill: #ffe2a8; }
+html.calm-motion .boat-water * { animation: none !important; }
+html.calm-motion .kelvin, html.calm-motion .hull-ring, html.calm-motion .glint { opacity: 0.35; }
+/* A book that has just been added glows in the list for a moment. */
+.book-fresh { animation: book-fresh 1.4s ease-in-out 2; }
+@keyframes book-fresh { 0%, 100% { box-shadow: 0 0 0 0 rgb(53 82 240 / 0); } 50% { box-shadow: 0 0 0 4px rgb(53 82 240 / 0.45), 0 10px 30px -10px rgb(53 82 240 / 0.6); } }
+/* The reader follows Wisdawn's sky: bright paper by day, warm at sunset, soft and dim at night.
+   The hard cover behind the pages takes the book's own Wisdawn cover colours. */
+html[data-phase="morning"] .paper { background-color: #fdf8ec; }
+html[data-phase="evening"] .paper { background-color: #f8eedb; }
+html[data-phase="night"] .paper { background-color: #efe6d2; filter: brightness(0.86) sepia(0.12); }

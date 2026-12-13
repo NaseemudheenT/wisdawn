@@ -2,7 +2,7 @@ import type { Scene } from "@/lib/courses";
 
 /**
  * Life on the river: each place's own boats (tour boat, bateau-mouche, rowing boats, royal barge, punts)
- * with lit windows and wakes, a little sailing boat and, after dark, floating lanterns. Everything bobs on the waves and is mirrored in the water.
+ * with lit windows and real water around them (bow wave, wash, V-shaped wake, rings, glints), a little sailing boat and, after dark, floating lanterns. Everything bobs on the waves and is mirrored in the water.
  * The boat takes the colours of the course's city. Pure CSS animation; it pauses with Calm motion and
  * hides when "Live details" is off.
  */
@@ -16,8 +16,6 @@ function Cruiser({ scene }: { scene: "london" | "tech" | "edinburgh" }) {
   const c = HULL[scene];
   return (
     <svg viewBox="0 0 132 34" className="block h-full w-full overflow-visible">
-      {/* Wake spreading behind the stern */}
-      <path className="wake" d="M4 30 L-60 25 M4 31 L-70 35" fill="none" strokeWidth="1.4" strokeLinecap="round" />
       <path d="M2 21 L126 21 L118 31 Q64 34 10 31 Z" fill={c.hull} />
       <path d="M3 22.5 L125 22.5 L123.6 24.6 L4.6 24.6 Z" fill={c.stripe} />
       <path d="M18 21 L18 11 Q19 8 24 8 L104 8 Q110 8 112 13 L114 21 Z" fill={c.cabin} />
@@ -36,7 +34,6 @@ function Cruiser({ scene }: { scene: "london" | "tech" | "edinburgh" }) {
 function BateauMouche() {
   return (
     <svg viewBox="0 0 150 30" className="block h-full w-full overflow-visible">
-      <path className="wake" d="M4 26 L-60 21 M4 27 L-70 31" fill="none" strokeWidth="1.4" strokeLinecap="round" />
       <path d="M2 18 L146 18 L138 27 Q74 30 10 27 Z" fill="#22304c" />
       <path d="M3 19.5 L145 19.5 L144 21 L4 21 Z" fill="#e8e2cf" />
       <path d="M12 18 L16 9 Q18 6 24 6 L126 6 Q132 6 135 10 L138 18 Z" className="glass-roof" />
@@ -85,7 +82,6 @@ function Punt() {
 function RoyalBarge() {
   return (
     <svg viewBox="0 0 120 40" className="block h-full w-full overflow-visible">
-      <path className="wake" d="M6 34 L-50 30 M6 35 L-58 39" fill="none" strokeWidth="1.3" strokeLinecap="round" />
       <path d="M2 26 Q4 34 14 35 L104 35 Q114 33 118 22 L110 26 Z" fill="#6b1d2e" />
       <path d="M4 27 L111 27" stroke="#e0b04a" strokeWidth="1.6" />
       <path d="M118 22 Q122 16 116 12" stroke="#e0b04a" strokeWidth="2" fill="none" />
@@ -113,9 +109,70 @@ function Sailboat() {
   );
 }
 
-function Floating({ className, children, w, h }: { className: string; children: React.ReactNode; w: number; h: number }) {
+/**
+ * The water a boat moves through, drawn at the waterline (not mirrored, not bobbing): a curl of foam at the
+ * bow, churning wash behind the stern, the V-shaped wake travelling out and fading, rings spreading from the
+ * hull and small glints of light on the disturbed water. `left` is for boats sailing right to left.
+ * `size` scales it for small boats (rowing boats, the punt).
+ */
+function Water({ w, left = false, size = 1 }: { w: number; left?: boolean; size?: number }) {
+  const tail = Math.round(150 * size);
+  const W = w + tail + 14;
+  const stern = tail;
+  const bow = tail + w;
+  const y = 10;
+  return (
+    <div
+      className="boat-water"
+      style={{ width: W, height: 28, bottom: -14, [left ? "right" : "left"]: -tail, transform: left ? "scaleX(-1)" : undefined }}
+    >
+      <svg viewBox={`0 0 ${W} 28`} width={W} height={28} className="block overflow-visible">
+        <defs>
+          <linearGradient id={`wash-${w}-${size}`} x1="1" x2="0">
+            <stop offset="0" stopColor="#fff" stopOpacity="0.85" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {/* V-shaped wake: arms leave the stern, open out and fade, one after another. */}
+        {[0, 1, 2, 3].map((i) => (
+          <path
+            key={`k${i}`}
+            className="kelvin"
+            style={{ animationDelay: `${i * 0.65}s`, transformOrigin: `${stern}px ${y}px` }}
+            d={`M${stern} ${y - 0.6} L${stern - 26 * size} ${y - 6 * size} M${stern} ${y + 0.6} L${stern - 26 * size} ${y + 7 * size}`}
+            fill="none"
+            strokeLinecap="round"
+          />
+        ))}
+        {/* Churning wash straight behind the stern. */}
+        <path
+          className="wash"
+          style={{ transformOrigin: `${stern}px ${y}px` }}
+          d={`M${stern + 4} ${y - 2.2 * size} Q${stern - 40 * size} ${y - 3.4 * size} ${stern - 92 * size} ${y} Q${stern - 40 * size} ${y + 3.6 * size} ${stern + 4} ${y + 2.4 * size} Z`}
+          fill={`url(#wash-${w}-${size})`}
+        />
+        {[0, 1, 2].map((i) => (
+          <ellipse key={`f${i}`} className="foam" style={{ animationDelay: `${i * 0.4}s` }} cx={stern - (8 + i * 16) * size} cy={y + (i % 2 ? 1 : -1)} rx={5 * size} ry={1.4} />
+        ))}
+        {/* Rings spreading from the hull. */}
+        {[0.25, 0.55, 0.85].map((f, i) => (
+          <ellipse key={`r${i}`} className="hull-ring" style={{ animationDelay: `${i * 0.9}s`, transformOrigin: `${stern + w * f}px ${y + 1}px` }} cx={stern + w * f} cy={y + 1} rx={10 * size} ry={2.2} fill="none" />
+        ))}
+        {/* The bow pushes up a small wave. */}
+        <path className="bow-wave" style={{ transformOrigin: `${bow}px ${y}px` }} d={`M${bow - 10 * size} ${y - 0.5} Q${bow - 2} ${y - 4 * size} ${bow + 5 * size} ${y + 0.5} Q${bow - 2} ${y + 3 * size} ${bow - 10 * size} ${y + 1.5}`} fill="none" strokeLinecap="round" />
+        {/* Glints on the moving water. */}
+        {[0, 1, 2, 3].map((i) => (
+          <circle key={`g${i}`} className="glint" style={{ animationDelay: `${i * 0.55}s` }} cx={stern - (20 + i * 22) * size} cy={y + (i % 2 ? 4 : -4) * size} r={0.9} />
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+function Floating({ className, children, w, h, left, size }: { className: string; children: React.ReactNode; w: number; h: number; left?: boolean; size?: number }) {
   return (
     <div className={`life river-float ${className}`} style={{ width: w, height: h }}>
+      <Water w={w} left={left} size={size} />
       <div className="bob">{children}</div>
       <div className="bob float-mirror" aria-hidden>
         {children}
@@ -139,13 +196,13 @@ function MainBoat({ scene }: { scene: Scene }) {
     );
   if (scene === "oxford" || scene === "cambridge")
     return (
-      <Floating className="cruise cruise-slow" w={84} h={42}>
+      <Floating className="cruise cruise-slow" w={84} h={42} size={0.55}>
         <Punt />
       </Floating>
     );
   if (scene === "madrid")
     return (
-      <Floating className="cruise cruise-row" w={44} h={22}>
+      <Floating className="cruise cruise-row" w={44} h={22} size={0.45}>
         <Rowboat colour="#c8432f" />
       </Floating>
     );
@@ -163,11 +220,11 @@ export function RiverLife({ scene }: { scene: Scene }) {
     <div className="river-life pointer-events-none absolute inset-0" aria-hidden data-river={scene}>
       <MainBoat scene={scene} />
       {sail ? (
-        <Floating className="sail-by" w={30} h={35}>
+        <Floating className="sail-by" w={30} h={35} left size={0.45}>
           <Sailboat />
         </Floating>
       ) : rowing ? (
-        <Floating className="sail-by row-by" w={40} h={20}>
+        <Floating className="sail-by row-by" w={40} h={20} left size={0.4}>
           <Rowboat colour={scene === "madrid" ? "#2f7fbf" : "#2f6b4c"} />
         </Floating>
       ) : null}

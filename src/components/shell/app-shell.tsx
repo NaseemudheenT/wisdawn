@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import {
   Bell,
   Check,
@@ -240,20 +240,25 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
       size="lg"
     >
       <div className="space-y-5 pb-2">
-        {secondaryNav.map((g) => (
+        {secondaryNav.map((g, gi) => (
           <div key={g.group}>
-            <p className="mb-2 text-small font-bold text-fg-3">{g.group}</p>
+            <p className="menu-tile mb-2 text-small font-bold text-fg-3" style={{ "--i": gi * 4 } as CSSProperties}>
+              {g.group}
+            </p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {g.items.map((item) => {
+              {g.items.map((item, ii) => {
                 const Icon = item.icon;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     onClick={onClose}
-                    className="flex items-center gap-3 rounded-md border border-line bg-subtle p-3 font-semibold hover:border-line-strong"
+                    style={{ "--i": gi * 4 + ii } as CSSProperties}
+                    className="menu-tile group flex items-center gap-3 rounded-xl border border-line bg-subtle p-3 font-semibold transition-[border-color,translate,box-shadow] hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_10px_24px_-16px_rgb(20_30_80/0.5)] active:scale-[0.98]"
                   >
-                    <Icon className="size-5 shrink-0 text-ink" aria-hidden />
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-ink-soft text-ink transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
+                      <Icon className="size-5" aria-hidden />
+                    </span>
                     <span className="truncate">{item.label}</span>
                   </Link>
                 );
@@ -429,7 +434,7 @@ function Sidebar({ onMore }: { onMore: () => void }) {
           )}
         >
           <span ref={marker} className="dock-indicator" aria-hidden />
-          {sidebarNav.map((n) => {
+          {sidebarNav.map((n, i) => {
             const active = isActive(pathname, n.href);
             const Icon = n.icon;
             return (
@@ -454,9 +459,8 @@ function Sidebar({ onMore }: { onMore: () => void }) {
                   />
                 </span>
                 <span
-                  className={
-                    full ? "animate-[fade-in_0.25s_ease-out]" : "sr-only"
-                  }
+                  className={full ? "menu-label" : "sr-only"}
+                  style={full ? ({ "--i": i } as CSSProperties) : undefined}
                 >
                   {n.label}
                 </span>
@@ -576,7 +580,7 @@ function SearchPill({ open, setOpen }: { open: boolean; setOpen: (v: boolean) =>
  * folds back into the island while you scroll down to read, and opens again when you scroll up, point at it or
  * use the keyboard.
  */
-function TopBar({ onMore }: { onMore: () => void }) {
+function TopBar({ onMore, dashboard }: { onMore: () => void; dashboard: boolean }) {
   const scrolledDown = useHideOnScroll();
   const [hover, setHover] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -613,13 +617,16 @@ function TopBar({ onMore }: { onMore: () => void }) {
           </Link>
           <SearchPill open={searchOpen} setOpen={setSearchOpen} />
         </div>
-        <div className="island-wrap flex">
-          <DynamicIsland />
-        </div>
+        {/* Home keeps the island in the top bar; on every other page it lives inside the side Control Center. */}
+        {dashboard ? (
+          <div className="island-wrap flex">
+            <DynamicIsland />
+          </div>
+        ) : null}
         <div className="island-side island-right">
           <StatPills className="hidden md:flex" />
           <ThemeToggle className="hidden sm:block" />
-          <ControlCenter />
+          {dashboard ? <ControlCenter /> : null}
           <Link
             href="/notifications"
             className="dock-icon"
@@ -711,6 +718,7 @@ export function AppShell({
   const s = useLearner();
   const router = useRouter();
   const needsSetup = s !== null && !s.profile;
+  const dashboard = usePathname() === "/home";
   useEffect(() => {
     if (needsSetup) router.replace("/setup");
   }, [needsSetup, router]);
@@ -718,7 +726,8 @@ export function AppShell({
     <div className="flex min-h-dvh">
       <Sidebar onMore={() => setMore(true)} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar onMore={() => setMore(true)} />
+        <TopBar onMore={() => setMore(true)} dashboard={dashboard} />
+        {dashboard ? null : <ControlCenter placement="side" />}
         <main
           id="main"
           className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-14 lg:pt-8"

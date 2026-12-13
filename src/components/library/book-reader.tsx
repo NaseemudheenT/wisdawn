@@ -457,7 +457,7 @@ export function BookReader({ book }: { book: Book }) {
       {/* The book */}
       <div className="book-stage relative w-full">
         <div className={cn("book relative mx-auto", per === 2 ? "book-spread" : "book-single")}>
-          <div className="book-board" aria-hidden />
+          <div className="book-board" aria-hidden style={{ "--board-from": book.cover.from, "--board-to": book.cover.to } as React.CSSProperties} />
           <div className="book-edges" aria-hidden />
           <div className="relative grid h-full" style={{ gridTemplateColumns: `repeat(${per}, minmax(0, 1fr))` }}>
             {visible.map((p, i) => {
