@@ -31,6 +31,7 @@ import { cn } from "@/lib/cn";
 import { PRAISE, useAudience } from "@/lib/use-audience";
 import { CreditIcon } from "@/components/art/symbols";
 import { canSpeak, getRecognition, normalize, speak, speakLines } from "@/lib/speech";
+import { classifyMistake, hintFor, MISTAKE_INFO, recordEvidence, skillOf, type Hint, type MistakeType } from "@/lib/learning-engine";
 import { isInfo, type Exercise, type LessonContent } from "@/data/types";
 import { dailyXpGoal } from "@/lib/progress";
 import {
@@ -1438,6 +1439,23 @@ export function LessonPlayer({ lesson }: { lesson: LessonContent }) {
   );
 }
 
+/** One step of the hint ladder (a nudge, the rule, a worked example, the answer with its reason). */
+function HintCard({ hint }: { hint: Hint }) {
+  return (
+    <div className="max-w-[62ch] animate-rise rounded-xl border border-hl/40 bg-hl-soft/70 px-3.5 py-2.5 text-small" role="status" aria-live="polite">
+      <p className="flex items-center gap-2 font-bold">
+        <span className="flex gap-1" aria-hidden>
+          {[1, 2, 3, 4].map((k) => (
+            <span key={k} className={cn("h-1.5 w-4 rounded-full", k <= hint.step ? "bg-hl-strong" : "bg-fg/15")} />
+          ))}
+        </span>
+        Hint {hint.step} of 4 · {hint.title}
+      </p>
+      <p className="mt-0.5 text-fg-2">{hint.body}</p>
+    </div>
+  );
+}
+
 function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
   const audience = useAudience();
   const router = useRouter();
@@ -1459,6 +1477,14 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
   const [summary, setSummary] = useState<LessonSummary | null>(null);
   const [celebrated, setCelebrated] = useState(false);
   const [earned, setEarned] = useState(0);
+  // The learning brain: time on each question, hint steps used, mistake type, and the pace.
+  const shownAt = useRef(0);
+  const [hintStep, setHintStep] = useState<0 | 1 | 2 | 3 | 4>(0);
+  const [mistakeType, setMistakeType] = useState<MistakeType | null>(null);
+  const missRun = useRef(0);
+  const fastRun = useRef(0);
+  const [pace, setPace] = useState<"support" | "stretch" | null>(null);
+  const retaught = useRef(new Set<string>());
   const mistakes = useRef<
     {
       lessonId: string;
@@ -1477,6 +1503,16 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
   }, []);
 
   const ex = queue[index];
+  useEffect(() => {
+    shownAt.current = Date.now();
+  }, [index, ex?.id]);
+  // The lesson's own teaching, used by the hint ladder (the rule, then a worked example).
+  const teaching = useMemo(() => {
+    const info = lesson.exercises.filter((e) => e.kind === "teach" || e.kind === "rule" || e.kind === "pitfall");
+    const rule = info.map((e) => ("body" in e ? e.body : "")).find(Boolean) ?? "";
+    const ex1 = info.flatMap((e) => ("examples" in e && e.examples ? e.examples : [])).find((x) => x.text);
+    return { rule: rule.split(/(?<=[.!?])\s/).slice(0, 2).join(" "), example: ex1 ? `${ex1.text}${ex1.note ? `: ${ex1.note}` : ""}` : "" };
+  }, [lesson.exercises]);
   const questions = useMemo(
     () => lesson.exercises.filter((e) => !isInfo(e)).length,
     [lesson.exercises],
@@ -1493,9 +1529,42 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
       setShowWhy(false);
       const firstAttempt = !attempted.has(ex.id);
       setAttempted((s) => new Set(s).add(ex.id));
-      if (r.correct && firstAttempt && !r.practised)
+      // Seeing the full answer (hint 4) means the next try is practice, not proof.
+      const proved = r.correct && hintStep < 4;
+      if (proved && firstAttempt && !r.practised)
         setFirstTry((s) => new Set(s).add(ex.id));
       playSfx(r.correct ? "correct" : "wrong");
+      const secs = shownAt.current ? (Date.now() - shownAt.current) / 1000 : 0;
+      const kind = !r.correct && !isInfo(ex) ? classifyMistake(ex, r.heard ?? answerText(ex, answer), correctAnswerText(ex), secs) : null;
+      setMistakeType(kind);
+      if (!isInfo(ex) && !r.practised)
+        recordEvidence({
+          itemId: ex.id,
+          lessonId: lesson.id,
+          skill: skillOf(ex),
+          correct: proved,
+          firstTry: firstAttempt,
+          hints: hintStep,
+          seconds: secs,
+          mistake: kind ?? undefined,
+        });
+      // Pace: two misses in a row bring the idea back; a fast run of right answers is a stretch.
+      if (!r.correct) {
+        missRun.current += 1;
+        fastRun.current = 0;
+      } else {
+        missRun.current = 0;
+        fastRun.current = secs < 6 && hintStep === 0 ? fastRun.current + 1 : 0;
+      }
+      setPace(missRun.current >= 2 ? "support" : fastRun.current >= 3 ? "stretch" : null);
+      if (missRun.current >= 2) {
+        const card = lesson.exercises.find((e) => (e.kind === "rule" || e.kind === "teach") && !retaught.current.has(e.id));
+        if (card) {
+          retaught.current.add(card.id);
+          missRun.current = 0;
+          setQueue((q) => [...q.slice(0, index + 1), { ...card, id: `${card.id}-again` }, ...q.slice(index + 1)]);
+        }
+      }
       if (!r.correct && firstAttempt && !isInfo(ex)) {
         mistakes.current.push({
           lessonId: lesson.id,
@@ -1505,13 +1574,13 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
           why: "explanation" in ex ? ex.explanation : "",
         });
       }
-      if (!r.correct) {
-        setMissed((s) => new Set(s).add(ex.id));
-        // Missed questions come back once at the end of the lesson.
+      if (!r.correct || hintStep >= 4) {
+        if (!r.correct) setMissed((s) => new Set(s).add(ex.id));
+        // Missed questions (and ones answered after seeing the answer) come back once, as a check, at the end.
         if (firstAttempt) setQueue((q) => [...q, ex]);
       }
     },
-    [ex, attempted, answer, lesson.id],
+    [ex, attempted, answer, lesson.id, lesson.exercises, hintStep, index],
   );
 
   const check = useCallback(() => {
@@ -1555,6 +1624,8 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
     setAnswer(null);
     setResult(null);
     setShowWhy(false);
+    setHintStep(0);
+    setMistakeType(null);
     setPhase("answering");
   }, [
     index,
@@ -1819,10 +1890,21 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
                       {ex.explanation}
                     </p>
                   ) : null}
+                  {!result.correct && mistakeType ? (
+                    <p className="mt-2 max-w-[60ch] rounded-xl bg-[rgb(255_255_255/0.08)] px-3 py-2 text-small light:bg-white/70">
+                      <span className="font-bold">{MISTAKE_INFO[mistakeType].name}. </span>
+                      {MISTAKE_INFO[mistakeType].tip}
+                    </p>
+                  ) : null}
+                  {pace === "support" ? (
+                    <p className="mt-2 text-small font-bold text-fg">Two in a row were tricky, so we&apos;ll look at the idea again before going on.</p>
+                  ) : pace === "stretch" && result.correct ? (
+                    <p className="mt-2 text-small font-bold text-ok">You&apos;re flying: quick and right three times running.</p>
+                  ) : null}
                   {!result.correct ? (
                     <p className="mt-2 text-caption font-semibold text-fg-2">
                       Added to your review list. You&apos;ll see it again before
-                      the lesson ends.
+                      the lesson ends, and Wisdawn will bring it back on the right day.
                     </p>
                   ) : null}
                   {result.correct && !showWhy && "explanation" in ex ? (
@@ -1848,13 +1930,23 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
             </div>
           ) : (
             <div className="flex items-center justify-between gap-3">
-              {canSkip ? (
-                <Button variant="ghost" onClick={skip}>
-                  {ex.kind === "speak" ? "Can't speak now" : "Can't listen now"}
-                </Button>
-              ) : (
-                <span />
-              )}
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                {!isInfo(ex) && hintStep > 0 ? (
+                  <HintCard hint={hintFor(ex, hintStep as 1 | 2 | 3 | 4, teaching, correctAnswerText(ex))} />
+                ) : null}
+                <div className="flex flex-wrap items-center gap-2">
+                  {canSkip ? (
+                    <Button variant="ghost" onClick={skip}>
+                      {ex.kind === "speak" ? "Can't speak now" : "Can't listen now"}
+                    </Button>
+                  ) : null}
+                  {!isInfo(ex) && hintStep < 4 ? (
+                    <Button variant="ghost" onClick={() => setHintStep((h) => Math.min(4, h + 1) as 1 | 2 | 3 | 4)}>
+                      {hintStep === 0 ? "Hint" : hintStep === 3 ? "Show the answer" : "Another hint"}
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
               {isInfo(ex) ? (
                 <Button size="lg" onClick={next} className="min-w-44">
                   Got it

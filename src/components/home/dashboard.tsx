@@ -28,6 +28,7 @@ import { LeagueCard, MissionsCard, StreakCard } from "./rail";
 import { TodayCards } from "./today-cards";
 import { AudienceCorner } from "./audience-corner";
 import { LearningPlan } from "./learning-plan";
+import { SkillsPanel } from "./skills-panel";
 
 /** The greeting speaks to each age in its own way. */
 function greeting(p: Profile) {
@@ -247,6 +248,7 @@ export function HomeDashboard() {
           }
           progress={
             <div className="grid gap-6">
+              <SkillsPanel />
               {/* Numbers */}
               <section aria-label="Your numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <Stat tone="gold" icon={<Zap className="size-full" fill="currentColor" aria-hidden />} value={s.xp.toLocaleString("en-GB")} label="Total XP" />

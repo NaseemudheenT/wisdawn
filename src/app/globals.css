@@ -1400,7 +1400,7 @@ html.calm-motion :is(.menu-label, .menu-tile) { animation: none !important; }
    rings spread from the hull, the bow wave pulses and glints sparkle on the disturbed water. */
 .boat-water { position: absolute; pointer-events: none; z-index: 0; }
 .river-float .bob { z-index: 1; }
-.kelvin { stroke: rgb(255 255 255 / 0.75); stroke-width: 1.1; animation: kelvin 2.6s cubic-bezier(0.25, 0.6, 0.4, 1) infinite; opacity: 0; }
+.kelvin { stroke: rgb(255 255 255 / 0.9); stroke-width: 1.35; animation: kelvin 2.6s cubic-bezier(0.25, 0.6, 0.4, 1) infinite; opacity: 0; }
 @keyframes kelvin { 0% { opacity: 0; transform: translateX(0) scale(0.5, 0.6); } 12% { opacity: 0.8; } 100% { opacity: 0; transform: translateX(-70px) scale(2.1, 2.6); } }
 .wash { animation: wash 1.6s ease-in-out infinite alternate; }
 @keyframes wash { from { transform: scaleX(0.92) scaleY(0.85); opacity: 0.75; } to { transform: scaleX(1.06) scaleY(1.12); opacity: 1; } }

@@ -10,7 +10,6 @@ import { dailyXpGoal, lastDays, league, liveStreak, missions, studiedToday, toda
 import { ProgressBar } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/overlays";
 import { Chest } from "@/components/art/objects";
-import { playSfx } from "@/lib/sfx";
 import { burstFrom } from "@/lib/confetti";
 import { Flame as LiveFlame } from "@/components/art/flame";
 

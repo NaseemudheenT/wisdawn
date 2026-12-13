@@ -213,7 +213,7 @@ export function LoginPanel() {
       <p className="min-h-5 text-center text-small font-semibold text-fg-2" aria-live="polite">
         {msg}
       </p>
-      <p className="flex items-center justify-center gap-1.5 text-center text-caption font-semibold text-fg-3">
+      <p className="glass no-card-in mx-auto flex w-fit items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-center text-caption font-semibold text-fg-2">
         <ShieldCheck className="size-3.5" aria-hidden />
         <span>
           By continuing you agree to the{" "}
