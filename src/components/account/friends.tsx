@@ -110,7 +110,7 @@ export function FriendsPanel() {
             setQ(e.target.value);
             if (e.target.value.trim().length < 3) setFound(null);
           }}
-          placeholder="Wisdawn ID or name, like @amira"
+          placeholder="Wisdawn ID or name, like @amira.silverlark"
           className="h-11 w-full rounded-full border border-line bg-subtle pl-10 pr-4 font-semibold outline-none focus:ring-4 focus:ring-ink/20"
           autoComplete="off"
         />

@@ -6,8 +6,10 @@ Migration: `supabase/migrations/20261212000000_wisdawn_cloud.sql`. Tested on Pos
 
 | Table / function | Columns | Who can do what |
 |---|---|---|
-| `profiles` | id (= auth user), handle (unique, `^[a-z][a-z._~-]{2,23}$`), display_name, created_at, updated_at | Each person reads and writes only their own row |
-| `handle_available(h)` | returns yes/no | Anyone; shows no one's profile |
+| `profiles` | id (= auth user), handle (unique Wisdawn ID, made by Wisdawn: `^[a-z]{2,12}\.[a-z]{6,24}$`, or the owner's `naseemudheen`; locked by the `profiles_lock_handle` trigger), display_name, look, level, country, discoverable, created_at, updated_at | Each person reads and writes only their own row; nobody can type or change a handle |
+| `assign_wisdawn_id(display)` | makes (or returns) the signed-in account's Wisdawn ID: first name + two words, then three; the owner email gets `naseemudheen` | Signed-in accounts |
+| `is_wisdawn_owner()` | true only for the owner ID on an owner email | Signed-in accounts |
+| `wisdawn_new_id`, `wisdawn_id_name`, `wisdawn_id_words` | helpers (same word lists as `src/lib/wisdawn-id.ts`) | Server only |
 | `vaults` | user_id, payload (locked JSON), device, updated_at | Own row only. The payload is locked on the device with the learner's sync password (PBKDF2 310k + AES-256-GCM); the server cannot read it |
 | `royal_customers` | user_id, email, plan (monthly/yearly/family/lifetime), source, started_at, ends_at | Learners read their own; only the server (service key, e.g. a payment webhook) writes |
 | `app_owners` | email | Not readable by anyone through the API |

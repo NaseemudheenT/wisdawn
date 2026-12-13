@@ -6,9 +6,20 @@
  * Wisdawn account on this device; signing in from another device, or the owner seeing every
  * learner live, needs the Wisdawn server, which is not connected yet.
  */
+import { idNamePart, isWisdawnId, makeWisdawnId, OWNER_ID } from "./wisdawn-id";
 import { useSyncExternalStore } from "react";
 
-export type Account = { id: string; name: string; created: string; passkey?: string; owner?: boolean; handle?: string };
+export type Account = {
+  id: string;
+  name: string;
+  created: string;
+  passkey?: string;
+  owner?: boolean;
+  /** The Wisdawn ID: made by Wisdawn, never edited (see wisdawn-id.ts). */
+  handle?: string;
+  /** True once the Wisdawn cloud has confirmed this ID is reserved for this account worldwide. */
+  idReserved?: boolean;
+};
 
 const LIST = "wisdawn-accounts";
 const CURRENT = "wisdawn-account-current";
@@ -30,6 +41,22 @@ const write = (a: Account[]) => {
 };
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
+/** Every account has a Wisdawn ID in the current form; old or hand-made IDs are replaced (the owner's
+ * ID only ever comes from the Wisdawn cloud). */
+function withIds(list: Account[]): Account[] {
+  const taken = new Set(list.map((a) => a.handle).filter(isWisdawnId));
+  let changed = false;
+  const next = list.map((a) => {
+    const ok = isWisdawnId(a.handle) && (a.handle !== OWNER_ID || a.idReserved);
+    if (ok) return a;
+    changed = true;
+    const handle = makeWisdawnId(a.name, taken);
+    taken.add(handle);
+    return { ...a, handle, idReserved: false };
+  });
+  return changed ? next : list;
+}
+
 /** The first time, the learner already on this device becomes the first account. */
 export function ensureAccounts(): Account[] {
   let list = read();
@@ -41,6 +68,11 @@ export function ensureAccounts(): Account[] {
     list = [{ id: newId(), name, created: new Date().toISOString() }];
     localStorage.setItem(LIST, JSON.stringify(list));
     localStorage.setItem(CURRENT, list[0].id);
+  }
+  const withId = withIds(list);
+  if (withId !== list) {
+    list = withId;
+    localStorage.setItem(LIST, JSON.stringify(list));
   }
   if (!localStorage.getItem(CURRENT) || !list.some((a) => a.id === localStorage.getItem(CURRENT))) localStorage.setItem(CURRENT, list[0].id);
   return list;
@@ -178,35 +210,30 @@ export function lockNow() {
 
 /* Wisdawn ID ------------------------------------------------------------------------------- */
 
-const ROYAL = ["crown", "dawn", "star", "sky", "royal", "sun", "moon", "river", "lion", "rose", "pearl", "oak"];
-
-/** A Wisdawn ID is built from the learner's name: letters and the marks . _ - ~, never numbers. */
-export function handleError(h: string) {
-  if (!h) return "Choose your Wisdawn ID.";
-  if (/\d/.test(h)) return "A Wisdawn ID uses letters, not numbers.";
-  if (!/^[a-z][a-z._~-]{2,23}$/.test(h)) return "Use 3 to 24 letters; you may add . _ - or ~ between them.";
-  const cur = currentAccountId();
-  if (ensureAccounts().some((a) => a.handle === h && a.id !== cur)) return "That ID is already used on this device.";
-  return "";
+/** The learner's name changed (or a new account): keep the ID unless it was never made from a name yet. */
+export function setAccountName(accountId: string, name: string) {
+  const list = ensureAccounts();
+  write(list.map((a) => (a.id === accountId ? { ...a, name } : a)));
 }
 
-export function suggestHandle(name: string) {
-  const base = name
-    .normalize("NFKD")
-    .toLowerCase()
-    .replace(/[^a-z\s]/g, "")
-    .trim()
-    .replace(/\s+/g, ".")
-    .slice(0, 16) || "learner";
-  const cur = currentAccountId();
-  const taken = new Set(ensureAccounts().filter((a) => a.id !== cur).map((a) => a.handle));
-  if (base.length >= 3 && !taken.has(base)) return base;
-  for (const w of ROYAL) if (!taken.has(`${base}.${w}`)) return `${base}.${w}`;
-  return `${base}.${ROYAL[0]}~${ROYAL[1]}`;
+/** The Wisdawn cloud has given this account its worldwide ID (it may differ from the one made on the device). */
+export function setReservedId(accountId: string, handle: string) {
+  write(ensureAccounts().map((a) => (a.id === accountId ? { ...a, handle, idReserved: true } : a)));
 }
 
-export function setHandle(accountId: string, handle: string, name?: string) {
-  write(ensureAccounts().map((a) => (a.id === accountId ? { ...a, handle, ...(name ? { name } : {}) } : a)));
+/** The ID the account will have once setup finishes (made now if needed), for showing during setup. */
+export function previewId(accountId: string, name: string) {
+  const list = ensureAccounts();
+  const me = list.find((a) => a.id === accountId);
+  if (me?.idReserved && isWisdawnId(me.handle)) return me.handle;
+  if (me && isWisdawnId(me.handle) && idNamePart(me.name) === idNamePart(name)) return me.handle;
+  const taken = new Set(list.filter((a) => a.id !== accountId).map((a) => a.handle).filter(isWisdawnId));
+  return makeWisdawnId(name, taken);
+}
+
+/** Save the ID shown during setup (only if the cloud has not already reserved one). */
+export function fixId(accountId: string, name: string, handle: string) {
+  write(ensureAccounts().map((a) => (a.id === accountId ? (a.idReserved ? { ...a, name } : { ...a, name, handle }) : a)));
 }
 
 /**

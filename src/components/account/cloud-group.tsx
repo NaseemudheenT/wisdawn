@@ -11,7 +11,7 @@ import {
   Mail,
 } from "lucide-react";
 import {
-  claimHandle,
+  assignWisdawnId,
   pullVault,
   pushVault,
   sendSignInEmail,
@@ -20,7 +20,7 @@ import {
   vaultInfo,
   verifyEmailCode,
 } from "@/lib/cloud";
-import { useAccounts } from "@/lib/accounts";
+import { setReservedId, useAccounts } from "@/lib/accounts";
 import { Dialog, useToast } from "@/components/ui/overlays";
 
 function Tile({ color, icon: Icon }: { color: string; icon: typeof Cloud }) {
@@ -59,23 +59,25 @@ export function CloudGroup() {
   const [saved, setSaved] = useState<Date | null>(null);
   const [idNote, setIdNote] = useState("");
 
-  // Once signed in: claim this device's Wisdawn ID and see when the vault was last saved.
+  // Once signed in: the Wisdawn cloud gives this account its worldwide Wisdawn ID, and we see when
+  // the vault was last saved.
   useEffect(() => {
-    if (!c.id) return;
+    if (!c.id || !me) return;
     let live = true;
-    if (me?.handle)
-      claimHandle(me.handle, me.name)
-        .then(
-          () => live && setIdNote(`@${me.handle} is yours on every device.`),
-        )
-        .catch((e: Error) => live && setIdNote(e.message));
+    assignWisdawnId(me.name)
+      .then((id) => {
+        if (!live) return;
+        if (id !== me.handle || !me.idReserved) setReservedId(me.id, id);
+        setIdNote(`@${id} is yours on every device. Nobody else can have it.`);
+      })
+      .catch((e: Error) => live && setIdNote(e.message));
     vaultInfo()
       .then((d) => live && setSaved(d))
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [c.id, me?.handle, me?.name]);
+  }, [c.id, me]);
 
   const run = async (job: () => Promise<void>) => {
     setBusy(true);

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Download,
@@ -18,6 +19,7 @@ import {
 import { FaceIdGlyph, type FaceState } from "@/components/account/face-id";
 import { cn } from "@/lib/cn";
 import { ownerStats, useCloud, type OwnerStats } from "@/lib/cloud";
+import { OWNER_ID } from "@/lib/wisdawn-id";
 
 /**
  * The owner console. Opens only with the owner's passkey on this device.
@@ -519,12 +521,14 @@ export function OwnerConsole() {
   }, []);
   const me = list.find((a) => a.id === current);
   const owner = list.find((a) => a.owner);
+  // Only the owner's Wisdawn ID opens the console. The Wisdawn cloud gives that ID only to an owner email.
+  const isOwnerId = me?.handle === OWNER_ID && me?.idReserved === true;
 
   const enter = async () => {
-    if (!me) return;
+    if (!me || !isOwnerId) return;
     setState("scanning");
     try {
-      if (!owner) await addPasskey(me.id, true);
+      if (!owner || owner.id !== me.id) await addPasskey(me.id, true);
       else await verifyPasskey(owner.id);
       setState("success");
       window.setTimeout(() => setOpen(true), 600);
@@ -533,6 +537,26 @@ export function OwnerConsole() {
     }
   };
 
+  if (!open && !isOwnerId)
+    return (
+      <div className="mx-auto grid max-w-md justify-items-center gap-4 rounded-[32px] bg-[linear-gradient(160deg,#121a5c,#2234b8)] p-10 text-center text-white shadow-[0_30px_70px_-30px_rgb(0_0_0/0.7)]">
+        <Lock className="size-10 text-white/85" aria-hidden />
+        <div>
+          <p className="font-display text-h2 font-[700]">Owner console</p>
+          <p className="mt-1 text-white/80">
+            Only the owner&apos;s Wisdawn ID, @{OWNER_ID}, opens this console.
+            {me?.handle ? ` This account is @${me.handle}.` : ""}
+          </p>
+          <p className="mt-3 text-small text-white/70">
+            Owner: sign in under Settings, Wisdawn account, with your owner email. Wisdawn then gives this account the owner ID and the console opens here, with Face ID or your passkey.
+          </p>
+        </div>
+        <Link href="/settings#account" className="inline-flex h-12 w-full items-center justify-center rounded-2xl bg-white font-bold text-[#121a5c]">
+          Go to Wisdawn account
+        </Link>
+      </div>
+    );
+
   if (!open)
     return (
       <div className="mx-auto grid max-w-md justify-items-center gap-5 rounded-[32px] bg-[linear-gradient(160deg,#121a5c,#2234b8)] p-10 text-center text-white shadow-[0_30px_70px_-30px_rgb(0_0_0/0.7)]">
@@ -540,9 +564,10 @@ export function OwnerConsole() {
         <div>
           <p className="font-display text-h2 font-[700]">Owner console</p>
           <p className="mt-1 text-white/80">
-            {owner
+            @{OWNER_ID} ·{" "}
+            {owner?.id === me?.id
               ? "Confirm it's you with Face ID, Touch ID or your passkey."
-              : "First time here: set up the owner's passkey on this device."}
+              : "First time on this device: set up your owner passkey."}
           </p>
         </div>
         <button
@@ -551,7 +576,7 @@ export function OwnerConsole() {
           className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white font-bold text-[#121a5c]"
         >
           <Lock className="size-4" aria-hidden />{" "}
-          {owner ? "Open" : "Set up owner access"}
+          {owner?.id === me?.id ? "Open" : "Set up owner access"}
         </button>
         {state === "error" ? (
           <p className="text-small font-bold text-[#ffb4b4]">
