@@ -5,6 +5,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExt
 import { createPortal } from "react-dom";
 import {
   Headphones,
+  Music,
   MoveDiagonal,
   Pause,
   Play,
@@ -13,7 +14,6 @@ import {
   Timer,
   Type,
   Volume2,
-  Wand2,
   X,
   SlidersHorizontal,
   ArrowUp,
@@ -34,7 +34,8 @@ import { SCENE_INFO, SCENES_BY_COURSE, setLife, setScene, useLife, useScene } fr
 import { courseFor } from "@/lib/courses";
 import { disableLiveWeather, enableLiveWeather, readLiveWeather, type LiveWeather } from "@/lib/live-weather";
 import { usePathname } from "next/navigation";
-import { ThemeToggle, useTheme } from "./preview";
+import { useTheme } from "./preview";
+import { WeatherCard } from "./weather-card";
 import { phaseNames, weatherNames, type WeatherChoice } from "@/lib/theme";
 import { setAmbient, useAmbient } from "@/components/studio/ambient";
 import { MOTION_KEY, TEXT_KEY, setPref, usePref } from "@/lib/prefs";
@@ -43,19 +44,21 @@ import { useLearner, setSound } from "@/lib/learner-store";
 import { useToast } from "@/components/ui/overlays";
 
 /* The tiles, and the learner's own arrangement of them (Edit: move, remove, add back). */
-type ModId = "sky" | "weather" | "focus" | "view" | "today" | "music" | "comfort" | "shortcuts" | "lock";
+type ModId = "connect" | "focus" | "text" | "motion" | "weather" | "sound" | "nowplaying" | "view" | "today" | "shortcuts" | "lock";
 const MODULES: { id: ModId; name: string; span: string }[] = [
-  { id: "sky", name: "Sky and theme", span: "col-span-2 row-span-2" },
-  { id: "weather", name: "Weather", span: "col-span-2" },
-  { id: "focus", name: "Focus timer", span: "col-span-2" },
+  { id: "connect", name: "Sound, music and live city", span: "col-span-2 row-span-2" },
+  { id: "focus", name: "Focus", span: "col-span-2" },
+  { id: "text", name: "Larger text", span: "col-span-1" },
+  { id: "motion", name: "Calm motion", span: "col-span-1" },
+  { id: "weather", name: "Weather", span: "col-span-4" },
+  { id: "sound", name: "Volume", span: "col-span-4" },
+  { id: "nowplaying", name: "Now playing", span: "col-span-4" },
   { id: "view", name: "View and city", span: "col-span-4" },
   { id: "today", name: "Today", span: "col-span-4" },
-  { id: "music", name: "Calm music", span: "col-span-4" },
-  { id: "comfort", name: "Comfort", span: "col-span-4" },
   { id: "shortcuts", name: "Shortcuts", span: "col-span-4" },
   { id: "lock", name: "Lock Wisdawn", span: "col-span-4" },
 ];
-const CC_KEY = "wisdawn-cc";
+const CC_KEY = "wisdawn-cc-v2";
 const DEFAULT_LAYOUT = { order: MODULES.map((m) => m.id), hidden: [] as ModId[] };
 type Layout = typeof DEFAULT_LAYOUT;
 const ccListeners = new Set<() => void>();
@@ -200,37 +203,29 @@ function WeatherPicker({
   );
 }
 
-function RoundToggle({
-  on,
-  onClick,
-  label,
-  icon: Icon,
-}: {
-  on: boolean;
-  onClick: () => void;
-  label: string;
-  icon: typeof Sun;
-}) {
+/** A row in the top-left group, like Wi-Fi or Bluetooth in a Mac's Control Center. */
+function MacRow({ on, onClick, icon: Icon, label, status }: { on: boolean; onClick: () => void; icon: typeof Sun; label: string; status: string }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      className="flex flex-col items-center gap-1.5 text-center"
-    >
-      <span
-        className={cn(
-          "grid size-12 place-items-center rounded-full transition-colors",
-          on
-            ? "bg-brand text-white shadow-[0_6px_18px_-6px_rgb(51_70_255/0.8)]"
-            : "cc-round text-fg",
-        )}
-      >
-        <Icon className="size-5" aria-hidden />
+    <button type="button" role="switch" aria-checked={on} onClick={onClick} className="flex w-full items-center gap-2.5 rounded-xl px-1 py-1 text-left">
+      <span className={cn("grid size-8 shrink-0 place-items-center rounded-full transition-colors", on ? "bg-[#0a84ff] text-white" : "cc-round text-fg")}>
+        <Icon className="size-[17px]" strokeWidth={2.2} aria-hidden />
       </span>
-      <span className="text-[11px] font-bold leading-tight text-fg-2">
-        {label}
+      <span className="min-w-0">
+        <span className="block truncate text-[13px] font-bold leading-tight">{label}</span>
+        <span className="block truncate text-[11.5px] font-semibold leading-tight text-fg-3">{status}</span>
       </span>
+    </button>
+  );
+}
+
+/** A small square module, like Stage Manager or Screen Mirroring on a Mac. */
+function MacSquare({ on, onClick, icon: Icon, label }: { on: boolean; onClick: () => void; icon: typeof Sun; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} onClick={onClick} title={label} className="cc-tile flex h-full w-full flex-col items-center justify-center gap-1 rounded-[18px] p-2">
+      <span className={cn("grid size-8 place-items-center rounded-full transition-colors", on ? "bg-[#0a84ff] text-white" : "cc-round text-fg")}>
+        <Icon className="size-[17px]" strokeWidth={2.2} aria-hidden />
+      </span>
+      <span className="max-w-full truncate text-[11px] font-bold leading-tight">{label}</span>
     </button>
   );
 }
@@ -279,7 +274,7 @@ export function ControlCenter() {
   const life = useLife();
   const panel = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const { theme, setTheme, phase, weather, weatherChoice, setWeather } =
+  const { phase, weather, weatherChoice, setWeather } =
     useTheme();
   const amb = useAmbient();
   const calm = usePref(MOTION_KEY);
@@ -353,70 +348,64 @@ export function ControlCenter() {
 
   const renderModule = (id: ModId): ReactNode => {
     switch (id) {
-      case "sky":
-        return (
-                <div
-                  className={cn(
-                    "cc-sky relative flex h-full flex-col overflow-hidden rounded-[22px] p-3 text-white",
-                    `cc-sky-${phase}`,
-                  )}
-                >
-                  <span className="cc-sky-orb" aria-hidden />
-                  <p className="relative text-[11px] font-bold uppercase tracking-wide text-white/75">
-                    Sky
-                  </p>
-                  <p className="relative font-display text-h3 font-[600] leading-tight [text-shadow:0_1px_8px_rgb(0_0_0/0.25)]">
-                    {phaseNames[phase]}
-                  </p>
-                  <div className="relative mt-auto grid gap-2.5">
-                    <span className="block h-[54px] w-[129px]">
-                      <ThemeToggle className="origin-top-left scale-150" />
-                    </span>
-                    <span className="flex items-center justify-between gap-1">
-                      <span className="flex gap-1" aria-hidden>
-                        {(["morning", "day", "evening", "night"] as const).map((p) => (
-                          <span key={p} className={cn("h-1.5 rounded-full transition-all", phase === p ? "w-4 bg-white" : "w-1.5 bg-white/45")} />
-                        ))}
-                      </span>
-                      <button
-                        type="button"
-                        aria-pressed={theme === "auto"}
-                        onClick={(e) => setTheme("auto", { x: e.clientX, y: e.clientY })}
-                        className={cn(
-                          "flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-bold backdrop-blur-md transition-colors",
-                          theme === "auto" ? "bg-white text-[#1c1f5e] shadow" : "bg-white/20 text-white hover:bg-white/30",
-                        )}
-                        title="Follow my clock"
-                      >
-                        <Wand2 className="size-3.5" aria-hidden />
-                        Auto
-                      </button>
-                    </span>
-                  </div>
-                </div>
-        );
       case "weather":
         return (
-                <Tile className="h-full">
-                  <button
-                    type="button"
-                    onClick={() => setWxOpen(!wxOpen)}
-                    aria-expanded={wxOpen}
-                    className="flex w-full items-center gap-3 text-left"
-                  >
-                    <span className="text-[26px] leading-none" aria-hidden>
-                      {WX_ICON[weather]}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">
-                        Weather{live ? " · live" : ""}
-                      </span>
-                      <span className="block truncate font-bold">
-                        {live && weatherChoice === "auto" ? `${live.temp}° ${weatherNames[weather]}` : weatherNames[weather]}
-                      </span>
-                    </span>
-                  </button>
-                </Tile>
+          <WeatherCard
+            weather={weather}
+            phase={phase}
+            live={weatherChoice === "auto" ? live : null}
+            city={SCENE_INFO[place].name}
+            open={wxOpen}
+            onToggle={() => setWxOpen(!wxOpen)}
+          />
+        );
+      case "connect":
+        return (
+          <Tile className="grid h-full content-center gap-1.5 py-2.5">
+            <MacRow on={s?.sound !== false} onClick={() => setSound(!(s?.sound !== false))} icon={Volume2} label="Sound effects" status={s?.sound !== false ? "On" : "Off"} />
+            <MacRow on={amb.on} onClick={() => setAmbient({ on: !amb.on })} icon={Music} label="Calm music" status={amb.on ? "Playing" : "Off"} />
+            <MacRow on={life} onClick={() => setLife(!life)} icon={Sparkles} label="Live city" status={life ? SCENE_INFO[place].name : "Still"} />
+          </Tile>
+        );
+      case "text":
+        return <MacSquare on={large} onClick={() => setPref(TEXT_KEY, !large)} icon={Type} label="Larger text" />;
+      case "motion":
+        return <MacSquare on={calm} onClick={() => setPref(MOTION_KEY, !calm)} icon={MoveDiagonal} label="Calm motion" />;
+      case "sound":
+        return (
+          <Tile className="grid gap-2">
+            <span className="px-0.5 text-[12.5px] font-bold">Music</span>
+            <Slider value={amb.music} onChange={(v) => setAmbient({ music: v, on: true })} icon={Headphones} label="Music volume" />
+            <span className="px-0.5 text-[12.5px] font-bold">Nature sounds</span>
+            <Slider value={amb.nature} onChange={(v) => setAmbient({ nature: v, on: true })} icon={Volume2} label="Nature volume" />
+          </Tile>
+        );
+      case "nowplaying":
+        return (
+          <Tile className="flex items-center gap-3">
+            <span className={cn("grid size-12 shrink-0 place-items-center rounded-xl text-white shadow-sm", `cc-sky-${phase}`)} aria-hidden>
+              <Music className="size-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-bold">Wisdawn calm</span>
+              <span className="block truncate text-[11.5px] font-semibold text-fg-3">{amb.on ? `${phaseNames[phase]} sounds` : "Not playing"}</span>
+            </span>
+            {amb.on ? (
+              <span className="flex h-4 items-end gap-0.5" aria-hidden>
+                {[0, 1, 2, 3].map((k) => (
+                  <span key={k} className="animate-eq h-full w-[3px] rounded-full bg-[#0a84ff]" style={{ animationDelay: `${k * 0.15}s` }} />
+                ))}
+              </span>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setAmbient({ on: !amb.on })}
+              aria-label={amb.on ? "Pause calm music" : "Play calm music"}
+              className="grid size-9 shrink-0 place-items-center rounded-full text-fg hover:bg-black/5 dark:hover:bg-white/10"
+            >
+              {amb.on ? <Pause className="size-5 fill-current" aria-hidden /> : <Play className="ml-0.5 size-5 fill-current" aria-hidden />}
+            </button>
+          </Tile>
         );
       case "view":
         return (
@@ -478,122 +467,21 @@ export function ControlCenter() {
         );
       case "focus":
         return (
-                <Tile className="h-full">
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        focus.mode === "idle" ? startFocus() : stopFocus()
-                      }
-                      aria-label={
-                        focus.mode === "idle"
-                          ? "Start a 25-minute focus session"
-                          : "Stop the timer"
-                      }
-                      className={cn(
-                        "grid size-10 shrink-0 place-items-center rounded-full",
-                        focus.mode !== "idle"
-                          ? "bg-warn text-white"
-                          : "cc-round",
-                      )}
-                    >
-                      {focus.mode === "idle" ? (
-                        <Timer className="size-4" aria-hidden />
-                      ) : (
-                        <X className="size-4" aria-hidden />
-                      )}
-                    </button>
-                    <span className="min-w-0">
-                      <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">
-                        {focus.mode === "break" ? "Break" : "Focus"}
-                      </span>
-                      <span className="block font-display text-body font-[600] tabular">
-                        {focus.mode === "idle" ? "25:00" : `${mm}:${ss}`}
-                      </span>
-                    </span>
-                  </div>
-                </Tile>
-        );
-      case "music":
-        return (
-                <Tile className="grid gap-2">
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setAmbient({ on: !amb.on })}
-                      aria-pressed={amb.on}
-                      aria-label={
-                        amb.on ? "Pause calm music" : "Play calm music"
-                      }
-                      className={cn(
-                        "grid size-10 shrink-0 place-items-center rounded-full",
-                        amb.on ? "bg-brand text-white" : "cc-round",
-                      )}
-                    >
-                      {amb.on ? (
-                        <Pause className="size-4" aria-hidden />
-                      ) : (
-                        <Play className="ml-0.5 size-4" aria-hidden />
-                      )}
-                    </button>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">
-                        Calm music
-                      </span>
-                      <span className="block truncate text-small font-bold">
-                        {amb.on
-                          ? `Playing · ${phaseNames[phase].toLowerCase()} sounds`
-                          : "Paused"}
-                      </span>
-                    </span>
-                    {amb.on ? (
-                      <span className="flex h-4 items-end gap-0.5" aria-hidden>
-                        {[0, 1, 2, 3].map((k) => (
-                          <span
-                            key={k}
-                            className="animate-eq h-full w-[3px] rounded-full bg-brand"
-                            style={{ animationDelay: `${k * 0.15}s` }}
-                          />
-                        ))}
-                      </span>
-                    ) : null}
-                  </div>
-                  <Slider
-                    value={amb.music}
-                    onChange={(v) => setAmbient({ music: v, on: true })}
-                    icon={Headphones}
-                    label="Music volume"
-                  />
-                  <Slider
-                    value={amb.nature}
-                    onChange={(v) => setAmbient({ nature: v, on: true })}
-                    icon={Volume2}
-                    label="Nature volume"
-                  />
-                </Tile>
-        );
-      case "comfort":
-        return (
-                <Tile className="grid grid-cols-3 gap-1 py-3">
-                  <RoundToggle
-                    on={Boolean(s?.sound)}
-                    onClick={() => setSound(!s?.sound)}
-                    label="Sound effects"
-                    icon={Sparkles}
-                  />
-                  <RoundToggle
-                    on={large}
-                    onClick={() => setPref(TEXT_KEY, !large)}
-                    label="Larger text"
-                    icon={Type}
-                  />
-                  <RoundToggle
-                    on={calm}
-                    onClick={() => setPref(MOTION_KEY, !calm)}
-                    label="Calm motion"
-                    icon={MoveDiagonal}
-                  />
-                </Tile>
+          <button
+            type="button"
+            onClick={() => (focus.mode === "idle" ? startFocus() : stopFocus())}
+            aria-pressed={focus.mode !== "idle"}
+            aria-label={focus.mode === "idle" ? "Start a 25-minute focus session" : "Stop the timer"}
+            className="cc-tile flex h-full w-full items-center gap-2.5 rounded-[18px] p-3 text-left"
+          >
+            <span className={cn("grid size-8 shrink-0 place-items-center rounded-full transition-colors", focus.mode !== "idle" ? "bg-[#5e5ce6] text-white" : "cc-round")}>
+              {focus.mode === "idle" ? <Timer className="size-[17px]" aria-hidden /> : <X className="size-4" aria-hidden />}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[13px] font-bold leading-tight">{focus.mode === "break" ? "Break" : "Focus"}</span>
+              <span className="block text-[11.5px] font-semibold leading-tight text-fg-3 tabular">{focus.mode === "idle" ? "25 minutes" : `${mm}:${ss} left`}</span>
+            </span>
+          </button>
         );
       case "today":
         return (

@@ -394,9 +394,7 @@ export function SettingsView() {
           open={open === "theme"}
         >
           <div className="mb-3 flex justify-center">
-            <span className="block h-[72px] w-[172px]">
-              <ThemeToggle className="origin-top-left scale-200" />
-            </span>
+            <ThemeToggle size={200} />
           </div>
           <Choices
             label="Sky and theme"
