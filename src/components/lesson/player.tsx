@@ -28,6 +28,7 @@ import {
   Zap,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { clearActivity, setActivity } from "@/lib/live-activity";
 import { PRAISE, useAudience } from "@/lib/use-audience";
 import { CreditIcon } from "@/components/art/symbols";
 import { canSpeak, getRecognition, normalize, speak, speakLines } from "@/lib/speech";
@@ -1457,6 +1458,17 @@ function HintCard({ hint }: { hint: Hint }) {
   );
 }
 
+function useLessonActivity(title: string, index: number, total: number, done: boolean) {
+  useEffect(() => {
+    if (done) {
+      clearActivity("lesson");
+      return;
+    }
+    setActivity({ id: "lesson", icon: "📘", title, detail: `${Math.min(index + 1, total)} of ${total}`, progress: total ? index / total : 0, href: window.location.pathname, priority: 2 });
+  }, [title, index, total, done]);
+  useEffect(() => () => clearActivity("lesson"), []);
+}
+
 function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
   const audience = useAudience();
   const t = useT();
@@ -1693,6 +1705,9 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [phase, ex, next, check]);
+
+  // Show the lesson on the Dynamic Island while it runs.
+  useLessonActivity(lesson.title, index, queue.length, phase === "done" || phase === "brief");
 
   if (phase === "brief") {
     return (

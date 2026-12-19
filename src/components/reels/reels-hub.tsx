@@ -16,6 +16,7 @@ import { addAiReel, communityReels, deleteReel, myCloudReels, postReel, reelErro
 import { CloudGroup } from "@/components/account/cloud-group";
 import { useToast } from "@/components/ui/overlays";
 import { cn } from "@/lib/cn";
+import { clearActivity, setActivity } from "@/lib/live-activity";
 
 type Tab = "foryou" | "community" | "make";
 const field = "h-11 w-full rounded-xl border-2 border-line bg-elevated px-3 font-semibold outline-none focus:border-ink";
@@ -228,6 +229,11 @@ function ExplainerReel({ reel, active, onDone }: { reel: Reel; active: boolean; 
   const share = useShare();
   const b = reel.beats[beat];
   const playing = active && !paused && !ended;
+  useEffect(() => {
+    if (!active) return;
+    setActivity({ id: "reel", icon: "🎬", title: reel.title, detail: paused ? "Paused" : `${beat + 1} of ${reel.beats.length}`, progress: (beat + 1) / reel.beats.length, href: `/reels?r=${reel.id}`, priority: 1 });
+    return () => clearActivity("reel");
+  }, [active, paused, beat, reel.title, reel.beats.length, reel.id]);
   const waiting = b.kind === "think" && pick === null;
 
   useEffect(() => {

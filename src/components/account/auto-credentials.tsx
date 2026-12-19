@@ -6,6 +6,7 @@ import { useLearner } from "@/lib/learner-store";
 import { earnedCertificates } from "@/lib/earned";
 import { recordSelfPaced } from "@/lib/credentials";
 import { useToast } from "@/components/ui/overlays";
+import { islandNotice } from "@/lib/live-activity";
 
 const SEEN = "wisdawn-certs-seen";
 const ISSUED = (uid: string) => `wisdawn-certs-issued:${uid}`;
@@ -42,6 +43,7 @@ export function AutoCredentials() {
       fresh.forEach((e) => seen.add(e.title));
       writeSet(SEEN, seen);
       for (const e of fresh) toast({ title: `Certificate earned: ${e.title}`, body: "Find it in Profile → Certificates.", tone: "ok" });
+      islandNotice("🏅", fresh.length > 1 ? `${fresh.length} certificates earned` : "Certificate earned");
     }
     if (!c.id || busy.current) return;
     const uid = c.id;

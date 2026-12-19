@@ -9,6 +9,7 @@ import { MAX_DEPTH, ORGANISMS, ZONES, lightPercent, pressureAtm, temperatureC, z
 import { setQuality, useQuality, type Quality } from "@/lib/quality";
 import { logActivity } from "@/lib/learner-store";
 import { cn } from "@/lib/cn";
+import { clearActivity, setActivity } from "@/lib/live-activity";
 import type { DiveControl } from "./ocean-scene";
 
 const OceanScene = dynamic(() => import("./ocean-scene"), { ssr: false, loading: () => <div className="absolute inset-0 grid place-items-center text-white/70">Loading the ocean…</div> });
@@ -77,6 +78,10 @@ export function OceanExplorer() {
     }
   };
   const zone = zoneAt(depth);
+  useEffect(() => {
+    setActivity({ id: "ocean", icon: "🌊", title: "Ocean dive", detail: `${fmt(Math.round(depth / 10) * 10)} m · ${zone.name}`, href: "/explore/ocean", priority: 2 });
+  }, [depth, zone.name]);
+  useEffect(() => () => clearActivity("ocean"), []);
   const near = ORGANISMS.filter((o) => Math.abs(o.depth - depth) < Math.max(120, depth * 0.35));
   const lp = lightPercent(depth);
 
