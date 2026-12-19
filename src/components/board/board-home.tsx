@@ -9,7 +9,7 @@ export function BoardHome() {
   const course = useActiveCourse();
   const { doc, dispatch } = useLocalBoard("mine");
   return (
-    <div className="mx-auto grid max-w-6xl gap-4 px-4 pb-24 pt-4">
+    <div className="grid gap-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-h1 font-[750]">Smart board</h1>

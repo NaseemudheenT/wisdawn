@@ -17,7 +17,7 @@ for (const u of units) out.add(`/learn/unit/${u.id}`);
 for (const l of course.filter((c) => c.ready)) out.add(`/lesson/${l.id}`);
 out.add("/books");
 // The school: subjects, classes, live classes, reels, transcript.
-for (const r of ["/courses", "/wis", "/board", "/explore/ocean", "/subjects", "/classes", "/live", "/reels", "/transcript", "/certificates", "/verify?id=0b6f1c2e-2a6d-4f55-9d6e-7c8a1e2b3c4d"]) out.add(r);
+for (const r of ["/courses", "/wis", "/board", "/explore/ocean", "/explore/space", "/subjects", "/classes", "/live", "/reels", "/transcript", "/certificates", "/verify?id=0b6f1c2e-2a6d-4f55-9d6e-7c8a1e2b3c4d"]) out.add(r);
 for (const s of subjects) {
   out.add(`/subjects/${s.id}`);
   for (const u of s.units) for (const l of u.lessons) out.add(`/subjects/${s.id}/${l.id}`);
