@@ -1438,3 +1438,8 @@ html[data-dir="rtl"] #main { direction: rtl; }
 .course-streaks { position: absolute; inset: -20%; background: repeating-linear-gradient(100deg, transparent 0 46px, rgb(255 255 255 / 0.13) 46px 48px, transparent 48px 120px); animation: course-streaks 1.2s linear both; mask-image: radial-gradient(closest-side, #000 30%, transparent); }
 @keyframes course-streaks { from { transform: translateX(30%) skewX(-12deg); opacity: 0; } 30% { opacity: 1; } to { transform: translateX(-40%) skewX(-12deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .course-streaks { animation: none; opacity: 0; } }
+/* Camera face sign-in: a ring of light turns around the live picture while it scans. */
+.cam-ring { background: conic-gradient(from var(--cam-turn, 0deg), #1fa8f0, #6a4bf0, #ff6fa5, #1fa8f0); animation: cam-turn 1.6s linear infinite; }
+@property --cam-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes cam-turn { to { --cam-turn: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .cam-ring { animation: none; } }

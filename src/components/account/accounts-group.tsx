@@ -1,7 +1,10 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
+import { CameraFace } from "./camera-face";
+import { hasCameraFace, removeCameraFace } from "@/lib/face-sign-in";
 import { useEffect, useState } from "react";
-import { KeyRound, Lock, Plus, ScanFace, Trash2, UserRound, Users } from "lucide-react";
+import { Camera, KeyRound, Lock, Plus, ScanFace, Trash2, UserRound, Users } from "lucide-react";
 import { addFaceId, addPasskey, createAccount, ensureAccounts, hasLock, lockNow, passkeySupported, removeAccount, removeFaceId, removePasskey, switchAccount, useAccounts } from "@/lib/accounts";
 import { useToast } from "@/components/ui/overlays";
 import { FaceIdGlyph, type FaceState } from "./face-id";
@@ -24,6 +27,9 @@ export function AccountsGroup() {
     void passkeySupported().then(setSupported);
   }, []);
   const me = list.find((a) => a.id === current);
+  const [camOpen, setCamOpen] = useState(false);
+  const [camSet, setCamOn] = useState<boolean | null>(null);
+  const camOn = camSet ?? (me ? hasCameraFace(me.id) : false);
   const protect = async () => {
     if (!me) return;
     setFace("scanning");
@@ -77,6 +83,49 @@ export function AccountsGroup() {
             </button>
           )}
         </div>
+        {/* Camera face sign-in: for devices without Face ID, kept on this device only */}
+        <div className="ios-row flex items-center gap-4 p-4">
+          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(160deg,#6a4bf0,#2a1f86)] text-white">
+            <Camera className="size-7" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-bold">Camera face sign-in{camOn ? " is on" : ""}</p>
+            <p className="text-small text-fg-2">
+              Sign in by looking at the camera and blinking. Your face is kept as numbers on this device only; no photo is
+              saved or sent. Device Face ID is stronger where you have it.
+            </p>
+          </div>
+          {camOn ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (!me) return;
+                removeCameraFace(me.id);
+                setCamOn(false);
+              }}
+              className="h-10 shrink-0 rounded-xl border-2 border-line px-3 text-small font-bold"
+            >
+              Remove
+            </button>
+          ) : (
+            <button type="button" onClick={() => setCamOpen(true)} className="h-10 shrink-0 rounded-xl bg-brand px-3 text-small font-bold text-white">
+              Set up
+            </button>
+          )}
+        </div>
+        <AnimatePresence>
+          {camOpen && me ? (
+            <CameraFace
+              mode={{ kind: "enrol", accountId: me.id }}
+              onClose={() => setCamOpen(false)}
+              onDone={() => {
+                setCamOpen(false);
+                setCamOn(true);
+                toast({ title: "Camera face sign-in is on", body: "Next time, look at the camera and blink to sign in.", tone: "ok" });
+              }}
+            />
+          ) : null}
+        </AnimatePresence>
         {/* Passkey: a sign-in key for any device */}
         <div className="ios-row flex items-center gap-4 p-4">
           <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(160deg,#14a38b,#0f4c5c)] text-white">

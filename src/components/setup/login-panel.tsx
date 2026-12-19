@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronRight, KeyRound, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
+import { Camera, ChevronRight, KeyRound, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
+import { CameraFace } from "@/components/account/camera-face";
+import { cameraStatus, hasCameraFace } from "@/lib/face-sign-in";
 import {
   addFaceId,
   addPasskey,
   createAccount,
   currentAccountId,
+  enterAccount,
   ensureAccounts,
   faceIdAccounts,
   passkeySupported,
@@ -60,6 +63,10 @@ export function LoginPanel() {
   const [face, setFace] = useState<FaceState>("idle");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  // Camera face sign-in (for devices without Face ID, or by choice).
+  const [cam, setCam] = useState<null | { kind: "enrol"; accountId: string } | { kind: "signin"; accountIds: string[] }>(null);
+  const [camAuto, setCamAuto] = useState(false);
+  const camFaces = ready ? ensureAccounts().filter((a) => hasCameraFace(a.id)) : [];
 
   /** Where to go once the device has confirmed it is you. */
   const next = () => {
@@ -129,6 +136,33 @@ export function LoginPanel() {
     else router.push("/setup");
   };
 
+  // Coming back: sign in automatically. Device Face ID asks at once; otherwise, if a face is set up for the
+  // camera and the camera is already allowed, the camera sheet opens by itself.
+  const autoTried = useRef(false);
+  useEffect(() => {
+    if (!ready || autoTried.current) return;
+    autoTried.current = true;
+    const t = window.setTimeout(async () => {
+      if (faces.length) {
+        setOpen("face");
+        await faceSignIn(faces[0]);
+        return;
+      }
+      if (camFaces.length && (await cameraStatus()) === "granted") {
+        setCamAuto(true);
+        setCam({ kind: "signin", accountIds: camFaces.map((a) => a.id) });
+      }
+    }, 500);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the accounts are known
+  }, [ready]);
+
+  const camera = () => {
+    ensureAccounts();
+    if (camFaces.length) setCam({ kind: "signin", accountIds: camFaces.map((a) => a.id) });
+    else setCam({ kind: "enrol", accountId: currentAccountId() });
+  };
+
   const toggle = (o: Exclude<Open, null>) => {
     setMsg("");
     setFace("idle");
@@ -148,13 +182,19 @@ export function LoginPanel() {
         note={faces.length ? `Open ${faces.length === 1 ? `${faces[0].name}'s Wisdawn` : "your Wisdawn"} with your face` : "Your face, fingerprint or Windows Hello"}
       >
         <Explain>
-          Your device&apos;s own secure sensor checks it is you. Wisdawn never sees your face or your camera
-          picture: the device only tells us yes or no, and nothing is uploaded.
+          {canBio === false
+            ? "This device has no Face ID, Touch ID, fingerprint or Windows Hello, so Wisdawn can recognise your face with the camera instead (you'll be asked to allow it first)."
+            : "Your device's own secure sensor checks it is you. Wisdawn never sees your face: the device only tells us yes or no. You can also use the camera."}
         </Explain>
         {canBio === false ? (
-          <p className="rounded-xl bg-warn/12 p-3 text-small font-semibold text-fg">
-            This device has no Face ID, Touch ID, fingerprint or Windows Hello. Use a passkey from your phone instead.
-          </p>
+          <button
+            type="button"
+            onClick={camera}
+            className="flex h-12 items-center justify-center gap-2 rounded-xl bg-brand font-bold text-white transition-transform active:scale-[0.98]"
+          >
+            <Camera className="size-4" aria-hidden />
+            {camFaces.length ? "Sign in with my camera" : "Set up face sign-in with my camera"}
+          </button>
         ) : faces.length ? (
           <div className="grid gap-2">
             {faces.map((a) => (
@@ -184,7 +224,32 @@ export function LoginPanel() {
             {busy ? "Waiting for your device…" : "Allow and set up Face ID"}
           </button>
         )}
+        {canBio ? (
+          <button type="button" onClick={camera} className="flex h-11 items-center justify-center gap-2 rounded-xl text-small font-bold text-ink hover:bg-ink-soft">
+            <Camera className="size-4" aria-hidden />
+            {camFaces.length ? "Use my camera instead" : "Set up the camera instead"}
+          </button>
+        ) : null}
       </Choice>
+
+      <AnimatePresence>
+        {cam ? (
+          <CameraFace
+            key={cam.kind}
+            mode={cam}
+            auto={camAuto}
+            onClose={() => {
+              setCam(null);
+              setCamAuto(false);
+            }}
+            onDone={(id) => {
+              if (cam.kind === "signin") enterAccount(id);
+              setCam(null);
+              next();
+            }}
+          />
+        ) : null}
+      </AnimatePresence>
 
       {/* Passkey */}
       <Choice
