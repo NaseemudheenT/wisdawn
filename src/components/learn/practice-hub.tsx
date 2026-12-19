@@ -7,13 +7,53 @@ import { labs } from "@/data/library";
 import { useLearner } from "@/lib/learner-store";
 import { GlowIcon } from "@/components/art/objects";
 import { labVisual } from "@/components/art/skill-icons";
-import { practicePool } from "@/components/lesson/practice";
+import { courseQuestions, labFits, practicePool } from "@/components/lesson/practice";
+import { learnHref, useActiveCourse } from "@/lib/active-course";
+import { Crown, Puzzle, Swords } from "lucide-react";
+
+/** Chess practice: puzzles, games and lessons on the royal board. */
+function ChessPractice() {
+  const items = [
+    { href: "/chess?tab=puzzles", icon: Puzzle, title: "Puzzles", body: "Find the best move: tactics from mate-in-one up." },
+    { href: "/chess?tab=play", icon: Swords, title: "Play the computer", body: "A full game at the level you choose." },
+    { href: "/chess?tab=learn", icon: Crown, title: "Lessons", body: "From how the pieces move to openings and endgames." },
+  ];
+  return (
+    <>
+      <section className="mb-8 flex flex-col gap-5 overflow-hidden rounded-xl bg-[linear-gradient(120deg,#3a2a6e,#120c2e)] p-6 text-white sm:flex-row sm:items-center">
+        <span className="text-[56px] leading-none" aria-hidden>
+          ♟️
+        </span>
+        <div className="flex-1">
+          <h2 className="font-display text-h2 font-[700]">Chess practice</h2>
+          <p className="font-semibold text-white/85">Sharpen your eye at the royal court.</p>
+        </div>
+      </section>
+      <ul className="grid gap-3 sm:grid-cols-3">
+        {items.map(({ href, icon: Icon, title, body }) => (
+          <li key={href}>
+            <Link href={href} className="glass group flex h-full flex-col gap-2 rounded-xl p-5">
+              <Icon className="size-7 text-ink transition-transform group-hover:scale-110" aria-hidden />
+              <span className="font-display text-h3 font-[650]">{title}</span>
+              <span className="text-small text-fg-2">{body}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
 
 /** Practice hub: one mixed session plus a lab per skill, each using questions from finished lessons. */
 export function PracticeHub() {
   const s = useLearner();
+  const active = useActiveCourse();
   if (!s) return <div className="h-96 animate-pulse rounded-xl bg-subtle" aria-busy="true" />;
-  const mixed = practicePool(s).length;
+  if (active.id === "chess") return <ChessPractice />;
+  const mixed = practicePool(s, undefined, active.id).length;
+  // Only the labs this course really has (no speaking lab for Python, for example).
+  const has = courseQuestions(active.id);
+  const courseLabs = labs.filter((lab) => has.some((e) => labFits(lab.skill, e)));
   return (
     <>
       <section className="mb-8 flex flex-col gap-5 overflow-hidden rounded-xl bg-[linear-gradient(120deg,#ff8a1f,#ffb84d)] p-6 text-white shadow-[0_6px_0_#c4620a] sm:flex-row sm:items-center">
@@ -21,29 +61,34 @@ export function PracticeHub() {
           <Dumbbell className="size-full" aria-hidden />
         </GlowIcon>
         <div className="flex-1">
-          <h2 className="font-display text-h2 font-[700]">Mixed practice</h2>
-          <p className="font-semibold text-white/90">{mixed ? "Ten questions from everything you have learned so far." : "Finish your first lesson to unlock practice."}</p>
+          <h2 className="font-display text-h2 font-[700]">
+            <span aria-hidden>{active.flag} </span>
+            {active.name} practice
+          </h2>
+          <p className="font-semibold text-white/90">
+            {mixed ? `Ten questions from everything you have learned in ${active.name} so far.` : `Finish your first ${active.name} lesson to unlock practice.`}
+          </p>
         </div>
         {mixed ? (
           <Link href="/practice-session" className="inline-flex h-12 items-center justify-center rounded-xl bg-white px-6 font-display font-[700] text-[#c4620a] shadow-[0_4px_0_rgb(0_0_0/0.18)] transition-transform active:translate-y-[3px] active:shadow-none">
             Start practice
           </Link>
         ) : (
-          <Link href="/learn" className="inline-flex h-12 items-center justify-center rounded-xl bg-white/25 px-6 font-bold">
+          <Link href={learnHref(active)} className="inline-flex h-12 items-center justify-center rounded-xl bg-white/25 px-6 font-bold">
             Go to lessons
           </Link>
         )}
       </section>
       <h2 className="mb-4 font-display text-h2 font-[600]">Skill labs</h2>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        {labs.map((lab) => {
+        {courseLabs.map((lab) => {
           const v = labVisual[lab.id];
           const Icon = v.icon;
-          const n = practicePool(s, lab.skill).length;
+          const n = practicePool(s, lab.skill, active.id).length;
           return (
             <li key={lab.id}>
               <Link
-                href={n ? `/practice-session/${lab.id}` : "/learn"}
+                href={n ? `/practice-session/${lab.id}` : learnHref(active)}
                 data-tilt="10"
                 className={cn("glass group relative flex h-full flex-col items-center gap-3 rounded-xl px-3 py-6 text-center transition-all hover:-translate-y-0.5 hover:border-line-strong", !n && "opacity-70")}
               >

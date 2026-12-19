@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, MapPin, Sparkles, Stamp, X } from "lucide-react";
-import { courseFor, courses, type Scene } from "@/lib/courses";
+import { courses, type Scene } from "@/lib/courses";
+import { useActiveCourse, switchCourse } from "@/lib/active-course";
 import { SCENE_INFO, SCENE_STORY, SCENES_BY_COURSE, setLife, setScene, stampVisited, useLife, useScene, useVisited } from "@/lib/scene-pref";
-import { addCourse, courseHome, myCourseIds } from "@/lib/my-courses";
+import { addCourse, myCourseIds } from "@/lib/my-courses";
 import { useLearner } from "@/lib/learner-store";
 import { useTheme } from "./preview";
 import { cn } from "@/lib/cn";
@@ -17,9 +17,7 @@ import { cn } from "@/lib/cn";
  * Places of courses the learner has not chosen can be unlocked by adding that course.
  */
 export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const current = courseFor(pathname);
+  const current = useActiveCourse();
   const s = useLearner();
   const mine = myCourseIds(s?.profile);
   const choice = useScene(current.id);
@@ -53,7 +51,7 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
     window.setTimeout(() => {
       setArrive(null);
       onClose();
-      if (courseId !== current.id) router.push(courseHome(c));
+      if (courseId !== current.id) switchCourse(c.id);
     }, 1500);
   };
 

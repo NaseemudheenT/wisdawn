@@ -25,7 +25,14 @@ export function ChessHome() {
   const [playing, setPlaying] = useState<string | null>(null);
   // /chess?lesson=<id> (from the learning plan on Home) opens that lesson straight away.
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("lesson");
+    const q = new URLSearchParams(window.location.search);
+    // /chess?tab=puzzles or ?tab=play (from Chess practice) opens that tab.
+    const want = q.get("tab");
+    if (want === "puzzles" || want === "play" || want === "learn") {
+      const t = window.setTimeout(() => setTab(want), 0);
+      return () => window.clearTimeout(t);
+    }
+    const id = q.get("lesson");
     if (!id || !CHESS_COURSE.some((l) => l.id === id)) return;
     const t = window.setTimeout(() => {
       setTab("learn");

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/cn";
-import { myCourses } from "@/lib/my-courses";
+import { learnHref, useActiveCourse } from "@/lib/active-course";
+import { useScene } from "@/lib/scene-pref";
 import { courseCurrent } from "@/lib/course-progress";
 import { french } from "@/data/french";
 import { spanish } from "@/data/spanish";
@@ -55,14 +56,14 @@ function Stat({ tone, icon, value, label }: { tone: GlowTone; icon: ReactNode; v
 }
 
 /** The next lesson in a non-English main course, for the Continue card. */
-function otherCourseNext(id: string, s: LearnerState): { href: string; sub: string; done: number } | null {
+function otherCourseNext(id: string, s: LearnerState): { href: string; sub: string; done: number; total?: number } | null {
   if (id === "chess") return { href: "/chess", sub: "Lessons, puzzles and games at the royal court", done: 1 };
   const c = id === "french" ? french : id === "spanish" ? spanish : id === "coding" ? coding : null;
   if (!c) return null;
   const done = c.list.filter((l) => s.lessons[l.id]).length;
   const l = courseCurrent(c, s);
-  if (!l) return { href: `/${id}`, sub: `Course complete: ${c.list.length} lessons`, done };
-  return { href: `/lesson/${c.key}/${l.id}`, sub: `${l.title}, Unit ${l.unit}: ${l.unitTitle} · ${done}/${c.list.length} done`, done };
+  if (!l) return { href: `/${id}`, sub: `Course complete: ${c.list.length} lessons`, done, total: c.list.length };
+  return { href: `/lesson/${c.key}/${l.id}`, sub: `${l.title}, Unit ${l.unit}: ${l.unitTitle} · ${done}/${c.list.length} done`, done, total: c.list.length };
 }
 
 const TABS = [
@@ -114,6 +115,8 @@ function HomeTabs(panels: Record<TabId, ReactNode>) {
 }
 
 export function HomeDashboard() {
+  const active = useActiveCourse();
+  const sceneChoice = useScene(active.id);
   const s = useLearner();
   if (!s || !s.profile) return <div className="h-[70vh] animate-pulse rounded-xl bg-subtle" aria-busy="true" />;
 
@@ -129,7 +132,8 @@ export function HomeDashboard() {
   const levelId = currentLevelId(s);
   const level = levels.find((l) => l.id === levelId)!;
   const progress = levelProgress(s, levelId);
-  const main = myCourses(p)[0];
+  const main = active;
+  const heroPlace = sceneChoice === "auto" ? active.scene : sceneChoice;
   const other = main && main.id !== "english" ? otherCourseNext(main.id, s) : null;
 
   const subline = firstVisit
@@ -149,7 +153,7 @@ export function HomeDashboard() {
         {/* Hero */}
         <section aria-labelledby="hello" className="glass relative overflow-hidden rounded-xl">
           <div className="pointer-events-none absolute inset-0" aria-hidden>
-            <HeroScene />
+            <HeroScene place={heroPlace} />
           </div>
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgb(14_12_52/0.92)_0%,rgb(14_12_52/0.7)_40%,rgb(14_12_52/0.05)_75%,transparent_90%)] light:bg-[linear-gradient(90deg,rgb(255_255_255/0.95)_0%,rgb(255_255_255/0.72)_42%,rgb(255_255_255/0.05)_78%,transparent_90%)]" aria-hidden />
           <div className="relative p-5 sm:p-8">
@@ -171,13 +175,23 @@ export function HomeDashboard() {
                   <ProgressBar value={Math.min(xpToday, goal)} max={goal} size="sm" className="mt-2" color={xpToday >= goal ? "var(--ok-strong)" : "var(--hl-strong)"} label="Daily goal" />
                 </div>
               </div>
-              <Link href="/learn/levels" className="glass rounded-xl p-3.5 transition-colors hover:border-line-strong">
-                <p className="text-caption font-bold text-fg-2">Your level</p>
-                <p className="font-display text-h2 font-[700] leading-tight" style={{ color: levelColor[levelId] }}>
-                  {level.code} <span className="text-body font-semibold text-fg-2">{level.name}</span>
-                </p>
-                <ProgressBar value={progress} size="sm" color={levelColor[levelId]} className="mt-1.5" label="Level progress" />
-              </Link>
+              {other ? (
+                <Link href={learnHref(main)} className="glass rounded-xl p-3.5 transition-colors hover:border-line-strong">
+                  <p className="text-caption font-bold text-fg-2">Your {main.name} course</p>
+                  <p className="font-display text-h2 font-[700] leading-tight">
+                    {main.flag} <span className="text-body font-semibold text-fg-2">{other.total ? `${other.done} of ${other.total} lessons` : main.note}</span>
+                  </p>
+                  <ProgressBar value={other.total ? (other.done / other.total) * 100 : 0} size="sm" className="mt-1.5" label={`${main.name} progress`} />
+                </Link>
+              ) : (
+                <Link href="/learn/levels" className="glass rounded-xl p-3.5 transition-colors hover:border-line-strong">
+                  <p className="text-caption font-bold text-fg-2">Your level</p>
+                  <p className="font-display text-h2 font-[700] leading-tight" style={{ color: levelColor[levelId] }}>
+                    {level.code} <span className="text-body font-semibold text-fg-2">{level.name}</span>
+                  </p>
+                  <ProgressBar value={progress} size="sm" color={levelColor[levelId]} className="mt-1.5" label="Level progress" />
+                </Link>
+              )}
             </div>
 
             {other ? (
@@ -226,7 +240,7 @@ export function HomeDashboard() {
         <HomeTabs
           today={
             <div className="grid gap-6">
-              <LearningPlan s={s} />
+              <LearningPlan key={active.id} s={s} courseId={active.id} />
               {/* Mistakes */}
               {s.mistakes.length ? (
                 <section aria-labelledby="review-h" className="flex flex-col gap-4 rounded-xl border border-[rgb(255_200_60/0.35)] bg-[linear-gradient(120deg,rgb(255_190_60/0.18),rgb(255_120_60/0.08))] p-5 sm:flex-row sm:items-center">

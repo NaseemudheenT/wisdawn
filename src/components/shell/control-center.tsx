@@ -32,11 +32,10 @@ import { anyLock, lockNow } from "@/lib/accounts";
 import { BookA, Mic, RotateCcw, BookOpenText } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { SCENE_INFO, setLife, useLife, useScene } from "@/lib/scene-pref";
-import { courseFor } from "@/lib/courses";
+import { useActiveCourse } from "@/lib/active-course";
 import { disableLiveWeather, enableLiveWeather, readLiveWeather, type LiveWeather } from "@/lib/live-weather";
 import { usePathname } from "next/navigation";
 import { useTheme } from "./preview";
-import { DynamicIsland } from "./dynamic-island";
 import { useT } from "@/lib/i18n";
 import { PlaceExplorer } from "./place-explorer";
 import { phaseNames, weatherNames, type WeatherChoice } from "@/lib/theme";
@@ -271,12 +270,14 @@ function Slider({
 }
 
 /** Mac-style Control Center: sky, weather, place, calm music, focus timer, comfort settings and today. */
-export function ControlCenter({ placement = "top" }: { placement?: "top" | "side" }) {
-  const side = placement === "side";
+/**
+ * `merged`: on feature pages, when the top bar folds on scroll, the Control Center joins the Dynamic Island as
+ * its second bubble (dark, round, right beside it) and keeps working from there.
+ */
+export function ControlCenter({ merged = false }: { merged?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [explore, setExplore] = useState(false);
-  const [anchor, setAnchor] = useState(12);
   const life = useLife();
   const panel = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -291,7 +292,7 @@ export function ControlCenter({ placement = "top" }: { placement?: "top" | "side
   const [wxOpen, setWxOpen] = useState(false);
   const [live, setLive] = useState<LiveWeather | null>(readLiveWeather);
   const pathname = usePathname();
-  const course = courseFor(pathname);
+  const course = useActiveCourse();
   // A new page closes the panel (links inside it, like Continue, navigate).
   const [lastPath, setLastPath] = useState(pathname);
   if (lastPath !== pathname) {
@@ -555,70 +556,31 @@ export function ControlCenter({ placement = "top" }: { placement?: "top" | "side
     <>
       <FocusWatcher onDone={onDone} />
       <PlaceExplorer open={explore} onClose={closeExplore} />
-      {side ? (
-        // Feature pages: the Control Center waits at the side, with the island's live status on its handle.
-        <div className="pointer-events-none sticky top-1/2 z-40 h-0">
-          <button
-            ref={button}
-            type="button"
-            onClick={(e) => {
-              setAnchor(Math.round(e.currentTarget.getBoundingClientRect().right + 10));
-              setOpen((v) => !v);
-            }}
-            aria-expanded={open}
-            aria-label="Control Center and live island"
-            title="Control Center"
-            className={cn("cc-side-handle island island-rim flex w-11 flex-col items-center gap-2 rounded-full py-3 text-white shadow-float transition-transform hover:scale-105 active:scale-95", open && "ring-2 ring-white/60")}
-          >
-            <SlidersHorizontal className="size-[18px]" aria-hidden />
-            <span className="h-px w-5 bg-white/25" aria-hidden />
-            <span className="text-[15px] leading-none" aria-hidden>
-              {SCENE_INFO[place].icon}
-            </span>
-            {focus.mode !== "idle" ? <span className="size-2 animate-pulse rounded-full bg-warn" aria-hidden /> : null}
-          </button>
-        </div>
-      ) : (
-        <button
-          ref={button}
-          type="button"
-          onClick={() => {
-            setOpen((v) => !v);
-          }}
-          aria-expanded={open}
-          aria-label="Control Center"
-          title="Control Center"
-          className={cn(
-            "dock-icon transition-colors",
-            open && "!bg-[var(--dk-raised)] text-fg",
-          )}
-        >
-          <SlidersHorizontal className="size-[18px]" aria-hidden />
-          {focus.mode !== "idle" ? (
-            <span
-              className="absolute right-1 top-1 size-2 animate-pulse rounded-full bg-warn"
-              aria-hidden
-            />
-          ) : null}
-        </button>
-      )}
+      <button
+        ref={button}
+        type="button"
+        onClick={() => {
+          setOpen((v) => !v);
+        }}
+        aria-expanded={open}
+        aria-label="Control Center"
+        title="Control Center"
+        className={cn(
+          merged ? "cc-merged island island-rim grid size-[38px] place-items-center rounded-full text-white transition-transform active:scale-90" : "dock-icon transition-colors",
+          open && (merged ? "ring-2 ring-white/50" : "!bg-[var(--dk-raised)] text-fg"),
+        )}
+      >
+        <SlidersHorizontal className="size-[18px]" aria-hidden />
+        {focus.mode !== "idle" ? <span className="absolute right-1 top-1 size-2 animate-pulse rounded-full bg-warn" aria-hidden /> : null}
+      </button>
       {open
         ? createPortal(
             <div
               ref={panel}
               role="dialog"
               aria-label="Control Center"
-              className={cn(
-                "cc-panel fixed z-[60] w-[min(390px,calc(100vw-24px))] overflow-y-auto rounded-[28px] p-3 scrollbar-none",
-                side ? "bottom-3 top-3 origin-left animate-cc-side" : "right-3 top-[68px] max-h-[calc(100dvh-80px)] origin-top-right animate-cc",
-              )}
-              style={side ? { left: `min(${anchor}px, calc(100vw - min(390px, calc(100vw - 24px)) - 12px))` } : undefined}
+              className="cc-panel fixed right-3 top-[68px] z-[60] max-h-[calc(100dvh-80px)] w-[min(390px,calc(100vw-24px))] origin-top-right animate-cc overflow-y-auto rounded-[28px] p-3 scrollbar-none"
             >
-              {side ? (
-                <div className="mb-3">
-                  <DynamicIsland embedded />
-                </div>
-              ) : null}
               <div className="mb-2.5 flex items-center justify-between px-1">
                 <p className="text-small font-bold text-fg-2">{editing ? "Move, remove or add tiles" : t("cc.title")}</p>
                 <button type="button" onClick={() => setEditing((e) => !e)} aria-pressed={editing} className={cn("inline-flex h-8 items-center gap-1 rounded-full px-3 text-small font-bold", editing ? "bg-brand text-white" : "cc-round")}>
