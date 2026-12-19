@@ -1,5 +1,4 @@
 import {
-  Award,
   BarChart3,
   Bell,
   BookA,
@@ -30,20 +29,23 @@ import {
   Telescope,
   School,
   Clapperboard,
-  type LucideIcon, ScrollText} from "lucide-react";
+  type LucideIcon,
+} from "lucide-react";
 
 export type NavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
   description?: string;
+  /** Shown only to the Wisdawn owner (checked on the server). */
+  ownerOnly?: boolean;
 };
 
 /** The five primary destinations on phones, in the same order everywhere: a school in your pocket. */
 export const primaryNav: NavItem[] = [
   { href: "/home", label: "Home", icon: House },
   { href: "/learn", label: "Learn", icon: MapIcon },
-  { href: "/subjects", label: "Subjects", icon: Telescope },
+  { href: "/courses", label: "Courses", icon: Telescope },
   { href: "/classes", label: "Classes", icon: School },
   { href: "/reels", label: "Reels", icon: Clapperboard },
 ];
@@ -55,7 +57,7 @@ export const primaryNav: NavItem[] = [
 export const sidebarNav: NavItem[] = [
   { href: "/home", label: "Home", icon: House },
   { href: "/learn", label: "Learn", icon: MapIcon },
-  { href: "/subjects", label: "Subjects", icon: Telescope },
+  { href: "/courses", label: "Courses", icon: Telescope },
   { href: "/practice", label: "Practice", icon: Dumbbell },
   { href: "/classes", label: "Classes", icon: School },
   { href: "/reels", label: "Reels", icon: Clapperboard },
@@ -194,18 +196,6 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
         icon: Crown,
         description: "Everything, with no limits",
       },
-      {
-        href: "/certificates",
-        label: "Certificates",
-        icon: Award,
-        description: "Checkable by anyone",
-      },
-      {
-        href: "/transcript",
-        label: "Transcript",
-        icon: ScrollText,
-        description: "Everything you've learnt",
-      },
     ],
   },
   {
@@ -226,6 +216,7 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
         label: "Owner console",
         icon: ShieldCheck,
         description: "For the Wisdawn owner",
+        ownerOnly: true,
       },
     ],
   },

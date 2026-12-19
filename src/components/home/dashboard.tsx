@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { learnHref, useActiveCourse } from "@/lib/active-course";
+import { subjectById, subjectLessonKey } from "@/data/subjects";
 import { useScene } from "@/lib/scene-pref";
 import { courseCurrent } from "@/lib/course-progress";
 import { french } from "@/data/french";
@@ -28,7 +29,7 @@ import { LevelPath } from "@/components/learn/level-path";
 import { LeagueCard, MissionsCard, StreakCard } from "./rail";
 import { TodayCards } from "./today-cards";
 import { AudienceCorner } from "./audience-corner";
-import { LearningPlan } from "./learning-plan";
+import { LearningPlan, SubjectPlan } from "./learning-plan";
 import { SkillsPanel } from "./skills-panel";
 import { useT } from "@/lib/i18n";
 
@@ -58,6 +59,15 @@ function Stat({ tone, icon, value, label }: { tone: GlowTone; icon: ReactNode; v
 /** The next lesson in a non-English main course, for the Continue card. */
 function otherCourseNext(id: string, s: LearnerState): { href: string; sub: string; done: number; total?: number } | null {
   if (id === "chess") return { href: "/chess", sub: "Lessons, puzzles and games at the royal court", done: 1 };
+  const sub = subjectById(id);
+  if (sub) {
+    const all = sub.units.flatMap((u) => u.lessons.map((l) => ({ l, u })));
+    const isDone = (lid: string) => s.claimed.includes(`act:${subjectLessonKey(lid)}`);
+    const done = all.filter((x) => isDone(x.l.id)).length;
+    const nx = all.find((x) => !isDone(x.l.id));
+    if (!nx) return { href: `/subjects/${id}`, sub: `Course complete: ${all.length} lessons and a project`, done, total: all.length };
+    return { href: `/subjects/${id}/${nx.l.id}`, sub: `${nx.l.title}, ${nx.u.title} · ${done}/${all.length} done`, done, total: all.length };
+  }
   const c = id === "french" ? french : id === "spanish" ? spanish : id === "coding" ? coding : null;
   if (!c) return null;
   const done = c.list.filter((l) => s.lessons[l.id]).length;
@@ -153,7 +163,7 @@ export function HomeDashboard() {
         {/* Hero */}
         <section aria-labelledby="hello" className="glass relative overflow-hidden rounded-xl">
           <div className="pointer-events-none absolute inset-0" aria-hidden>
-            <HeroScene place={heroPlace} />
+            {active.world ? null : <HeroScene place={heroPlace} />}
           </div>
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgb(14_12_52/0.92)_0%,rgb(14_12_52/0.7)_40%,rgb(14_12_52/0.05)_75%,transparent_90%)] light:bg-[linear-gradient(90deg,rgb(255_255_255/0.95)_0%,rgb(255_255_255/0.72)_42%,rgb(255_255_255/0.05)_78%,transparent_90%)]" aria-hidden />
           <div className="relative p-5 sm:p-8">
@@ -240,7 +250,7 @@ export function HomeDashboard() {
         <HomeTabs
           today={
             <div className="grid gap-6">
-              <LearningPlan key={active.id} s={s} courseId={active.id} />
+              {subjectById(active.id) ? <SubjectPlan key={active.id} s={s} courseId={active.id} /> : <LearningPlan key={active.id} s={s} courseId={active.id} />}
               {/* Mistakes */}
               {s.mistakes.length ? (
                 <section aria-labelledby="review-h" className="flex flex-col gap-4 rounded-xl border border-[rgb(255_200_60/0.35)] bg-[linear-gradient(120deg,rgb(255_190_60/0.18),rgb(255_120_60/0.08))] p-5 sm:flex-row sm:items-center">

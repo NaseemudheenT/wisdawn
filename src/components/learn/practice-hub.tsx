@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import Link from "next/link";
 import { Dumbbell, Lock } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -8,6 +10,8 @@ import { useLearner } from "@/lib/learner-store";
 import { GlowIcon } from "@/components/art/objects";
 import { labVisual } from "@/components/art/skill-icons";
 import { courseQuestions, labFits, practicePool } from "@/components/lesson/practice";
+import { subjectById } from "@/data/subjects";
+import { Lab } from "@/components/subjects/labs";
 import { learnHref, useActiveCourse } from "@/lib/active-course";
 import { Crown, Puzzle, Swords } from "lucide-react";
 
@@ -44,12 +48,55 @@ function ChessPractice() {
   );
 }
 
+/** Practice for a real-life course: its hands-on labs, all in one place, plus its 3D world where there is one. */
+function CoursePractice({ id }: { id: string }) {
+  const sub = subjectById(id)!;
+  const [open, setOpen] = useState<string | null>(null);
+  const items = sub.units.flatMap((u) => u.lessons).filter((l) => l.lab);
+  const world = id === "oceans" ? { href: "/explore/ocean", label: "Dive the ocean in 3D" } : null;
+  return (
+    <div className="grid gap-5">
+      <section className="glass rounded-3xl p-6">
+        <h2 className="font-display text-h2 font-[700]">
+          <span aria-hidden>{sub.icon} </span>
+          {sub.name}: practise by doing
+        </h2>
+        <p className="font-semibold text-fg-2">Change the numbers, run the experiment, see what happens. No tests: the labs are the practice.</p>
+        {world ? (
+          <Link href={world.href} className="mt-3 inline-flex h-11 items-center rounded-xl bg-brand px-5 font-bold text-white">
+            {world.label}
+          </Link>
+        ) : null}
+      </section>
+      <ul className="grid gap-3">
+        {items.map((l) => (
+          <li key={l.id} className="glass rounded-3xl p-5">
+            <button type="button" aria-expanded={open === l.id} onClick={() => setOpen(open === l.id ? null : l.id)} className="flex w-full items-center justify-between gap-3 text-left">
+              <span>
+                <span className="block font-display text-h3 font-[700]">{l.title}</span>
+                <span className="block text-small font-semibold text-fg-2">Hands-on lab</span>
+              </span>
+              <span className="rounded-full bg-ink-soft px-3 py-1 text-small font-bold text-ink">{open === l.id ? "Close" : "Open lab"}</span>
+            </button>
+            {open === l.id && l.lab ? (
+              <div className="mt-4">
+                <Lab id={l.lab} />
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** Practice hub: one mixed session plus a lab per skill, each using questions from finished lessons. */
 export function PracticeHub() {
   const s = useLearner();
   const active = useActiveCourse();
   if (!s) return <div className="h-96 animate-pulse rounded-xl bg-subtle" aria-busy="true" />;
   if (active.id === "chess") return <ChessPractice />;
+  if (subjectById(active.id)) return <CoursePractice id={active.id} />;
   const mixed = practicePool(s, undefined, active.id).length;
   // Only the labs this course really has (no speaking lab for Python, for example).
   const has = courseQuestions(active.id);

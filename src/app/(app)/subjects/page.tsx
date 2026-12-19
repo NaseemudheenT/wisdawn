@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { SubjectsHall } from "@/components/subjects/subjects-hall";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Subjects" };
-
+/** Subjects are courses now: the catalogue lives at /courses. */
 export default function SubjectsPage() {
-  return <SubjectsHall />;
+  redirect("/courses");
 }

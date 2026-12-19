@@ -4,7 +4,8 @@ import { WaterCanvas } from "./water";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { type Scene } from "@/lib/courses";
 import { Agra, Cairo, Delhi, Dubai, Kochi, NewYork, Rome, Sydney, Tokyo } from "./world-places";
-import { useActiveCourse } from "@/lib/active-course";
+import { useActiveCourse, useDayNumber } from "@/lib/active-course";
+import { placeForDay } from "@/lib/courses";
 import { useScene } from "@/lib/scene-pref";
 import { RiverLife } from "./river-life";
 import { Embankment } from "./street";
@@ -956,7 +957,8 @@ export function World() {
   // was chosen in the Control Center.
   const course = useActiveCourse();
   const choice = useScene(course.id);
-  const place = choice === "auto" ? course.scene : choice;
+  const day = useDayNumber();
+  const place = choice === "auto" ? placeForDay(course, day) : choice;
   return (
     <div
       className="world pointer-events-none absolute inset-x-0 bottom-0"

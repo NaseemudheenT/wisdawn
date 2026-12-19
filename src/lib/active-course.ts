@@ -32,6 +32,10 @@ export function setActiveCourse(id: string) {
 
 /** The course a page belongs to by its address, or null for pages shared by every course. */
 export function courseOfPath(pathname: string): string | null {
+  const sub = /^\/subjects\/([a-z]+)/.exec(pathname)?.[1];
+  if (sub && courses.some((c) => c.id === sub)) return sub;
+  if (pathname.startsWith("/explore/ocean")) return "oceans";
+  if (pathname.startsWith("/explore/space")) return "space";
   if (pathname.startsWith("/chess")) return "chess";
   if (pathname.startsWith("/french") || pathname.startsWith("/lesson/fr/")) return "french";
   if (pathname.startsWith("/spanish") || pathname.startsWith("/lesson/es/")) return "spanish";
@@ -63,4 +67,25 @@ export function useActiveCourse(): Course {
 /** Ask the shell to switch course with its transition (the overlay does the switch and the navigation). */
 export function switchCourse(id: string, to?: string) {
   window.dispatchEvent(new CustomEvent("wisdawn:switch-course", { detail: { id, to } }));
+}
+
+/** Today's number (local days since 1970), so places can change day by day. */
+const daySubs = new Set<() => void>();
+const dayNow = () => {
+  const d = new Date();
+  return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
+};
+export function useDayNumber() {
+  return useSyncExternalStore(
+    (f) => {
+      daySubs.add(f);
+      const t = window.setInterval(f, 60000);
+      return () => {
+        daySubs.delete(f);
+        window.clearInterval(t);
+      };
+    },
+    dayNow,
+    () => 0,
+  );
 }

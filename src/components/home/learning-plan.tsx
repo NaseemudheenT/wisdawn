@@ -9,6 +9,7 @@ import { buildPlan, readChessDone, schedule, type PlanCourseId } from "@/lib/lea
 import { FOUNDATIONS } from "@/data/course-foundations";
 import { ProgressBar } from "@/components/ui/primitives";
 import { myCourseIds } from "@/lib/my-courses";
+import { subjectById, subjectLessonKey } from "@/data/subjects";
 
 const ORDER: PlanCourseId[] = ["english", "fr", "es", "chess", "code"];
 /** Course ids in the plan use short keys; the learner's chosen courses use full ids. */
@@ -229,6 +230,49 @@ export function LearningPlan({ s, courseId }: { s: LearnerState; courseId?: stri
           </ol>
         </div>
       ) : null}
+    </section>
+  );
+}
+
+/** The plan for a real-life course: its units, what each lesson teaches, what's next, and the project. */
+export function SubjectPlan({ s, courseId }: { s: LearnerState; courseId: string }) {
+  const sub = subjectById(courseId);
+  if (!sub) return null;
+  const isDone = (lid: string) => s.claimed.includes(`act:${subjectLessonKey(lid)}`);
+  return (
+    <section aria-labelledby="plan-title" className="glass overflow-hidden rounded-xl p-5">
+      <h2 id="plan-title" className="font-display text-h2 font-[700]">
+        Your {sub.name} plan
+      </h2>
+      <p className="text-small font-semibold text-fg-2">{sub.tagline}</p>
+      {sub.units.map((u) => {
+        const next = u.lessons.find((l) => !isDone(l.id));
+        return (
+          <div key={u.id} className="mt-4 grid gap-2">
+            <p className="text-caption font-bold uppercase tracking-[0.12em] text-fg-3">{u.title}</p>
+            <ol className="grid gap-1.5">
+              {u.lessons.map((l, i) => (
+                <li key={l.id}>
+                  <Link href={`/subjects/${sub.id}/${l.id}`} className={cn("flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-subtle", next?.id === l.id && "bg-ink-soft")}>
+                    <span className={cn("grid size-8 shrink-0 place-items-center rounded-full text-small font-bold", isDone(l.id) ? "bg-ok text-white" : "bg-subtle")}>{isDone(l.id) ? "✓" : i + 1}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-bold">{l.title}</span>
+                      <span className="block truncate text-small text-fg-2">{l.lab ? "Includes a hands-on lab" : "Learn, try, use it in real life"}</span>
+                    </span>
+                    {next?.id === l.id ? <span className="text-small font-bold text-ink">Next</span> : null}
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </div>
+        );
+      })}
+      {sub.units.map((u) => (
+        <div key={`${u.id}-project`} className="mt-4 rounded-2xl bg-subtle p-4">
+          <p className="font-bold">Project: {u.project.title}</p>
+          <p className="text-small text-fg-2">{u.project.brief}</p>
+        </div>
+      ))}
     </section>
   );
 }

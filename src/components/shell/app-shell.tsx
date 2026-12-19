@@ -19,6 +19,7 @@ import { cn } from "@/lib/cn";
 import { myCourses, otherCourses } from "@/lib/my-courses";
 import { learnHref, switchCourse, useActiveCourse } from "@/lib/active-course";
 import { isActive, primaryNav, secondaryNav, sidebarNav } from "@/lib/nav";
+import { useIsOwner } from "@/lib/cloud";
 import { useLearner } from "@/lib/learner-store";
 import {
   dailyXpGoal,
@@ -85,7 +86,7 @@ const NAV_KEYS: Record<string, MessageKey> = {
   "/profile": "nav.profile",
   "/books": "nav.library",
   "/tools": "nav.tools",
-  "/subjects": "nav.subjects",
+  "/courses": "nav.subjects",
   "/classes": "nav.classes",
   "/reels": "nav.reels",
 };
@@ -280,6 +281,7 @@ function GoalCard() {
 
 function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
+  const owner = useIsOwner();
   const label = useNavLabel();
   return (
     <Dialog
@@ -292,7 +294,7 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
         <div className="lg:hidden">
           <CourseSwitcher below onPick={onClose} />
         </div>
-        {secondaryNav.map((g, gi) => (
+        {secondaryNav.map((g) => ({ ...g, items: g.items.filter((it) => !it.ownerOnly || owner) })).map((g, gi) => (
           <div key={g.group}>
             <p className="menu-tile mb-2 text-small font-bold text-fg-3" style={{ "--i": gi * 4 } as CSSProperties}>
               {g.group}
