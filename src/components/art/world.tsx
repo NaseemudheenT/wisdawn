@@ -3,7 +3,7 @@
 import { WaterCanvas } from "./water";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { type Scene } from "@/lib/courses";
-import { Agra, Cairo, Delhi, Dubai, Kochi, NewYork, Rome, Sydney, Tokyo } from "./world-places";
+import { Agra, Arabia, Cairo, Delhi, Dubai, Kochi, NewYork, Rome, Sydney, Tokyo } from "./world-places";
 import { useActiveCourse, useDayNumber } from "@/lib/active-course";
 import { placeForDay } from "@/lib/courses";
 import { useScene } from "@/lib/scene-pref";
@@ -801,6 +801,7 @@ const DRAW: Record<Scene, (p: { id: string }) => ReactNode> = {
   kochi: Kochi,
   newyork: NewYork,
   dubai: Dubai,
+  arabia: Arabia,
   tokyo: Tokyo,
   sydney: Sydney,
   cairo: Cairo,

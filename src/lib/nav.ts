@@ -1,4 +1,5 @@
 import {
+  Orbit,
   Presentation,
   BarChart3,
   Bell,
@@ -118,6 +119,7 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
     group: "Discover",
     items: [
       { href: "/wis", label: "Wis", icon: AudioLines, description: "Your assistant: say “Hey Wis”" },
+      { href: "/explore/space", label: "Solar System", icon: Orbit, description: "The planets where they are today, in 3D" },
       { href: "/explore/ocean", label: "Ocean dive", icon: Waves, description: "Explore the deep in 3D" },
       { href: "/board", label: "Smart board", icon: Presentation, description: "Write, draw and graph with a pen" },
       {

@@ -53,7 +53,7 @@ function CoursePractice({ id }: { id: string }) {
   const sub = subjectById(id)!;
   const [open, setOpen] = useState<string | null>(null);
   const items = sub.units.flatMap((u) => u.lessons).filter((l) => l.lab);
-  const world = id === "oceans" ? { href: "/explore/ocean", label: "Dive the ocean in 3D" } : null;
+  const world = id === "oceans" ? { href: "/explore/ocean", label: "Dive the ocean in 3D" } : id === "space" ? { href: "/explore/space", label: "Explore the Solar System in 3D" } : null;
   return (
     <div className="grid gap-5">
       <section className="glass rounded-3xl p-6">

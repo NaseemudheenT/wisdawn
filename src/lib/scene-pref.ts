@@ -27,6 +27,7 @@ export const SCENE_INFO: Record<Scene, { name: string; icon: string }> = {
   kochi: { name: "Kochi, Kerala", icon: "🌴" },
   newyork: { name: "New York", icon: "🗽" },
   dubai: { name: "Dubai", icon: "🇦🇪" },
+  arabia: { name: "Arabian desert", icon: "🐪" },
   tokyo: { name: "Tokyo", icon: "🗼" },
   sydney: { name: "Sydney", icon: "🇦🇺" },
   cairo: { name: "Cairo", icon: "🇪🇬" },
@@ -34,7 +35,7 @@ export const SCENE_INFO: Record<Scene, { name: string; icon: string }> = {
 };
 
 /** Places around the world, open to every course. */
-export const WORLD_SCENES: Scene[] = ["delhi", "agra", "kochi", "newyork", "dubai", "tokyo", "sydney", "cairo", "rome"];
+export const WORLD_SCENES: Scene[] = ["delhi", "agra", "kochi", "newyork", "dubai", "arabia", "tokyo", "sydney", "cairo", "rome"];
 
 /** What each place is, for the Place Explorer: a line to read and the sights in the drawing. */
 export const SCENE_STORY: Record<Scene, { line: string; sights: string[]; course: string }> = {
@@ -51,6 +52,7 @@ export const SCENE_STORY: Record<Scene, { line: string; sights: string[]; course
   kochi: { line: "Kerala's harbour city: Chinese fishing nets on the shore, St Francis Church and coconut palms.", sights: ["Chinese fishing nets", "St Francis Church", "Coconut palms", "Backwaters"], course: "world" },
   newyork: { line: "The Statue of Liberty faces Manhattan's towers and the Brooklyn Bridge.", sights: ["Statue of Liberty", "Empire State", "One World Trade", "Brooklyn Bridge"], course: "world" },
   dubai: { line: "The Burj Khalifa, the world's tallest building, the Burj Al Arab sail and the Dubai Frame.", sights: ["Burj Khalifa", "Burj Al Arab", "Dubai Frame", "Museum of the Future"], course: "world" },
+  arabia: { line: "Golden dunes at evening: a camel caravan on the ridge, a desert camp with lanterns, date palms, and a grand mosque's domes and minarets beyond a gateway carved with eight-pointed stars.", sights: ["Dunes", "Camel caravan", "Desert camp", "Domes and minarets", "Islamic geometric stars"], course: "world" },
   tokyo: { line: "Mount Fuji behind the city, Tokyo Tower, the Skytree and a five-storey pagoda.", sights: ["Mount Fuji", "Tokyo Tower", "Skytree", "Pagoda"], course: "world" },
   sydney: { line: "The Opera House sails and the Harbour Bridge arch over Sydney Harbour.", sights: ["Opera House", "Harbour Bridge", "Sydney Tower", "The harbour"], course: "world" },
   cairo: { line: "The Pyramids of Giza and the Sphinx, with the Cairo Tower and minarets by the Nile.", sights: ["Pyramids of Giza", "The Sphinx", "Cairo Tower", "The Nile"], course: "world" },

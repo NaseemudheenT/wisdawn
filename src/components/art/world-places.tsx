@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
  *
  * India: New Delhi (India Gate, Qutub Minar, the Lotus Temple, Rashtrapati Bhavan), Agra (the Taj Mahal and its
  * minarets, the red walls of Agra Fort) and Kochi in Kerala (Chinese fishing nets, St Francis Church, palms).
- * New York, Dubai, Tokyo, Sydney, Cairo and Rome.
+ * New York, Dubai, the Arabian desert, Tokyo, Sydney, Cairo and Rome.
  */
 type P = { id: string };
 
@@ -298,12 +298,123 @@ export function Dubai({ id }: P) {
           <Palm x={880} h={100} lean={-10} />
         </g>
       </g>
+      {/* Glass: a sky reflection down one face of each tower, so the skyline reads as glass and steel */}
+      <defs>
+        <linearGradient id={`${id}glass`} x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="var(--w-haze)" stopOpacity="0" />
+          <stop offset="0.45" stopColor="var(--w-haze)" stopOpacity="0.35" />
+          <stop offset="0.55" stopColor="#ffffff" stopOpacity="0.28" />
+          <stop offset="1" stopColor="var(--w-haze)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <g fill={`url(#${id}glass)`} style={{ mixBlendMode: "screen" }}>
+        {towers.map((t, i) => (
+          <rect key={i} x={t.x + t.w * 0.15} y={300 - t.h + 14} width={t.w * 0.45} height={t.h - 14} />
+        ))}
+        <path d="M668 300 V112 H676 V40 L678 10 L680 40 V300 Z" />
+        <path d="M1254 300 V128 C1286 154 1310 200 1320 300 Z" opacity="0.7" />
+      </g>
       <g className="w-win">
+        {/* the Burj Khalifa's lights run up its wings after dark */}
+        {[230, 170, 112, 70].map((y, i) => (
+          <rect key={y} x={650 + i * 8} y={y} width={56 - i * 16} height="1.6" />
+        ))}
         {towers.flatMap((t, i) =>
           Array.from({ length: Math.floor(t.h / 22) }, (_, k) => <rect key={`${i}-${k}`} className={k % 4 === 1 ? "w-win-t" : undefined} x={t.x + 5} y={300 - t.h + 22 + k * 20} width={t.w - 10} height="2.5" />),
         )}
         <circle cx="678" cy="10" r="2.4" />
         <path d="M1062 240 h36" stroke="currentColor" strokeWidth="2" />
+      </g>
+    </>
+  );
+}
+
+/** An eight-pointed star (two overlapping squares), the commonest figure in Islamic geometric art. */
+function star8(cx: number, cy: number, r: number) {
+  const pts: string[] = [];
+  for (let k = 0; k < 16; k += 1) {
+    const a = (k * Math.PI) / 8 - Math.PI / 2;
+    const rr = k % 2 ? r * 0.72 : r;
+    pts.push(`${(cx + Math.cos(a) * rr).toFixed(1)},${(cy + Math.sin(a) * rr).toFixed(1)}`);
+  }
+  return `M${pts.join(" L")} Z`;
+}
+
+/**
+ * The Arabian desert at evening: golden dunes with a camel caravan on the ridge, a desert camp with lanterns,
+ * date palms by an oasis, and a grand mosque with white domes and minarets behind an arched gateway carved
+ * with eight-pointed stars, the geometric patterns of Islamic art.
+ */
+export function Arabia({ id }: P) {
+  const r = rng(733);
+  const camels = [0, 1, 2, 3, 4].map((i) => ({ x: 980 + i * 46 + r() * 8, y: 214 - i * 3 }));
+  return (
+    <>
+      <defs>
+        <pattern id={`${id}girih`} width="36" height="36" patternUnits="userSpaceOnUse">
+          <path d={star8(18, 18, 12)} fill="none" stroke="var(--w-trim)" strokeWidth="1.4" />
+          <path d={star8(0, 0, 6)} fill="none" stroke="var(--w-trim)" strokeWidth="1.2" />
+          <path d={star8(36, 0, 6)} fill="none" stroke="var(--w-trim)" strokeWidth="1.2" />
+          <path d={star8(0, 36, 6)} fill="none" stroke="var(--w-trim)" strokeWidth="1.2" />
+          <path d={star8(36, 36, 6)} fill="none" stroke="var(--w-trim)" strokeWidth="1.2" />
+        </pattern>
+      </defs>
+      <g fill={`url(#${id}far)`} opacity="0.9">
+        {/* Far dunes in long soft ridges */}
+        <path d="M-300 300 C-100 236 120 226 330 252 C520 226 700 214 900 238 C1100 210 1300 206 1500 232 C1640 222 1760 230 1800 240 V300 Z" opacity="0.55" />
+        {/* The grand mosque: a great dome among smaller domes, four minarets */}
+        <g>
+          {[560, 860].map((x) => (
+            <g key={x}>
+              <path d={`M${x - 6} 300 V128 L${x} 104 L${x + 6} 128 V300 Z`} />
+              <rect x={x - 10} y="150" width="20" height="4" />
+              <rect x={x - 9} y="196" width="18" height="4" />
+              <path d={`M${x - 7} 128 A7 9 0 0 1 ${x + 7} 128 Z`} />
+            </g>
+          ))}
+          <rect x="590" y="232" width="240" height="68" />
+          <path d="M650 232 A60 58 0 0 1 770 232 Z" />
+          <rect x="707" y="160" width="6" height="16" />
+          {[612, 640, 780, 808].map((x) => (
+            <path key={x} d={`M${x - 14} 236 A14 16 0 0 1 ${x + 14} 236 Z`} />
+          ))}
+        </g>
+      </g>
+      <g fill={`url(#${id}mid)`}>
+        {/* Middle dunes and the caravan along the ridge */}
+        <path d="M-300 300 C-60 262 160 244 420 266 C640 286 820 238 1040 222 C1220 210 1420 236 1800 258 V300 Z" />
+        {camels.map((c, i) => (
+          <path key={i} d={`M${c.x} ${c.y} c4 -8 10 -12 14 -6 c3 -6 9 -8 12 -2 c2 -3 4 -9 8 -10 c3 0 4 2 2 4 l-3 2 c-1 5 -3 9 -6 10 v12 h-2 v-11 h-12 v11 h-2 v-12 c-4 0 -8 -2 -11 -6 Z`} />
+        ))}
+        {/* The desert camp: tents of woven goat hair */}
+        <path d="M140 300 L176 258 L196 268 L232 256 L262 300 Z" />
+        <path d="M268 300 L296 266 L330 276 L352 300 Z" />
+      </g>
+      <g fill={`url(#${id}near)`}>
+        {/* An arched gateway carved with eight-pointed stars */}
+        <path fillRule="evenodd" d="M1160 300 V176 H1180 V160 H1340 V176 H1360 V300 Z M1212 300 V232 Q1212 196 1260 186 Q1308 196 1308 232 V300 Z" />
+        <rect x="1180" y="166" width="160" height="16" fill={`url(#${id}girih)`} />
+        <path d="M1188 300 V196 H1204 V300 Z M1316 300 V196 H1332 V300 Z" fill={`url(#${id}girih)`} />
+        {/* Date palms by the oasis */}
+        <g style={{ color: "var(--w-near)" }}>
+          <Palm x={430} h={96} lean={10} />
+          <Palm x={470} h={78} lean={-6} />
+          <Palm x={1440} h={104} lean={-12} />
+        </g>
+        <path d="M-300 300 C-120 284 60 280 240 290 C380 296 520 286 640 292 C760 298 980 284 1160 290 V300 Z" />
+      </g>
+      <g className="w-win">
+        {/* lanterns in the camp and the gateway, lit at dusk */}
+        {[180, 214, 306, 1236, 1284].map((x, i) => (
+          <g key={x}>
+            <rect x={x - 3} y={i < 3 ? 276 : 206} width="6" height="9" rx="2" />
+            <circle className="w-win-t" cx={x} cy={i < 3 ? 280 : 210} r="1.6" />
+          </g>
+        ))}
+        <path d={star8(1260, 214, 9)} />
+        {[620, 680, 740, 800].map((x) => (
+          <rect key={x} x={x} y="262" width="6" height="12" rx="3" />
+        ))}
       </g>
     </>
   );

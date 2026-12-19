@@ -22,6 +22,7 @@ const SCENE_COUNTRY: Partial<Record<Scene, string>> = {
   kochi: "india",
   newyork: "united states",
   dubai: "emirates",
+  arabia: "emirates",
   tokyo: "japan",
   sydney: "australia",
   cairo: "egypt",
