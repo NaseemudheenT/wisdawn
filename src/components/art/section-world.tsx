@@ -42,7 +42,7 @@ export function SectionWorld() {
   );
 }
 
-const DARK: Section[] = ["space", "ocean", "library", "business", "earth"];
+const DARK: Section[] = ["space", "ocean", "library", "business", "earth", "studio"];
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -68,6 +68,8 @@ function Scene({ section }: { section: Exclude<Section, "city"> }) {
       return <Business />;
     case "earth":
       return <Earth />;
+    case "studio":
+      return <Studio />;
   }
 }
 
@@ -289,6 +291,22 @@ function Earth() {
       <div className="absolute left-1/2 top-[58%] size-[min(80vw,820px)] -translate-x-1/2 rounded-full shadow-[0_0_120px_30px_rgb(80_170_255/0.35)]">
         <div className="sw-earth size-full overflow-hidden rounded-full" />
       </div>
+    </div>
+  );
+}
+
+/* Studio (reels): a dark stage with sweeping spotlights and soft lens lights. */
+function Studio() {
+  const r = rng(29);
+  const lights = Array.from({ length: 18 }, () => ({ x: r() * 100, y: r() * 100, s: 30 + r() * 90, d: r() * 8, h: r() > 0.5 ? "#ff5a8a" : "#7c6cf0" }));
+  return (
+    <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_0%,#2a1236_0%,#120a1c_55%,#07050c_100%)]">
+      {lights.map((l, i) => (
+        <span key={i} className="sw-bokeh" style={{ left: `${l.x}%`, top: `${l.y}%`, width: l.s, height: l.s, background: l.h, animationDelay: `${-l.d}s` }} />
+      ))}
+      <span className="sw-spot sw-spot-a" />
+      <span className="sw-spot sw-spot-b" />
+      <div className="absolute inset-x-0 bottom-0 h-[22%] bg-[linear-gradient(to_top,#05030a,transparent)]" />
     </div>
   );
 }

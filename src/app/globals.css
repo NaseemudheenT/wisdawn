@@ -1499,8 +1499,41 @@ html[data-section="library"] { --ink: #b8742a; --ink-soft: rgb(184 116 42 / 0.16
 html[data-section="lab"] { --ink: #0ab3a3; --ink-soft: rgb(10 179 163 / 0.16); --island-a: #0e4a6b; --island-b: #0ab3a3; --island-c: #7a5cff; }
 html[data-section="business"] { --ink: #c8901f; --ink-soft: rgb(200 144 31 / 0.16); --island-a: #141c3c; --island-b: #5a3f8c; --island-c: #f0b44a; }
 html[data-section="earth"] { --ink: #1f8fe0; --ink-soft: rgb(31 143 224 / 0.16); --island-a: #0a3a7a; --island-b: #1f8fe0; --island-c: #2fbf7a; }
+html[data-section="studio"] { --ink: #ff5a8a; --ink-soft: rgb(255 90 138 / 0.18); --island-a: #2a1236; --island-b: #c2306b; --island-c: #7c6cf0; }
 html[data-section]:not([data-section="city"]) { --brand-solid: var(--island-b); --grad-brand: linear-gradient(118deg, var(--island-a) 0%, var(--island-b) 55%, var(--island-c) 100%); }
 html[data-section]:not([data-section="city"]) .island { background: radial-gradient(120% 160% at 20% 0%, rgb(255 255 255 / 0.25), transparent 55%), linear-gradient(118deg, var(--island-a) 0%, var(--island-b) 55%, var(--island-c) 100%); }
 html { transition: --ink 0.6s; }
 .island { transition: background 0.6s ease; }
 #main.world-dark { color: var(--fg); }
+
+/* Reels: drifting light on explainer reels, and the beat progress bar. */
+.reel-orbs {
+  background:
+    radial-gradient(circle at 20% 28%, rgb(255 255 255 / 0.22), transparent 42%),
+    radial-gradient(circle at 78% 72%, rgb(255 255 255 / 0.14), transparent 46%),
+    radial-gradient(circle at 50% 110%, rgb(0 0 0 / 0.28), transparent 55%);
+  background-size: 170% 170%;
+  animation: reel-drift 14s ease-in-out infinite alternate;
+}
+@keyframes reel-drift {
+  from { background-position: 0% 0%; }
+  to { background-position: 100% 100%; }
+}
+.reel-fill {
+  width: 0;
+  animation: reel-fill linear forwards;
+}
+@keyframes reel-fill {
+  to { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reel-orbs { animation: none; }
+}
+
+/* Studio world */
+.sw-bokeh { position: absolute; border-radius: 9999px; opacity: 0.16; filter: blur(14px); animation: sw-bokeh 9s ease-in-out infinite alternate; }
+@keyframes sw-bokeh { from { transform: translate(0, 0) scale(1); opacity: 0.08; } to { transform: translate(18px, -24px) scale(1.25); opacity: 0.22; } }
+.sw-spot { position: absolute; top: -10%; width: 34vw; height: 120%; transform-origin: 50% 0; background: linear-gradient(to bottom, rgb(255 230 245 / 0.22), transparent 80%); clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%); filter: blur(6px); }
+.sw-spot-a { left: 12%; animation: sw-spot 11s ease-in-out infinite alternate; }
+.sw-spot-b { right: 10%; animation: sw-spot 13s ease-in-out -4s infinite alternate-reverse; }
+@keyframes sw-spot { from { transform: rotate(-16deg); } to { transform: rotate(14deg); } }

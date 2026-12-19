@@ -3,10 +3,11 @@
  * accent colours of the menu, the cards and the Dynamic Island, with a transition. Everything else shows the
  * course's city.
  */
-export type Section = "city" | "classroom" | "library" | "space" | "ocean" | "lab" | "business" | "earth";
+export type Section = "city" | "classroom" | "library" | "space" | "ocean" | "lab" | "business" | "earth" | "studio";
 
 export function sectionOf(pathname: string): Section {
   if (/^\/(classes|live)(\/|$)/.test(pathname) || pathname === "/subjects" || /^\/subjects\/civics(\/|$)/.test(pathname)) return "classroom";
+  if (/^\/reels(\/|$)/.test(pathname)) return "studio";
   if (/^\/(books|stories|dictionary|handbook|notebook|words)(\/|$)/.test(pathname)) return "library";
   if (/^\/subjects\/space(\/|$)/.test(pathname)) return "space";
   if (/^\/subjects\/oceans(\/|$)/.test(pathname)) return "ocean";
@@ -25,4 +26,5 @@ export const SECTION_NAME: Record<Section, string> = {
   lab: "Lab",
   business: "Business district",
   earth: "Planet Earth",
+  studio: "Studio",
 };

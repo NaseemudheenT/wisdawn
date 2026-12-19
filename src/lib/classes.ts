@@ -21,6 +21,10 @@ export function classError(e: unknown): string {
   return m;
 }
 
+function timed<T>(p: PromiseLike<T>, ms = 12000): Promise<T> {
+  return Promise.race([Promise.resolve(p), new Promise<never>((_, no) => setTimeout(() => no(new Error("network timeout")), ms))]);
+}
+
 function db() {
   const c = cloud();
   if (!c) throw new Error("The Wisdawn cloud is not set up.");
@@ -28,12 +32,12 @@ function db() {
 }
 
 export async function myClasses() {
-  const { data, error } = await db().from("classes").select("*").order("created_at", { ascending: false });
+  const { data, error } = await timed(db().from("classes").select("*").order("created_at", { ascending: false }));
   if (error) throw error;
   return (data ?? []) as ClassRow[];
 }
 export async function myRoles(userId: string) {
-  const { data, error } = await db().from("class_members").select("class_id, role").eq("user_id", userId);
+  const { data, error } = await timed(db().from("class_members").select("class_id, role").eq("user_id", userId));
   if (error) throw error;
   return Object.fromEntries((data ?? []).map((r) => [r.class_id, r.role])) as Record<string, Member["role"]>;
 }
@@ -49,11 +53,11 @@ export async function joinClass(code: string, role: "student" | "guardian", disp
 }
 export async function classInfo(id: string) {
   const c = db();
-  const [k, m, p] = await Promise.all([
+  const [k, m, p] = await timed(Promise.all([
     c.from("classes").select("*").eq("id", id).maybeSingle(),
     c.from("class_members").select("*").eq("class_id", id),
     c.from("class_posts").select("*").eq("class_id", id).order("created_at", { ascending: false }),
-  ]);
+  ]));
   if (k.error) throw k.error;
   if (m.error) throw m.error;
   if (p.error) throw p.error;

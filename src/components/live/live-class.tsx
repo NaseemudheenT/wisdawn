@@ -210,7 +210,7 @@ function Room({ session, st, title }: { session: LiveSession; st: LiveState; tit
   const mm = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <header className="flex flex-wrap items-center gap-2 rounded-2xl bg-[#13241c]/90 px-4 py-3 text-white shadow-lg backdrop-blur">
         <span className="size-2.5 animate-pulse rounded-full bg-[#ff5a5f]" aria-hidden />
         <h1 className="min-w-0 flex-1 truncate font-display text-h3 font-[700]">{title || "Live class"}</h1>
