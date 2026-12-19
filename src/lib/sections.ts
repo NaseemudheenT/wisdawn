@@ -10,7 +10,7 @@ export function sectionOf(pathname: string): Section {
   if (/^\/reels(\/|$)/.test(pathname)) return "studio";
   if (/^\/(books|stories|dictionary|handbook|notebook|words)(\/|$)/.test(pathname)) return "library";
   if (/^\/subjects\/space(\/|$)/.test(pathname)) return "space";
-  if (/^\/subjects\/oceans(\/|$)/.test(pathname)) return "ocean";
+  if (/^\/(subjects\/oceans|explore\/ocean)(\/|$)/.test(pathname)) return "ocean";
   if (/^\/subjects\/(money|business)(\/|$)/.test(pathname)) return "business";
   if (/^\/subjects\/(climate)(\/|$)/.test(pathname)) return "earth";
   if (/^\/subjects\/(body|thinking|technology)(\/|$)/.test(pathname)) return "lab";
