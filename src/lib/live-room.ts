@@ -1,6 +1,7 @@
 "use client";
 
 import { cloud, cloudConfigured } from "./cloud";
+import { applyOp, emptyDoc, type BoardDoc, type BoardOp } from "./board/doc";
 
 /**
  * Live classes: video, voice, screen sharing, chat, raised hands and a shared whiteboard, peer to peer (WebRTC).
@@ -25,7 +26,10 @@ export function newRoomCode() {
 export const cleanRoom = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
 export const validRoom = (s: string) => /^[A-Z0-9]{6,12}$/.test(s);
 
-export type Stroke = { id: string; color: string; w: number; pts: number[] };
+export type Perms = { draw: boolean; unmute: boolean; share: boolean; chat: boolean };
+export type Poll = { id: string; q: string; options: string[]; counts: number[]; closed: boolean; mine?: number };
+export type Reaction = { id: string; from: string; e: string; at: number };
+export const REACTIONS = ["👍", "👏", "❤️", "😂", "🎉", "🤔"];
 type Who = { from: string; name: string; host: boolean };
 type Flags = { mic: boolean; cam: boolean; screen: boolean; hand: boolean };
 export type Sig =
@@ -36,9 +40,17 @@ export type Sig =
   | ({ t: "answer"; from: string; to: string; sdp: string } & Flags)
   | ({ t: "state" } & { from: string } & Flags)
   | { t: "chat"; from: string; name: string; text: string; at: number; id: string }
-  | { t: "draw"; from: string; s: Stroke }
-  | { t: "clear"; from: string }
-  | { t: "board"; from: string; to: string; strokes: Stroke[] }
+  | { t: "bop"; from: string; op: BoardOp }
+  | { t: "board"; from: string; to: string; doc: BoardDoc }
+  | { t: "perms"; from: string; to: string; perms: Perms; locked: boolean; recording: boolean; notes: string }
+  | { t: "react"; from: string; e: string }
+  | { t: "poll"; from: string; poll: Omit<Poll, "mine"> }
+  | { t: "vote"; from: string; id: string; choice: number }
+  | { t: "cap"; from: string; text: string; final: boolean }
+  | { t: "notes"; from: string; text: string; at: number }
+  | { t: "rec"; from: string; on: boolean }
+  | { t: "breakout"; from: string; to: string; room: string; until: number }
+  | { t: "return"; from: string }
   | { t: "mute"; from: string; to: string }
   | { t: "bye"; from: string };
 
@@ -53,7 +65,16 @@ export type LiveState = {
   peers: PeerView[];
   knocks: { id: string; name: string }[];
   chat: ChatLine[];
-  strokes: Stroke[];
+  board: BoardDoc;
+  perms: Perms;
+  locked: boolean;
+  recording: boolean;
+  poll: Poll | null;
+  reactions: Reaction[];
+  captions: Record<string, { text: string; at: number }>;
+  notes: { text: string; at: number; by: string };
+  attendance: { id: string; name: string; joined: number; left?: number }[];
+  breakout: { main: string; room: string; until: number } | null;
   notice: { id: number; text: string } | null;
   mediaError: string;
 };
@@ -118,7 +139,16 @@ export class LiveSession {
       peers: [],
       knocks: [],
       chat: [],
-      strokes: [],
+      board: emptyDoc(),
+      perms: { draw: false, unmute: true, share: false, chat: true },
+      locked: false,
+      recording: false,
+      poll: null,
+      reactions: [],
+      captions: {},
+      notes: { text: "", at: 0, by: "" },
+      attendance: [],
+      breakout: null,
       notice: null,
       mediaError: "",
     };
@@ -258,6 +288,7 @@ export class LiveSession {
   private enter() {
     window.clearInterval(this.knockTimer);
     this.set({ phase: "in" });
+    if (this.state.me.host && !this.state.breakout) this.markJoin(this.state.me.id, `${this.state.me.name || "Host"} (host)`);
     this.send({ t: "ready", from: this.state.me.id, name: this.state.me.name, host: this.state.me.host });
   }
   leave(phase: LiveState["phase"] = "left") {
@@ -297,18 +328,131 @@ export class LiveSession {
   // ---------- chat and whiteboard ----------
   say(text: string) {
     const clean = text.trim().slice(0, 500);
-    if (!clean) return;
+    if (!clean || (!this.state.me.host && !this.state.perms.chat)) return;
     const line = { id: crypto.randomUUID(), from: this.state.me.id, name: this.state.me.name, text: clean, at: Date.now() };
     this.send({ t: "chat", ...line });
     this.set({ chat: [...this.state.chat, { ...line, mine: true }].slice(-200) });
   }
-  draw(s: Stroke) {
-    this.send({ t: "draw", from: this.state.me.id, s });
-    this.set({ strokes: [...this.state.strokes, s].slice(-400) });
+  canDraw() {
+    return this.state.me.host || this.state.perms.draw;
   }
-  clearBoard() {
-    this.send({ t: "clear", from: this.state.me.id });
-    this.set({ strokes: [] });
+  boardOp(op: BoardOp) {
+    if (!this.canDraw()) return;
+    this.send({ t: "bop", from: this.state.me.id, op });
+    this.set({ board: applyOp(this.state.board, op) });
+  }
+  react(e: string) {
+    const r = { id: crypto.randomUUID(), from: this.state.me.id, e, at: Date.now() };
+    this.send({ t: "react", from: r.from, e });
+    this.set({ reactions: [...this.state.reactions, r].slice(-24) });
+  }
+  caption(text: string, final: boolean) {
+    this.send({ t: "cap", from: this.state.me.id, text: text.slice(-200), final });
+    this.set({ captions: { ...this.state.captions, [this.state.me.id]: { text: text.slice(-200), at: Date.now() } } });
+  }
+  setNotes(text: string) {
+    const at = Date.now();
+    this.set({ notes: { text: text.slice(0, 8000), at, by: this.state.me.name } });
+    window.clearTimeout(this.notesTimer);
+    this.notesTimer = window.setTimeout(() => this.send({ t: "notes", from: this.state.me.id, text: this.state.notes.text, at }), 350);
+  }
+  private notesTimer = 0;
+
+  // ---------- host: permissions, polls, recording, lock, breakout ----------
+  private sharePerms(to = "all") {
+    const st = this.state;
+    this.send({ t: "perms", from: st.me.id, to, perms: st.perms, locked: st.locked, recording: st.recording, notes: st.notes.text });
+  }
+  setPerms(p: Partial<Perms>) {
+    if (!this.state.me.host) return;
+    this.set({ perms: { ...this.state.perms, ...p } });
+    this.sharePerms();
+  }
+  setLocked(locked: boolean) {
+    if (!this.state.me.host) return;
+    this.set({ locked });
+    this.sharePerms();
+  }
+  setRecording(on: boolean) {
+    if (!this.state.me.host) return;
+    this.set({ recording: on });
+    this.send({ t: "rec", from: this.state.me.id, on });
+  }
+  startPoll(q: string, options: string[]) {
+    if (!this.state.me.host) return;
+    const poll: Poll = { id: crypto.randomUUID(), q: q.slice(0, 200), options: options.map((o) => o.slice(0, 80)).slice(0, 4), counts: options.slice(0, 4).map(() => 0), closed: false };
+    this.votes = new Map();
+    this.set({ poll });
+    this.send({ t: "poll", from: this.state.me.id, poll });
+  }
+  closePoll() {
+    const p = this.state.poll;
+    if (!p || !this.state.me.host) return;
+    const poll = { ...p, closed: true };
+    this.set({ poll });
+    this.send({ t: "poll", from: this.state.me.id, poll: { id: poll.id, q: poll.q, options: poll.options, counts: poll.counts, closed: true } });
+  }
+  vote(choice: number) {
+    const p = this.state.poll;
+    if (!p || p.closed || p.mine !== undefined) return;
+    this.set({ poll: { ...p, mine: choice } });
+    if (this.state.me.host) this.tally(this.state.me.id, p.id, choice);
+    else this.send({ t: "vote", from: this.state.me.id, id: p.id, choice });
+  }
+  private votes = new Map<string, number>();
+  private tally(from: string, id: string, choice: number) {
+    const p = this.state.poll;
+    if (!p || p.id !== id || p.closed || choice < 0 || choice >= p.options.length) return;
+    this.votes.set(from, choice);
+    const counts = p.options.map((_, i) => [...this.votes.values()].filter((v) => v === i).length);
+    this.set({ poll: { ...p, counts } });
+    this.send({ t: "poll", from: this.state.me.id, poll: { id: p.id, q: p.q, options: p.options, counts, closed: false } });
+  }
+  /** Split the class into small rooms for some minutes; everyone comes back by themselves when time is up. */
+  breakout(rooms: number, minutes: number) {
+    if (!this.state.me.host || !this.state.peers.length) return;
+    const until = Date.now() + minutes * 60000;
+    this.expected = new Set(this.state.peers.map((p) => p.id));
+    this.state.peers.forEach((p, i) => this.send({ t: "breakout", from: this.state.me.id, to: p.id, room: `${this.state.room}B${(i % rooms) + 1}`, until }));
+    this.breakoutRooms = Array.from({ length: rooms }, (_, i) => `${this.state.room}B${i + 1}`);
+    this.notify(`${this.state.peers.length} people went to ${rooms} breakout rooms for ${minutes} minutes.`);
+  }
+  /** Call everyone back from breakout rooms now. */
+  endBreakouts() {
+    for (const room of this.breakoutRooms) {
+      const t = openTransport(room, this.localMode, () => {}, (ok) => {
+        if (ok) t.send({ t: "return", from: this.state.me.id });
+        window.setTimeout(() => t.close(), 1500);
+      });
+    }
+    this.breakoutRooms = [];
+  }
+  private expected = new Set<string>();
+  private breakoutRooms: string[] = [];
+  /** Move this person to another room (breakout and back), keeping who they are. */
+  async moveTo(room: string, host: boolean, breakout: LiveState["breakout"]) {
+    if (this.t) this.send({ t: "bye", from: this.state.me.id });
+    for (const e of this.pcs.values()) e.pc.close();
+    this.pcs.clear();
+    this.t?.close();
+    this.t = null;
+    window.clearInterval(this.knockTimer);
+    this.set({ peers: [], breakout, captions: {} });
+    this.join(room, host);
+  }
+  /** Back to the main room after a breakout (the host lets returning people straight in). */
+  async returnFromBreakout() {
+    const b = this.state.breakout;
+    if (!b) return;
+    await this.moveTo(b.main, false, null);
+  }
+  private markJoin(id: string, name: string) {
+    const list = this.state.attendance;
+    if (list.some((a) => a.id === id && !a.left)) return;
+    this.set({ attendance: [...list, { id, name, joined: Date.now() }].slice(-300) });
+  }
+  private markLeft(id: string) {
+    this.set({ attendance: this.state.attendance.map((a) => (a.id === id && !a.left ? { ...a, left: Date.now() } : a)) });
   }
 
   // ---------- connections ----------
@@ -367,6 +511,14 @@ export class LiveSession {
     const peer = this.pcs.get(m.from);
     switch (m.t) {
       case "knock":
+        if (inRoom && me.host && this.expected.has(m.from)) {
+          this.send({ t: "admit", from: me.id, to: m.from });
+          break;
+        }
+        if (inRoom && me.host && this.state.locked) {
+          this.send({ t: "deny", from: me.id, to: m.from });
+          break;
+        }
         if (inRoom && me.host && !this.pcs.has(m.from) && !this.state.knocks.some((k) => k.id === m.from)) {
           this.set({ knocks: [...this.state.knocks, { id: m.from, name: m.name.slice(0, 40) || "Guest" }] });
           this.notify(`${m.name || "Someone"} wants to join`);
@@ -387,7 +539,13 @@ export class LiveSession {
       case "ready":
         if (!inRoom) break;
         this.set({ knocks: this.state.knocks.filter((k) => k.id !== m.from) });
-        if (me.host && this.state.strokes.length) this.send({ t: "board", from: me.id, to: m.from, strokes: this.state.strokes });
+        this.markJoin(m.from, m.name);
+        if (me.host) {
+          this.send({ t: "board", from: me.id, to: m.from, doc: this.state.board });
+          this.sharePerms(m.from);
+          const p = this.state.poll;
+          if (p) this.send({ t: "poll", from: me.id, poll: { id: p.id, q: p.q, options: p.options, counts: p.counts, closed: p.closed } });
+        }
         await this.call(m.from, m.name, m.host);
         break;
       case "offer":
@@ -412,14 +570,53 @@ export class LiveSession {
       case "chat":
         if (inRoom) this.set({ chat: [...this.state.chat, { id: m.id, from: m.from, name: m.name, text: String(m.text).slice(0, 500), at: m.at, mine: false }].slice(-200) });
         break;
-      case "draw":
-        if (inRoom) this.set({ strokes: [...this.state.strokes, m.s].slice(-400) });
-        break;
-      case "clear":
-        if (inRoom) this.set({ strokes: [] });
+      case "bop":
+        if (inRoom) this.set({ board: applyOp(this.state.board, m.op) });
         break;
       case "board":
-        if (inRoom) this.set({ strokes: m.strokes.slice(-400) });
+        if (inRoom) this.set({ board: applyOp(emptyDoc(), { t: "load", doc: m.doc }) });
+        break;
+      case "perms":
+        if (inRoom && peer?.info.host) {
+          const st = this.state;
+          this.set({ perms: m.perms, locked: m.locked, recording: m.recording, notes: m.notes && !st.notes.text ? { text: m.notes, at: Date.now(), by: peer.info.name } : st.notes });
+          if (!m.perms.unmute && st.me.mic) await this.setMic(false);
+          if (m.recording && !st.recording) this.notify(`${peer.info.name} is recording this class`);
+        }
+        break;
+      case "react":
+        if (inRoom) this.set({ reactions: [...this.state.reactions, { id: crypto.randomUUID(), from: m.from, e: String(m.e).slice(0, 4), at: Date.now() }].slice(-24) });
+        break;
+      case "poll":
+        if (inRoom && peer?.info.host) {
+          const old = this.state.poll;
+          this.set({ poll: { ...m.poll, mine: old && old.id === m.poll.id ? old.mine : undefined } });
+        }
+        break;
+      case "vote":
+        if (inRoom && me.host) this.tally(m.from, m.id, m.choice);
+        break;
+      case "cap":
+        if (inRoom) this.set({ captions: { ...this.state.captions, [m.from]: { text: String(m.text).slice(-200), at: Date.now() } } });
+        break;
+      case "notes":
+        if (inRoom && m.at > this.state.notes.at) this.set({ notes: { text: String(m.text).slice(0, 8000), at: m.at, by: peer?.info.name ?? "" } });
+        break;
+      case "rec":
+        if (inRoom && peer?.info.host) {
+          this.set({ recording: m.on });
+          this.notify(m.on ? `${peer.info.name} started recording this class` : "Recording stopped");
+        }
+        break;
+      case "breakout":
+        if (inRoom && peer?.info.host) {
+          const main = this.state.room;
+          this.notify(`Going to a breakout room until ${new Date(m.until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`);
+          await this.moveTo(m.room, true, { main, room: m.room, until: m.until });
+        }
+        break;
+      case "return":
+        if (this.state.breakout) await this.returnFromBreakout();
         break;
       case "mute":
         if (inRoom && peer?.info.host && me.mic) {
@@ -428,6 +625,7 @@ export class LiveSession {
         }
         break;
       case "bye":
+        this.markLeft(m.from);
         this.drop(m.from);
         break;
     }

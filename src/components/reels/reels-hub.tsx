@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Bookmark, BookOpen, Camera, Check, Flag, Heart, Pause, Play, Share2, Sparkles, Trash2, Upload, Volume2, VolumeX, X } from "lucide-react";
+import { Bookmark, BookOpen, Check, Flag, Heart, Pause, Play, Share2, Sparkles, Trash2, Upload, Volume2, VolumeX, X } from "lucide-react";
 import { beatSpeech, explainerReels, mixedFeed, type Reel, type ReelBeat } from "@/data/reels";
 import { subjects } from "@/data/subjects";
 import { canSpeak, speak, stopSpeech } from "@/lib/speech";
@@ -14,11 +14,12 @@ import { useActiveCourse } from "@/lib/active-course";
 import { myClasses, type ClassRow } from "@/lib/classes";
 import { addAiReel, communityReels, deleteReel, myCloudReels, postReel, reelError, reelVideoUrl, removeAiReel, reportReel, reviewQueue, reviewReel, toggleLike, toggleSave, useReelsLocal, type CloudReel } from "@/lib/reels";
 import { CloudGroup } from "@/components/account/cloud-group";
+import { WisdawnEdits } from "./edits";
 import { useToast } from "@/components/ui/overlays";
 import { cn } from "@/lib/cn";
 import { clearActivity, setActivity } from "@/lib/live-activity";
 
-type Tab = "foryou" | "community" | "make";
+type Tab = "foryou" | "real" | "community" | "make";
 const field = "h-11 w-full rounded-xl border-2 border-line bg-elevated px-3 font-semibold outline-none focus:border-ink";
 
 /** Reels: short knowledge videos. Wisdawn's narrated explainers, the community's own videos, and AI teachers. */
@@ -46,12 +47,13 @@ export function ReelsHub() {
   return (
     <div className="grid grid-cols-1 gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="Reels" className="glass no-card-in inline-grid grid-cols-3 rounded-full p-1">
+        <div role="tablist" aria-label="Reels" className="glass no-card-in inline-grid grid-cols-4 rounded-full p-1">
           {(
             [
               ["foryou", "For you"],
+              ["real", "Real videos"],
               ["community", "Community"],
-              ["make", "Make a reel"],
+              ["make", "Make"],
             ] as const
           ).map(([k, label]) => (
             <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("h-10 rounded-full px-4 text-small font-bold", tab === k ? "bg-brand text-white" : "text-fg-2")}>
@@ -75,6 +77,8 @@ export function ReelsHub() {
         ) : (
           <Empty text={filter === "saved" ? "Reels you save appear here." : "Nothing here yet."} />
         )
+      ) : tab === "real" ? (
+        <RealVideos />
       ) : tab === "community" ? (
         <Community />
       ) : (
@@ -377,6 +381,96 @@ function ExplainerReel({ reel, active, onDone }: { reel: Reel; active: boolean; 
   );
 }
 
+// ---------------------------------------------------------------- real videos (NASA)
+
+type NasaVideo = { id: string; title: string; description: string; date: string; center: string; src: string; poster: string | null; page: string };
+const NASA_TOPICS = [
+  ["space", "Space"],
+  ["earth", "Earth"],
+  ["ocean", "Oceans"],
+  ["mars", "Mars"],
+  ["moon", "Moon"],
+  ["tech", "Technology"],
+] as const;
+
+/** Real footage from NASA's video library: missions, Earth from orbit, the oceans, rovers on Mars. */
+function RealVideos() {
+  const [topic, setTopic] = useState<(typeof NASA_TOPICS)[number][0]>("space");
+  const [list, setList] = useState<NasaVideo[] | null>(null);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    let live = true;
+    const t = window.setTimeout(() => {
+      setList(null);
+      setErr("");
+    }, 0);
+    fetch(`/api/nasa-videos?topic=${topic}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((j: { videos?: NasaVideo[] }) => live && setList(j.videos ?? []))
+      .catch(() => live && (setErr("NASA's video library couldn't be reached right now. Try again in a moment."), setList([])));
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [topic]);
+  return (
+    <div className="grid grid-cols-1 gap-3">
+      <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
+        {NASA_TOPICS.map(([k, label]) => (
+          <button key={k} type="button" aria-pressed={topic === k} onClick={() => setTopic(k)} className={cn("h-9 shrink-0 rounded-full px-3 text-small font-bold", topic === k ? "bg-ink-soft text-ink" : "glass")}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {list === null ? (
+        <div className="glass h-[60vh] animate-pulse rounded-2xl" aria-busy="true" />
+      ) : err || !list.length ? (
+        <Empty text={err || "No videos for this topic right now."} />
+      ) : (
+        <Feed key={topic} items={list} keyOf={(v) => v.id} render={(v, on, next) => <NasaReel v={v} active={on} onDone={next} />} />
+      )}
+      <p className="text-caption text-fg-3">Videos from NASA&apos;s Image and Video Library (images.nasa.gov). NASA media is generally free to use with credit; each video links to its NASA page.</p>
+    </div>
+  );
+}
+
+function NasaReel({ v, active, onDone }: { v: NasaVideo; active: boolean; onDone: () => void }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [sound, setSound] = useSound();
+  const local = useReelsLocal();
+  const share = useShare();
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (active) void el.play().catch(() => {});
+    else el.pause();
+  }, [active]);
+  useEffect(() => {
+    if (!active) return;
+    setActivity({ id: "reel", icon: "🛰️", title: v.title, detail: "NASA video", href: "/reels", priority: 1 });
+    return () => clearActivity("reel");
+  }, [active, v.title]);
+  return (
+    <article className={cn(card, "bg-black")} aria-label={v.title}>
+      <video ref={ref} src={active ? v.src : undefined} poster={v.poster ?? undefined} className="absolute inset-0 size-full object-cover" playsInline muted={!sound} onEnded={onDone} preload="none" />
+      <Rail>
+        <RailButton label={local.liked.includes(v.id) ? "Unlike" : "Like"} on={local.liked.includes(v.id)} onClick={() => toggleLike(v.id)} icon={Heart} />
+        <RailButton label={local.saved.includes(v.id) ? "Remove from saved" : "Save"} on={local.saved.includes(v.id)} onClick={() => toggleSave(v.id)} icon={Bookmark} />
+        <RailButton label="Share" onClick={() => share(v.id, v.title)} icon={Share2} />
+        <RailButton label={sound ? "Mute" : "Sound on"} onClick={() => setSound(!sound)} icon={sound ? Volume2 : VolumeX} />
+      </Rail>
+      <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-4 pr-16 text-white">
+        <p className="text-caption font-bold text-white/80">{v.center} · {v.date}</p>
+        <p className="font-display text-h3 font-[700] leading-tight">{v.title}</p>
+        {v.description ? <p className="mt-1 line-clamp-3 text-caption font-semibold text-white/85">{v.description}</p> : null}
+        <a href={v.page} target="_blank" rel="noreferrer" className="mt-1 inline-block text-caption font-bold underline">
+          Watch on NASA
+        </a>
+      </div>
+    </article>
+  );
+}
+
 // ---------------------------------------------------------------- community videos
 
 function Community() {
@@ -488,15 +582,16 @@ function ReportSheet({ reel, onClose }: { reel: CloudReel; onClose: () => void }
 
 function Make({ onWatch }: { onWatch: () => void }) {
   const c = useCloud();
-  const [mode, setMode] = useState<null | "record" | "upload">(null);
+  const [mode, setMode] = useState<null | "upload">(null);
   const [mineKey, setMineKey] = useState(0);
   return (
     <div className="grid gap-4">
+      <WisdawnEdits />
       <AiTeacher onWatch={onWatch} />
       <section className="glass grid gap-3 rounded-xl p-5">
         <div>
-          <h2 className="font-display text-h3 font-[700]">Make your own reel</h2>
-          <p className="text-small font-semibold text-fg-2">Teach something you know in under a minute. A teacher or Wisdawn checks every reel before others can see it.</p>
+          <h2 className="font-display text-h3 font-[700]">Upload a video you made</h2>
+          <p className="text-small font-semibold text-fg-2">Footage, screen recordings, drawings or experiments: no faces. A teacher or Wisdawn checks every reel before others can see it.</p>
         </div>
         {!c.configured ? (
           <p className="text-small font-semibold">The Wisdawn cloud is not connected on this site, so reels can&apos;t be posted here.</p>
@@ -506,15 +601,9 @@ function Make({ onWatch }: { onWatch: () => void }) {
             <CloudGroup />
           </>
         ) : mode ? (
-          <Maker mode={mode} uid={c.id} onClose={() => setMode(null)} onPosted={() => (setMode(null), setMineKey((k) => k + 1))} />
+          <Maker uid={c.id} onClose={() => setMode(null)} onPosted={() => (setMode(null), setMineKey((k) => k + 1))} />
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2">
-            <button type="button" onClick={() => setMode("record")} className="flex items-center gap-3 rounded-2xl bg-subtle p-4 text-left font-bold">
-              <span className="grid size-11 place-items-center rounded-full bg-[#e5484d] text-white">
-                <Camera className="size-5" aria-hidden />
-              </span>
-              Record with your camera
-            </button>
+          <div className="grid gap-2">
             <button type="button" onClick={() => setMode("upload")} className="flex items-center gap-3 rounded-2xl bg-subtle p-4 text-left font-bold">
               <span className="grid size-11 place-items-center rounded-full bg-brand text-white">
                 <Upload className="size-5" aria-hidden />
@@ -597,16 +686,11 @@ function AiTeacher({ onWatch }: { onWatch: () => void }) {
   );
 }
 
-function Maker({ mode, uid, onClose, onPosted }: { mode: "record" | "upload"; uid: string; onClose: () => void; onPosted: () => void }) {
+function Maker({ uid, onClose, onPosted }: { uid: string; onClose: () => void; onPosted: () => void }) {
   const s = useLearner();
   const child = audienceOf(s?.profile) === "child";
   const { toast } = useToast();
-  const live = useRef<HTMLVideoElement>(null);
-  const rec = useRef<MediaRecorder | null>(null);
-  const stream = useRef<MediaStream | null>(null);
   const [clip, setClip] = useState<{ blob: Blob; url: string; seconds: number } | null>(null);
-  const [recording, setRecording] = useState(false);
-  const [left, setLeft] = useState(60);
   const [err, setErr] = useState("");
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [meta, setMeta] = useState({ title: "", subject: "", description: "", classId: "" });
@@ -616,50 +700,9 @@ function Maker({ mode, uid, onClose, onPosted }: { mode: "record" | "upload"; ui
     void myClasses()
       .then(setClasses)
       .catch(() => {});
-    return () => {
-      stream.current?.getTracks().forEach((t) => t.stop());
-    };
   }, []);
   useEffect(() => () => (clip ? URL.revokeObjectURL(clip.url) : undefined), [clip]);
 
-  const openCamera = async () => {
-    try {
-      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 1280 } }, audio: true });
-      stream.current = st;
-      if (live.current) live.current.srcObject = st;
-      setErr("");
-    } catch {
-      setErr("Wisdawn can't use your camera or microphone. Allow them in your browser's site settings.");
-    }
-  };
-  const start = () => {
-    const st = stream.current;
-    if (!st) return;
-    const type = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
-    const r = new MediaRecorder(st, type ? { mimeType: type, videoBitsPerSecond: 2_500_000 } : undefined);
-    const parts: Blob[] = [];
-    const began = performance.now();
-    r.ondataavailable = (e) => e.data.size && parts.push(e.data);
-    r.onstop = () => {
-      const blob = new Blob(parts, { type: (r.mimeType || type || "video/webm").split(";")[0] });
-      setClip({ blob, url: URL.createObjectURL(blob), seconds: (performance.now() - began) / 1000 });
-      setRecording(false);
-      st.getTracks().forEach((t) => t.stop());
-      stream.current = null;
-    };
-    r.start(1000);
-    rec.current = r;
-    setRecording(true);
-    setLeft(60);
-    const tick = window.setInterval(() => {
-      const l = 60 - Math.floor((performance.now() - began) / 1000);
-      setLeft(l);
-      if (l <= 0 || r.state !== "recording") {
-        window.clearInterval(tick);
-        if (r.state === "recording") r.stop();
-      }
-    }, 250);
-  };
   const pick = (f: File | undefined) => {
     if (!f) return;
     if (!/^video\/(mp4|webm|quicktime)$/.test(f.type)) return setErr("Choose an MP4, WebM or MOV video.");
@@ -698,11 +741,6 @@ function Maker({ mode, uid, onClose, onPosted }: { mode: "record" | "upload"; ui
       <div className="relative mx-auto aspect-[9/16] w-full max-w-[280px] overflow-hidden rounded-3xl bg-[#13241c]">
         {clip ? (
           <video src={clip.url} controls playsInline className="absolute inset-0 size-full object-cover" />
-        ) : mode === "record" ? (
-          <>
-            <video ref={live} autoPlay muted playsInline className="absolute inset-0 size-full -scale-x-100 object-cover" />
-            {recording ? <span className="absolute left-3 top-3 rounded-full bg-[#e5484d] px-2.5 py-1 text-caption font-bold text-white">● {left}s</span> : null}
-          </>
         ) : (
           <label className="absolute inset-0 grid cursor-pointer place-items-center p-4 text-center text-white">
             <span className="grid gap-2">
@@ -715,24 +753,6 @@ function Maker({ mode, uid, onClose, onPosted }: { mode: "record" | "upload"; ui
         )}
       </div>
       <div className="grid content-start gap-2">
-        {mode === "record" && !clip ? (
-          <div className="flex flex-wrap gap-2">
-            {!recording ? (
-              <>
-                <button type="button" onClick={() => void openCamera()} className="h-11 rounded-xl bg-subtle px-4 font-bold">
-                  Turn on camera
-                </button>
-                <button type="button" onClick={start} className="h-11 rounded-xl bg-[#e5484d] px-4 font-bold text-white">
-                  Start recording
-                </button>
-              </>
-            ) : (
-              <button type="button" onClick={() => rec.current?.stop()} className="h-11 rounded-xl bg-[#e5484d] px-4 font-bold text-white">
-                Stop
-              </button>
-            )}
-          </div>
-        ) : null}
         {clip ? (
           <form
             className="grid gap-2"

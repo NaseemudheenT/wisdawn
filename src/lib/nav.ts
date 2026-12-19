@@ -1,4 +1,5 @@
 import {
+  Presentation,
   BarChart3,
   Bell,
   BookA,
@@ -118,6 +119,7 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/wis", label: "Wis", icon: AudioLines, description: "Your assistant: say “Hey Wis”" },
       { href: "/explore/ocean", label: "Ocean dive", icon: Waves, description: "Explore the deep in 3D" },
+      { href: "/board", label: "Smart board", icon: Presentation, description: "Write, draw and graph with a pen" },
       {
         href: "/stories",
         label: "Stories",
