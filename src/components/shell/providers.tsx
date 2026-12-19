@@ -12,6 +12,7 @@ import { LockScreen } from "@/components/account/lock-screen";
 import { SpeechBar } from "./speech-bar";
 import { PermissionSheet } from "./permission-sheet";
 import { LanguageSync } from "@/lib/i18n";
+import { CourseSwitch } from "./course-switch";
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
@@ -26,6 +27,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <SpeechBar />
       <PermissionSheet />
       <LanguageSync />
+      <CourseSwitch />
       <LockScreen />
     </ToastProvider>
   );

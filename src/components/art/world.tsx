@@ -2,8 +2,9 @@
 
 import { WaterCanvas } from "./water";
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
-import { courseFor, type Scene } from "@/lib/courses";
+import { type Scene } from "@/lib/courses";
+import { Agra, Cairo, Delhi, Dubai, Kochi, NewYork, Rome, Sydney, Tokyo } from "./world-places";
+import { useActiveCourse } from "@/lib/active-course";
 import { useScene } from "@/lib/scene-pref";
 import { RiverLife } from "./river-life";
 import { Embankment } from "./street";
@@ -794,6 +795,15 @@ const DRAW: Record<Scene, (p: { id: string }) => ReactNode> = {
   edinburgh: Edinburgh,
   oxford: Oxford,
   cambridge: Cambridge,
+  delhi: Delhi,
+  agra: Agra,
+  kochi: Kochi,
+  newyork: NewYork,
+  dubai: Dubai,
+  tokyo: Tokyo,
+  sydney: Sydney,
+  cairo: Cairo,
+  rome: Rome,
 };
 
 /**
@@ -944,7 +954,7 @@ export function World() {
   useTowerClock();
   // The place follows the course (London for English, the royal castle for Chess), unless a city
   // was chosen in the Control Center.
-  const course = courseFor(usePathname());
+  const course = useActiveCourse();
   const choice = useScene(course.id);
   const place = choice === "auto" ? course.scene : choice;
   return (

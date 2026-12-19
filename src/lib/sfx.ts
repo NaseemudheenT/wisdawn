@@ -1,6 +1,7 @@
 "use client";
 
 import { readLearner } from "./learner-store";
+import { chosenOutput } from "./audio-devices";
 
 /**
  * Learning sounds only: right and wrong answers, finishing a lesson, a level up, chess moves. They are made with
@@ -23,10 +24,20 @@ function audio() {
     master.gain.value = 1.35;
     comp.connect(master).connect(ctx.destination);
     out = comp;
+    // Learning sounds go to the output chosen in the Control Center, where the browser can route sound.
+    applySink(chosenOutput());
   }
   if (ctx.state === "suspended" || (ctx.state as string) === "interrupted") void ctx.resume();
   return ctx;
 }
+
+type SinkCtx = AudioContext & { setSinkId?: (id: string) => Promise<void> };
+function applySink(id: string) {
+  const c = ctx as SinkCtx | null;
+  if (!c?.setSinkId) return;
+  void c.setSinkId(id === "default" ? "" : id).catch(() => {});
+}
+if (typeof window !== "undefined") window.addEventListener("wisdawn:sink", (e) => applySink(String((e as CustomEvent).detail)));
 
 function tone(freq: number, start: number, dur: number, type: OscillatorType = "sine", gain = 0.12, slideTo?: number) {
   if (!ctx) return;

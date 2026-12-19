@@ -16,8 +16,8 @@ import {
 import { MENU_KEY, setPref, usePref } from "@/lib/prefs";
 import { CreditIcon, StreakIcon, XpIcon } from "@/components/art/symbols";
 import { cn } from "@/lib/cn";
-import { courseFor } from "@/lib/courses";
-import { addCourse, courseHome, myCourses, otherCourses } from "@/lib/my-courses";
+import { myCourses, otherCourses } from "@/lib/my-courses";
+import { learnHref, switchCourse, useActiveCourse } from "@/lib/active-course";
 import { isActive, primaryNav, secondaryNav, sidebarNav } from "@/lib/nav";
 import { useLearner } from "@/lib/learner-store";
 import {
@@ -93,11 +93,14 @@ function useNavLabel() {
 }
 
 /** Wisdawn grows course by course: English first, then more languages, chess and coding. */
-function CourseSwitcher() {
+/**
+ * The course switcher in the menu panel. `mini` is the slim menu: a round flag button whose list opens to the
+ * side. Choosing a course switches the whole app to it (with the course-change transition).
+ */
+function CourseSwitcher({ mini = false, below = false, onPick }: { mini?: boolean; below?: boolean; onPick?: () => void }) {
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
-  const current = courseFor(usePathname());
-  const router = useRouter();
+  const current = useActiveCourse();
   const learner = useLearner();
   const mine = myCourses(learner?.profile);
   const others = otherCourses(learner?.profile);
@@ -116,12 +119,28 @@ function CourseSwitcher() {
     };
   }, [open]);
   return (
-    <div ref={ref} className="relative mb-5">
+    <div ref={ref} className={cn("relative", mini ? "mb-3 flex justify-center" : "mb-5")}>
+      {mini ? (
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-haspopup="menu"
+          aria-label={`Course: ${current.name}. Change course`}
+          title={`Course: ${current.name}`}
+          className="dock-item grid size-11 place-items-center rounded-full border-2 border-line bg-subtle text-[20px] transition-transform hover:scale-105 active:scale-95"
+        >
+          <span className="mag-icon" aria-hidden>
+            {current.flag}
+          </span>
+        </button>
+      ) : (
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="menu"
+        aria-label={`Course: ${current.name}. Change course`}
         className="flex h-12 w-full items-center gap-3 rounded-xl border-2 border-line bg-subtle px-3 text-left transition-colors hover:border-line-strong"
       >
         <span className="text-xl" aria-hidden>
@@ -141,20 +160,28 @@ function CourseSwitcher() {
           aria-hidden
         />
       </button>
+      )}
       {open ? (
         <div
           role="menu"
-          className="absolute inset-x-0 top-[calc(100%+6px)] z-50 animate-rise overflow-hidden rounded-xl border border-line-strong bg-elevated p-1.5 shadow-float"
+          className={cn(
+            "absolute z-50 animate-rise overflow-hidden rounded-xl border border-line-strong bg-elevated p-1.5 shadow-float",
+            mini ? "left-[calc(100%+10px)] top-0 w-64" : below ? "inset-x-0 top-[calc(100%+6px)]" : "inset-x-0 top-[calc(100%+6px)]",
+          )}
         >
           <p className="px-2.5 pb-1 pt-1.5 text-caption font-bold text-fg-3">My courses</p>
           {mine.map((c) => (
-            <Link
+            <button
               key={c.id}
-              href={courseHome(c)}
+              type="button"
               role="menuitem"
               aria-current={c.id === current.id || undefined}
-              onClick={() => setOpen(false)}
-              className={cn("flex items-center gap-3 rounded-lg px-2.5 py-2", c.id === current.id ? "bg-ink-soft" : "hover:bg-subtle")}
+              onClick={() => {
+                setOpen(false);
+                onPick?.();
+                if (c.id !== current.id) switchCourse(c.id);
+              }}
+              className={cn("flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left", c.id === current.id ? "bg-ink-soft" : "hover:bg-subtle")}
             >
               <span className="text-xl" aria-hidden>
                 {c.flag}
@@ -164,7 +191,7 @@ function CourseSwitcher() {
                 <span className="block text-caption font-semibold text-fg-2">{c.note}</span>
               </span>
               {c.id === current.id ? <Check className="size-4 text-ink" strokeWidth={3} aria-hidden /> : null}
-            </Link>
+            </button>
           ))}
           {others.length ? (
             <>
@@ -187,10 +214,10 @@ function CourseSwitcher() {
                       type="button"
                       role="menuitem"
                       onClick={() => {
-                        addCourse(c.id);
                         setOpen(false);
                         setAdding(false);
-                        router.push(courseHome(c));
+                        onPick?.();
+                        switchCourse(c.id);
                       }}
                       className="flex w-full animate-rise items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-subtle"
                     >
@@ -259,6 +286,9 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
       size="lg"
     >
       <div className="space-y-5 pb-2">
+        <div className="lg:hidden">
+          <CourseSwitcher below onPick={onClose} />
+        </div>
         {secondaryNav.map((g, gi) => (
           <div key={g.group}>
             <p className="menu-tile mb-2 text-small font-bold text-fg-3" style={{ "--i": gi * 4 } as CSSProperties}>
@@ -411,6 +441,7 @@ function Sidebar({ onMore }: { onMore: () => void }) {
   const full = open;
   const { nav, marker } = useDockIndicator(`${pathname}|${full}`);
   const label = useNavLabel();
+  const course = useActiveCourse();
   useMagnify(nav, !full);
   const item =
     "dock-item flex h-10 shrink-0 items-center gap-3 whitespace-nowrap text-body font-semibold transition-colors";
@@ -444,7 +475,9 @@ function Sidebar({ onMore }: { onMore: () => void }) {
           <div className="animate-[fade-in_0.25s_ease-out]">
             <CourseSwitcher />
           </div>
-        ) : null}
+        ) : (
+          <CourseSwitcher mini />
+        )}
         <nav
           ref={nav}
           aria-label="Main"
@@ -455,12 +488,13 @@ function Sidebar({ onMore }: { onMore: () => void }) {
         >
           <span ref={marker} className="dock-indicator" aria-hidden />
           {sidebarNav.map((n, i) => {
-            const active = isActive(pathname, n.href);
+            const href = n.href === "/learn" ? learnHref(course) : n.href;
+            const active = isActive(pathname, href);
             const Icon = n.icon;
             return (
               <Link
                 key={n.href}
-                href={n.href}
+                href={href}
                 data-mag
                 onClick={bounce}
                 aria-current={active ? "page" : undefined}
@@ -637,16 +671,19 @@ function TopBar({ onMore, dashboard }: { onMore: () => void; dashboard: boolean 
           </Link>
           <SearchPill open={searchOpen} setOpen={setSearchOpen} />
         </div>
-        {/* Home keeps the island in the top bar; on every other page it lives inside the side Control Center. */}
-        {dashboard ? (
-          <div className="island-wrap flex">
-            <DynamicIsland />
-          </div>
-        ) : null}
+        <div className="island-wrap flex">
+          <DynamicIsland />
+        </div>
         <div className="island-side island-right">
           <StatPills className="hidden md:flex" />
           <ThemeToggle className="hidden sm:block" />
-          {dashboard ? <ControlCenter /> : null}
+        </div>
+        {/* The Control Center keeps its place in the top bar. On feature pages, when the bar folds while
+            scrolling, it stays and joins the island as its second bubble; on Home it folds away with the rest. */}
+        <div className={cn("cc-slot", dashboard ? "cc-slot-fold" : compact && "cc-slot-merged")}>
+          <ControlCenter merged={!dashboard && compact} />
+        </div>
+        <div className="island-side island-right island-right-b">
           <Link
             href="/notifications"
             className="dock-icon"
@@ -696,6 +733,7 @@ function BottomNav() {
   const pathname = usePathname();
   const { nav, marker } = useDockIndicator(pathname);
   const label = useNavLabel();
+  const course = useActiveCourse();
   return (
     <nav
       ref={nav}
@@ -704,12 +742,13 @@ function BottomNav() {
     >
       <span ref={marker} className="dock-indicator" aria-hidden />
       {primaryNav.map((item) => {
-        const active = isActive(pathname, item.href);
+        const href = item.href === "/learn" ? learnHref(course) : item.href;
+        const active = isActive(pathname, href);
         const Icon = item.icon;
         return (
           <Link
             key={item.href}
-            href={item.href}
+            href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
               "dock-item flex min-h-[50px] flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[10.5px] font-bold leading-tight transition-colors",
@@ -748,7 +787,6 @@ export function AppShell({
       <Sidebar onMore={() => setMore(true)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar onMore={() => setMore(true)} dashboard={dashboard} />
-        {dashboard ? null : <ControlCenter placement="side" />}
         <main
           id="main"
           className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-14 lg:pt-8"

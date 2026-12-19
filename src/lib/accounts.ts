@@ -352,6 +352,18 @@ export async function signInWithFaceId(accountId: string) {
   return true;
 }
 
+/** Open an account that has just been recognised (camera face sign-in): switch to it and mark it unlocked. */
+export function enterAccount(accountId: string) {
+  if (accountId !== currentAccountId()) {
+    saveCurrentSlot();
+    const data = localStorage.getItem(slot(accountId));
+    if (data) localStorage.setItem(LEARNER, data);
+    localStorage.setItem(CURRENT, accountId);
+  }
+  sessionStorage.setItem(`wisdawn-unlocked-${accountId}`, "1");
+  emit();
+}
+
 /** Any account here locked with Face ID or a passkey. */
 export function anyLock() {
   try {

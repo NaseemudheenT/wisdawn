@@ -29,10 +29,11 @@ function readChoice(): PlanCourseId {
  * the lessons laid out over the coming days at your own pace, and the ladder of units that builds
  * your foundation. It moves on by itself as lessons are finished, so it is new every day.
  */
-export function LearningPlan({ s }: { s: LearnerState }) {
-  // Only the learner's own courses, main course first (the Duolingo way).
+export function LearningPlan({ s, courseId }: { s: LearnerState; courseId?: string }) {
+  // Only the learner's own courses, the active course first (the Duolingo way).
   const mine = myCourseIds(s.profile).map((c) => PLAN_ID[c]).filter(Boolean);
   const [picked, setId] = useState<PlanCourseId>(() => {
+    if (courseId && PLAN_ID[courseId]) return PLAN_ID[courseId];
     const saved = readChoice();
     return mine.includes(saved) ? saved : (mine[0] ?? "english");
   });

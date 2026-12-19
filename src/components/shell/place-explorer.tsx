@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, MapPin, Sparkles, Stamp, X } from "lucide-react";
-import { courseFor, courses, type Scene } from "@/lib/courses";
-import { SCENE_INFO, SCENE_STORY, SCENES_BY_COURSE, setLife, setScene, stampVisited, useLife, useScene, useVisited } from "@/lib/scene-pref";
-import { addCourse, courseHome, myCourseIds } from "@/lib/my-courses";
+import { courses, type Course, type Scene } from "@/lib/courses";
+import { useActiveCourse, switchCourse } from "@/lib/active-course";
+import { SCENE_INFO, SCENE_STORY, SCENES_BY_COURSE, WORLD_SCENES, setLife, setScene, stampVisited, useLife, useScene, useVisited } from "@/lib/scene-pref";
+import { addCourse, myCourseIds } from "@/lib/my-courses";
 import { useLearner } from "@/lib/learner-store";
 import { useTheme } from "./preview";
 import { cn } from "@/lib/cn";
@@ -16,10 +16,22 @@ import { cn } from "@/lib/cn";
  * the moment a place is chosen, a short "arrival" plays, and each visit stamps the learner's passport.
  * Places of courses the learner has not chosen can be unlocked by adding that course.
  */
+const SCENE_COUNTRY: Partial<Record<Scene, string>> = {
+  delhi: "india",
+  agra: "india",
+  kochi: "india",
+  newyork: "united states",
+  dubai: "emirates",
+  tokyo: "japan",
+  sydney: "australia",
+  cairo: "egypt",
+  rome: "italy",
+};
+
+const WORLD: Course = { id: "world", flag: "🌍", name: "Around the world", note: "Real places and their landmarks", live: true, scene: "delhi", country: "World" };
+
 export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const current = courseFor(pathname);
+  const current = useActiveCourse();
   const s = useLearner();
   const mine = myCourseIds(s?.profile);
   const choice = useScene(current.id);
@@ -43,8 +55,23 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
     .filter((c) => c.live)
     .sort((a, b) => Number(!mine.includes(a.id)) - Number(!mine.includes(b.id)) || Number(b.id === current.id) - Number(a.id === current.id))
     .map((c) => ({ course: c, places: SCENES_BY_COURSE[c.id] ?? [c.scene], unlocked: mine.includes(c.id) }));
+  // Around the world: real countries and their landmarks, open to every course (the lessons stay the same).
+  // The learner's own country comes first.
+  const home = (s?.profile?.country ?? "").toLowerCase();
+  const worldOrder = [...WORLD_SCENES].sort((a, b) => Number(!home.includes(SCENE_COUNTRY[a] ?? "~")) - Number(!home.includes(SCENE_COUNTRY[b] ?? "~")));
+  groups.splice(1, 0, { course: WORLD, places: worldOrder, unlocked: true });
 
   const visit = (place: Scene, courseId: string) => {
+    if (courseId === "world") {
+      setScene(current.id, place);
+      stampVisited(place);
+      setArrive(place);
+      window.setTimeout(() => {
+        setArrive(null);
+        onClose();
+      }, 1500);
+      return;
+    }
     const c = courses.find((x) => x.id === courseId)!;
     if (!mine.includes(courseId)) addCourse(courseId);
     setScene(courseId, place === c.scene ? "auto" : place);
@@ -53,7 +80,7 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
     window.setTimeout(() => {
       setArrive(null);
       onClose();
-      if (courseId !== current.id) router.push(courseHome(c));
+      if (courseId !== current.id) switchCourse(c.id);
     }, 1500);
   };
 
@@ -118,7 +145,7 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
                   </h3>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {places.map((p, i) => {
-                      const isHere = p === here && course.id === current.id;
+                      const isHere = p === here && (course.id === current.id || course.id === "world");
                       const stamped = visited.includes(p);
                       return (
                         <motion.button
@@ -144,6 +171,9 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
                             <span className="absolute bottom-2 left-3 text-[44px] leading-none drop-shadow-[0_4px_10px_rgb(0_0_0/0.3)] transition-transform duration-300 group-hover:scale-110" aria-hidden>
                               {SCENE_INFO[p].icon}
                             </span>
+                            {course.id === "world" && home.includes(SCENE_COUNTRY[p] ?? "~") ? (
+                              <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-bold text-[#1c1f5e]">Your country</span>
+                            ) : null}
                             {stamped ? (
                               <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-bold text-[#1c1f5e]">
                                 <Stamp className="size-3" aria-hidden />

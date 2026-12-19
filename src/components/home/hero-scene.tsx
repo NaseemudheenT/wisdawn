@@ -2,15 +2,26 @@
 
 import { useId } from "react";
 import { useTheme } from "@/components/shell/preview";
+import { PlaceSkyline } from "@/components/art/world";
+import type { Scene } from "@/lib/courses";
 
 /**
  * The picture in the greeting card: a London riverside painted for the time of day, different
  * from the page's own sky. Morning mist over Tower Bridge, a bright noon at Westminster, sunset
  * behind St Paul's, and the full moon over the London Eye at night.
  */
-export function HeroScene() {
+export function HeroScene({ place = "london" }: { place?: Scene }) {
   const { phase } = useTheme();
   const id = useId().replace(/:/g, "");
+  // Other courses' places: their own skyline under Wisdawn's sky for the time of day.
+  if (place !== "london")
+    return (
+      <div className={`absolute inset-0 cc-sky-${phase}`}>
+        <div className="absolute inset-x-0 bottom-0 h-[80%] [--w-far:rgb(120_110_170/0.55)] [--w-mid:rgb(98_88_150/0.75)] [--w-near:rgb(70_60_120/0.9)]">
+          <PlaceSkyline place={place} className="block h-full w-full" />
+        </div>
+      </div>
+    );
   return (
     <svg viewBox="0 0 800 360" preserveAspectRatio="xMaxYMax slice" className="absolute inset-0 size-full" aria-hidden>
       <defs>

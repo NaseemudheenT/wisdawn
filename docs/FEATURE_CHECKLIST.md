@@ -270,3 +270,11 @@ Design and animation (25)
 - [ ] Phase 10: human-style guide characters, house ads, avatar and scan code polish
 - [ ] Phase 11: server-checked rewards, teacher, class and guardian views (live classrooms and payments need accounts)
 - [ ] Phase 12: accessibility pass, browser tests, launch
+
+## 19 Dec 2026
+
+- [x] Island and Control Center back in the top bar; on feature pages they join when the bar folds on scroll
+- [x] Switching course moves the whole app (Home, Learn, Practice, sessions, background) with a course-change transition
+- [x] Headphones and speakers in the Control Center; island alerts; read-aloud pauses when headphones come off
+- [x] Automatic sign-in on return; camera face sign-in with permission, blink check, kept on the device
+- [x] Around the world: nine real places with their landmarks
