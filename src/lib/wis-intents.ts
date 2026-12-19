@@ -1,0 +1,145 @@
+/**
+ * Wis, Wisdawn's assistant: understanding what someone asked. This part is pure (no browser APIs) so it can be
+ * tested: it turns a sentence into an action. Questions it can't act on go to Wisdawn AI, or to an encyclopedia
+ * summary when the AI isn't switched on.
+ */
+import { courses } from "./courses";
+import { APP_LANGUAGES } from "./languages";
+
+export type WisAction =
+  | { kind: "time"; zone?: string; city?: string }
+  | { kind: "date" }
+  | { kind: "go"; href: string; label: string }
+  | { kind: "phase"; to: "morning" | "day" | "evening" | "night" | "auto" | "light" | "dark" }
+  | { kind: "course"; id: string; name: string }
+  | { kind: "language"; code: string; name: string }
+  | { kind: "music"; on: boolean }
+  | { kind: "focus"; minutes: number }
+  | { kind: "stop-focus" }
+  | { kind: "help" }
+  | { kind: "bye" }
+  | { kind: "ask"; question: string; topic?: string };
+
+const PLACES: { words: RegExp; href: string; label: string }[] = [
+  { words: /\b(home|dashboard|start page)\b/, href: "/home", label: "Home" },
+  { words: /\b(learn|lessons?|my course)\b/, href: "/learn", label: "Learn" },
+  { words: /\b(all courses|courses|course list|catalog(ue)?)\b/, href: "/courses", label: "Courses" },
+  { words: /\bpractis?ce\b/, href: "/practice", label: "Practice" },
+  { words: /\b(live class|video call|meeting|meet)\b/, href: "/live", label: "Live class" },
+  { words: /\b(classes|classroom|my class)\b/, href: "/classes", label: "Classes" },
+  { words: /\b(reels?|shorts|videos?)\b/, href: "/reels", label: "Reels" },
+  { words: /\b(library|books?|reading|read)\b/, href: "/books", label: "Library" },
+  { words: /\b(ocean dive|ocean|deep sea|under ?water|dive)\b/, href: "/explore/ocean", label: "Ocean dive" },
+  { words: /\b(smart ?board|white ?board|board)\b/, href: "/board", label: "Smart board" },
+  { words: /\b(settings|preferences)\b/, href: "/settings", label: "Settings" },
+  { words: /\b(profile|my account|account)\b/, href: "/profile", label: "Profile" },
+  { words: /\bfriends?\b/, href: "/friends", label: "Friends" },
+  { words: /\bnotifications?\b/, href: "/notifications", label: "Notifications" },
+  { words: /\bcertificates?\b/, href: "/certificates", label: "Certificates" },
+  { words: /\btranscript\b/, href: "/transcript", label: "Transcript" },
+  { words: /\b(dictionary|meaning of words)\b/, href: "/dictionary", label: "Dictionary" },
+  { words: /\b(notebook|notes)\b/, href: "/notebook", label: "Notebook" },
+  { words: /\b(shop|rewards|store)\b/, href: "/rewards", label: "Shop" },
+  { words: /\b(premium|royal|subscription|plans?)\b/, href: "/royal", label: "Wisdawn Royal" },
+  { words: /\b(missions?|quests?)\b/, href: "/quests", label: "Missions" },
+  { words: /\b(achievements?|badges?)\b/, href: "/achievements", label: "Achievements" },
+  { words: /\b(progress|stats|statistics)\b/, href: "/profile/stats", label: "Progress" },
+  { words: /\b(wisdawn ai|ai chat|assistant page)\b/, href: "/assistant", label: "Wisdawn AI" },
+  { words: /\b(verify|check a certificate)\b/, href: "/verify", label: "Certificate check" },
+];
+
+/** Cities people ask the time in, with their time zones. */
+export const CITY_ZONES: Record<string, string> = {
+  london: "Europe/London", paris: "Europe/Paris", madrid: "Europe/Madrid", rome: "Europe/Rome", berlin: "Europe/Berlin",
+  dubai: "Asia/Dubai", "abu dhabi": "Asia/Dubai", riyadh: "Asia/Riyadh", cairo: "Africa/Cairo", nairobi: "Africa/Nairobi", lagos: "Africa/Lagos",
+  delhi: "Asia/Kolkata", "new delhi": "Asia/Kolkata", mumbai: "Asia/Kolkata", kochi: "Asia/Kolkata", india: "Asia/Kolkata", bangalore: "Asia/Kolkata", chennai: "Asia/Kolkata",
+  karachi: "Asia/Karachi", dhaka: "Asia/Dhaka", singapore: "Asia/Singapore", jakarta: "Asia/Jakarta", "kuala lumpur": "Asia/Kuala_Lumpur",
+  tokyo: "Asia/Tokyo", seoul: "Asia/Seoul", beijing: "Asia/Shanghai", shanghai: "Asia/Shanghai", "hong kong": "Asia/Hong_Kong",
+  sydney: "Australia/Sydney", melbourne: "Australia/Melbourne", auckland: "Pacific/Auckland",
+  "new york": "America/New_York", washington: "America/New_York", toronto: "America/Toronto", chicago: "America/Chicago",
+  "los angeles": "America/Los_Angeles", "san francisco": "America/Los_Angeles", "mexico city": "America/Mexico_City", "sao paulo": "America/Sao_Paulo", moscow: "Europe/Moscow", istanbul: "Europe/Istanbul",
+};
+
+const COURSE_WORDS: Record<string, string> = { python: "coding", programming: "coding", code: "coding", finance: "money", ocean: "oceans", sea: "oceans", ai: "technology", tech: "technology", health: "body", earth: "climate", society: "civics", law: "civics", logic: "thinking" };
+
+/** Remove the wake word and polite filler. */
+export function cleanCommand(raw: string) {
+  return raw
+    .toLowerCase()
+    .replace(/[“”"'’]/g, "")
+    .replace(/^\s*(hey|hi|ok|okay|hello)?\s*,?\s*(wis|wiz|whiz|wisdawn)\b[\s,!.]*/i, "")
+    .replace(/\b(please|can you|could you|would you|for me|now)\b/g, " ")
+    .replace(/[?!.]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function understand(raw: string): WisAction {
+  const t = cleanCommand(raw);
+  if (!t) return { kind: "help" };
+  if (/^(bye|goodbye|close|dismiss|stop listening|thank you|thanks)$/.test(t)) return { kind: "bye" };
+  if (/\b(what can you do|help|how do (i|you) use)\b/.test(t)) return { kind: "help" };
+
+  // Time and date
+  const inCity = /\btime\b.*\bin ([a-z ]+)$/.exec(t);
+  if (inCity) {
+    const city = inCity[1].trim();
+    if (CITY_ZONES[city]) return { kind: "time", zone: CITY_ZONES[city], city };
+  }
+  if (/\b(what('?s| is) the time|what time is it|current time|time now|^time$)\b/.test(t)) return { kind: "time" };
+  if (/\b(what('?s| is) (the |today'?s )?date|what day is (it|today)|today'?s date|^date$)\b/.test(t)) return { kind: "date" };
+
+  // Time of day and appearance
+  const phaseWord = /\b(morning|noon|afternoon|daytime|day|evening|sunset|night|dark|light|auto(matic)?)\b/.exec(t)?.[1];
+  if (phaseWord && (/\b(turn|make|switch|change|set|go|put)\b/.test(t) || /^(morning|evening|night|sunset|dark mode|light mode)$/.test(t)) && !/\b(course|language)\b/.test(t)) {
+    const to = /morning/.test(phaseWord) ? "morning" : /(noon|afternoon|daytime|^day$)/.test(phaseWord) ? "day" : /(evening|sunset)/.test(phaseWord) ? "evening" : phaseWord === "night" ? "night" : phaseWord === "dark" ? "dark" : phaseWord === "light" ? "light" : "auto";
+    return { kind: "phase", to };
+  }
+
+  // Music and focus
+  if (/\b(play|start|turn on)\b.*\b(music|calm sounds?|ambient)\b/.test(t)) return { kind: "music", on: true };
+  if (/\b(stop|pause|turn off)\b.*\b(music|sounds?|ambient)\b/.test(t)) return { kind: "music", on: false };
+  const focus = /\b(start|begin)?\s*(a )?focus( timer| session)?( for)? ?(\d+)?/.exec(t);
+  if (/\bfocus\b/.test(t) && !/\bstop\b/.test(t) && focus) return { kind: "focus", minutes: Math.max(1, Math.min(120, Number(focus[5] ?? 25))) };
+  if (/\bstop\b.*\b(focus|timer)\b/.test(t)) return { kind: "stop-focus" };
+
+  // Interface language
+  const lang = /\b(change|set|switch)\b.*\blanguage\b.*\bto ([a-z]+)/.exec(t) ?? /\b(speak|use) ([a-z]+)( language)?$/.exec(t);
+  if (lang) {
+    const name = lang[2];
+    const l = APP_LANGUAGES.find((x) => x.english.toLowerCase() === name || x.code === name);
+    if (l) return { kind: "language", code: l.code, name: l.english };
+  }
+
+  // Courses
+  const ct = t.replace(/\s+course$/, "");
+  const course = /\b(?:switch|change|start|open|go|move|take me|begin)\b(?: to)?(?: the)? ([a-z& ]+)$/.exec(ct) ?? /\b(?:learn|study) ([a-z& ]+)$/.exec(ct);
+  if (course && (/\b(course|switch|change|learn|study|start|begin)\b/.test(t))) {
+    const words = course[1].trim();
+    const id = COURSE_WORDS[words] ?? COURSE_WORDS[words.split(" ")[0]] ?? words;
+    const c = courses.find((x) => x.live && (x.id === id || x.name.toLowerCase() === id || x.name.toLowerCase().startsWith(id.split(" ")[0])));
+    if (c) return { kind: "course", id: c.id, name: c.name };
+  }
+
+  // Going somewhere in the app
+  if (/\b(go to|open|show( me)?|take me to|navigate to|bring up|launch)\b/.test(t)) {
+    const where = PLACES.find((p) => p.words.test(t));
+    if (where) return { kind: "go", href: where.href, label: where.label };
+    const c = courses.find((x) => x.live && t.includes(x.name.toLowerCase().split(" ")[0]));
+    if (c) return { kind: "course", id: c.id, name: c.name };
+  }
+
+  // Anything else is a question
+  const topic = /^(what|who|where) (is|are|was|were) (an? |the )?(.+)$/.exec(t)?.[4] ?? /^(tell me about|explain|define|teach me about|teach me) (an? |the )?(.+)$/.exec(t)?.[3];
+  return { kind: "ask", question: raw.replace(/^\s*(hey\s+)?(wis|wisdawn)\b[\s,]*/i, "").trim(), topic: topic?.trim() };
+}
+
+export function formatTime(now: Date, zone?: string, locale = "en-GB") {
+  return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", hour12: locale.startsWith("en"), timeZone: zone }).format(now);
+}
+export function formatDate(now: Date, locale = "en-GB") {
+  return new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(now);
+}
+
+export const WIS_HELP =
+  "I can take you anywhere in Wisdawn (\"go to reels\"), switch your course (\"switch to French\"), change the time of day (\"turn into evening\"), tell you the time anywhere (\"time in Tokyo\") and the date, play calm music, start a focus timer, change the app language, and answer questions about almost anything.";
