@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as RPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Copy, Hand, LogOut, MessageSquare, Mic, MicOff, MonitorUp, PenLine, Send, ShieldCheck, Users, Video, VideoOff, VolumeX, X } from "lucide-react";
+import { BarChart3, Captions, Copy, Download, Hand, Lock, LogOut, MessageSquare, Mic, MicOff, MonitorUp, MoreHorizontal, NotebookPen, PenLine, Send, ShieldCheck, Smile, Split, Unlock, Users, Video, VideoOff, VolumeX, X } from "lucide-react";
+import { SmartBoard } from "@/components/board/smart-board";
 import { readLearner } from "@/lib/learner-store";
 import { chosenOutput } from "@/lib/audio-devices";
-import { cleanRoom, LiveSession, MAX_PEOPLE, newRoomCode, validRoom, type LiveState, type PeerView, type Stroke } from "@/lib/live-room";
+import { cleanRoom, LiveSession, MAX_PEOPLE, newRoomCode, validRoom, type LiveState, type PeerView, REACTIONS } from "@/lib/live-room";
 import { useToast } from "@/components/ui/overlays";
 import { cn } from "@/lib/cn";
 import { clearActivity, islandNotice, setActivity } from "@/lib/live-activity";
@@ -189,8 +190,13 @@ function Ended({ st }: { st: LiveState }) {
 
 function Room({ session, st, title }: { session: LiveSession; st: LiveState; title: string }) {
   const { toast } = useToast();
-  const [panel, setPanel] = useState<null | "chat" | "people">(null);
+  const [panel, setPanel] = useState<null | "chat" | "people" | "notes" | "poll">(null);
   const [board, setBoard] = useState(false);
+  const [reactOpen, setReactOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [capOn, setCapOn] = useState(false);
+  const [now, setNow] = useState(0);
+  const recorder = useRef<{ rec: MediaRecorder; streams: MediaStream[]; ctx: AudioContext } | null>(null);
   const [seen, setSeen] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -205,7 +211,100 @@ function Room({ session, st, title }: { session: LiveSession; st: LiveState; tit
     setActivity({ id: "live-class", icon: "🔴", title: title || "Live class", detail: `${people} ${people === 1 ? "person" : "people"} · ${clock}${st.me.mic ? "" : " · muted"}`, href: `/live?room=${st.room}`, priority: 3 });
   }, [title, people, clock, st.me.mic, st.room]);
   useEffect(() => () => clearActivity("live-class"), []);
-  const openPanel = (p: "chat" | "people") => {
+  // clock for reactions, captions and breakout timers
+  useEffect(() => {
+    const i = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(i);
+  }, []);
+  // back from a breakout room when time is up
+  useEffect(() => {
+    if (st.breakout && now > st.breakout.until) void session.returnFromBreakout();
+  }, [now, st.breakout, session]);
+  // live captions from my microphone
+  useEffect(() => {
+    if (!capOn) return;
+    const C = (window as unknown as { SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => SpeechRec }).webkitSpeechRecognition;
+    if (!C) {
+      toast({ title: "Live captions need Chrome or Edge", tone: "warn" });
+      const t = window.setTimeout(() => setCapOn(false), 0);
+      return () => window.clearTimeout(t);
+    }
+    let stop = false;
+    let r: SpeechRec | null = null;
+    const run = () => {
+      if (stop) return;
+      r = new C();
+      r.continuous = true;
+      r.interimResults = true;
+      r.lang = navigator.language || "en-GB";
+      r.onresult = (e) => {
+        const res = e.results[e.results.length - 1];
+        session.caption(res[0].transcript, res.isFinal);
+      };
+      r.onend = () => !stop && window.setTimeout(run, 300);
+      try {
+        r.start();
+      } catch {}
+    };
+    run();
+    return () => {
+      stop = true;
+      r?.abort();
+    };
+  }, [capOn, session, toast]);
+  const startRecording = async () => {
+    try {
+      const screen = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true, preferCurrentTab: true } as DisplayMediaStreamOptions);
+      const ctx = new AudioContext();
+      const dest = ctx.createMediaStreamDestination();
+      const add = (ms: MediaStream) => ms.getAudioTracks().length && ctx.createMediaStreamSource(new MediaStream(ms.getAudioTracks())).connect(dest);
+      add(screen);
+      if (st.local) add(st.local);
+      st.peers.forEach((p) => add(p.stream));
+      const mix = new MediaStream([...screen.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+      const type = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
+      const rec = new MediaRecorder(mix, type ? { mimeType: type } : undefined);
+      const parts: Blob[] = [];
+      rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
+      rec.onstop = () => {
+        const url = URL.createObjectURL(new Blob(parts, { type: "video/webm" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${title || "Live class"} recording.webm`.replace(/[^\p{L}\p{N} ._-]/gu, "");
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+      };
+      screen.getVideoTracks()[0].onended = () => stopRecording();
+      rec.start(1000);
+      recorder.current = { rec, streams: [screen], ctx };
+      session.setRecording(true);
+    } catch {
+      toast({ title: "Recording didn't start", body: "Choose this tab in the screen picker to record the class.", tone: "warn" });
+    }
+  };
+  const stopRecording = () => {
+    const r = recorder.current;
+    if (!r) return;
+    recorder.current = null;
+    if (r.rec.state !== "inactive") r.rec.stop();
+    r.streams.forEach((x) => x.getTracks().forEach((t) => t.stop()));
+    void r.ctx.close();
+    session.setRecording(false);
+  };
+  const exportAttendance = () => {
+    const rows = [["Name", "Joined", "Left"], ...st.attendance.map((a) => [a.name, new Date(a.joined).toLocaleString(), a.left ? new Date(a.left).toLocaleString() : "still in class"])];
+    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = `${title || "Live class"} attendance.csv`.replace(/[^\p{L}\p{N} ._-]/gu, "");
+    a.click();
+  };
+  const canMic = st.me.host || st.perms.unmute || st.me.mic;
+  const canShareNow = st.me.host || st.perms.share;
+  const freshReactions = st.reactions.filter((r) => now - r.at < 3200);
+  const liveCaps = Object.entries(st.captions).filter(([, c]) => now - c.at < 5000);
+  const nameOf = (id: string) => (id === st.me.id ? "You" : (st.peers.find((p) => p.id === id)?.name ?? "Someone"));
+  const openPanel = (p: "chat" | "people" | "notes" | "poll") => {
     setSeen(st.chat.length);
     setPanel(panel === p ? null : p);
   };
@@ -230,8 +329,22 @@ function Room({ session, st, title }: { session: LiveSession; st: LiveState; tit
         <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/12 px-3 text-small font-bold">
           <Users className="size-4" aria-hidden /> {tiles.length}
         </span>
+        {st.recording ? <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#e5484d] px-3 text-small font-bold" role="status">● Recording</span> : null}
+        {st.locked ? <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/12 px-3 text-small font-bold"><Lock className="size-3.5" aria-hidden /> Locked</span> : null}
       </header>
 
+      {st.breakout ? (
+        <div className="glass flex flex-wrap items-center gap-2 rounded-xl p-3" role="status">
+          <Split className="size-5 text-ink" aria-hidden />
+          <p className="min-w-0 flex-1 font-bold">Breakout room · back to the class in {Math.max(0, Math.ceil((st.breakout.until - now) / 60000))} min</p>
+          <button type="button" onClick={() => void session.returnFromBreakout()} className="h-9 rounded-full bg-brand px-4 text-small font-bold text-white">Return now</button>
+        </div>
+      ) : null}
+      {st.poll && !st.me.host && !st.poll.closed && st.poll.mine === undefined && panel !== "poll" ? (
+        <button type="button" onClick={() => setPanel("poll")} className="glass flex items-center gap-2 rounded-xl p-3 text-left font-bold">
+          <BarChart3 className="size-5 text-ink" aria-hidden /> Poll: {st.poll.q} <span className="ml-auto text-small text-ink">Vote</span>
+        </button>
+      ) : null}
       <AnimatePresence>
         {st.me.host && st.knocks.length ? (
           <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="glass grid gap-2 rounded-xl p-3" role="status">
@@ -262,7 +375,7 @@ function Room({ session, st, title }: { session: LiveSession; st: LiveState; tit
             <>
               <div className="relative overflow-hidden rounded-2xl">
                 {board ? (
-                  <Board strokes={st.strokes} onDraw={(s) => session.draw(s)} onClear={st.me.host ? () => session.clearBoard() : undefined} />
+                  <div className="rounded-2xl bg-elevated p-2"><SmartBoard doc={st.board} dispatch={(op) => session.boardOp(op)} readOnly={!session.canDraw()} title={title || "Class board"} /></div>
                 ) : sharer ? (
                   <Tile p={sharer} big />
                 ) : (
@@ -286,6 +399,25 @@ function Room({ session, st, title }: { session: LiveSession; st: LiveState; tit
               ))}
             </div>
           )}
+          <div className="pointer-events-none relative h-0">
+            <AnimatePresence>
+              {freshReactions.map((r, i) => (
+                <motion.span key={r.id} initial={{ opacity: 0, y: 0, scale: 0.6 }} animate={{ opacity: 1, y: -160, scale: 1.2 }} exit={{ opacity: 0 }} transition={{ duration: 2.6, ease: "easeOut" }} className="absolute bottom-0 text-[38px]" style={{ left: `${12 + ((i * 17) % 76)}%` }} aria-hidden>
+                  {r.e}
+                  <span className="block text-center text-[11px] font-bold text-white drop-shadow">{nameOf(r.from)}</span>
+                </motion.span>
+              ))}
+            </AnimatePresence>
+          </div>
+          {liveCaps.length ? (
+            <div className="grid gap-1 rounded-2xl bg-black/75 px-4 py-3 text-white" aria-live="polite">
+              {liveCaps.slice(-3).map(([id, c]) => (
+                <p key={id} className="text-small font-semibold">
+                  <b className="text-[#8fe3b5]">{nameOf(id)}:</b> {c.text}
+                </p>
+              ))}
+            </div>
+          ) : null}
           {tiles.length === 1 ? (
             <p className="text-center text-small font-semibold text-fg-2">
               You&apos;re the only one here. Share the room code <b>{st.room}</b> with your class.
@@ -294,27 +426,67 @@ function Room({ session, st, title }: { session: LiveSession; st: LiveState; tit
         </div>
         <AnimatePresence>
           {panel ? (
-            <motion.aside key={panel} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} className="glass flex max-h-[70vh] min-h-80 flex-col rounded-xl">
+            <motion.aside key={panel} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} className="glass flex max-h-[70vh] min-h-80 flex-col rounded-xl bg-surface/95">
               <div className="flex items-center justify-between border-b border-line px-4 py-3">
-                <h2 className="font-display text-h3 font-[650]">{panel === "chat" ? "Class chat" : `People (${tiles.length})`}</h2>
+                <h2 className="font-display text-h3 font-[650]">{panel === "chat" ? "Class chat" : panel === "notes" ? "Shared notes" : panel === "poll" ? "Poll" : `People (${tiles.length})`}</h2>
                 <button type="button" aria-label="Close panel" onClick={() => setPanel(null)} className="grid size-9 place-items-center rounded-full hover:bg-subtle">
                   <X className="size-4" aria-hidden />
                 </button>
               </div>
-              {panel === "chat" ? <Chat session={session} st={st} /> : <People session={session} st={st} tiles={tiles} />}
+              {panel === "chat" ? (
+                <Chat session={session} st={st} />
+              ) : panel === "notes" ? (
+                <div className="flex flex-1 flex-col gap-2 p-3">
+                  <textarea value={st.notes.text} onChange={(e) => session.setNotes(e.target.value)} placeholder="Notes everyone in the class can write in" aria-label="Shared notes" className="min-h-60 flex-1 rounded-xl border-2 border-line bg-elevated p-3 text-small font-semibold outline-none focus:border-ink" />
+                  <p className="text-caption text-fg-3">{st.notes.by ? `Last edit: ${st.notes.by}` : "Saved for everyone in this class until it ends."}</p>
+                </div>
+              ) : panel === "poll" ? (
+                <PollPanel session={session} st={st} />
+              ) : (
+                <People session={session} st={st} tiles={tiles} onExport={exportAttendance} />
+              )}
             </motion.aside>
           ) : null}
         </AnimatePresence>
       </div>
 
       <nav aria-label="Class controls" className="sticky bottom-[calc(12px+env(safe-area-inset-bottom))] z-10 mx-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full bg-[#13241c]/92 p-2 shadow-xl backdrop-blur">
-        <Round dark on={st.me.mic} onClick={() => void session.setMic(!st.me.mic)} label={st.me.mic ? "Mute" : "Unmute"} icon={st.me.mic ? Mic : MicOff} />
+        <Round dark on={st.me.mic} onClick={() => (canMic ? void session.setMic(!st.me.mic) : toast({ title: "The host has turned off unmuting", tone: "info" }))} label={st.me.mic ? "Mute" : canMic ? "Unmute" : "Unmuting is off"} icon={st.me.mic ? Mic : MicOff} />
         <Round dark on={st.me.cam} onClick={() => void session.setCamera(!st.me.cam)} label={st.me.cam ? "Stop video" : "Start video"} icon={st.me.cam ? Video : VideoOff} />
-        {canShare ? <Round dark on={st.me.screen} toggle onClick={() => void session.setScreen(!st.me.screen)} label={st.me.screen ? "Stop sharing" : "Share screen"} icon={MonitorUp} /> : null}
+        {canShare && canShareNow ? <Round dark on={st.me.screen} toggle onClick={() => void session.setScreen(!st.me.screen)} label={st.me.screen ? "Stop sharing" : "Share screen"} icon={MonitorUp} /> : null}
         <Round dark on={st.me.hand} toggle onClick={() => session.setHand(!st.me.hand)} label={st.me.hand ? "Lower hand" : "Raise hand"} icon={Hand} />
         <Round dark on={board} toggle onClick={() => setBoard(!board)} label={board ? "Close whiteboard" : "Whiteboard"} icon={PenLine} />
         <Round dark on={panel === "chat"} toggle onClick={() => openPanel("chat")} label="Chat" icon={MessageSquare} badge={unread} />
         <Round dark on={panel === "people"} toggle onClick={() => openPanel("people")} label="People" icon={Users} />
+        <span className="relative">
+          <Round dark on={reactOpen} toggle onClick={() => setReactOpen(!reactOpen)} label="Reactions" icon={Smile} />
+          {reactOpen ? (
+            <span className="absolute bottom-14 left-1/2 flex -translate-x-1/2 gap-1 rounded-full bg-[#13241c] p-1.5 shadow-xl">
+              {REACTIONS.map((e) => (
+                <button key={e} type="button" aria-label={`React ${e}`} onClick={() => (session.react(e), setReactOpen(false))} className="grid size-10 place-items-center rounded-full text-[22px] hover:bg-white/15">
+                  {e}
+                </button>
+              ))}
+            </span>
+          ) : null}
+        </span>
+        <Round dark on={capOn} toggle onClick={() => setCapOn(!capOn)} label={capOn ? "Stop my captions" : "Live captions"} icon={Captions} />
+        <span className="relative">
+          <Round dark on={moreOpen} toggle onClick={() => setMoreOpen(!moreOpen)} label="More" icon={MoreHorizontal} />
+          {moreOpen ? (
+            <span className="absolute bottom-14 right-0 grid w-60 gap-1 rounded-2xl bg-[#13241c] p-2 text-white shadow-xl">
+              <button type="button" onClick={() => (openPanel("notes"), setMoreOpen(false))} className="flex items-center gap-2 rounded-xl px-3 py-2 text-left text-small font-bold hover:bg-white/10"><NotebookPen className="size-4" aria-hidden /> Shared notes</button>
+              <button type="button" onClick={() => (openPanel("poll"), setMoreOpen(false))} className="flex items-center gap-2 rounded-xl px-3 py-2 text-left text-small font-bold hover:bg-white/10"><BarChart3 className="size-4" aria-hidden /> {st.me.host ? "Polls" : "Poll"}</button>
+              {st.me.host ? (
+                <>
+                  <button type="button" onClick={() => (st.recording ? stopRecording() : void startRecording(), setMoreOpen(false))} className="flex items-center gap-2 rounded-xl px-3 py-2 text-left text-small font-bold hover:bg-white/10">● {st.recording ? "Stop recording" : "Record (everyone is told)"}</button>
+                  <button type="button" onClick={() => (session.setLocked(!st.locked), setMoreOpen(false))} className="flex items-center gap-2 rounded-xl px-3 py-2 text-left text-small font-bold hover:bg-white/10">{st.locked ? <Unlock className="size-4" aria-hidden /> : <Lock className="size-4" aria-hidden />} {st.locked ? "Unlock the room" : "Lock the room"}</button>
+                  <BreakoutMenu session={session} st={st} onDone={() => setMoreOpen(false)} />
+                </>
+              ) : null}
+            </span>
+          ) : null}
+        </span>
         <button type="button" onClick={() => session.leave()} className="inline-flex h-12 items-center gap-2 rounded-full bg-[#e5484d] px-5 font-bold text-white">
           <LogOut className="size-5" aria-hidden /> Leave
         </button>
@@ -324,9 +496,29 @@ function Room({ session, st, title }: { session: LiveSession; st: LiveState; tit
   );
 }
 
-function People({ session, st, tiles }: { session: LiveSession; st: LiveState; tiles: PeerView[] }) {
+function People({ session, st, tiles, onExport }: { session: LiveSession; st: LiveState; tiles: PeerView[]; onExport: () => void }) {
+  const perm = (k: "draw" | "unmute" | "share" | "chat", label: string) => (
+    <label className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-small font-semibold">
+      {label}
+      <input type="checkbox" checked={st.perms[k]} onChange={(e) => session.setPerms({ [k]: e.target.checked })} className="size-5 accent-[var(--color-ink)]" />
+    </label>
+  );
   return (
     <div className="flex-1 overflow-y-auto p-3">
+      {st.me.host ? (
+        <details className="mb-2 rounded-xl bg-subtle/60 p-1">
+          <summary className="cursor-pointer px-2 py-1.5 text-small font-bold">What students can do</summary>
+          {perm("unmute", "Unmute themselves")}
+          {perm("share", "Share their screen")}
+          {perm("draw", "Write on the board")}
+          {perm("chat", "Send chat messages")}
+        </details>
+      ) : null}
+      {st.me.host && st.attendance.length ? (
+        <button type="button" onClick={onExport} className="mb-2 inline-flex h-9 w-full items-center justify-center gap-2 rounded-full bg-subtle text-small font-bold">
+          <Download className="size-4" aria-hidden /> Attendance ({new Set(st.attendance.map((a) => a.id)).size}) as a spreadsheet
+        </button>
+      ) : null}
       {st.me.host && st.peers.length ? (
         <button type="button" onClick={() => session.muteOthers()} className="mb-2 inline-flex h-9 w-full items-center justify-center gap-2 rounded-full bg-subtle text-small font-bold">
           <VolumeX className="size-4" aria-hidden /> Mute everyone else
@@ -384,6 +576,7 @@ function Chat({ session, st }: { session: LiveSession; st: LiveState }) {
         )}
         <div ref={end} />
       </div>
+      {!st.me.host && !st.perms.chat ? <p className="border-t border-line p-3 text-small font-semibold text-fg-3">The host has paused chat.</p> : (
       <form
         className="flex gap-2 border-t border-line p-3"
         onSubmit={(e) => {
@@ -397,6 +590,7 @@ function Chat({ session, st }: { session: LiveSession; st: LiveState }) {
           <Send className="size-4" aria-hidden />
         </button>
       </form>
+      )}
     </>
   );
 }
@@ -509,85 +703,80 @@ function Tile({ p, me, big }: { p: PeerView; me?: boolean; big?: boolean }) {
   );
 }
 
-const INKS = ["#1f2937", "#e5484d", "#2f6fdc", "#2f8f5c", "#e8a33d"];
+type SpeechRec = { start: () => void; abort: () => void; continuous: boolean; interimResults: boolean; lang: string; onresult: ((e: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null; onend: (() => void) | null };
 
-/** A shared whiteboard: every stroke appears on everyone's board. */
-function Board({ strokes, onDraw, onClear }: { strokes: Stroke[]; onDraw: (s: Stroke) => void; onClear?: () => void }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const live = useRef<number[] | null>(null);
-  const [ink, setInk] = useState(INKS[0]);
-  const [size, setSize] = useState({ w: 0, h: 0 });
-
-  useEffect(() => {
-    const c = canvas.current;
-    if (!c) return;
-    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
-    ro.observe(c);
-    return () => ro.disconnect();
-  }, []);
-
-  const paint = (extra?: { pts: number[]; color: string }) => {
-    const c = canvas.current;
-    if (!c || !size.w) return;
-    const dpr = window.devicePixelRatio || 1;
-    if (c.width !== Math.round(size.w * dpr)) {
-      c.width = Math.round(size.w * dpr);
-      c.height = Math.round(size.h * dpr);
-    }
-    const g = c.getContext("2d")!;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, size.w, size.h);
-    g.lineCap = g.lineJoin = "round";
-    for (const s of extra ? [...strokes, { id: "live", w: 3, ...extra }] : strokes) {
-      g.strokeStyle = s.color;
-      g.lineWidth = s.w * (size.w / 800);
-      g.beginPath();
-      for (let i = 0; i < s.pts.length; i += 2) {
-        const x = s.pts[i] * size.w;
-        const y = s.pts[i + 1] * size.h;
-        if (i) g.lineTo(x, y);
-        else g.moveTo(x, y);
-      }
-      g.stroke();
-    }
-  };
-  useEffect(paint);
-
-  const at = (e: RPointerEvent) => {
-    const r = canvas.current!.getBoundingClientRect();
-    return [Math.round(((e.clientX - r.left) / r.width) * 1000) / 1000, Math.round(((e.clientY - r.top) / r.height) * 1000) / 1000];
-  };
+function PollPanel({ session, st }: { session: LiveSession; st: LiveState }) {
+  const [q, setQ] = useState("");
+  const [opts, setOpts] = useState(["", ""]);
+  const p = st.poll;
+  const total = p ? p.counts.reduce((a, b) => a + b, 0) : 0;
   return (
-    <div className="relative aspect-video min-h-[38vh] overflow-hidden rounded-2xl bg-white shadow-inner">
-      <canvas
-        ref={canvas}
-        className="absolute inset-0 size-full touch-none"
-        aria-label="Shared whiteboard"
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          live.current = at(e);
-        }}
-        onPointerMove={(e) => {
-          if (!live.current) return;
-          live.current.push(...at(e));
-          paint({ pts: live.current, color: ink });
-        }}
-        onPointerUp={() => {
-          const pts = live.current;
-          live.current = null;
-          if (pts && pts.length >= 4) onDraw({ id: crypto.randomUUID(), color: ink, w: 3, pts });
-        }}
-      />
-      <div className="absolute left-3 top-3 flex gap-1.5 rounded-full bg-[#13241c]/85 p-1.5">
-        {INKS.map((c) => (
-          <button key={c} type="button" aria-label={`Pen colour ${c}`} aria-pressed={ink === c} onClick={() => setInk(c)} className={cn("size-7 rounded-full border-2", ink === c ? "border-white" : "border-transparent")} style={{ background: c }} />
-        ))}
-        {onClear ? (
-          <button type="button" onClick={onClear} className="h-7 rounded-full bg-white/15 px-3 text-caption font-bold text-white">
-            Clear
-          </button>
-        ) : null}
+    <div className="flex-1 overflow-y-auto p-3">
+      {p ? (
+        <div className="grid gap-2">
+          <p className="font-display text-h3 font-[700]">{p.q}</p>
+          {p.options.map((o, i) => {
+            const pct = total ? Math.round((p.counts[i] / total) * 100) : 0;
+            const showResults = st.me.host || p.mine !== undefined || p.closed;
+            return (
+              <button key={i} type="button" disabled={p.closed || p.mine !== undefined} onClick={() => session.vote(i)} className={cn("relative overflow-hidden rounded-xl border-2 px-3 py-2.5 text-left font-bold", p.mine === i ? "border-ink" : "border-line")}>
+                {showResults ? <span className="absolute inset-y-0 left-0 bg-ink-soft" style={{ width: `${pct}%` }} aria-hidden /> : null}
+                <span className="relative flex justify-between gap-2">
+                  {o}
+                  {showResults ? <span className="tabular-nums">{pct}%</span> : null}
+                </span>
+              </button>
+            );
+          })}
+          <p className="text-caption text-fg-3">{total} vote{total === 1 ? "" : "s"}{p.closed ? " · closed" : ""}</p>
+          {st.me.host ? (
+            <div className="flex gap-2">
+              {!p.closed ? <button type="button" onClick={() => session.closePoll()} className="h-9 rounded-full bg-subtle px-4 text-small font-bold">End poll</button> : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {st.me.host && (!p || p.closed) ? (
+        <form
+          className="mt-4 grid gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const o = opts.map((x) => x.trim()).filter(Boolean);
+            if (q.trim() && o.length >= 2) session.startPoll(q.trim(), o);
+          }}
+        >
+          <p className="font-bold">New poll</p>
+          <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={200} placeholder="Question" aria-label="Poll question" className="h-10 rounded-xl border-2 border-line bg-elevated px-3 font-semibold outline-none focus:border-ink" />
+          {opts.map((o, i) => (
+            <input key={i} value={o} onChange={(e) => setOpts(opts.map((x, k) => (k === i ? e.target.value : x)))} maxLength={80} placeholder={`Option ${i + 1}`} aria-label={`Option ${i + 1}`} className="h-10 rounded-xl border-2 border-line bg-elevated px-3 font-semibold outline-none focus:border-ink" />
+          ))}
+          {opts.length < 4 ? <button type="button" onClick={() => setOpts([...opts, ""])} className="h-9 justify-self-start rounded-full bg-subtle px-3 text-small font-bold">Add option</button> : null}
+          <button className="h-10 rounded-xl bg-brand font-bold text-white">Start poll</button>
+        </form>
+      ) : !p ? (
+        <p className="text-small text-fg-2">No poll right now. The host can start one.</p>
+      ) : null}
+    </div>
+  );
+}
+
+function BreakoutMenu({ session, st, onDone }: { session: LiveSession; st: LiveState; onDone: () => void }) {
+  const [rooms, setRooms] = useState(2);
+  const [mins, setMins] = useState(5);
+  if (!st.peers.length) return <p className="px-3 py-2 text-caption text-white/60">Breakout rooms open when others join.</p>;
+  return (
+    <div className="grid gap-1.5 rounded-xl bg-white/6 p-2">
+      <p className="flex items-center gap-2 text-small font-bold"><Split className="size-4" aria-hidden /> Breakout rooms</p>
+      <div className="flex gap-1.5">
+        <select value={rooms} onChange={(e) => setRooms(Number(e.target.value))} aria-label="Number of rooms" className="h-8 flex-1 rounded-lg bg-white/10 px-1 text-caption font-bold">
+          {[2, 3].map((n) => <option key={n} value={n} className="text-black">{n} rooms</option>)}
+        </select>
+        <select value={mins} onChange={(e) => setMins(Number(e.target.value))} aria-label="Minutes" className="h-8 flex-1 rounded-lg bg-white/10 px-1 text-caption font-bold">
+          {[3, 5, 10, 15].map((n) => <option key={n} value={n} className="text-black">{n} min</option>)}
+        </select>
       </div>
+      <button type="button" onClick={() => (session.breakout(rooms, mins), onDone())} className="h-8 rounded-lg bg-white text-caption font-bold text-[#13241c]">Open rooms</button>
+      <button type="button" onClick={() => (session.endBreakouts(), onDone())} className="h-8 rounded-lg bg-white/10 text-caption font-bold">Call everyone back</button>
     </div>
   );
 }
