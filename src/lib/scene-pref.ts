@@ -22,7 +22,19 @@ export const SCENE_INFO: Record<Scene, { name: string; icon: string }> = {
   madrid: { name: "Madrid", icon: "🇪🇸" },
   castle: { name: "Royal castle", icon: "👑" },
   tech: { name: "Tech city", icon: "🌆" },
+  delhi: { name: "New Delhi", icon: "🇮🇳" },
+  agra: { name: "Agra", icon: "🕌" },
+  kochi: { name: "Kochi, Kerala", icon: "🌴" },
+  newyork: { name: "New York", icon: "🗽" },
+  dubai: { name: "Dubai", icon: "🇦🇪" },
+  tokyo: { name: "Tokyo", icon: "🗼" },
+  sydney: { name: "Sydney", icon: "🇦🇺" },
+  cairo: { name: "Cairo", icon: "🇪🇬" },
+  rome: { name: "Rome", icon: "🇮🇹" },
 };
+
+/** Places around the world, open to every course. */
+export const WORLD_SCENES: Scene[] = ["delhi", "agra", "kochi", "newyork", "dubai", "tokyo", "sydney", "cairo", "rome"];
 
 /** What each place is, for the Place Explorer: a line to read and the sights in the drawing. */
 export const SCENE_STORY: Record<Scene, { line: string; sights: string[]; course: string }> = {
@@ -34,6 +46,15 @@ export const SCENE_STORY: Record<Scene, { line: string; sights: string[]; course
   madrid: { line: "From the Cuatro Torres to the Royal Palace and the Puerta de Alcalá.", sights: ["Royal Palace", "Puerta de Alcalá", "Cuatro Torres", "Plazas"], course: "spanish" },
   castle: { line: "The royal castle above a still lake, home of every chess piece.", sights: ["Castle towers", "Torches", "Banners", "The lake"], course: "chess" },
   tech: { line: "Glass towers, a data dome and a cable bridge, with drones over the bay.", sights: ["Data dome", "Glass towers", "Cable bridge", "Drones"], course: "coding" },
+  delhi: { line: "India's capital: India Gate on Kartavya Path, the Qutub Minar, the Lotus Temple and Rashtrapati Bhavan.", sights: ["India Gate", "Qutub Minar", "Lotus Temple", "Rashtrapati Bhavan"], course: "world" },
+  agra: { line: "The white marble Taj Mahal and its four minarets by the Yamuna, with the red walls of Agra Fort.", sights: ["Taj Mahal", "Minarets", "Agra Fort", "Yamuna"], course: "world" },
+  kochi: { line: "Kerala's harbour city: Chinese fishing nets on the shore, St Francis Church and coconut palms.", sights: ["Chinese fishing nets", "St Francis Church", "Coconut palms", "Backwaters"], course: "world" },
+  newyork: { line: "The Statue of Liberty faces Manhattan's towers and the Brooklyn Bridge.", sights: ["Statue of Liberty", "Empire State", "One World Trade", "Brooklyn Bridge"], course: "world" },
+  dubai: { line: "The Burj Khalifa, the world's tallest building, the Burj Al Arab sail and the Dubai Frame.", sights: ["Burj Khalifa", "Burj Al Arab", "Dubai Frame", "Museum of the Future"], course: "world" },
+  tokyo: { line: "Mount Fuji behind the city, Tokyo Tower, the Skytree and a five-storey pagoda.", sights: ["Mount Fuji", "Tokyo Tower", "Skytree", "Pagoda"], course: "world" },
+  sydney: { line: "The Opera House sails and the Harbour Bridge arch over Sydney Harbour.", sights: ["Opera House", "Harbour Bridge", "Sydney Tower", "The harbour"], course: "world" },
+  cairo: { line: "The Pyramids of Giza and the Sphinx, with the Cairo Tower and minarets by the Nile.", sights: ["Pyramids of Giza", "The Sphinx", "Cairo Tower", "The Nile"], course: "world" },
+  rome: { line: "The Colosseum, the dome of St Peter's and umbrella pines over the Tiber.", sights: ["Colosseum", "St Peter's", "Vittoriano", "Umbrella pines"], course: "world" },
 };
 
 const VISITED_KEY = "wisdawn-visited";
@@ -89,7 +110,7 @@ const subscribe = (fn: () => void) => {
 function readSceneFor(course: string): SceneChoice {
   try {
     const v = localStorage.getItem(keyFor(course)) as SceneChoice | null;
-    return v && (v === "auto" || (SCENES_BY_COURSE[course] ?? []).includes(v)) ? v : "auto";
+    return v && (v === "auto" || (SCENES_BY_COURSE[course] ?? []).includes(v) || WORLD_SCENES.includes(v)) ? v : "auto";
   } catch {
     return "auto";
   }

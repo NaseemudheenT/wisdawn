@@ -2,7 +2,25 @@
  * Wisdawn's courses. Each course lives in its own place: the sky, the skyline and the river
  * behind every page change to that place when the learner is in that course.
  */
-export type Scene = "london" | "paris" | "castle" | "madrid" | "tech" | "edinburgh" | "oxford" | "cambridge";
+export type Scene =
+  | "london"
+  | "paris"
+  | "castle"
+  | "madrid"
+  | "tech"
+  | "edinburgh"
+  | "oxford"
+  | "cambridge"
+  // Around the world: open to every course from the Place Explorer.
+  | "delhi"
+  | "agra"
+  | "kochi"
+  | "newyork"
+  | "dubai"
+  | "tokyo"
+  | "sydney"
+  | "cairo"
+  | "rome";
 
 export type Course = {
   id: string;

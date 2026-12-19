@@ -20,6 +20,15 @@ const STREET: Record<Scene, { lamp: Lamp; extras: [Extra, number][] }> = {
   edinburgh: { lamp: "gas", extras: [["postbox", 14], ["bench", 38], ["postbox", 66], ["bench", 88]] },
   oxford: { lamp: "college", extras: [["willow", 11], ["bike", 32], ["willow", 52], ["bike", 74], ["willow", 92]] },
   cambridge: { lamp: "college", extras: [["willow", 9], ["bike", 28], ["willow", 47], ["bike", 66], ["willow", 86]] },
+  delhi: { lamp: "fernandina", extras: [["bench", 14], ["orange", 34], ["bench", 58], ["orange", 82]] },
+  agra: { lamp: "lantern", extras: [["orange", 12], ["bench", 40], ["orange", 70], ["bench", 90]] },
+  kochi: { lamp: "gas", extras: [["bench", 18], ["umbrella", 40], ["bench", 64], ["umbrella", 86]] },
+  newyork: { lamp: "victorian", extras: [["bench", 12], ["umbrella", 30], ["bench", 56], ["postbox", 78]] },
+  dubai: { lamp: "neon", extras: [["bench", 16], ["drone", 40], ["bench", 66], ["drone", 88]] },
+  tokyo: { lamp: "lantern", extras: [["bike", 14], ["bench", 36], ["bike", 62], ["umbrella", 84]] },
+  sydney: { lamp: "victorian", extras: [["bench", 14], ["umbrella", 38], ["bench", 62], ["bike", 86]] },
+  cairo: { lamp: "fernandina", extras: [["stall", 12], ["orange", 36], ["stall", 62], ["orange", 86]] },
+  rome: { lamp: "lantern", extras: [["umbrella", 12], ["stall", 34], ["umbrella", 58], ["orange", 82]] },
 };
 
 const S = "var(--w-near)";
@@ -225,6 +234,16 @@ const TRAFFIC: Record<Scene, [Vehicle, string, number, number, "r" | "l"][]> = {
   edinburgh: [["bus", "#7a1f3d", 46, 0, "r"], ["car", "#e8e8ee", 30, 12, "l"], ["cab", "#1c1c24", 30, 26, "r"]],
   oxford: [["cyclist", "#2b3140", 40, 0, "r"], ["cyclist", "#2b3140", 44, 14, "l"], ["car", "#3c5a8f", 30, 24, "r"], ["cyclist", "#2b3140", 38, 33, "l"]],
   cambridge: [["cyclist", "#2b3140", 42, 0, "l"], ["cyclist", "#2b3140", 38, 12, "r"], ["bus", "#2f6b4c", 50, 22, "l"], ["cyclist", "#2b3140", 40, 35, "r"]],
+  // Delhi's green-and-yellow autos (as scooters), red DTC buses and cars
+  delhi: [["scooter", "#2f9e44", 24, 0, "r"], ["bus", "#c0392b", 48, 8, "l"], ["car", "#f2f2f2", 30, 18, "r"], ["scooter", "#f2c94c", 22, 28, "l"], ["car", "#1c1c24", 32, 38, "r"]],
+  agra: [["scooter", "#2f9e44", 26, 0, "r"], ["carriage", "#7a3b1d", 70, 10, "l"], ["car", "#f2f2f2", 32, 24, "r"]],
+  kochi: [["scooter", "#f2c94c", 24, 0, "r"], ["bus", "#2f6fbf", 46, 10, "l"], ["scooter", "#2f9e44", 26, 22, "r"], ["car", "#f2f2f2", 30, 34, "l"]],
+  newyork: [["cab", "#f5c518", 26, 0, "r"], ["cab", "#f5c518", 28, 9, "l"], ["bus", "#2f6fbf", 48, 18, "r"], ["car", "#1c1c24", 30, 28, "l"], ["cab", "#f5c518", 25, 36, "r"]],
+  dubai: [["car", "#f2f2f2", 22, 0, "r"], ["car", "#1c1c24", 24, 8, "l"], ["pod", "#eef4fb", 20, 15, "r"], ["car", "#c0a060", 26, 24, "l"]],
+  tokyo: [["car", "#f2f2f2", 28, 0, "r"], ["cyclist", "#2b3140", 40, 8, "l"], ["bus", "#3c7f5a", 46, 18, "r"], ["cab", "#2c3e74", 28, 30, "l"]],
+  sydney: [["bus", "#2f6fbf", 46, 0, "r"], ["car", "#f2f2f2", 30, 10, "l"], ["cyclist", "#2b3140", 40, 20, "r"], ["car", "#b8322f", 30, 32, "l"]],
+  cairo: [["car", "#f2f2f2", 30, 0, "r"], ["bus", "#e0b24a", 50, 10, "l"], ["cab", "#1c1c24", 28, 22, "r"], ["carriage", "#7a3b1d", 70, 30, "l"]],
+  rome: [["scooter", "#5aa0d8", 22, 0, "r"], ["car", "#b8322f", 28, 8, "l"], ["bus", "#c0392b", 48, 18, "r"], ["scooter", "#e0b24a", 22, 30, "l"]],
 };
 
 function VehicleArt({ kind, colour }: { kind: Vehicle; colour: string }) {
