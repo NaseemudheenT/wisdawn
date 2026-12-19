@@ -16,6 +16,7 @@
 import { Moon } from "./moon";
 import { WeatherCanvas } from "./weather";
 import { World } from "./world";
+import { SectionWorld } from "./section-world";
 
 const SEEDS = [3, 11, 19, 27, 41, 53];
 
@@ -496,6 +497,8 @@ export function Sky() {
       <div className="wx-snowcap absolute inset-x-0 bottom-0 h-[16vh]" />
       <WeatherCanvas />
       <div className="wx-flash absolute inset-0" />
+      {/* The classroom, library, space, ocean, lab, business district or Earth, over the city when you are there */}
+      <SectionWorld />
     </div>
   );
 }

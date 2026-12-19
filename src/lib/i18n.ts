@@ -17,6 +17,8 @@ export function setAppLanguage(code: string) {
     localStorage.setItem(KEY, code);
   } catch {}
   subs.forEach((f) => f());
+  // The change of language plays its transition, and the background travels to that language's country.
+  window.dispatchEvent(new CustomEvent("wisdawn:language", { detail: code }));
 }
 
 function deviceLanguage() {

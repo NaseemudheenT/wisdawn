@@ -291,3 +291,378 @@ alter table public.profiles add constraint profiles_handle_shape
 
 -- The old "is this ID free?" check is no longer needed: IDs are made by Wisdawn.
 drop function if exists public.handle_available(text);
+
+
+-- ===== 20261219000000_classrooms.sql =====
+-- Classrooms: teachers make classes, students join with a code, the class has a stream of posts, materials
+-- and projects, students hand in work, and teachers mark it with feedback. Guardians can follow a child's
+-- class (read-only). Every table is protected: only members of a class can see it.
+
+create table if not exists public.classes (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null references auth.users on delete cascade default auth.uid(),
+  name text not null check (char_length(name) between 2 and 80),
+  subject text check (char_length(subject) <= 60),
+  description text check (char_length(description) <= 600),
+  code text not null unique check (code ~ '^[A-Z0-9]{6}$'),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.class_members (
+  class_id uuid not null references public.classes on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  role text not null default 'student' check (role in ('teacher', 'student', 'guardian')),
+  display_name text check (char_length(display_name) <= 60),
+  joined_at timestamptz not null default now(),
+  primary key (class_id, user_id)
+);
+
+create table if not exists public.class_posts (
+  id uuid primary key default gen_random_uuid(),
+  class_id uuid not null references public.classes on delete cascade,
+  author uuid not null references auth.users on delete cascade default auth.uid(),
+  kind text not null default 'post' check (kind in ('post', 'material', 'project', 'live')),
+  title text check (char_length(title) <= 120),
+  body text check (char_length(body) <= 4000),
+  link text check (char_length(link) <= 500),
+  due date,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.class_submissions (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references public.class_posts on delete cascade,
+  class_id uuid not null references public.classes on delete cascade,
+  student uuid not null references auth.users on delete cascade default auth.uid(),
+  body text check (char_length(body) <= 8000),
+  link text check (char_length(link) <= 500),
+  submitted_at timestamptz not null default now(),
+  grade text check (char_length(grade) <= 20),
+  feedback text check (char_length(feedback) <= 2000),
+  graded_at timestamptz,
+  unique (post_id, student)
+);
+
+-- Membership checks used by the rules (security definer so the rules do not loop on themselves).
+create or replace function public.is_class_member(c uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.class_members m where m.class_id = c and m.user_id = auth.uid())
+      or exists (select 1 from public.classes k where k.id = c and k.owner = auth.uid());
+$$;
+create or replace function public.is_class_teacher(c uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.class_members m where m.class_id = c and m.user_id = auth.uid() and m.role = 'teacher')
+      or exists (select 1 from public.classes k where k.id = c and k.owner = auth.uid());
+$$;
+revoke all on function public.is_class_member(uuid) from public, anon;
+revoke all on function public.is_class_teacher(uuid) from public, anon;
+grant execute on function public.is_class_member(uuid) to authenticated;
+grant execute on function public.is_class_teacher(uuid) to authenticated;
+
+alter table public.classes enable row level security;
+alter table public.class_members enable row level security;
+alter table public.class_posts enable row level security;
+alter table public.class_submissions enable row level security;
+
+drop policy if exists "classes: members see" on public.classes;
+create policy "classes: members see" on public.classes for select using (public.is_class_member(id));
+drop policy if exists "classes: teachers create" on public.classes;
+create policy "classes: teachers create" on public.classes for insert with check (owner = auth.uid());
+drop policy if exists "classes: owner edits" on public.classes;
+create policy "classes: owner edits" on public.classes for update using (owner = auth.uid()) with check (owner = auth.uid());
+drop policy if exists "classes: owner deletes" on public.classes;
+create policy "classes: owner deletes" on public.classes for delete using (owner = auth.uid());
+
+drop policy if exists "members: classmates see" on public.class_members;
+create policy "members: classmates see" on public.class_members for select using (public.is_class_member(class_id));
+drop policy if exists "members: leave or remove" on public.class_members;
+create policy "members: leave or remove" on public.class_members for delete using (user_id = auth.uid() or public.is_class_teacher(class_id));
+
+drop policy if exists "posts: members read" on public.class_posts;
+create policy "posts: members read" on public.class_posts for select using (public.is_class_member(class_id));
+drop policy if exists "posts: teachers write" on public.class_posts;
+create policy "posts: teachers write" on public.class_posts for insert with check (author = auth.uid() and public.is_class_teacher(class_id));
+drop policy if exists "posts: author edits" on public.class_posts;
+create policy "posts: author edits" on public.class_posts for update using (author = auth.uid()) with check (author = auth.uid());
+drop policy if exists "posts: author or teacher deletes" on public.class_posts;
+create policy "posts: author or teacher deletes" on public.class_posts for delete using (author = auth.uid() or public.is_class_teacher(class_id));
+
+drop policy if exists "work: own or teacher reads" on public.class_submissions;
+create policy "work: own or teacher reads" on public.class_submissions for select using (student = auth.uid() or public.is_class_teacher(class_id));
+drop policy if exists "work: students hand in" on public.class_submissions;
+create policy "work: students hand in" on public.class_submissions for insert
+  with check (student = auth.uid() and public.is_class_member(class_id) and grade is null and feedback is null);
+drop policy if exists "work: students edit before marking" on public.class_submissions;
+create policy "work: students edit before marking" on public.class_submissions for update
+  using (student = auth.uid() and graded_at is null) with check (student = auth.uid() and grade is null and feedback is null);
+
+-- A teacher creates a class: a random join code and the teacher's own membership, in one step.
+create or replace function public.create_class(p_name text, p_subject text, p_description text, p_display text)
+returns public.classes language plpgsql security definer set search_path = public as $$
+declare
+  k public.classes;
+  c text;
+begin
+  if auth.uid() is null then raise exception 'sign in first'; end if;
+  loop
+    c := upper(substr(md5(gen_random_uuid()::text), 1, 6));
+    exit when c ~ '^[A-Z0-9]{6}$' and not exists (select 1 from public.classes where code = c);
+  end loop;
+  insert into public.classes (owner, name, subject, description, code) values (auth.uid(), trim(p_name), nullif(trim(p_subject), ''), nullif(trim(p_description), ''), c) returning * into k;
+  insert into public.class_members (class_id, user_id, role, display_name) values (k.id, auth.uid(), 'teacher', left(p_display, 60));
+  return k;
+end $$;
+revoke all on function public.create_class(text, text, text, text) from public, anon;
+grant execute on function public.create_class(text, text, text, text) to authenticated;
+
+-- Join with a code, as a student or as a guardian following a child's class.
+create or replace function public.join_class(p_code text, p_role text, p_display text)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare
+  k uuid;
+begin
+  if auth.uid() is null then raise exception 'sign in first'; end if;
+  if p_role not in ('student', 'guardian') then raise exception 'bad role'; end if;
+  select id into k from public.classes where code = upper(trim(p_code));
+  if k is null then raise exception 'no class with that code'; end if;
+  insert into public.class_members (class_id, user_id, role, display_name) values (k, auth.uid(), p_role, left(p_display, 60))
+  on conflict (class_id, user_id) do nothing;
+  return k;
+end $$;
+revoke all on function public.join_class(text, text, text) from public, anon;
+grant execute on function public.join_class(text, text, text) to authenticated;
+
+-- Teachers mark work: a grade and feedback (students cannot change these).
+create or replace function public.grade_submission(p_id uuid, p_grade text, p_feedback text)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  c uuid;
+begin
+  select class_id into c from public.class_submissions where id = p_id;
+  if c is null or not public.is_class_teacher(c) then raise exception 'not your class'; end if;
+  update public.class_submissions set grade = left(p_grade, 20), feedback = left(p_feedback, 2000), graded_at = now() where id = p_id;
+end $$;
+revoke all on function public.grade_submission(uuid, text, text) from public, anon;
+grant execute on function public.grade_submission(uuid, text, text) to authenticated;
+
+create index if not exists class_members_user on public.class_members (user_id);
+create index if not exists class_posts_class on public.class_posts (class_id, created_at desc);
+create index if not exists class_submissions_post on public.class_submissions (post_id);
+
+
+-- ===== 20261219010000_reels.sql =====
+-- Reels: short knowledge videos made by teachers and learners.
+-- Safety first: a new reel is seen only by its maker and (if posted to a class) that class, until a class
+-- teacher or the Wisdawn owner approves it. Reels by children are for their class only and never go public.
+-- Anyone signed in can report a reel; three reports hide it until it is reviewed again.
+
+create table if not exists public.reels (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  class_id uuid references public.classes(id) on delete set null,
+  class_only boolean not null default false,
+  title text not null check (char_length(title) between 2 and 100),
+  subject text check (subject is null or char_length(subject) <= 40),
+  description text check (description is null or char_length(description) <= 500),
+  path text not null unique,
+  seconds int check (seconds is null or seconds between 1 and 180),
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'hidden')),
+  reports int not null default 0,
+  reviewed_by uuid,
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now(),
+  constraint reels_class_only_needs_class check (not class_only or class_id is not null),
+  constraint reels_path_shape check (path ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.(webm|mp4|mov)$')
+);
+create index if not exists reels_status_idx on public.reels (status, created_at desc);
+create index if not exists reels_class_idx on public.reels (class_id);
+
+create table if not exists public.reel_reports (
+  reel_id uuid not null references public.reels(id) on delete cascade,
+  reporter uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  reason text not null check (char_length(reason) between 2 and 300),
+  created_at timestamptz not null default now(),
+  primary key (reel_id, reporter)
+);
+
+-- Who may see a reel (used by the table and by the video files).
+create or replace function public.reel_visible(p_status text, p_owner uuid, p_class uuid, p_class_only boolean)
+returns boolean language sql stable security definer set search_path = public as $$
+  select (p_status = 'approved' and not p_class_only)
+      or (auth.uid() is not null and (
+            p_owner = auth.uid()
+         or (p_class is not null and p_status in ('pending', 'approved') and public.is_class_member(p_class))
+         or public.is_wisdawn_owner()));
+$$;
+revoke all on function public.reel_visible(text, uuid, uuid, boolean) from public;
+grant execute on function public.reel_visible(text, uuid, uuid, boolean) to anon, authenticated;
+
+alter table public.reels enable row level security;
+alter table public.reel_reports enable row level security;
+
+drop policy if exists reels_read on public.reels;
+create policy reels_read on public.reels for select to anon, authenticated
+  using (public.reel_visible(status, owner, class_id, class_only));
+
+drop policy if exists reels_insert on public.reels;
+create policy reels_insert on public.reels for insert to authenticated
+  with check (
+    owner = auth.uid() and status = 'pending' and reports = 0 and reviewed_by is null and reviewed_at is null
+    and (class_id is null or public.is_class_member(class_id))
+    and split_part(path, '/', 1) = auth.uid()::text
+  );
+
+drop policy if exists reels_delete on public.reels;
+create policy reels_delete on public.reels for delete to authenticated using (owner = auth.uid() or public.is_wisdawn_owner());
+
+drop policy if exists reel_reports_insert on public.reel_reports;
+create policy reel_reports_insert on public.reel_reports for insert to authenticated
+  with check (reporter = auth.uid() and exists (select 1 from public.reels r where r.id = reel_id));
+drop policy if exists reel_reports_read on public.reel_reports;
+create policy reel_reports_read on public.reel_reports for select to authenticated
+  using (reporter = auth.uid() or public.is_wisdawn_owner());
+
+-- Three reports hide a public reel until someone reviews it again.
+create or replace function public.reel_reported()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  update public.reels
+     set reports = reports + 1,
+         status = case when reports + 1 >= 3 and status = 'approved' then 'hidden' else status end
+   where id = new.reel_id;
+  return new;
+end;
+$$;
+drop trigger if exists reel_reported on public.reel_reports;
+create trigger reel_reported after insert on public.reel_reports for each row execute function public.reel_reported();
+
+-- Review: the reel's class teacher or the Wisdawn owner approves, rejects or hides a reel.
+create or replace function public.review_reel(p_id uuid, p_status text)
+returns void language plpgsql security definer set search_path = public as $$
+declare r public.reels;
+begin
+  if p_status not in ('approved', 'rejected', 'hidden') then raise exception 'unknown decision'; end if;
+  select * into r from public.reels where id = p_id;
+  if not found then raise exception 'no such reel'; end if;
+  if not (public.is_wisdawn_owner() or (r.class_id is not null and public.is_class_teacher(r.class_id))) then
+    raise exception 'only the class teacher or the Wisdawn owner can review this reel';
+  end if;
+  if r.owner = auth.uid() and not public.is_wisdawn_owner() then raise exception 'you cannot review your own reel'; end if;
+  update public.reels set status = p_status, reviewed_by = auth.uid(), reviewed_at = now(),
+         reports = case when p_status = 'approved' then 0 else reports end
+   where id = p_id;
+end;
+$$;
+revoke all on function public.review_reel(uuid, text) from public, anon;
+grant execute on function public.review_reel(uuid, text) to authenticated;
+
+-- The video files: a private bucket. You upload only into your own folder; a file can be read only when its
+-- reel can be seen (the reels rules above decide).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('reels', 'reels', false, 52428800, array['video/webm', 'video/mp4', 'video/quicktime'])
+on conflict (id) do nothing;
+
+drop policy if exists "reels files upload own folder" on storage.objects;
+create policy "reels files upload own folder" on storage.objects for insert to authenticated
+  with check (bucket_id = 'reels' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "reels files read visible" on storage.objects;
+create policy "reels files read visible" on storage.objects for select to anon, authenticated
+  using (bucket_id = 'reels' and exists (select 1 from public.reels r where r.path = name));
+drop policy if exists "reels files delete own" on storage.objects;
+create policy "reels files delete own" on storage.objects for delete to authenticated
+  using (bucket_id = 'reels' and (storage.foldername(name))[1] = auth.uid()::text);
+
+
+-- ===== 20261219020000_credentials.sql =====
+-- Credentials people can check: every Wisdawn certificate gets a record with a public check page (/verify?id=...)
+-- and can be downloaded as a signed Open Badges 3.0 credential (signed on the server, see /api/credentials/sign).
+--
+-- Two kinds, shown honestly on the check page:
+--   self-paced: the learner completed it in Wisdawn on their own; scores were not supervised.
+--   teacher:    a class teacher issued it to a student in their class.
+
+create table if not exists public.credentials (
+  id uuid primary key default gen_random_uuid(),
+  holder uuid not null references auth.users(id) on delete cascade,
+  holder_name text not null check (char_length(holder_name) between 1 and 80),
+  kind text not null check (kind in ('self-paced', 'teacher')),
+  title text not null check (char_length(title) between 2 and 120),
+  description text check (description is null or char_length(description) <= 600),
+  criteria text check (criteria is null or char_length(criteria) <= 600),
+  evidence jsonb not null default '{}'::jsonb check (pg_column_size(evidence) < 4000),
+  class_id uuid references public.classes(id) on delete set null,
+  issued_by uuid references auth.users(id) on delete set null,
+  issued_at timestamptz not null default now(),
+  revoked_at timestamptz
+);
+create index if not exists credentials_holder_idx on public.credentials (holder, issued_at desc);
+
+alter table public.credentials enable row level security;
+drop policy if exists credentials_read on public.credentials;
+create policy credentials_read on public.credentials for select to authenticated
+  using (holder = auth.uid() or issued_by = auth.uid());
+-- No direct writes: the functions below are the only way in.
+
+-- A learner records a certificate they earned in Wisdawn (self-paced).
+create or replace function public.record_self_paced_credential(p_name text, p_title text, p_description text, p_criteria text, p_evidence jsonb)
+returns public.credentials language plpgsql security definer set search_path = public as $$
+declare c public.credentials;
+begin
+  if auth.uid() is null then raise exception 'sign in first'; end if;
+  if (select count(*) from public.credentials where holder = auth.uid()) >= 300 then raise exception 'too many credentials'; end if;
+  -- The same certificate twice gives back the first record.
+  select * into c from public.credentials where holder = auth.uid() and kind = 'self-paced' and title = p_title and revoked_at is null limit 1;
+  if found then return c; end if;
+  insert into public.credentials (holder, holder_name, kind, title, description, criteria, evidence)
+  values (auth.uid(), trim(p_name), 'self-paced', trim(p_title), nullif(trim(p_description), ''), nullif(trim(p_criteria), ''), coalesce(p_evidence, '{}'::jsonb))
+  returning * into c;
+  return c;
+end;
+$$;
+revoke all on function public.record_self_paced_credential(text, text, text, text, jsonb) from public, anon;
+grant execute on function public.record_self_paced_credential(text, text, text, text, jsonb) to authenticated;
+
+-- A teacher issues a certificate to a student in their class.
+create or replace function public.issue_class_credential(p_class uuid, p_student uuid, p_title text, p_description text, p_criteria text)
+returns public.credentials language plpgsql security definer set search_path = public as $$
+declare c public.credentials; who text;
+begin
+  if not public.is_class_teacher(p_class) then raise exception 'only a teacher of this class can issue certificates'; end if;
+  select display_name into who from public.class_members where class_id = p_class and user_id = p_student and role = 'student';
+  if not found then raise exception 'that person is not a student in this class'; end if;
+  insert into public.credentials (holder, holder_name, kind, title, description, criteria, class_id, issued_by)
+  values (p_student, coalesce(nullif(trim(who), ''), 'Student'), 'teacher', trim(p_title), nullif(trim(p_description), ''), nullif(trim(p_criteria), ''), p_class, auth.uid())
+  returning * into c;
+  return c;
+end;
+$$;
+revoke all on function public.issue_class_credential(uuid, uuid, text, text, text) from public, anon;
+grant execute on function public.issue_class_credential(uuid, uuid, text, text, text) to authenticated;
+
+-- Withdraw a credential: the teacher who issued it, the holder (self-paced only), or the Wisdawn owner.
+create or replace function public.revoke_credential(p_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare c public.credentials;
+begin
+  select * into c from public.credentials where id = p_id;
+  if not found then raise exception 'no such credential'; end if;
+  if not (c.issued_by = auth.uid() or (c.kind = 'self-paced' and c.holder = auth.uid()) or public.is_wisdawn_owner()) then
+    raise exception 'you cannot withdraw this credential';
+  end if;
+  update public.credentials set revoked_at = coalesce(revoked_at, now()) where id = p_id;
+end;
+$$;
+revoke all on function public.revoke_credential(uuid) from public, anon;
+grant execute on function public.revoke_credential(uuid) to authenticated;
+
+-- The public check: anyone with the ID sees what was awarded, to whom, by whom and whether it still stands.
+create or replace function public.verify_credential(p_id uuid)
+returns table (id uuid, holder_name text, kind text, title text, description text, criteria text, evidence jsonb, issued_at timestamptz, revoked_at timestamptz, class_name text, issuer_name text)
+language sql stable security definer set search_path = public as $$
+  select c.id, c.holder_name, c.kind, c.title, c.description, c.criteria, c.evidence, c.issued_at, c.revoked_at,
+         k.name, (select m.display_name from public.class_members m where m.class_id = c.class_id and m.user_id = c.issued_by limit 1)
+    from public.credentials c left join public.classes k on k.id = c.class_id
+   where c.id = p_id;
+$$;
+revoke all on function public.verify_credential(uuid) from public;
+grant execute on function public.verify_credential(uuid) to anon, authenticated;

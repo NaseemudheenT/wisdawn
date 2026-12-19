@@ -65,6 +65,7 @@ import { Chest, Crown, GlowIcon, PersonAvatar, Trophy as TrophyArt, type GlowTon
 import { Emblem } from "@/components/art/brand";
 import { MissionRow } from "@/components/home/rail";
 import { MyPass } from "./my-pass";
+import { VerifiableCredentials } from "./credentials";
 import { AvatarFigure } from "@/components/art/avatar-figure";
 import { playSfx } from "@/lib/sfx";
 
@@ -909,6 +910,7 @@ export function CertificatesView() {
         <p className="font-display text-h3 font-[600]">A2 to C2</p>
         <p className="mt-1 text-fg-2">Certificates for higher levels open as those levels are published.</p>
       </Panel>
+      <VerifiableCredentials />
     </div>
   );
 }

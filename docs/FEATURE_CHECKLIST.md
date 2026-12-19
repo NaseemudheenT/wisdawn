@@ -278,3 +278,14 @@ Design and animation (25)
 - [x] Headphones and speakers in the Control Center; island alerts; read-aloud pauses when headphones come off
 - [x] Automatic sign-in on return; camera face sign-in with permission, blink check, kept on the device
 - [x] Around the world: nine real places with their landmarks
+
+## 19 Dec 2026: school and university
+
+- [x] Island in the exact top centre on every screen size; worlds per section with their own colours and transitions
+- [~] 31 interface languages (menus in all; more screens in seven; lessons still English)
+- [x] Nine real-life subjects with labs, checks, real-world links and projects; live knowledge feeds
+- [x] Classes like Google Classroom (needs RUN_ME.sql)
+- [x] Live video classes like Zoom, up to 6 people (no recording, no relay server)
+- [x] Reels: narrated explainers, community videos with review and reports, AI teacher reels (AI key)
+- [x] Checkable certificates, teacher certificates, signed Open Badges 3.0 (signing key), transcript
+- [ ] Phase 21: English A2-C2, chess.com-style chess, guide characters, house ads, server-checked rewards

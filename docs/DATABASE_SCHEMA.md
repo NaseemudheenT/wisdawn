@@ -19,6 +19,24 @@ Sign-in: Supabase email one-time code or link (`signInWithOtp`). To show a 6-dig
 
 Environment: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (see `.env.example`). Without them the app works on the device alone and Settings says the cloud is not connected.
 
+## Added 19 Dec 2026: classes, reels, credentials
+
+Migrations `20261219000000_classrooms.sql`, `20261219010000_reels.sql`, `20261219020000_credentials.sql` (all included in `supabase/RUN_ME.sql`). Tested on PostgreSQL 16 with stand-ins for Supabase auth and storage.
+
+| Table / function | What it holds | Who can do what |
+|---|---|---|
+| `classes` | id, owner, name, subject, description, code (6 letters/digits), created_at | Members see their classes; teachers make them with `create_class` |
+| `class_members` | class_id, user_id, role (teacher, student, guardian), display_name | Classmates see each other; you can leave; the teacher can remove |
+| `class_posts` | announcements, materials, projects (due date), live notes | Members read; teachers write |
+| `class_submissions` | a student's work, grade, feedback | The student and the class teachers read; students hand in and edit until marked; only `grade_submission` marks |
+| `join_class(code, role, name)`, `create_class(...)`, `grade_submission(...)`, `is_class_member`, `is_class_teacher` | | Signed-in accounts |
+| `reels` | owner, class_id, class_only (children), title, subject, description, path, seconds, status (pending, approved, rejected, hidden), reports | Public sees approved reels that aren't class-only; makers see theirs; classmates see their class's; insert only as pending into your own folder |
+| `reel_reports` | reel, reporter, reason | One per person; three hide a reel (`reel_reported` trigger) |
+| `review_reel(id, status)` | | The class teacher or the Wisdawn owner, never the maker |
+| storage bucket `reels` | private, 50 MB, MP4/WebM/MOV | Upload only into your own folder; read only when the reel can be seen |
+| `credentials` | holder, holder_name, kind (self-paced, teacher), title, description, criteria, evidence, class_id, issued_by, issued_at, revoked_at | Holder and issuing teacher read; no direct writes |
+| `record_self_paced_credential`, `issue_class_credential`, `revoke_credential`, `verify_credential(id)` | | Learners record their own; teachers issue to their students; `verify_credential` is public |
+
 # Full schema (draft for later phases)
 
 Status: **draft for review**. The schema is built with migrations in Phase 08 (PostgreSQL + Drizzle). The content

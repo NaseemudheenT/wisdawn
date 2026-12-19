@@ -85,6 +85,9 @@ const NAV_KEYS: Record<string, MessageKey> = {
   "/profile": "nav.profile",
   "/books": "nav.library",
   "/tools": "nav.tools",
+  "/subjects": "nav.subjects",
+  "/classes": "nav.classes",
+  "/reels": "nav.reels",
 };
 /** A menu label in the learner's language (falls back to the English label). */
 function useNavLabel() {
@@ -647,6 +650,9 @@ function TopBar({ onMore, dashboard }: { onMore: () => void; dashboard: boolean 
       ).length
     : 0;
   return (
+    <>
+    {/* The Dynamic Island sits at the exact top centre of the screen on every device; the two side pills hold
+        search and the controls, and fold into it on scroll. */}
     <header
       data-compact={compact}
       onPointerEnter={() => setHover(true)}
@@ -658,10 +664,9 @@ function TopBar({ onMore, dashboard }: { onMore: () => void; dashboard: boolean 
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node)) setHover(false);
       }}
-      className="top-glass top-island sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full"
+      className="top-island pointer-events-none fixed inset-x-0 top-[calc(10px+env(safe-area-inset-top))] z-40 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 px-2 sm:gap-2 sm:px-3"
     >
-      <div className="flex h-[52px] items-center px-1.5">
-        <div className="island-side island-left">
+        <div className="top-glass side-pill side-pill-left island-side island-left pointer-events-auto h-[52px] justify-self-end rounded-full px-1.5">
           <Link
             href="/home"
             className="grid size-10 place-items-center rounded-full lg:hidden"
@@ -671,11 +676,12 @@ function TopBar({ onMore, dashboard }: { onMore: () => void; dashboard: boolean 
           </Link>
           <SearchPill open={searchOpen} setOpen={setSearchOpen} />
         </div>
-        <div className="island-wrap flex">
+        <div className="island-wrap pointer-events-auto flex">
           <DynamicIsland />
         </div>
+        <div className="top-glass side-pill side-pill-right pointer-events-auto flex h-[52px] items-center justify-self-start rounded-full px-1.5">
         <div className="island-side island-right">
-          <StatPills className="hidden md:flex" />
+          <StatPills className="hidden lg:flex" />
           <ThemeToggle className="hidden sm:block" />
         </div>
         {/* The Control Center keeps its place in the top bar. On feature pages, when the bar folds while
@@ -684,9 +690,10 @@ function TopBar({ onMore, dashboard }: { onMore: () => void; dashboard: boolean 
           <ControlCenter merged={!dashboard && compact} />
         </div>
         <div className="island-side island-right island-right-b">
+          {/* On phones the bell lives in More (with a dot here when something's waiting), so the bar fits. */}
           <Link
             href="/notifications"
-            className="dock-icon"
+            className="dock-icon max-sm:hidden"
             aria-label={
               ready ? `Notifications, ${ready} rewards ready` : "Notifications"
             }
@@ -718,14 +725,17 @@ function TopBar({ onMore, dashboard }: { onMore: () => void; dashboard: boolean 
             type="button"
             onClick={onMore}
             className="dock-icon lg:hidden"
-            aria-label="More destinations"
+            aria-label={ready ? `More destinations, ${ready} rewards ready` : "More destinations"}
             aria-haspopup="dialog"
           >
             <LayoutGrid className="size-5" strokeWidth={2.4} aria-hidden />
+            {ready ? <span aria-hidden className="absolute right-1.5 top-1.5 size-2.5 rounded-full bg-bad-strong ring-2 ring-canvas sm:hidden" /> : null}
           </button>
         </div>
       </div>
     </header>
+    <div aria-hidden className="h-[calc(62px+env(safe-area-inset-top))] shrink-0" />
+    </>
   );
 }
 

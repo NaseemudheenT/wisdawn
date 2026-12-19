@@ -20,7 +20,6 @@ import {
   Settings,
   SpellCheck,
   Trophy,
-  UserRound,
   Feather,
   Library,
   Crown,
@@ -28,8 +27,10 @@ import {
   Wrench,
   Users,
   Sparkles,
-  type LucideIcon,
-} from "lucide-react";
+  Telescope,
+  School,
+  Clapperboard,
+  type LucideIcon, ScrollText} from "lucide-react";
 
 export type NavItem = {
   href: string;
@@ -38,32 +39,36 @@ export type NavItem = {
   description?: string;
 };
 
-/** The five primary destinations, in the same order on every device. */
+/** The five primary destinations on phones, in the same order everywhere: a school in your pocket. */
 export const primaryNav: NavItem[] = [
   { href: "/home", label: "Home", icon: House },
   { href: "/learn", label: "Learn", icon: MapIcon },
-  { href: "/practice", label: "Practice", icon: Dumbbell },
-  { href: "/speak", label: "Speak", icon: Mic },
-  { href: "/profile", label: "Profile", icon: UserRound },
+  { href: "/subjects", label: "Subjects", icon: Telescope },
+  { href: "/classes", label: "Classes", icon: School },
+  { href: "/reels", label: "Reels", icon: Clapperboard },
 ];
 
-/** Desktop sidebar: the destinations people use most. */
-/** Kept short on purpose: the eight places people use every day. Everything else is under More. */
+/**
+ * The menu panel: School first (your course, real-life subjects, practice, classes), then Discover (reels,
+ * the library, the AI guide). Everything else stays one tap away under More, grouped the same way.
+ */
 export const sidebarNav: NavItem[] = [
   { href: "/home", label: "Home", icon: House },
   { href: "/learn", label: "Learn", icon: MapIcon },
+  { href: "/subjects", label: "Subjects", icon: Telescope },
   { href: "/practice", label: "Practice", icon: Dumbbell },
-  { href: "/speak", label: "Speak", icon: Mic },
-  { href: "/assistant", label: "Wisdawn AI", icon: Sparkles },
+  { href: "/classes", label: "Classes", icon: School },
+  { href: "/reels", label: "Reels", icon: Clapperboard },
   { href: "/books", label: "Library", icon: Library },
-  { href: "/tools", label: "Tools", icon: Wrench },
+  { href: "/assistant", label: "Wisdawn AI", icon: Sparkles },
 ];
+
 /* Leaderboard and Profile live in More and under the avatar, so the floating menu stays short. */
 
 /** Everything else, grouped the way learners think about it. */
 export const secondaryNav: { group: string; items: NavItem[] }[] = [
   {
-    group: "Study",
+    group: "School",
     items: [
       {
         href: "/practice-session",
@@ -90,6 +95,12 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
         description: "Flashcards that come back in time",
       },
       {
+        href: "/speak",
+        label: "Speak",
+        icon: Mic,
+        description: "Talk with characters and get feedback",
+      },
+      {
         href: "/tools",
         label: "All tools",
         icon: Wrench,
@@ -98,7 +109,7 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
     ],
   },
   {
-    group: "Library",
+    group: "Discover",
     items: [
       {
         href: "/stories",
@@ -151,7 +162,7 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
     ],
   },
   {
-    group: "Rewards",
+    group: "Achievements",
     items: [
       {
         href: "/quests",
@@ -187,12 +198,18 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
         href: "/certificates",
         label: "Certificates",
         icon: Award,
-        description: "Proof of each level",
+        description: "Checkable by anyone",
+      },
+      {
+        href: "/transcript",
+        label: "Transcript",
+        icon: ScrollText,
+        description: "Everything you've learnt",
       },
     ],
   },
   {
-    group: "Account",
+    group: "Me",
     items: [
       { href: "/profile/stats", label: "Progress", icon: BarChart3 },
       { href: "/profile/history", label: "History", icon: History },
