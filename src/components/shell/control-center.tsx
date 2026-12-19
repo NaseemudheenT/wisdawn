@@ -5,6 +5,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExt
 import { createPortal } from "react-dom";
 import {
   Headphones,
+  Speaker,
   Music,
   MoveDiagonal,
   Pause,
@@ -44,9 +45,84 @@ import { MOTION_KEY, TEXT_KEY, setPref, usePref } from "@/lib/prefs";
 import { FocusWatcher, startFocus, stopFocus, useFocus } from "@/lib/focus";
 import { useLearner, setSound } from "@/lib/learner-store";
 import { useToast } from "@/components/ui/overlays";
+import { chooseOutput, rescanOutputs, useAudioOutputs } from "@/lib/audio-devices";
+import { explainThenAsk } from "@/lib/permissions";
+import { playSfx } from "@/lib/sfx";
+
+/**
+ * Headphones and speakers: what sound is playing through, whether headphones are connected, the other outputs,
+ * a test sound, and (where the browser can route sound) which output Wisdawn's learning sounds use.
+ */
+function OutputTile() {
+  const o = useAudioOutputs();
+  const [showAll, setShowAll] = useState(false);
+  const head = Boolean(o.current?.headphones);
+  const Icon = head ? Headphones : Speaker;
+  return (
+    <Tile className="grid gap-2.5">
+      <div className="flex items-center gap-3">
+        <span className={cn("grid size-11 shrink-0 place-items-center rounded-2xl text-white", head ? "bg-[#0a84ff]" : "bg-[#5e5ce6]")}>
+          <Icon className="size-5" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">Sound plays through</span>
+          <span className="block truncate text-[14px] font-bold">{o.current?.label ?? "This device's speakers"}</span>
+        </span>
+        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold", head ? "bg-ok/15 text-ok" : "bg-fg/10 text-fg-2")}>
+          {head ? "Headphones connected" : o.named ? "No headphones" : "Speakers"}
+        </span>
+      </div>
+      {!o.supported ? (
+        <p className="text-[12px] font-semibold text-fg-3">This browser does not show sound devices. Sound plays through your system&apos;s output; headphones work as usual.</p>
+      ) : !o.named ? (
+        <button
+          type="button"
+          onClick={async () => {
+            if (await explainThenAsk("microphone")) rescanOutputs();
+          }}
+          className="h-9 rounded-xl bg-subtle text-[12.5px] font-bold text-ink hover:bg-muted"
+        >
+          Show device names (needs microphone permission)
+        </button>
+      ) : null}
+      <div className="flex gap-2">
+        <button type="button" onClick={() => playSfx("correct")} className="h-9 flex-1 rounded-xl bg-subtle text-[12.5px] font-bold hover:bg-muted">
+          Test sound
+        </button>
+        {o.outputs.length > 1 ? (
+          <button type="button" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)} className="h-9 flex-1 rounded-xl bg-subtle text-[12.5px] font-bold hover:bg-muted">
+            {o.outputs.length} outputs
+          </button>
+        ) : null}
+      </div>
+      {showAll ? (
+        <ul className="grid gap-1" aria-label="Sound outputs">
+          {o.outputs.map((d) => (
+            <li key={d.id}>
+              <button
+                type="button"
+                disabled={!o.canRoute}
+                onClick={() => chooseOutput(d.id)}
+                aria-pressed={o.chosen === d.id}
+                className={cn("flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[12.5px] font-semibold", o.chosen === d.id ? "bg-ink-soft" : "hover:bg-subtle", !o.canRoute && "cursor-default")}
+              >
+                {d.headphones ? <Headphones className="size-4 shrink-0" aria-hidden /> : <Speaker className="size-4 shrink-0" aria-hidden />}
+                <span className="min-w-0 flex-1 truncate">{d.label}</span>
+                {o.chosen === d.id ? <Check className="size-4 text-ink" aria-hidden /> : null}
+              </button>
+            </li>
+          ))}
+          <li className="px-1 pt-1 text-[11px] font-semibold text-fg-3">
+            {o.canRoute ? "Learning sounds use the output you choose. Read-aloud voices use your system's output." : "Your browser uses the system's output for everything."}
+          </li>
+        </ul>
+      ) : null}
+    </Tile>
+  );
+}
 
 /* The tiles, and the learner's own arrangement of them (Edit: move, remove, add back). */
-type ModId = "connect" | "focus" | "text" | "motion" | "weather" | "sound" | "nowplaying" | "view" | "today" | "shortcuts" | "lock";
+type ModId = "connect" | "focus" | "text" | "motion" | "weather" | "sound" | "output" | "nowplaying" | "view" | "today" | "shortcuts" | "lock";
 const MODULES: { id: ModId; name: string; span: string }[] = [
   { id: "connect", name: "Sound, music and live city", span: "col-span-2 row-span-2" },
   { id: "focus", name: "Focus", span: "col-span-2" },
@@ -54,6 +130,7 @@ const MODULES: { id: ModId; name: string; span: string }[] = [
   { id: "motion", name: "Calm motion", span: "col-span-1" },
   { id: "weather", name: "Sky and weather", span: "col-span-4" },
   { id: "sound", name: "Volume", span: "col-span-4" },
+  { id: "output", name: "Headphones and speakers", span: "col-span-4" },
   { id: "nowplaying", name: "Now playing", span: "col-span-4" },
   { id: "view", name: "View and city", span: "col-span-4" },
   { id: "today", name: "Today", span: "col-span-4" },
@@ -415,6 +492,8 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
             <Slider value={amb.nature} onChange={(v) => setAmbient({ nature: v, on: true })} icon={Volume2} label="Nature volume" />
           </Tile>
         );
+      case "output":
+        return <OutputTile />;
       case "nowplaying":
         return (
           <Tile className="flex items-center gap-3">

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAudioOutputs } from "@/lib/audio-devices";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -52,6 +53,24 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
   const [hover, setHover] = useState(false);
   const [open, setOpen] = useState(false);
   const [burst, setBurst] = useState<{ xp: number; n: number } | null>(null);
+  // Short device alerts: headphones connected or removed (the island keeps watching the outputs).
+  useAudioOutputs();
+  const [notice, setNotice] = useState<{ icon: string; text: string; n: number } | null>(null);
+  useEffect(() => {
+    let t = 0;
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ type: string; label: string; headphones: boolean }>).detail;
+      const what = d.headphones ? d.label : d.label || "Sound output";
+      setNotice({ icon: d.headphones ? "🎧" : "🔊", text: d.type === "connected" ? `${what} connected` : `${what} removed`, n: Date.now() });
+      window.clearTimeout(t);
+      t = window.setTimeout(() => setNotice(null), 3200);
+    };
+    window.addEventListener("wisdawn:audio-device", on);
+    return () => {
+      window.removeEventListener("wisdawn:audio-device", on);
+      window.clearTimeout(t);
+    };
+  }, []);
   const root = useRef<HTMLDivElement>(null);
   const lastXp = useRef<number | null>(null);
 
@@ -109,7 +128,9 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
   if (next) activities.push({ key: "next", lead: <span className="island-dot" aria-hidden />, text: <span className="truncate">{next.title}</span>, label: `Next lesson: ${next.title}` });
 
   const focusing = focus.mode !== "idle";
-  const shown = burst
+  const shown = notice
+    ? { key: `notice-${notice.n}`, lead: <span className="text-[15px]">{notice.icon}</span>, text: <span className="island-burst-text truncate">{notice.text}</span>, label: notice.text }
+    : burst
     ? { key: `burst-${burst.n}`, lead: <span className="text-[15px]">✨</span>, text: <span className="island-burst-text">+{burst.xp} XP</span>, label: `You earned ${burst.xp} XP` }
     : focusing
       ? { key: "focus", lead: <Ring value={1 - focus.left / Math.max(1, focus.length)} />, text: <span className="tabular">{focus.mode === "break" ? "Break" : "Focus"} {mm}:{ss}</span>, label: `${focus.mode === "break" ? "Break" : "Focus"}: ${mm}:${ss} left` }
