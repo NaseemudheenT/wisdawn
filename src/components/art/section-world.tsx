@@ -12,10 +12,17 @@ import { sectionOf, type Section } from "@/lib/sections";
  * Dynamic Island to match.
  */
 export function SectionWorld() {
-  const section = sectionOf(usePathname());
+  const pathname = usePathname();
+  const section = sectionOf(pathname);
   useEffect(() => {
     document.documentElement.dataset.section = section;
-  }, [section]);
+    // Dark worlds (space, the ocean, the library, the business district at dusk, Earth from orbit) switch the
+    // page itself to dark glass so every word stays readable; the frame around it keeps the time of day.
+    const main = document.getElementById("main");
+    const dark = DARK.includes(section);
+    main?.classList.toggle("dark", dark);
+    main?.classList.toggle("world-dark", dark);
+  }, [section, pathname]);
   return (
     <AnimatePresence>
       {section !== "city" ? (
@@ -34,6 +41,8 @@ export function SectionWorld() {
     </AnimatePresence>
   );
 }
+
+const DARK: Section[] = ["space", "ocean", "library", "business", "earth"];
 
 function rng(seed: number) {
   let s = seed >>> 0;

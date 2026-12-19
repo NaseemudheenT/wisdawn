@@ -11,7 +11,8 @@
  */
 
 @custom-variant dark (&:where(.dark, .dark *));
-@custom-variant light (&:where(html:not(.dark), html:not(.dark) *));
+/* Light styles apply wherever no part of the page above is dark (a dark world can darken just the page). */
+@custom-variant light (&:where(:not(.dark):not(.dark *)));
 
 :root {
   color-scheme: light;
@@ -1498,6 +1499,8 @@ html[data-section="library"] { --ink: #b8742a; --ink-soft: rgb(184 116 42 / 0.16
 html[data-section="lab"] { --ink: #0ab3a3; --ink-soft: rgb(10 179 163 / 0.16); --island-a: #0e4a6b; --island-b: #0ab3a3; --island-c: #7a5cff; }
 html[data-section="business"] { --ink: #c8901f; --ink-soft: rgb(200 144 31 / 0.16); --island-a: #141c3c; --island-b: #5a3f8c; --island-c: #f0b44a; }
 html[data-section="earth"] { --ink: #1f8fe0; --ink-soft: rgb(31 143 224 / 0.16); --island-a: #0a3a7a; --island-b: #1f8fe0; --island-c: #2fbf7a; }
+html[data-section]:not([data-section="city"]) { --brand-solid: var(--island-b); --grad-brand: linear-gradient(118deg, var(--island-a) 0%, var(--island-b) 55%, var(--island-c) 100%); }
 html[data-section]:not([data-section="city"]) .island { background: radial-gradient(120% 160% at 20% 0%, rgb(255 255 255 / 0.25), transparent 55%), linear-gradient(118deg, var(--island-a) 0%, var(--island-b) 55%, var(--island-c) 100%); }
 html { transition: --ink 0.6s; }
 .island { transition: background 0.6s ease; }
+#main.world-dark { color: var(--fg); }
