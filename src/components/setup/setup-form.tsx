@@ -24,6 +24,18 @@ import { APP_LANGUAGES } from "@/lib/languages";
 import { setAppLanguage } from "@/lib/i18n";
 import { explainThenAsk } from "@/lib/permissions";
 import { setReminder } from "@/lib/reminders";
+import { setScene } from "@/lib/scene-pref";
+import type { Scene } from "@/lib/courses";
+
+const COUNTRY_PLACE: [RegExp, Scene][] = [
+  [/india/i, "delhi"],
+  [/emirates|uae/i, "dubai"],
+  [/japan/i, "tokyo"],
+  [/italy/i, "rome"],
+  [/egypt/i, "cairo"],
+  [/united states|usa/i, "newyork"],
+  [/australia/i, "sydney"],
+];
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { GlowIcon, type GlowTone } from "@/components/art/objects";
@@ -388,6 +400,9 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
       courses: [course, ...(initial?.courses ?? []).filter((c) => c !== course)],
       appLanguage: appLang,
     });
+    // English is spoken everywhere: a new learner's English lessons happen in their own country when Wisdawn has it drawn.
+    const home = COUNTRY_PLACE.find(([re]) => re.test(country))?.[1];
+    if (!edit && home && course === "english") setScene("english", home);
     // Like Duolingo: after setup, offer the daily reminder (Wisdawn explains first; the browser asks on Allow).
     if (!edit && (await explainThenAsk("notifications"))) setReminder({ on: true });
     router.push(edit ? "/profile" : "/home");
