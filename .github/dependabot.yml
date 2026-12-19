@@ -1,0 +1,17 @@
+# Keeps Wisdawn's packages and build actions up to date: Dependabot opens a pull request for each update,
+# the CI workflow checks it, and an owner merges it. Nothing merges by itself.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 8
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

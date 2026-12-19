@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run lint && node scripts/check-tokens.mjs && node scripts/check-contrast.mjs && npm run check:content",
     "smoke": "node scripts/smoke.mjs",
+    "test": "vitest run",
+    "icons": "tsx scripts/make-icons.mts",
     "docs:inventory": "node --experimental-strip-types scripts/build-inventory.mts",
     "check:content": "tsx --tsconfig tsconfig.json scripts/check-content.mts && tsx --tsconfig tsconfig.json scripts/check-chess.mts"
   },

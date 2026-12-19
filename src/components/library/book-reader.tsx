@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, ListOrdered, Mic, Minus, Pause, Play, Plus, Volume2, X } from "lucide-react";
+import { ArrowLeft, Bookmark as BookmarkIcon, ChevronLeft, ChevronRight, Download, Highlighter, ListOrdered, Mic, Minus, NotebookPen, Pause, Play, Plus, Search, Trash2, Volume2, X } from "lucide-react";
+import { exportNotes, marksIn, readNotes, searchBook, writeNotes, type HighlightColor, type ReaderNotes } from "@/lib/reader-notes";
 import { SpeakPractice } from "./speak-practice";
 import { addWord, logActivity } from "@/lib/learner-store";
 import { useToast } from "@/components/ui/overlays";
@@ -17,7 +18,15 @@ import { speak, speechState, stopSpeech, subscribeSpeech } from "@/lib/speech";
  * shadow and page edges. Pages turn in 3D with a paper sound. "Read aloud" reads
  * the spread in a British voice, lighting up each word, and turns the page by itself.
  * Tap any word to hear it and see what it means. Your page is remembered.
+ * Like an e-reader: select text to highlight it in four colours and add a note, bookmark pages, search the whole
+ * book, read on paper, sepia or night pages, see the minutes left in the chapter, and swipe to turn pages.
+ * Highlights, notes and bookmarks stay on this device and can be saved as a text file.
  */
+const HL: Record<HighlightColor, string> = { yellow: "bg-[#ffe26a]/60", green: "bg-[#9be7a5]/60", blue: "bg-[#9fd0ff]/60", pink: "bg-[#ffb3cf]/60" };
+type ReaderTheme = "paper" | "sepia" | "night";
+const THEME_KEY = "wisdawn-reader-theme";
+/** The time a note is made (kept out of render so the component stays pure). */
+const stamp = () => Date.now();
 
 type Page = { kind: "title" } | { kind: "text"; chapter: number; heading?: string; paras: string[]; end?: boolean };
 
@@ -116,7 +125,8 @@ function rustle() {
 
 type Reading = { page: number; para: number; char: number } | null;
 
-function Words({ text, active, char, onWord }: { text: string; active: boolean; char: number; onWord: (w: string, el: HTMLElement) => void }) {
+function Words({ text, active, char, onWord, marks = [] }: { text: string; active: boolean; char: number; onWord: (w: string, el: HTMLElement) => void; marks?: { start: number; end: number; color: HighlightColor }[] }) {
+  const markAt = (a: number, b: number) => marks.find((m) => a < m.end && b > m.start);
   const tokens = useMemo(() => {
     const out: { t: string; start: number; word: boolean }[] = [];
     const re = /([A-Za-zÀ-ɏ'’-]+)|([^A-Za-zÀ-ɏ'’-]+)/g;
@@ -133,12 +143,14 @@ function Words({ text, active, char, onWord }: { text: string; active: boolean; 
             role="button"
             tabIndex={-1}
             onClick={(e) => onWord(tk.t, e.currentTarget)}
-            className={cn("cursor-pointer rounded-[3px] transition-colors hover:bg-[#f3d27a]/40", active && char >= tk.start && char < tk.start + tk.t.length && "bg-[#ffd75e]/70 shadow-[0_0_0_2px_rgb(255_215_94/0.7)]")}
+            className={cn("cursor-pointer rounded-[3px] transition-colors hover:bg-[#f3d27a]/40", markAt(tk.start, tk.start + tk.t.length) && HL[markAt(tk.start, tk.start + tk.t.length)!.color], active && char >= tk.start && char < tk.start + tk.t.length && "bg-[#ffd75e]/70 shadow-[0_0_0_2px_rgb(255_215_94/0.7)]")}
           >
             {tk.t}
           </span>
         ) : (
-          <span key={i}>{tk.t}</span>
+          <span key={i} className={markAt(tk.start, tk.start + tk.t.length) ? HL[markAt(tk.start, tk.start + tk.t.length)!.color] : undefined}>
+            {tk.t}
+          </span>
         ),
       )}
     </>
@@ -158,6 +170,33 @@ export function BookReader({ book }: { book: Book }) {
   const [word, setWord] = useState<{ w: string; x: number; y: number; meaning?: string; loading?: boolean } | null>(null);
   const [toc, setToc] = useState(false);
   const [practice, setPractice] = useState(false);
+  const [notes, setNotes] = useState<ReaderNotes>({ highlights: [], bookmarks: [] });
+  const [panel, setPanel] = useState<null | "notes" | "search">(null);
+  const [query, setQuery] = useState("");
+  const [theme, setTheme] = useState<ReaderTheme>("paper");
+  const [sel, setSel] = useState<{ text: string; chapter: number; x: number; y: number } | null>(null);
+  const [noteFor, setNoteFor] = useState<string | null>(null);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setNotes(readNotes(book.id));
+      try {
+        const v = localStorage.getItem(THEME_KEY);
+        if (v === "sepia" || v === "night" || v === "paper") setTheme(v);
+      } catch {}
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [book.id]);
+  const saveNotes = (n: ReaderNotes) => {
+    setNotes(n);
+    writeNotes(book.id, n);
+  };
+  const chooseTheme = (t: ReaderTheme) => {
+    setTheme(t);
+    try {
+      localStorage.setItem(THEME_KEY, t);
+    } catch {}
+  };
   const { toast } = useToast();
   const playingRef = useRef(false);
   const turningRef = useRef(false);
@@ -323,6 +362,7 @@ export function BookReader({ book }: { book: Book }) {
   /* Tap a word ---------------------------------------------------------- */
   const onWord = async (w: string, el: HTMLElement) => {
     if (playingRef.current) return;
+    if ((window.getSelection()?.toString().trim().length ?? 0) > 1) return;
     const r = el.getBoundingClientRect();
     const clean = w.replace(/[’']s$/i, "").replace(/[’']/g, "'").toLowerCase();
     setWord({ w: clean, x: r.left + r.width / 2, y: r.bottom + 8, loading: true });
@@ -347,34 +387,35 @@ export function BookReader({ book }: { book: Book }) {
         <div className="flex h-full flex-col items-center justify-center gap-5 text-center">
           <BookCover book={book} width={120} flat />
           <div>
-            <p className="font-serif-book text-[28px] font-bold leading-tight text-[#2a2118]">{book.title}</p>
-            <p className="mt-2 font-serif-book text-[17px] italic text-[#5b4a36]">{book.author}</p>
+            <p className="font-serif-book text-[28px] font-bold leading-tight text-[var(--rd-title)]">{book.title}</p>
+            <p className="mt-2 font-serif-book text-[17px] italic text-[var(--rd-soft)]">{book.author}</p>
           </div>
-          <p className="max-w-[30ch] font-serif-book text-[15px] leading-relaxed text-[#6b5a44]">{book.blurb}</p>
-          <p className="rounded-full border border-[#c9b48a] px-3 py-1 text-[12px] font-bold tracking-wide text-[#7a6440]">{book.level === "Mine" ? "Your book · from your library" : `Level ${book.level} · Retold for learners`}</p>
+          <p className="max-w-[30ch] font-serif-book text-[15px] leading-relaxed text-[var(--rd-blurb)]">{book.blurb}</p>
+          <p className="rounded-full border border-[var(--rd-rule)] px-3 py-1 text-[12px] font-bold tracking-wide text-[var(--rd-label)]">{book.level === "Mine" ? "Your book · from your library" : `Level ${book.level} · Retold for learners`}</p>
         </div>
       );
     return (
-      <div className={cn("flex h-full flex-col", SIZES[size].cls)}>
+      <div className={cn("relative flex h-full flex-col", SIZES[size].cls)} data-chapter={page.chapter}>
+        {marked(page) ? <span className="absolute -right-3 -top-9 h-12 w-6 bg-[#c0392b] [clip-path:polygon(0_0,100%_0,100%_100%,50%_78%,0_100%)] sm:-right-5" aria-label="Bookmarked page" role="img" /> : null}
         {page.heading ? (
           <div className="mb-5 text-center">
-            <p className="font-serif-book text-[13px] font-bold uppercase tracking-[0.18em] text-[#9a8058]">Chapter {page.chapter + 1}</p>
-            <h2 className="mt-1 font-serif-book text-[26px] font-bold leading-tight text-[#2a2118]">{page.heading}</h2>
-            <div className="mx-auto mt-3 h-px w-16 bg-[#c9b48a]" />
+            <p className="font-serif-book text-[13px] font-bold uppercase tracking-[0.18em] text-[var(--rd-muted)]">Chapter {page.chapter + 1}</p>
+            <h2 className="mt-1 font-serif-book text-[26px] font-bold leading-tight text-[var(--rd-title)]">{page.heading}</h2>
+            <div className="mx-auto mt-3 h-px w-16 bg-[var(--rd-rule)]" />
           </div>
         ) : null}
-        <div className="flex-1 font-serif-book text-[#2c241b]">
+        <div className="flex-1 font-serif-book text-[var(--rd-ink)]">
           {page.paras.map((p, i) => {
             const active = reading?.page === pageNo && reading.para === i;
             return (
-              <p key={i} className={cn("mb-3 text-justify [hyphens:auto]", i === 0 && page.heading && "first-letter:float-left first-letter:mr-2 first-letter:mt-1 first-letter:font-serif-book first-letter:text-[3.1em] first-letter:leading-[0.8] first-letter:text-[#7a3d1c]", active && "rounded-md bg-[#fff3c8]/60")}>
-                <Words text={p} active={active} char={active ? reading!.char : -1} onWord={onWord} />
+              <p key={i} className={cn("mb-3 text-justify [hyphens:auto]", i === 0 && page.heading && "first-letter:float-left first-letter:mr-2 first-letter:mt-1 first-letter:font-serif-book first-letter:text-[3.1em] first-letter:leading-[0.8] first-letter:text-[var(--rd-accent)]", active && "rounded-md bg-[#fff3c8]/60")}>
+                <Words text={p} active={active} char={active ? reading!.char : -1} onWord={onWord} marks={marksIn(p, notes.highlights.filter((h) => h.chapter === page.chapter))} />
               </p>
             );
           })}
-          {page.end ? <p className="mt-4 text-center font-serif-book text-[#9a8058]">❦</p> : null}
+          {page.end ? <p className="mt-4 text-center font-serif-book text-[var(--rd-muted)]">❦</p> : null}
         </div>
-        <p className={cn("mt-2 font-serif-book text-[13px] text-[#9a8058]", side === "left" ? "text-left" : "text-right")}>{number}</p>
+        <p className={cn("mt-2 font-serif-book text-[13px] text-[var(--rd-muted)]", side === "left" ? "text-left" : "text-right")}>{number}</p>
       </div>
     );
   };
@@ -387,6 +428,79 @@ export function BookReader({ book }: { book: Book }) {
     return out;
   }, [pages]);
   const progress = Math.round(((start + per) / pages.length) * 100);
+  const firstText = visible.map((p) => pages[p]).find((p): p is Extract<Page, { kind: "text" }> => Boolean(p) && p.kind === "text");
+  const anchorOf = (p: Extract<Page, { kind: "text" }>) => p.paras[0]?.slice(0, 48) ?? "";
+  function marked(p: Extract<Page, { kind: "text" }>) {
+    const a = anchorOf(p);
+    return notes.bookmarks.some((b) => b.chapter === p.chapter && a.startsWith(b.text.slice(0, 30)));
+  }
+  const findPage = (chapter: number, text: string) => {
+    const probe = text.slice(0, 30);
+    const i = pages.findIndex((p) => p.kind === "text" && p.chapter === chapter && p.paras.some((f) => f.includes(probe) || probe.includes(f.slice(0, 30))));
+    return i >= 0 ? i : (chapterStarts[chapter] ?? 0);
+  };
+  const jump = (i: number) => {
+    stopReading();
+    setIndex(i);
+    setPanel(null);
+    rustle();
+  };
+  const toggleBookmark = () => {
+    if (!firstText) return;
+    if (marked(firstText)) {
+      const a = anchorOf(firstText);
+      saveNotes({ ...notes, bookmarks: notes.bookmarks.filter((b) => !(b.chapter === firstText.chapter && a.startsWith(b.text.slice(0, 30)))) });
+      toast({ title: "Bookmark removed", tone: "info" });
+    } else {
+      saveNotes({ ...notes, bookmarks: [...notes.bookmarks, { id: crypto.randomUUID(), chapter: firstText.chapter, text: anchorOf(firstText), at: stamp() }] });
+      toast({ title: "Page bookmarked", tone: "ok" });
+    }
+  };
+  // Minutes left in this chapter and the book, at an easy 200 words a minute.
+  const wordsAfter = (from: number, sameChapter: boolean) =>
+    pages.slice(from).reduce((n, p) => (p.kind === "text" && (!sameChapter || p.chapter === firstText?.chapter) ? n + p.paras.join(" ").split(/\s+/).length : n), 0);
+  const minsChapter = firstText ? Math.max(1, Math.round(wordsAfter(start + per, true) / 200)) : 0;
+  const minsBook = Math.round(wordsAfter(start + per, false) / 200);
+  const results = useMemo(() => (panel === "search" ? searchBook(book.chapters, query) : []), [panel, query, book.chapters]);
+  // Select text on the page to highlight it.
+  const onSelect = () => {
+    const s = window.getSelection();
+    const text = s?.toString().replace(/\s+/g, " ").trim() ?? "";
+    if (!s || s.rangeCount === 0 || text.length < 3 || text.length > 600) return setSel(null);
+    const node = s.anchorNode instanceof Element ? s.anchorNode : s.anchorNode?.parentElement;
+    const ch = node?.closest("[data-chapter]")?.getAttribute("data-chapter");
+    if (ch == null) return setSel(null);
+    const r = s.getRangeAt(0).getBoundingClientRect();
+    // Snap to whole words when the selection sits inside one paragraph.
+    const para = node?.closest("p")?.textContent?.replace(/\s+/g, " ") ?? "";
+    let full = text;
+    const at = para.indexOf(text);
+    if (at >= 0) {
+      let a = at;
+      let b = at + text.length;
+      while (a > 0 && /[\p{L}\p{N}'’-]/u.test(para[a - 1])) a--;
+      while (b < para.length && /[\p{L}\p{N}'’-]/u.test(para[b])) b++;
+      full = para.slice(a, b);
+    }
+    setSel({ text: full, chapter: Number(ch), x: r.left + r.width / 2, y: r.top });
+  };
+  const addHighlight = (color: HighlightColor, withNote = false) => {
+    if (!sel) return;
+    const h = { id: crypto.randomUUID(), chapter: sel.chapter, text: sel.text, color, at: stamp() };
+    saveNotes({ ...notes, highlights: [...notes.highlights, h] });
+    window.getSelection()?.removeAllRanges();
+    setSel(null);
+    if (withNote) {
+      setNoteFor(h.id);
+      setPanel("notes");
+    }
+  };
+  const downloadNotes = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([exportNotes(book.title, book.chapters, notes)], { type: "text/plain" }));
+    a.download = `${book.title} notes.txt`.replace(/[^\p{L}\p{N} ._-]/gu, "");
+    a.click();
+  };
 
   return (
     <div className="mx-auto flex max-w-[1180px] flex-col items-center gap-5">
@@ -404,6 +518,20 @@ export function BookReader({ book }: { book: Book }) {
         <button type="button" onClick={() => setToc((v) => !v)} aria-expanded={toc} className="inline-flex h-10 items-center gap-2 rounded-xl px-3 text-small font-bold hover:bg-subtle">
           <ListOrdered className="size-4" aria-hidden /> Chapters
         </button>
+        <button type="button" onClick={() => setPanel(panel === "search" ? null : "search")} aria-expanded={panel === "search"} aria-label="Search this book" className="grid size-10 place-items-center rounded-xl hover:bg-subtle">
+          <Search className="size-4" aria-hidden />
+        </button>
+        <button type="button" onClick={() => setPanel(panel === "notes" ? null : "notes")} aria-expanded={panel === "notes"} className="inline-flex h-10 items-center gap-2 rounded-xl px-3 text-small font-bold hover:bg-subtle">
+          <NotebookPen className="size-4" aria-hidden /> Notes{notes.highlights.length + notes.bookmarks.length ? ` (${notes.highlights.length + notes.bookmarks.length})` : ""}
+        </button>
+        <button type="button" onClick={toggleBookmark} disabled={!firstText} aria-pressed={firstText ? marked(firstText) : false} aria-label={firstText && marked(firstText) ? "Remove bookmark" : "Bookmark this page"} className="grid size-10 place-items-center rounded-xl hover:bg-subtle disabled:opacity-40">
+          <BookmarkIcon className={cn("size-4", firstText && marked(firstText) && "fill-[#c0392b] text-[#c0392b]")} aria-hidden />
+        </button>
+        <div className="flex items-center gap-1 rounded-xl bg-subtle p-1" role="group" aria-label="Page colour">
+          {(["paper", "sepia", "night"] as const).map((t) => (
+            <button key={t} type="button" onClick={() => chooseTheme(t)} aria-pressed={theme === t} aria-label={`${t[0].toUpperCase()}${t.slice(1)} pages`} title={`${t[0].toUpperCase()}${t.slice(1)}`} className={cn("size-8 rounded-lg border-2", theme === t ? "border-ink" : "border-transparent")} style={{ background: t === "paper" ? "#fbf6ea" : t === "sepia" ? "#efdfbd" : "#1d1f24" }} />
+          ))}
+        </div>
         <div className="flex items-center rounded-xl bg-subtle" role="group" aria-label="Text size">
           <button type="button" onClick={() => setSize(size === "lg" ? "md" : "sm")} disabled={size === "sm"} className="grid size-10 place-items-center rounded-xl hover:bg-muted disabled:opacity-40" aria-label="Smaller text">
             <Minus className="size-4" aria-hidden />
@@ -454,8 +582,103 @@ export function BookReader({ book }: { book: Book }) {
         </div>
       ) : null}
 
+      {panel === "search" ? (
+        <div className="glass grid w-full gap-2 rounded-2xl p-3">
+          <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search this book" aria-label="Search this book" className="h-11 rounded-xl border-2 border-line bg-elevated px-3 font-semibold outline-none focus:border-ink" />
+          {query.trim().length >= 2 ? <p className="text-caption font-bold text-fg-3">{results.length ? `${results.length}${results.length >= 50 ? "+" : ""} found` : "Not found in this book"}</p> : null}
+          <ul className="grid max-h-72 gap-1 overflow-y-auto">
+            {results.map((r, i) => (
+              <li key={i}>
+                <button type="button" onClick={() => jump(findPage(r.chapter, book.chapters[r.chapter].paragraphs[r.para].slice(Math.max(0, r.at - 10), r.at + 30)))} className="w-full rounded-xl px-3 py-2 text-left hover:bg-subtle">
+                  <span className="text-caption font-bold text-ink">Chapter {r.chapter + 1}</span>
+                  <span className="block text-small">{r.snippet}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {panel === "notes" ? (
+        <div className="glass grid w-full gap-3 rounded-2xl p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-display text-h3 font-[650]">Your highlights, notes and bookmarks</h2>
+            {notes.highlights.length || notes.bookmarks.length ? (
+              <button type="button" onClick={downloadNotes} className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-full bg-subtle px-3 text-small font-bold">
+                <Download className="size-4" aria-hidden /> Save as a text file
+              </button>
+            ) : null}
+          </div>
+          {!notes.highlights.length && !notes.bookmarks.length ? <p className="text-small text-fg-2">Select any words on a page to highlight them or add a note. Use the bookmark button to keep your place.</p> : null}
+          <ul className="grid max-h-96 gap-2 overflow-y-auto">
+            {notes.bookmarks.map((b) => (
+              <li key={b.id} className="flex items-center gap-2 rounded-xl bg-subtle/60 p-2">
+                <BookmarkIcon className="size-4 shrink-0 fill-[#c0392b] text-[#c0392b]" aria-hidden />
+                <button type="button" onClick={() => jump(findPage(b.chapter, b.text))} className="min-w-0 flex-1 truncate text-left text-small font-semibold">
+                  Chapter {b.chapter + 1}: {b.text}…
+                </button>
+                <button type="button" aria-label="Delete bookmark" onClick={() => saveNotes({ ...notes, bookmarks: notes.bookmarks.filter((x) => x.id !== b.id) })} className="grid size-8 place-items-center rounded-full hover:bg-muted">
+                  <Trash2 className="size-4" aria-hidden />
+                </button>
+              </li>
+            ))}
+            {[...notes.highlights].sort((a, b) => a.chapter - b.chapter || a.at - b.at).map((h) => (
+              <li key={h.id} className="grid gap-1.5 rounded-xl bg-subtle/60 p-2">
+                <div className="flex items-start gap-2">
+                  <span className={cn("mt-1 size-3 shrink-0 rounded-full", HL[h.color])} aria-hidden />
+                  <button type="button" onClick={() => jump(findPage(h.chapter, h.text))} className="min-w-0 flex-1 text-left text-small">
+                    <span className="text-caption font-bold text-ink">Chapter {h.chapter + 1}</span>
+                    <span className="block font-serif-book">“{h.text}”</span>
+                  </button>
+                  <button type="button" aria-label="Delete highlight" onClick={() => saveNotes({ ...notes, highlights: notes.highlights.filter((x) => x.id !== h.id) })} className="grid size-8 place-items-center rounded-full hover:bg-muted">
+                    <Trash2 className="size-4" aria-hidden />
+                  </button>
+                </div>
+                {noteFor === h.id ? (
+                  <textarea
+                    autoFocus
+                    defaultValue={h.note ?? ""}
+                    onBlur={(e) => {
+                      saveNotes({ ...notes, highlights: notes.highlights.map((x) => (x.id === h.id ? { ...x, note: e.target.value.trim().slice(0, 1000) || undefined } : x)) });
+                      setNoteFor(null);
+                    }}
+                    rows={2}
+                    aria-label="Your note"
+                    placeholder="Your note"
+                    className="rounded-lg border-2 border-line bg-elevated p-2 text-small outline-none focus:border-ink"
+                  />
+                ) : h.note ? (
+                  <button type="button" onClick={() => setNoteFor(h.id)} className="rounded-lg bg-elevated px-2 py-1.5 text-left text-small">
+                    {h.note}
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => setNoteFor(h.id)} className="justify-self-start text-caption font-bold text-ink">
+                    Add a note
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {/* The book */}
-      <div className="book-stage relative w-full">
+      <div
+        className="book-stage relative w-full"
+        data-reader={theme}
+        onMouseUp={() => window.setTimeout(onSelect, 0)}
+        onKeyUp={(e) => e.shiftKey && onSelect()}
+        onTouchEnd={() => window.setTimeout(onSelect, 300)}
+        onPointerDown={(e) => {
+          if (e.pointerType === "touch") swipe.current = { x: e.clientX, y: e.clientY };
+        }}
+        onPointerUp={(e) => {
+          const st = swipe.current;
+          swipe.current = null;
+          if (!st || (window.getSelection()?.toString().length ?? 0) > 0) return;
+          const dx = e.clientX - st.x;
+          if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(e.clientY - st.y) * 1.5) turn(dx < 0 ? "next" : "prev");
+        }}
+      >
         <div className={cn("book relative mx-auto", per === 2 ? "book-spread" : "book-single")}>
           <div className="book-board" aria-hidden style={{ "--board-from": book.cover.from, "--board-to": book.cover.to } as React.CSSProperties} />
           <div className="book-edges" aria-hidden />
@@ -498,8 +721,23 @@ export function BookReader({ book }: { book: Book }) {
       </div>
 
       <p className="text-center text-small font-semibold text-fg-2">
-        {atEnd ? "You finished the book. Wonderful reading!" : "Tap any word to hear it and see its meaning. Use the arrow keys to turn pages."}
+        {atEnd ? "You finished the book. Wonderful reading!" : firstText ? `${minsChapter} min left in this chapter · ${minsBook >= 60 ? `${Math.floor(minsBook / 60)} h ${minsBook % 60} min` : `${minsBook} min`} left in the book` : "Tap any word to hear it and see its meaning. Select words to highlight them."}
       </p>
+
+      {sel ? (
+        <div className="fixed z-50 flex -translate-x-1/2 -translate-y-full items-center gap-1 rounded-full bg-[#1c1c28] p-1.5 text-white shadow-xl" style={{ left: sel.x, top: Math.max(8, sel.y - 10) }} role="toolbar" aria-label="Highlight">
+          <Highlighter className="mx-1 size-4" aria-hidden />
+          {(Object.keys(HL) as HighlightColor[]).map((c) => (
+            <button key={c} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => addHighlight(c)} aria-label={`Highlight ${c}`} className={cn("size-7 rounded-full ring-2 ring-white/30", HL[c].replace("/60", ""))} />
+          ))}
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => addHighlight("yellow", true)} className="h-7 rounded-full px-3 text-small font-bold hover:bg-white/15">
+            Note
+          </button>
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setSel(null)} aria-label="Close" className="grid size-7 place-items-center rounded-full hover:bg-white/15">
+            <X className="size-4" aria-hidden />
+          </button>
+        </div>
+      ) : null}
 
       {practice ? (
         <SpeakPractice

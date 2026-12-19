@@ -39,6 +39,10 @@ Migrations `20261219000000_classrooms.sql`, `20261219010000_reels.sql`, `2026121
 
 # Full schema (draft for later phases)
 
+## 19 Dec 2026 (evening): no schema change
+
+Wisdawn 2.0 adds no tables. The smart board, reader highlights, notes and bookmarks, quality choice and Wis settings stay on the device (`localStorage`); live-class polls, notes, captions, reactions and attendance travel over the existing Realtime broadcast channel and are not stored.
+
 Status: **draft for review**. The schema is built with migrations in Phase 08 (PostgreSQL + Drizzle). The content
 types in `src/data/types.ts` already match the content tables below.
 

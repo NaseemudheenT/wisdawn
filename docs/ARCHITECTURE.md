@@ -100,3 +100,11 @@ session generator.
 | `AUTH_SECRET` | 02 | Session signing |
 | `AI_PROVIDER_API_KEY` | 07 | AI tutor (server only) |
 | `SPEECH_PROVIDER_API_KEY` | 07 | Speech recognition and pronunciation (server only) |
+
+## Wisdawn 2.0 additions (19 Dec 2026)
+
+- **3D worlds** use three.js through React Three Fiber, loaded only on their pages (`next/dynamic`, no server render). Models are built in code (no external model files). `lib/quality.ts` picks High, Balanced or Efficient from the device and the learner can change it; each world has a text version and works without WebGL.
+- **Space** positions come from JPL's mean Keplerian elements solved with Kepler's equation (`data/space.ts`); asteroids orbit in a vertex shader so thousands cost almost nothing on the CPU.
+- **Live classes** stay a WebRTC mesh with Supabase Realtime broadcast for signalling. Board changes travel as small operations (`lib/board/doc.ts` `applyOp`) and joiners get the whole board from the host. Polls are tallied by the host. Recording happens only in the host's browser and everyone sees a notice.
+- **Dynamic Island** reads live activities from `lib/live-activity.ts`, which any screen can set and clear.
+- **Updates**: Vercel deploys from `main`; `/api/version` reports the live commit and `UpdateNotice` offers a reload. Dependabot opens update pull requests; CI (`.github/workflows/ci.yml`) runs the checks, unit tests and build.
