@@ -64,6 +64,10 @@ The owner's original bright design is back with a living background: real cumulu
 
 Wisdawn is now a school as well as a language app: nine real-life subjects, Classes (like Google Classroom), live video classes, Reels, and certificates anyone can check (Open Badges 3.0). The plan is `docs/audit/WISDAWN_SCHOOL_AND_UNIVERSITY_PHASES.md` (Phases 13-22). Owner switches: run `supabase/RUN_ME.sql`; set `ANTHROPIC_API_KEY` (AI tutor, AI reels) and `CREDENTIAL_SIGNING_KEY` (signed badges) on Vercel; add the site address to Supabase Auth redirect URLs. Wisdawn certificates are learning records, not accredited degrees.
 
+## Status, 19 Dec 2026 (Wisdawn 2.0)
+
+Everything is a course: languages, chess, coding, money, business, technology, space, oceans, the body, climate, civics and thinking skills. The active course decides Home, Practice, the Dynamic Island and the background, which visits that course's country (Business goes to Dubai and the Arabian desert). New: 3D ocean and Solar System worlds with quality modes, the Wis assistant, Wisdawn Edits for fact reels, a smart board, Zoom-style live classes (shared board, polls, captions, breakout rooms, consented recording), an e-reader with highlights and notes, automatic certificates, a new app icon with an install manifest, an update notice, Dependabot and CI. See `docs/PHASE_LEDGER.md` for the implementation matrix and what still needs the owner's accounts. Owner switches unchanged: `supabase/RUN_ME.sql`, `ANTHROPIC_API_KEY`, optional `CREDENTIAL_SIGNING_KEY`, Supabase redirect URLs, Vercel deployment protection.
+
 ## What is real in Phase 01, and what is sample (historical)
 
 Real now:

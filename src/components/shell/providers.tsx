@@ -15,6 +15,7 @@ import { LanguageSync } from "@/lib/i18n";
 import { CourseSwitch } from "./course-switch";
 import { Transitions } from "./transitions";
 import { AutoCredentials } from "@/components/account/auto-credentials";
+import { UpdateNotice } from "./update-notice";
 import { Wis } from "@/components/wis/wis";
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -33,6 +34,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <CourseSwitch />
       <Transitions />
       <AutoCredentials />
+      <UpdateNotice />
       <Wis />
       <LockScreen />
     </ToastProvider>

@@ -289,3 +289,24 @@ Design and animation (25)
 - [x] Reels: narrated explainers, community videos with review and reports, AI teacher reels (AI key)
 - [x] Checkable certificates, teacher certificates, signed Open Badges 3.0 (signing key), transcript
 - [ ] Phase 21: English A2-C2, chess.com-style chess, guide characters, house ads, server-checked rewards
+
+## 19 Dec 2026: Wisdawn 2.0
+
+- [x] Courses only: subjects became courses; /subjects redirects to /courses; the course decides Home, Practice, the Island and the background
+- [x] Backgrounds visit the course country's places day by day (Dubai and the Arabian desert for Business)
+- [x] Quality modes High, Balanced, Efficient
+- [x] Ocean dive in 3D with sourced animals and a text version
+- [x] Solar System in 3D with real planet positions, time controls, asteroid belt and a text version
+- [x] Arabian desert at evening with Islamic geometric design; glass Dubai
+- [x] Dynamic Island shows live activities and the course's next step
+- [x] Wis assistant (Alt+W, menu, opt-in "Hey Wis"), voice and text
+- [x] Wisdawn Edits: fact reels with no camera; Real videos (NASA)
+- [x] Certificates given automatically; kept in the profile; owner console only for the owner
+- [x] Smart board with pen pressure, shapes, text, notes, graphs, pages, undo, export
+- [x] Live classes: shared board with permission, reactions, polls, captions, notes, attendance, consented recording, lock, breakout rooms, permissions
+- [x] Reader: highlights, notes, bookmarks, search, night and sepia pages, time left, swipe, export
+- [x] New app icon and install manifest
+- [x] Update notice when a new version is live; Dependabot and CI
+- [~] Premium: the Royal page exists; taking payments needs the owner's payment provider account
+- [ ] TURN relay for live classes behind strict networks; more than 6 people needs a media server
+- [ ] English A2-C2, chess.com-style chess, guide characters
