@@ -257,7 +257,7 @@ function ClassView({ id, me, onBack }: { id: string; me: string; onBack: () => v
 
   return (
     <div className="grid gap-5">
-      <section className="relative overflow-hidden rounded-xl bg-[linear-gradient(135deg,#2f8f5c,#1f4d3a)] p-6 text-white">
+      <section className="relative overflow-hidden rounded-xl bg-[linear-gradient(135deg,#277a4e,#1f4d3a)] p-6 text-white">
         <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-small font-bold text-white/85 hover:text-white">
           <ArrowLeft className="size-4" aria-hidden /> All classes
         </button>

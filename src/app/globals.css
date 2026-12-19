@@ -892,11 +892,14 @@ html.dark {
   font-size: 12px; font-weight: 700; box-shadow: 0 3px 8px rgb(var(--dk-shadow) / 0.17);
 }
 [data-full="false"] .dock-item:is(:hover, :focus-visible) .dock-tip { display: inline; }
-.dock-icon {
-  position: relative; display: inline-grid; place-items: center; inline-size: 38px; block-size: 38px; border-radius: 999px;
-  border: 1px solid var(--dk-line); background: var(--dk-inner); color: var(--fg-2);
+/* In the components layer so screen-size utilities (lg:hidden, max-sm:hidden) can hide a top-bar button. */
+@layer components {
+  .dock-icon {
+    position: relative; display: inline-grid; place-items: center; inline-size: 38px; block-size: 38px; border-radius: 999px;
+    border: 1px solid var(--dk-line); background: var(--dk-inner); color: var(--fg-2);
+  }
+  .dock-icon:hover { background: var(--dk-raised); color: var(--fg); }
 }
-.dock-icon:hover { background: var(--dk-raised); color: var(--fg); }
 .dock-ask {
   border: 1px solid var(--dk-line); background: var(--dk-inner); box-shadow: inset 0 1px 0 var(--dk-gloss);
 }
@@ -1500,7 +1503,12 @@ html[data-section="lab"] { --ink: #0ab3a3; --ink-soft: rgb(10 179 163 / 0.16); -
 html[data-section="business"] { --ink: #c8901f; --ink-soft: rgb(200 144 31 / 0.16); --island-a: #141c3c; --island-b: #5a3f8c; --island-c: #f0b44a; }
 html[data-section="earth"] { --ink: #1f8fe0; --ink-soft: rgb(31 143 224 / 0.16); --island-a: #0a3a7a; --island-b: #1f8fe0; --island-c: #2fbf7a; }
 html[data-section="studio"] { --ink: #ff5a8a; --ink-soft: rgb(255 90 138 / 0.18); --island-a: #2a1236; --island-b: #c2306b; --island-c: #7c6cf0; }
-html[data-section]:not([data-section="city"]) { --brand-solid: var(--island-b); --grad-brand: linear-gradient(118deg, var(--island-a) 0%, var(--island-b) 55%, var(--island-c) 100%); }
+/* Buttons in each world: a deep-to-rich gradient where white text always meets 4.5:1 (checked for every world). */
+html[data-section]:not([data-section="city"]) { --brand-solid: var(--btn, var(--island-b)); --grad-brand: linear-gradient(118deg, var(--island-a) 0%, var(--btn, var(--island-b)) 100%); }
+html[data-section="ocean"] { --btn: #087394; }
+html[data-section="classroom"] { --btn: #277a4e; }
+html[data-section="lab"] { --btn: #0a7a70; }
+html[data-section="earth"] { --btn: #1769b8; }
 html[data-section]:not([data-section="city"]) .island { background: radial-gradient(120% 160% at 20% 0%, rgb(255 255 255 / 0.25), transparent 55%), linear-gradient(118deg, var(--island-a) 0%, var(--island-b) 55%, var(--island-c) 100%); }
 html { transition: --ink 0.6s; }
 .island { transition: background 0.6s ease; }

@@ -20,7 +20,6 @@ import {
   Settings,
   SpellCheck,
   Trophy,
-  UserRound,
   Feather,
   Library,
   Crown,

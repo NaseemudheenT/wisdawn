@@ -681,7 +681,7 @@ function TopBar({ onMore, dashboard }: { onMore: () => void; dashboard: boolean 
         </div>
         <div className="top-glass side-pill side-pill-right pointer-events-auto flex h-[52px] items-center justify-self-start rounded-full px-1.5">
         <div className="island-side island-right">
-          <StatPills className="hidden md:flex" />
+          <StatPills className="hidden lg:flex" />
           <ThemeToggle className="hidden sm:block" />
         </div>
         {/* The Control Center keeps its place in the top bar. On feature pages, when the bar folds while
@@ -690,9 +690,10 @@ function TopBar({ onMore, dashboard }: { onMore: () => void; dashboard: boolean 
           <ControlCenter merged={!dashboard && compact} />
         </div>
         <div className="island-side island-right island-right-b">
+          {/* On phones the bell lives in More (with a dot here when something's waiting), so the bar fits. */}
           <Link
             href="/notifications"
-            className="dock-icon"
+            className="dock-icon max-sm:hidden"
             aria-label={
               ready ? `Notifications, ${ready} rewards ready` : "Notifications"
             }
@@ -724,10 +725,11 @@ function TopBar({ onMore, dashboard }: { onMore: () => void; dashboard: boolean 
             type="button"
             onClick={onMore}
             className="dock-icon lg:hidden"
-            aria-label="More destinations"
+            aria-label={ready ? `More destinations, ${ready} rewards ready` : "More destinations"}
             aria-haspopup="dialog"
           >
             <LayoutGrid className="size-5" strokeWidth={2.4} aria-hidden />
+            {ready ? <span aria-hidden className="absolute right-1.5 top-1.5 size-2.5 rounded-full bg-bad-strong ring-2 ring-canvas sm:hidden" /> : null}
           </button>
         </div>
       </div>

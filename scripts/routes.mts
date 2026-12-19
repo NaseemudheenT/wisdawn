@@ -4,6 +4,7 @@ import { units } from "../src/data/curriculum";
 import { screens } from "../src/data/screens";
 import { books } from "../src/data/books";
 import { shortCourses } from "../src/data/short-courses";
+import { subjects } from "../src/data/subjects";
 const out = new Set<string>();
 for (const s of screens)
   if (
@@ -15,6 +16,12 @@ for (const s of screens)
 for (const u of units) out.add(`/learn/unit/${u.id}`);
 for (const l of course.filter((c) => c.ready)) out.add(`/lesson/${l.id}`);
 out.add("/books");
+// The school: subjects, classes, live classes, reels, transcript.
+for (const r of ["/subjects", "/classes", "/live", "/reels", "/transcript", "/certificates", "/verify?id=0b6f1c2e-2a6d-4f55-9d6e-7c8a1e2b3c4d"]) out.add(r);
+for (const s of subjects) {
+  out.add(`/subjects/${s.id}`);
+  for (const u of s.units) for (const l of u.lessons) out.add(`/subjects/${s.id}/${l.id}`);
+}
 out.add("/studio");
 for (const r of [
   "/tools",
