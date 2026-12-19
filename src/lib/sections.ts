@@ -6,7 +6,7 @@
 export type Section = "city" | "classroom" | "library" | "space" | "ocean" | "lab" | "business" | "earth";
 
 export function sectionOf(pathname: string): Section {
-  if (/^\/(classes|live)(\/|$)/.test(pathname)) return "classroom";
+  if (/^\/(classes|live)(\/|$)/.test(pathname) || pathname === "/subjects" || /^\/subjects\/civics(\/|$)/.test(pathname)) return "classroom";
   if (/^\/(books|stories|dictionary|handbook|notebook|words)(\/|$)/.test(pathname)) return "library";
   if (/^\/subjects\/space(\/|$)/.test(pathname)) return "space";
   if (/^\/subjects\/oceans(\/|$)/.test(pathname)) return "ocean";
