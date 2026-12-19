@@ -31,8 +31,7 @@ import {
   Telescope,
   School,
   Clapperboard,
-  type LucideIcon,
-} from "lucide-react";
+  type LucideIcon, ScrollText} from "lucide-react";
 
 export type NavItem = {
   href: string;
@@ -200,7 +199,13 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
         href: "/certificates",
         label: "Certificates",
         icon: Award,
-        description: "Proof of each level",
+        description: "Checkable by anyone",
+      },
+      {
+        href: "/transcript",
+        label: "Transcript",
+        icon: ScrollText,
+        description: "Everything you've learnt",
       },
     ],
   },

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, BookOpen, Calendar, ClipboardList, Copy, Megaphone, Plus, School, Trash2, Users, Video } from "lucide-react";
+import { ArrowLeft, Award, BookOpen, Calendar, ClipboardList, Copy, Megaphone, Plus, School, Trash2, Users, Video } from "lucide-react";
+import { credentialError, issueToStudent } from "@/lib/credentials";
 import { useCloud } from "@/lib/cloud";
 import { useLearner } from "@/lib/learner-store";
 import { addPost, classError, classInfo, createClass, deletePost, grade, handIn, joinClass, myClasses, myRoles, submissions, type ClassRow, type Member, type Post, type Submission } from "@/lib/classes";
@@ -217,6 +218,8 @@ function ClassView({ id, me, onBack }: { id: string; me: string; onBack: () => v
   const [err, setErr] = useState("");
   const [tab, setTab] = useState<"stream" | "projects" | "people">("stream");
   const [draft, setDraft] = useState({ kind: "post" as Post["kind"], title: "", body: "", link: "", due: "" });
+  const [giving, setGiving] = useState<string | null>(null);
+  const [award, setAward] = useState({ title: "", description: "" });
 
   const load = useCallback(async () => {
     try {
@@ -325,10 +328,37 @@ function ClassView({ id, me, onBack }: { id: string; me: string; onBack: () => v
       ) : (
         <ul className="glass grid gap-1 rounded-xl p-3">
           {data.members.map((m) => (
-            <li key={m.user_id} className="flex items-center gap-3 rounded-lg px-2 py-2">
-              <span className="grid size-9 place-items-center rounded-full bg-ink-soft font-bold text-ink">{(m.display_name ?? "?").slice(0, 1).toUpperCase()}</span>
-              <span className="flex-1 font-semibold">{m.display_name ?? "Member"}</span>
-              <span className="rounded-full bg-subtle px-2 py-0.5 text-caption font-bold capitalize">{m.role}</span>
+            <li key={m.user_id} className="grid gap-2 rounded-lg px-2 py-2">
+              <div className="flex items-center gap-3">
+                <span className="grid size-9 place-items-center rounded-full bg-ink-soft font-bold text-ink">{(m.display_name ?? "?").slice(0, 1).toUpperCase()}</span>
+                <span className="flex-1 font-semibold">{m.display_name ?? "Member"}</span>
+                <span className="rounded-full bg-subtle px-2 py-0.5 text-caption font-bold capitalize">{m.role}</span>
+                {teacher && m.role === "student" ? (
+                  <button type="button" onClick={() => setGiving(giving === m.user_id ? null : m.user_id)} className="inline-flex h-8 items-center gap-1 rounded-full bg-ink-soft px-3 text-caption font-bold text-ink">
+                    <Award className="size-3.5" aria-hidden /> Certificate
+                  </button>
+                ) : null}
+              </div>
+              {giving === m.user_id ? (
+                <form
+                  className="grid gap-2 rounded-xl bg-subtle p-3"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void issueToStudent(id, m.user_id, award.title, award.description)
+                      .then(() => {
+                        toast({ title: `Certificate given to ${m.display_name ?? "the student"}`, body: "It has a public check page and appears in their Certificates.", tone: "ok" });
+                        setGiving(null);
+                        setAward({ title: "", description: "" });
+                      })
+                      .catch((er) => toast({ title: "Not given", body: credentialError(er), tone: "warn" }));
+                  }}
+                >
+                  <input className={field} required minLength={2} maxLength={120} placeholder="What for, e.g. Space mission planner" value={award.title} onChange={(e) => setAward({ ...award, title: e.target.value })} />
+                  <textarea className={cn(field, "h-20 py-2")} maxLength={600} placeholder="What they did and learnt" value={award.description} onChange={(e) => setAward({ ...award, description: e.target.value })} />
+                  <p className="text-caption font-semibold text-fg-3">Your name and this class appear on the certificate&apos;s check page. You can withdraw it later.</p>
+                  <button className="h-10 rounded-xl bg-brand font-bold text-white">Give certificate</button>
+                </form>
+              ) : null}
             </li>
           ))}
         </ul>
