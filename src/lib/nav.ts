@@ -30,6 +30,8 @@ import {
   School,
   Clapperboard,
   type LucideIcon,
+  AudioLines,
+  Waves,
 } from "lucide-react";
 
 export type NavItem = {
@@ -62,6 +64,7 @@ export const sidebarNav: NavItem[] = [
   { href: "/classes", label: "Classes", icon: School },
   { href: "/reels", label: "Reels", icon: Clapperboard },
   { href: "/books", label: "Library", icon: Library },
+  { href: "/wis", label: "Wis", icon: AudioLines },
   { href: "/assistant", label: "Wisdawn AI", icon: Sparkles },
 ];
 
@@ -113,6 +116,8 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
   {
     group: "Discover",
     items: [
+      { href: "/wis", label: "Wis", icon: AudioLines, description: "Your assistant: say “Hey Wis”" },
+      { href: "/explore/ocean", label: "Ocean dive", icon: Waves, description: "Explore the deep in 3D" },
       {
         href: "/stories",
         label: "Stories",
