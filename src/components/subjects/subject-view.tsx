@@ -19,8 +19,8 @@ export function SubjectView({ id }: { id: string }) {
           <span className="absolute -right-2 -top-4 text-[120px] leading-none opacity-90" aria-hidden>
             {sub.icon}
           </span>
-          <Link href="/subjects" className="text-small font-bold text-white/85 hover:text-white">
-            ← All subjects
+          <Link href="/courses" className="text-small font-bold text-white/85 hover:text-white">
+            ← All courses
           </Link>
           <h1 className="mt-2 max-w-[18ch] font-display text-h1 font-[750] sm:text-display">{sub.name}</h1>
           <p className="mt-1 max-w-[46ch] text-lead font-semibold text-white/90">{sub.tagline}</p>

@@ -28,6 +28,7 @@ import {
   Star,
   Target,
   Zap,
+  ScrollText,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { levels, skillMeta } from "@/data/curriculum";
@@ -135,6 +136,7 @@ export function ProfileView() {
     { href: "/achievements", label: "Achievements", icon: Medal, tone: "orange" },
     { href: "/rewards", label: "Shop", icon: ShoppingBag, tone: "cyan" },
     { href: "/certificates", label: "Certificates", icon: Award, tone: "green" },
+    { href: "/transcript", label: "Transcript", icon: ScrollText, tone: "blue" },
     { href: "/settings", label: "Settings", icon: Settings, tone: "indigo" },
   ];
   return (

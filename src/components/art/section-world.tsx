@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { sectionOf, type Section } from "@/lib/sections";
+import { useActiveCourse } from "@/lib/active-course";
 
 /**
  * The world behind each part of Wisdawn. The course city is the default (drawn by World); the classroom, the
@@ -13,7 +14,11 @@ import { sectionOf, type Section } from "@/lib/sections";
  */
 export function SectionWorld() {
   const pathname = usePathname();
-  const section = sectionOf(pathname);
+  const course = useActiveCourse();
+  // Pages with their own world keep it; everywhere else the active course decides (Space puts the whole
+  // app in space, Oceans under the sea, Money in the financial district).
+  const own = sectionOf(pathname);
+  const section: Section = own === "city" && course.world ? course.world : own;
   useEffect(() => {
     document.documentElement.dataset.section = section;
     // Dark worlds (space, the ocean, the library, the business district at dusk, Earth from orbit) switch the

@@ -22,6 +22,9 @@ export type Scene =
   | "cairo"
   | "rome";
 
+export type CourseKind = "language" | "life" | "science" | "mind";
+export type World = "space" | "ocean" | "lab" | "earth" | "business" | "classroom";
+
 export type Course = {
   id: string;
   flag: string;
@@ -29,8 +32,14 @@ export type Course = {
   note: string;
   live: boolean;
   href?: string;
+  /** The main place of the course's country. */
   scene: Scene;
+  /** More places in the same country; the background visits them day by day. */
+  places?: Scene[];
+  /** A whole world instead of a city skyline (space, the deep ocean, a lab...). */
+  world?: World;
   country: string;
+  kind: CourseKind;
 };
 
 export const courses: Course[] = [
@@ -41,7 +50,9 @@ export const courses: Course[] = [
     note: "Your course",
     live: true,
     scene: "london",
+    places: ["london", "oxford", "cambridge", "edinburgh"],
     country: "United Kingdom",
+    kind: "language",
   },
   {
     id: "chess",
@@ -52,6 +63,7 @@ export const courses: Course[] = [
     href: "/chess",
     scene: "castle",
     country: "The Royal Court",
+    kind: "mind",
   },
   {
     id: "french",
@@ -62,6 +74,7 @@ export const courses: Course[] = [
     href: "/french",
     scene: "paris",
     country: "France",
+    kind: "language",
   },
   {
     id: "spanish",
@@ -72,6 +85,7 @@ export const courses: Course[] = [
     href: "/spanish",
     scene: "madrid",
     country: "Spain",
+    kind: "language",
   },
   {
     id: "coding",
@@ -81,12 +95,32 @@ export const courses: Course[] = [
     live: true,
     href: "/coding",
     scene: "tech",
+    places: ["tech", "tokyo"],
     country: "Online",
+    kind: "life",
   },
+  // Real-life courses: each one is taught in the place where it happens.
+  { id: "money", flag: "💰", name: "Money & finance", note: "Budgets, saving, interest and risk", live: true, href: "/subjects/money", scene: "newyork", places: ["newyork"], world: "business", country: "New York's financial district", kind: "life" },
+  { id: "business", flag: "🚀", name: "Business", note: "Start, price and grow an idea", live: true, href: "/subjects/business", scene: "dubai", places: ["dubai", "newyork"], world: "business", country: "Dubai", kind: "life" },
+  { id: "technology", flag: "🤖", name: "Technology & AI", note: "How computers and AI really work", live: true, href: "/subjects/technology", scene: "tokyo", places: ["tokyo", "tech"], world: "lab", country: "Tokyo", kind: "life" },
+  { id: "space", flag: "🪐", name: "Space", note: "Planets, light and how we explore", live: true, href: "/subjects/space", scene: "tech", world: "space", country: "Space", kind: "science" },
+  { id: "oceans", flag: "🌊", name: "Oceans", note: "From the reef to the deepest trench", live: true, href: "/subjects/oceans", scene: "sydney", world: "ocean", country: "The deep ocean", kind: "science" },
+  { id: "body", flag: "🫀", name: "Human body & health", note: "How your body keeps you alive", live: true, href: "/subjects/body", scene: "london", world: "lab", country: "The lab", kind: "science" },
+  { id: "climate", flag: "🌍", name: "Climate & Earth", note: "Weather, carbon and our planet", live: true, href: "/subjects/climate", scene: "kochi", world: "earth", country: "Planet Earth", kind: "science" },
+  { id: "civics", flag: "🏛️", name: "Life & society", note: "Rights, law and how countries work", live: true, href: "/subjects/civics", scene: "delhi", places: ["delhi", "agra"], country: "India", kind: "life" },
+  { id: "thinking", flag: "🧠", name: "Thinking skills", note: "Logic, decisions and spotting fakes", live: true, href: "/subjects/thinking", scene: "rome", places: ["rome", "cairo"], world: "lab", country: "Rome", kind: "mind" },
 ];
+
+/** The place for a course on a given day: its country's places take turns, one a day. */
+export function placeForDay(c: Course, day: number): Scene {
+  const list = c.places?.length ? c.places : [c.scene];
+  return list[Math.abs(day) % list.length];
+}
 
 /** The course a page belongs to, from its address. */
 export function courseFor(pathname: string): Course {
+  const sub = /^\/subjects\/([a-z]+)/.exec(pathname)?.[1];
+  if (sub && courses.some((c) => c.id === sub)) return courses.find((c) => c.id === sub)!;
   const id = pathname.startsWith("/chess")
     ? "chess"
     : pathname.startsWith("/french") || pathname.startsWith("/lesson/fr/")

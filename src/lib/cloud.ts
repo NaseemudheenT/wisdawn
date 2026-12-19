@@ -129,6 +129,32 @@ export async function assignWisdawnId(name: string): Promise<string> {
   return String(data);
 }
 
+/**
+ * Whether the signed-in account is the Wisdawn owner, checked on the server (is_wisdawn_owner) and remembered
+ * for this sign-in. Used only to show or hide the owner's menu entry; the console itself checks again.
+ */
+const ownerCache = new Map<string, boolean>();
+const ownerSubs = new Set<() => void>();
+export function useIsOwner(): boolean {
+  const c = useCloud();
+  const id = c.id ?? "";
+  return useSyncExternalStore(
+    (f) => {
+      ownerSubs.add(f);
+      if (id && !ownerCache.has(id)) {
+        ownerCache.set(id, false);
+        void isWisdawnOwner().then((v) => {
+          ownerCache.set(id, v);
+          ownerSubs.forEach((g) => g());
+        });
+      }
+      return () => ownerSubs.delete(f);
+    },
+    () => (id ? (ownerCache.get(id) ?? false) : false),
+    () => false,
+  );
+}
+
 /** Is the signed-in account the owner (the owner ID, on an owner email)? */
 export async function isWisdawnOwner(): Promise<boolean> {
   if (!user) return false;

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { clearActivity, setActivity } from "@/lib/live-activity";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, ArrowRight, BookOpen, Check, FlaskConical, Globe2, HelpCircle, Volume2, X } from "lucide-react";
 import { allSubjectLessons, subjectLessonKey } from "@/data/subjects";
@@ -38,6 +39,14 @@ export function SubjectLessonView({ subjectId, lessonId }: { subjectId: string; 
   const finished = Boolean(s?.claimed.includes(`act:${subjectLessonKey(lesson.id)}`));
   const [justDone, setJustDone] = useState(false);
   const id = steps[step].id;
+  useEffect(() => {
+    if (justDone) {
+      clearActivity("lesson");
+      return;
+    }
+    setActivity({ id: "lesson", icon: subject.icon, title: lesson.title, detail: `${steps[step].label} · ${step + 1} of ${steps.length}`, progress: step / steps.length, href: `/subjects/${subject.id}/${lesson.id}`, priority: 2 });
+  }, [step, steps, justDone, lesson.title, lesson.id, subject.icon, subject.id]);
+  useEffect(() => () => clearActivity("lesson"), []);
   const allAnswered = lesson.check.every((_, i) => answers[i] !== undefined);
   const right = lesson.check.filter((q, i) => answers[i] === q.answer).length;
 

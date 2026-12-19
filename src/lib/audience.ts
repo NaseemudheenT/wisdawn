@@ -15,6 +15,15 @@ export function ageFrom(birthDate: string, today = new Date()) {
   return age;
 }
 
+/**
+ * The one age classification for all of Wisdawn: child under 13, teen 13-17, adult 18-54, senior 55+.
+ * The audience (layout, wording, sessions), the age band in settings and the avatar's look all use it.
+ */
+export const AGE_BANDS = { teen: 13, adult: 18, senior: 55 } as const;
+export function audienceForAge(age: number): Audience {
+  return age < AGE_BANDS.teen ? "child" : age < AGE_BANDS.adult ? "teen" : age < AGE_BANDS.senior ? "adult" : "senior";
+}
+
 /** The age band used across the app (and shown in settings) for an age in years. */
 export function ageGroupFor(age: number) {
   return age < 13 ? "Under 13" : age < 18 ? "13–17" : age < 25 ? "18–24" : age < 35 ? "25–34" : age < 45 ? "35–44" : age < 55 ? "45–54" : "55+";
@@ -22,7 +31,8 @@ export function ageGroupFor(age: number) {
 
 /** The avatar's age look for an age in years: child, teen, adult or senior. */
 export function avatarAgeFor(age: number) {
-  return age < 13 ? 0 : age < 18 ? 1 : age < 60 ? 2 : 3;
+  // Same thresholds as the audience (the senior look used to start at 60 while the audience started at 55).
+  return (["child", "teen", "adult", "senior"] as const).indexOf(audienceForAge(age));
 }
 
 export function audienceOf(p: Pick<Profile, "ageGroup" | "birthDate"> | null | undefined): Audience {

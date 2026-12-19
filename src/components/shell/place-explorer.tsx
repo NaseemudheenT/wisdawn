@@ -28,7 +28,7 @@ const SCENE_COUNTRY: Partial<Record<Scene, string>> = {
   rome: "italy",
 };
 
-const WORLD: Course = { id: "world", flag: "🌍", name: "Around the world", note: "Real places and their landmarks", live: true, scene: "delhi", country: "World" };
+const WORLD: Course = { id: "world", flag: "🌍", name: "Around the world", note: "Real places and their landmarks", live: true, scene: "delhi", country: "World", kind: "life" };
 
 export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const current = useActiveCourse();

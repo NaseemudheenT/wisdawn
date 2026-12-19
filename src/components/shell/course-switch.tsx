@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { courses, type Course } from "@/lib/courses";
 import { courseOfPath, learnHref, setActiveCourse } from "@/lib/active-course";
+import { islandNotice } from "@/lib/live-activity";
 import { addCourse } from "@/lib/my-courses";
 import { SCENE_INFO } from "@/lib/scene-pref";
 
@@ -14,6 +15,15 @@ const TONE: Record<string, [string, string]> = {
   spanish: ["#e8361f", "#ffb400"],
   chess: ["#3a2a6e", "#120c2e"],
   coding: ["#00b894", "#0f4c5c"],
+  money: ["#1a7f5a", "#0d2b3e"],
+  business: ["#b8862b", "#2a1a4a"],
+  technology: ["#00a3ff", "#1b1464"],
+  space: ["#3b2a8f", "#05030f"],
+  oceans: ["#0a8fb8", "#021a33"],
+  body: ["#e0485f", "#3a0d2a"],
+  climate: ["#2f9e5e", "#0a3a5a"],
+  civics: ["#f08a24", "#3d1f6b"],
+  thinking: ["#7b61ff", "#1a1040"],
 };
 
 /**
@@ -48,6 +58,7 @@ export function CourseSwitch() {
         () => {
           addCourse(c.id);
           setActiveCourse(c.id);
+          islandNotice(c.flag, `Now in ${c.name}`);
           const here = path.current;
           const dest = target ?? (courseOfPath(here) && courseOfPath(here) !== c.id ? learnHref(c) : null);
           if (dest && dest !== here) router.push(dest);

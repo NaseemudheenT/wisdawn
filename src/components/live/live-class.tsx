@@ -9,6 +9,7 @@ import { chosenOutput } from "@/lib/audio-devices";
 import { cleanRoom, LiveSession, MAX_PEOPLE, newRoomCode, validRoom, type LiveState, type PeerView, type Stroke } from "@/lib/live-room";
 import { useToast } from "@/components/ui/overlays";
 import { cn } from "@/lib/cn";
+import { clearActivity, islandNotice, setActivity } from "@/lib/live-activity";
 
 type Params = { room: string; title: string; host: boolean; local: boolean };
 
@@ -40,7 +41,9 @@ function Live({ session, params }: { session: LiveSession; params: Params }) {
   const st = useSyncExternalStore(session.subscribe, session.get, session.get);
   const { toast } = useToast();
   useEffect(() => {
-    if (st.notice) toast({ title: st.notice.text, tone: "info" });
+    if (!st.notice) return;
+    toast({ title: st.notice.text, tone: "info" });
+    islandNotice(/hand/.test(st.notice.text) ? "✋" : /join/.test(st.notice.text) ? "🚪" : "🔔", st.notice.text);
   }, [st.notice, toast]);
   return (
     <AnimatePresence mode="wait">
@@ -196,6 +199,12 @@ function Room({ session, st, title }: { session: LiveSession; st: LiveState; tit
     return () => window.clearInterval(i);
   }, []);
   const unread = panel === "chat" ? 0 : st.chat.filter((l, i) => i >= seen && !l.mine).length;
+  const people = st.peers.length + 1;
+  const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
+  useEffect(() => {
+    setActivity({ id: "live-class", icon: "🔴", title: title || "Live class", detail: `${people} ${people === 1 ? "person" : "people"} · ${clock}${st.me.mic ? "" : " · muted"}`, href: `/live?room=${st.room}`, priority: 3 });
+  }, [title, people, clock, st.me.mic, st.room]);
+  useEffect(() => () => clearActivity("live-class"), []);
   const openPanel = (p: "chat" | "people") => {
     setSeen(st.chat.length);
     setPanel(panel === p ? null : p);

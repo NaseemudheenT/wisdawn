@@ -14,7 +14,7 @@ export type MessageKey =
 type Messages = Record<MessageKey, string>;
 
 const en: Messages = {
-  "nav.subjects": "Subjects",
+  "nav.subjects": "Courses",
   "nav.classes": "Classes",
   "nav.reels": "Reels",
   "nav.home": "Home",
@@ -46,7 +46,7 @@ const en: Messages = {
 };
 
 const hi: Messages = {
-  "nav.subjects": "विषय",
+  "nav.subjects": "कोर्स",
   "nav.classes": "कक्षाएँ",
   "nav.reels": "रील्स",
   "nav.home": "होम",
@@ -78,7 +78,7 @@ const hi: Messages = {
 };
 
 const ml: Messages = {
-  "nav.subjects": "വിഷയങ്ങൾ",
+  "nav.subjects": "കോഴ്സുകൾ",
   "nav.classes": "ക്ലാസുകൾ",
   "nav.reels": "റീൽസ്",
   "nav.home": "ഹോം",
@@ -110,7 +110,7 @@ const ml: Messages = {
 };
 
 const ta: Messages = {
-  "nav.subjects": "பாடங்கள்",
+  "nav.subjects": "படிப்புகள்",
   "nav.classes": "வகுப்புகள்",
   "nav.reels": "ரீல்ஸ்",
   "nav.home": "முகப்பு",
@@ -142,7 +142,7 @@ const ta: Messages = {
 };
 
 const ar: Messages = {
-  "nav.subjects": "المواد",
+  "nav.subjects": "الدورات",
   "nav.classes": "الفصول",
   "nav.reels": "ريلز",
   "nav.home": "الرئيسية",
@@ -174,7 +174,7 @@ const ar: Messages = {
 };
 
 const es: Messages = {
-  "nav.subjects": "Asignaturas",
+  "nav.subjects": "Cursos",
   "nav.classes": "Clases",
   "nav.reels": "Reels",
   "nav.home": "Inicio",
@@ -206,7 +206,7 @@ const es: Messages = {
 };
 
 const fr: Messages = {
-  "nav.subjects": "Matières",
+  "nav.subjects": "Cours",
   "nav.classes": "Classes",
   "nav.reels": "Reels",
   "nav.home": "Accueil",
@@ -242,30 +242,30 @@ const fr: Messages = {
 const ORDER: MessageKey[] = ["nav.home", "nav.learn", "nav.practice", "nav.speak", "nav.profile", "nav.library", "nav.tools", "nav.more", "nav.subjects", "nav.classes", "nav.reels", "home.today", "home.progress", "home.explore", "home.continue", "home.start", "lesson.check", "lesson.continue", "lesson.gotit", "lesson.hint", "lesson.anotherHint", "lesson.showAnswer", "login.welcome", "login.sub", "login.passkey", "login.create", "login.createNote", "cc.title", "more.title"];
 const pack = (v: string[]) => Object.fromEntries(ORDER.map((k, i) => [k, v[i]])) as Messages;
 const MORE: Record<string, Messages> = {
-  de: pack(["Startseite", "Lernen", "Üben", "Sprechen", "Profil", "Bibliothek", "Werkzeuge", "Mehr", "Fächer", "Klassen", "Reels", "Heute", "Fortschritt", "Entdecken", "Weiter", "Starten", "Prüfen", "Weiter", "Verstanden", "Tipp", "Noch ein Tipp", "Antwort zeigen", "Willkommen bei Wisdawn", "Wähle, wie du dich anmeldest, oder erstelle dein kostenloses Konto.", "Passkey", "Mein Konto erstellen", "Kostenlos. Dauert etwa eine Minute.", "Kontrollzentrum", "Alles in Wisdawn"]),
-  pt: pack(["Início", "Aprender", "Praticar", "Falar", "Perfil", "Biblioteca", "Ferramentas", "Mais", "Matérias", "Turmas", "Reels", "Hoje", "Progresso", "Explorar", "Continuar", "Começar", "Verificar", "Continuar", "Entendi", "Dica", "Outra dica", "Mostrar a resposta", "Boas-vindas ao Wisdawn", "Escolha como entrar ou crie sua conta grátis.", "Chave de acesso", "Criar minha conta", "Grátis. Leva cerca de um minuto.", "Central de controle", "Tudo no Wisdawn"]),
-  bn: pack(["হোম", "শিখুন", "অনুশীলন", "বলুন", "প্রোফাইল", "লাইব্রেরি", "টুলস", "আরও", "বিষয়", "ক্লাস", "রিলস", "আজ", "অগ্রগতি", "অন্বেষণ", "চালিয়ে যান", "শুরু করুন", "যাচাই করুন", "চালিয়ে যান", "বুঝেছি", "ইঙ্গিত", "আরেকটি ইঙ্গিত", "উত্তর দেখান", "Wisdawn-এ স্বাগতম", "কীভাবে সাইন ইন করবেন তা বেছে নিন, অথবা আপনার বিনামূল্যের অ্যাকাউন্ট তৈরি করুন।", "পাসকি", "আমার অ্যাকাউন্ট তৈরি করুন", "বিনামূল্যে। প্রায় এক মিনিট লাগে।", "কন্ট্রোল সেন্টার", "Wisdawn-এর সবকিছু"]),
-  zh: pack(["首页", "学习", "练习", "口语", "个人资料", "图书馆", "工具", "更多", "学科", "班级", "短视频", "今天", "进度", "探索", "继续", "开始", "检查", "继续", "明白了", "提示", "再来一个提示", "显示答案", "欢迎来到 Wisdawn", "选择登录方式，或创建你的免费账户。", "通行密钥", "创建我的账户", "免费，大约需要一分钟。", "控制中心", "Wisdawn 的全部内容"]),
-  ja: pack(["ホーム", "学ぶ", "練習", "話す", "プロフィール", "ライブラリ", "ツール", "その他", "教科", "クラス", "リール", "今日", "進捗", "探索", "続ける", "始める", "答え合わせ", "続ける", "わかった", "ヒント", "別のヒント", "答えを見る", "Wisdawnへようこそ", "サインイン方法を選ぶか、無料アカウントを作成してください。", "パスキー", "アカウントを作成", "無料。約1分で完了します。", "コントロールセンター", "Wisdawnのすべて"]),
-  ko: pack(["홈", "학습", "연습", "말하기", "프로필", "도서관", "도구", "더보기", "과목", "수업", "릴스", "오늘", "진도", "탐색", "계속하기", "시작하기", "확인", "계속하기", "알겠어요", "힌트", "다른 힌트", "정답 보기", "Wisdawn에 오신 것을 환영합니다", "로그인 방법을 선택하거나 무료 계정을 만드세요.", "패스키", "내 계정 만들기", "무료. 약 1분이면 됩니다.", "제어 센터", "Wisdawn의 모든 것"]),
-  ru: pack(["Главная", "Учиться", "Практика", "Говорить", "Профиль", "Библиотека", "Инструменты", "Ещё", "Предметы", "Классы", "Ролики", "Сегодня", "Прогресс", "Обзор", "Продолжить", "Начать", "Проверить", "Продолжить", "Понятно", "Подсказка", "Ещё подсказка", "Показать ответ", "Добро пожаловать в Wisdawn", "Выберите способ входа или создайте бесплатный аккаунт.", "Ключ доступа", "Создать аккаунт", "Бесплатно. Займёт около минуты.", "Пункт управления", "Всё в Wisdawn"]),
-  tr: pack(["Ana sayfa", "Öğren", "Alıştırma", "Konuş", "Profil", "Kütüphane", "Araçlar", "Daha fazla", "Dersler", "Sınıflar", "Reels", "Bugün", "İlerleme", "Keşfet", "Devam et", "Başla", "Kontrol et", "Devam et", "Anladım", "İpucu", "Başka bir ipucu", "Cevabı göster", "Wisdawn'a hoş geldin", "Nasıl giriş yapacağını seç ya da ücretsiz hesabını oluştur.", "Geçiş anahtarı", "Hesabımı oluştur", "Ücretsiz. Yaklaşık bir dakika sürer.", "Denetim Merkezi", "Wisdawn'daki her şey"]),
-  id: pack(["Beranda", "Belajar", "Latihan", "Bicara", "Profil", "Perpustakaan", "Alat", "Lainnya", "Mata pelajaran", "Kelas", "Reels", "Hari ini", "Kemajuan", "Jelajahi", "Lanjutkan", "Mulai", "Periksa", "Lanjutkan", "Mengerti", "Petunjuk", "Petunjuk lain", "Tampilkan jawaban", "Selamat datang di Wisdawn", "Pilih cara masuk, atau buat akun gratismu.", "Kunci sandi", "Buat akun saya", "Gratis. Sekitar satu menit.", "Pusat Kontrol", "Semua di Wisdawn"]),
-  vi: pack(["Trang chủ", "Học", "Luyện tập", "Nói", "Hồ sơ", "Thư viện", "Công cụ", "Thêm", "Môn học", "Lớp học", "Reels", "Hôm nay", "Tiến độ", "Khám phá", "Tiếp tục", "Bắt đầu", "Kiểm tra", "Tiếp tục", "Đã hiểu", "Gợi ý", "Gợi ý khác", "Xem đáp án", "Chào mừng đến với Wisdawn", "Chọn cách đăng nhập hoặc tạo tài khoản miễn phí.", "Khóa truy cập", "Tạo tài khoản của tôi", "Miễn phí. Mất khoảng một phút.", "Trung tâm điều khiển", "Mọi thứ trong Wisdawn"]),
-  th: pack(["หน้าแรก", "เรียน", "ฝึกฝน", "พูด", "โปรไฟล์", "ห้องสมุด", "เครื่องมือ", "เพิ่มเติม", "วิชา", "ชั้นเรียน", "รีลส์", "วันนี้", "ความก้าวหน้า", "สำรวจ", "ทำต่อ", "เริ่ม", "ตรวจคำตอบ", "ทำต่อ", "เข้าใจแล้ว", "คำใบ้", "คำใบ้อื่น", "ดูคำตอบ", "ยินดีต้อนรับสู่ Wisdawn", "เลือกวิธีเข้าสู่ระบบ หรือสร้างบัญชีฟรีของคุณ", "พาสคีย์", "สร้างบัญชีของฉัน", "ฟรี ใช้เวลาประมาณหนึ่งนาที", "ศูนย์ควบคุม", "ทุกอย่างใน Wisdawn"]),
-  ur: pack(["ہوم", "سیکھیں", "مشق", "بولیں", "پروفائل", "لائبریری", "ٹولز", "مزید", "مضامین", "کلاسیں", "ریلز", "آج", "پیش رفت", "دریافت کریں", "جاری رکھیں", "شروع کریں", "جانچیں", "جاری رکھیں", "سمجھ گیا", "اشارہ", "ایک اور اشارہ", "جواب دکھائیں", "Wisdawn میں خوش آمدید", "سائن اِن کا طریقہ منتخب کریں، یا اپنا مفت اکاؤنٹ بنائیں۔", "پاس کی", "میرا اکاؤنٹ بنائیں", "مفت۔ تقریباً ایک منٹ لگتا ہے۔", "کنٹرول سینٹر", "Wisdawn میں سب کچھ"]),
-  fa: pack(["خانه", "یادگیری", "تمرین", "صحبت", "نمایه", "کتابخانه", "ابزارها", "بیشتر", "درس‌ها", "کلاس‌ها", "ریلز", "امروز", "پیشرفت", "کاوش", "ادامه", "شروع", "بررسی", "ادامه", "فهمیدم", "راهنما", "راهنمای دیگر", "نمایش پاسخ", "به Wisdawn خوش آمدید", "روش ورود را انتخاب کنید یا حساب رایگان خود را بسازید.", "کلید عبور", "ساختن حساب من", "رایگان. حدود یک دقیقه طول می‌کشد.", "مرکز کنترل", "همه‌چیز در Wisdawn"]),
-  sw: pack(["Nyumbani", "Jifunze", "Mazoezi", "Ongea", "Wasifu", "Maktaba", "Zana", "Zaidi", "Masomo", "Madarasa", "Reels", "Leo", "Maendeleo", "Gundua", "Endelea", "Anza", "Angalia", "Endelea", "Nimeelewa", "Kidokezo", "Kidokezo kingine", "Onyesha jibu", "Karibu Wisdawn", "Chagua jinsi ya kuingia, au fungua akaunti yako ya bure.", "Passkey", "Fungua akaunti yangu", "Bure. Inachukua takriban dakika moja.", "Kituo cha Udhibiti", "Kila kitu ndani ya Wisdawn"]),
-  it: pack(["Home", "Impara", "Esercitati", "Parla", "Profilo", "Biblioteca", "Strumenti", "Altro", "Materie", "Classi", "Reel", "Oggi", "Progressi", "Esplora", "Continua", "Inizia", "Verifica", "Continua", "Capito", "Suggerimento", "Un altro suggerimento", "Mostra la risposta", "Ti diamo il benvenuto su Wisdawn", "Scegli come accedere o crea il tuo account gratuito.", "Passkey", "Crea il mio account", "Gratis. Ci vuole circa un minuto.", "Centro di Controllo", "Tutto Wisdawn"]),
-  nl: pack(["Home", "Leren", "Oefenen", "Spreken", "Profiel", "Bibliotheek", "Hulpmiddelen", "Meer", "Vakken", "Klassen", "Reels", "Vandaag", "Voortgang", "Ontdekken", "Doorgaan", "Beginnen", "Controleren", "Doorgaan", "Begrepen", "Hint", "Nog een hint", "Antwoord tonen", "Welkom bij Wisdawn", "Kies hoe je inlogt of maak je gratis account.", "Toegangssleutel", "Mijn account maken", "Gratis. Duurt ongeveer een minuut.", "Bedieningspaneel", "Alles in Wisdawn"]),
-  pl: pack(["Start", "Nauka", "Ćwiczenia", "Mów", "Profil", "Biblioteka", "Narzędzia", "Więcej", "Przedmioty", "Klasy", "Rolki", "Dziś", "Postępy", "Odkrywaj", "Dalej", "Zacznij", "Sprawdź", "Dalej", "Rozumiem", "Podpowiedź", "Kolejna podpowiedź", "Pokaż odpowiedź", "Witamy w Wisdawn", "Wybierz sposób logowania lub załóż darmowe konto.", "Klucz dostępu", "Załóż moje konto", "Za darmo. Zajmie około minuty.", "Centrum sterowania", "Wszystko w Wisdawn"]),
-  uk: pack(["Головна", "Навчання", "Практика", "Говорити", "Профіль", "Бібліотека", "Інструменти", "Більше", "Предмети", "Класи", "Рілси", "Сьогодні", "Прогрес", "Огляд", "Продовжити", "Почати", "Перевірити", "Продовжити", "Зрозуміло", "Підказка", "Ще підказка", "Показати відповідь", "Ласкаво просимо до Wisdawn", "Виберіть спосіб входу або створіть безкоштовний обліковий запис.", "Ключ доступу", "Створити мій обліковий запис", "Безкоштовно. Займе близько хвилини.", "Пункт керування", "Усе в Wisdawn"]),
-  te: pack(["హోమ్", "నేర్చుకోండి", "సాధన", "మాట్లాడండి", "ప్రొఫైల్", "గ్రంథాలయం", "సాధనాలు", "మరిన్ని", "విషయాలు", "తరగతులు", "రీల్స్", "ఈరోజు", "పురోగతి", "అన్వేషించండి", "కొనసాగించండి", "ప్రారంభించండి", "తనిఖీ చేయండి", "కొనసాగించండి", "అర్థమైంది", "సూచన", "మరో సూచన", "సమాధానం చూపించు", "Wisdawn కి స్వాగతం", "సైన్ ఇన్ ఎలా చేయాలో ఎంచుకోండి, లేదా మీ ఉచిత ఖాతాను సృష్టించండి.", "పాస్‌కీ", "నా ఖాతాను సృష్టించండి", "ఉచితం. సుమారు ఒక నిమిషం పడుతుంది.", "కంట్రోల్ సెంటర్", "Wisdawn లో అన్నీ"]),
-  kn: pack(["ಮುಖಪುಟ", "ಕಲಿಯಿರಿ", "ಅಭ್ಯಾಸ", "ಮಾತನಾಡಿ", "ಪ್ರೊಫೈಲ್", "ಗ್ರಂಥಾಲಯ", "ಸಾಧನಗಳು", "ಇನ್ನಷ್ಟು", "ವಿಷಯಗಳು", "ತರಗತಿಗಳು", "ರೀಲ್ಸ್", "ಇಂದು", "ಪ್ರಗತಿ", "ಅನ್ವೇಷಿಸಿ", "ಮುಂದುವರಿಸಿ", "ಪ್ರಾರಂಭಿಸಿ", "ಪರಿಶೀಲಿಸಿ", "ಮುಂದುವರಿಸಿ", "ಅರ್ಥವಾಯಿತು", "ಸುಳಿವು", "ಇನ್ನೊಂದು ಸುಳಿವು", "ಉತ್ತರ ತೋರಿಸಿ", "Wisdawn ಗೆ ಸ್ವಾಗತ", "ಸೈನ್ ಇನ್ ಹೇಗೆ ಮಾಡಬೇಕೆಂದು ಆಯ್ಕೆಮಾಡಿ, ಅಥವಾ ನಿಮ್ಮ ಉಚಿತ ಖಾತೆಯನ್ನು ರಚಿಸಿ.", "ಪಾಸ್‌ಕೀ", "ನನ್ನ ಖಾತೆ ರಚಿಸಿ", "ಉಚಿತ. ಸುಮಾರು ಒಂದು ನಿಮಿಷ ಸಾಕು.", "ನಿಯಂತ್ರಣ ಕೇಂದ್ರ", "Wisdawn ನಲ್ಲಿ ಎಲ್ಲವೂ"]),
-  mr: pack(["होम", "शिका", "सराव", "बोला", "प्रोफाइल", "ग्रंथालय", "साधने", "अधिक", "विषय", "वर्ग", "रील्स", "आज", "प्रगती", "शोधा", "पुढे चला", "सुरू करा", "तपासा", "पुढे चला", "समजले", "सूचना", "आणखी एक सूचना", "उत्तर दाखवा", "Wisdawn मध्ये आपले स्वागत आहे", "साइन इन कसे करायचे ते निवडा, किंवा तुमचे मोफत खाते तयार करा.", "पासकी", "माझे खाते तयार करा", "मोफत. सुमारे एक मिनिट लागतो.", "नियंत्रण केंद्र", "Wisdawn मधील सर्व काही"]),
-  gu: pack(["હોમ", "શીખો", "અભ્યાસ", "બોલો", "પ્રોફાઇલ", "પુસ્તકાલય", "સાધનો", "વધુ", "વિષયો", "વર્ગો", "રીલ્સ", "આજે", "પ્રગતિ", "શોધો", "ચાલુ રાખો", "શરૂ કરો", "તપાસો", "ચાલુ રાખો", "સમજાયું", "સંકેત", "બીજો સંકેત", "જવાબ બતાવો", "Wisdawn માં આપનું સ્વાગત છે", "સાઇન ઇન કેવી રીતે કરવું તે પસંદ કરો, અથવા તમારું મફત ખાતું બનાવો.", "પાસકી", "મારું ખાતું બનાવો", "મફત. લગભગ એક મિનિટ લાગે છે.", "કંટ્રોલ સેન્ટર", "Wisdawn માં બધું"]),
-  pa: pack(["ਹੋਮ", "ਸਿੱਖੋ", "ਅਭਿਆਸ", "ਬੋਲੋ", "ਪ੍ਰੋਫਾਈਲ", "ਲਾਇਬ੍ਰੇਰੀ", "ਟੂਲ", "ਹੋਰ", "ਵਿਸ਼ੇ", "ਕਲਾਸਾਂ", "ਰੀਲਜ਼", "ਅੱਜ", "ਤਰੱਕੀ", "ਖੋਜੋ", "ਜਾਰੀ ਰੱਖੋ", "ਸ਼ੁਰੂ ਕਰੋ", "ਜਾਂਚੋ", "ਜਾਰੀ ਰੱਖੋ", "ਸਮਝ ਗਿਆ", "ਸੰਕੇਤ", "ਇੱਕ ਹੋਰ ਸੰਕੇਤ", "ਜਵਾਬ ਦਿਖਾਓ", "Wisdawn ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ", "ਸਾਈਨ ਇਨ ਕਰਨ ਦਾ ਤਰੀਕਾ ਚੁਣੋ, ਜਾਂ ਆਪਣਾ ਮੁਫ਼ਤ ਖਾਤਾ ਬਣਾਓ।", "ਪਾਸਕੀ", "ਮੇਰਾ ਖਾਤਾ ਬਣਾਓ", "ਮੁਫ਼ਤ। ਲਗਭਗ ਇੱਕ ਮਿੰਟ ਲੱਗਦਾ ਹੈ।", "ਕੰਟਰੋਲ ਸੈਂਟਰ", "Wisdawn ਵਿੱਚ ਸਭ ਕੁਝ"]),
-  ms: pack(["Laman utama", "Belajar", "Latihan", "Bercakap", "Profil", "Perpustakaan", "Alatan", "Lagi", "Subjek", "Kelas", "Reels", "Hari ini", "Kemajuan", "Teroka", "Teruskan", "Mula", "Semak", "Teruskan", "Faham", "Petunjuk", "Petunjuk lain", "Tunjukkan jawapan", "Selamat datang ke Wisdawn", "Pilih cara log masuk, atau cipta akaun percuma anda.", "Kunci laluan", "Cipta akaun saya", "Percuma. Kira-kira seminit.", "Pusat Kawalan", "Semua dalam Wisdawn"]),
+  de: pack(["Startseite", "Lernen", "Üben", "Sprechen", "Profil", "Bibliothek", "Werkzeuge", "Mehr", "Kurse", "Klassen", "Reels", "Heute", "Fortschritt", "Entdecken", "Weiter", "Starten", "Prüfen", "Weiter", "Verstanden", "Tipp", "Noch ein Tipp", "Antwort zeigen", "Willkommen bei Wisdawn", "Wähle, wie du dich anmeldest, oder erstelle dein kostenloses Konto.", "Passkey", "Mein Konto erstellen", "Kostenlos. Dauert etwa eine Minute.", "Kontrollzentrum", "Alles in Wisdawn"]),
+  pt: pack(["Início", "Aprender", "Praticar", "Falar", "Perfil", "Biblioteca", "Ferramentas", "Mais", "Cursos", "Turmas", "Reels", "Hoje", "Progresso", "Explorar", "Continuar", "Começar", "Verificar", "Continuar", "Entendi", "Dica", "Outra dica", "Mostrar a resposta", "Boas-vindas ao Wisdawn", "Escolha como entrar ou crie sua conta grátis.", "Chave de acesso", "Criar minha conta", "Grátis. Leva cerca de um minuto.", "Central de controle", "Tudo no Wisdawn"]),
+  bn: pack(["হোম", "শিখুন", "অনুশীলন", "বলুন", "প্রোফাইল", "লাইব্রেরি", "টুলস", "আরও", "কোর্স", "ক্লাস", "রিলস", "আজ", "অগ্রগতি", "অন্বেষণ", "চালিয়ে যান", "শুরু করুন", "যাচাই করুন", "চালিয়ে যান", "বুঝেছি", "ইঙ্গিত", "আরেকটি ইঙ্গিত", "উত্তর দেখান", "Wisdawn-এ স্বাগতম", "কীভাবে সাইন ইন করবেন তা বেছে নিন, অথবা আপনার বিনামূল্যের অ্যাকাউন্ট তৈরি করুন।", "পাসকি", "আমার অ্যাকাউন্ট তৈরি করুন", "বিনামূল্যে। প্রায় এক মিনিট লাগে।", "কন্ট্রোল সেন্টার", "Wisdawn-এর সবকিছু"]),
+  zh: pack(["首页", "学习", "练习", "口语", "个人资料", "图书馆", "工具", "更多", "课程", "班级", "短视频", "今天", "进度", "探索", "继续", "开始", "检查", "继续", "明白了", "提示", "再来一个提示", "显示答案", "欢迎来到 Wisdawn", "选择登录方式，或创建你的免费账户。", "通行密钥", "创建我的账户", "免费，大约需要一分钟。", "控制中心", "Wisdawn 的全部内容"]),
+  ja: pack(["ホーム", "学ぶ", "練習", "話す", "プロフィール", "ライブラリ", "ツール", "その他", "コース", "クラス", "リール", "今日", "進捗", "探索", "続ける", "始める", "答え合わせ", "続ける", "わかった", "ヒント", "別のヒント", "答えを見る", "Wisdawnへようこそ", "サインイン方法を選ぶか、無料アカウントを作成してください。", "パスキー", "アカウントを作成", "無料。約1分で完了します。", "コントロールセンター", "Wisdawnのすべて"]),
+  ko: pack(["홈", "학습", "연습", "말하기", "프로필", "도서관", "도구", "더보기", "강좌", "수업", "릴스", "오늘", "진도", "탐색", "계속하기", "시작하기", "확인", "계속하기", "알겠어요", "힌트", "다른 힌트", "정답 보기", "Wisdawn에 오신 것을 환영합니다", "로그인 방법을 선택하거나 무료 계정을 만드세요.", "패스키", "내 계정 만들기", "무료. 약 1분이면 됩니다.", "제어 센터", "Wisdawn의 모든 것"]),
+  ru: pack(["Главная", "Учиться", "Практика", "Говорить", "Профиль", "Библиотека", "Инструменты", "Ещё", "Курсы", "Классы", "Ролики", "Сегодня", "Прогресс", "Обзор", "Продолжить", "Начать", "Проверить", "Продолжить", "Понятно", "Подсказка", "Ещё подсказка", "Показать ответ", "Добро пожаловать в Wisdawn", "Выберите способ входа или создайте бесплатный аккаунт.", "Ключ доступа", "Создать аккаунт", "Бесплатно. Займёт около минуты.", "Пункт управления", "Всё в Wisdawn"]),
+  tr: pack(["Ana sayfa", "Öğren", "Alıştırma", "Konuş", "Profil", "Kütüphane", "Araçlar", "Daha fazla", "Kurslar", "Sınıflar", "Reels", "Bugün", "İlerleme", "Keşfet", "Devam et", "Başla", "Kontrol et", "Devam et", "Anladım", "İpucu", "Başka bir ipucu", "Cevabı göster", "Wisdawn'a hoş geldin", "Nasıl giriş yapacağını seç ya da ücretsiz hesabını oluştur.", "Geçiş anahtarı", "Hesabımı oluştur", "Ücretsiz. Yaklaşık bir dakika sürer.", "Denetim Merkezi", "Wisdawn'daki her şey"]),
+  id: pack(["Beranda", "Belajar", "Latihan", "Bicara", "Profil", "Perpustakaan", "Alat", "Lainnya", "Kursus", "Kelas", "Reels", "Hari ini", "Kemajuan", "Jelajahi", "Lanjutkan", "Mulai", "Periksa", "Lanjutkan", "Mengerti", "Petunjuk", "Petunjuk lain", "Tampilkan jawaban", "Selamat datang di Wisdawn", "Pilih cara masuk, atau buat akun gratismu.", "Kunci sandi", "Buat akun saya", "Gratis. Sekitar satu menit.", "Pusat Kontrol", "Semua di Wisdawn"]),
+  vi: pack(["Trang chủ", "Học", "Luyện tập", "Nói", "Hồ sơ", "Thư viện", "Công cụ", "Thêm", "Khóa học", "Lớp học", "Reels", "Hôm nay", "Tiến độ", "Khám phá", "Tiếp tục", "Bắt đầu", "Kiểm tra", "Tiếp tục", "Đã hiểu", "Gợi ý", "Gợi ý khác", "Xem đáp án", "Chào mừng đến với Wisdawn", "Chọn cách đăng nhập hoặc tạo tài khoản miễn phí.", "Khóa truy cập", "Tạo tài khoản của tôi", "Miễn phí. Mất khoảng một phút.", "Trung tâm điều khiển", "Mọi thứ trong Wisdawn"]),
+  th: pack(["หน้าแรก", "เรียน", "ฝึกฝน", "พูด", "โปรไฟล์", "ห้องสมุด", "เครื่องมือ", "เพิ่มเติม", "คอร์ส", "ชั้นเรียน", "รีลส์", "วันนี้", "ความก้าวหน้า", "สำรวจ", "ทำต่อ", "เริ่ม", "ตรวจคำตอบ", "ทำต่อ", "เข้าใจแล้ว", "คำใบ้", "คำใบ้อื่น", "ดูคำตอบ", "ยินดีต้อนรับสู่ Wisdawn", "เลือกวิธีเข้าสู่ระบบ หรือสร้างบัญชีฟรีของคุณ", "พาสคีย์", "สร้างบัญชีของฉัน", "ฟรี ใช้เวลาประมาณหนึ่งนาที", "ศูนย์ควบคุม", "ทุกอย่างใน Wisdawn"]),
+  ur: pack(["ہوم", "سیکھیں", "مشق", "بولیں", "پروفائل", "لائبریری", "ٹولز", "مزید", "کورسز", "کلاسیں", "ریلز", "آج", "پیش رفت", "دریافت کریں", "جاری رکھیں", "شروع کریں", "جانچیں", "جاری رکھیں", "سمجھ گیا", "اشارہ", "ایک اور اشارہ", "جواب دکھائیں", "Wisdawn میں خوش آمدید", "سائن اِن کا طریقہ منتخب کریں، یا اپنا مفت اکاؤنٹ بنائیں۔", "پاس کی", "میرا اکاؤنٹ بنائیں", "مفت۔ تقریباً ایک منٹ لگتا ہے۔", "کنٹرول سینٹر", "Wisdawn میں سب کچھ"]),
+  fa: pack(["خانه", "یادگیری", "تمرین", "صحبت", "نمایه", "کتابخانه", "ابزارها", "بیشتر", "دوره‌ها", "کلاس‌ها", "ریلز", "امروز", "پیشرفت", "کاوش", "ادامه", "شروع", "بررسی", "ادامه", "فهمیدم", "راهنما", "راهنمای دیگر", "نمایش پاسخ", "به Wisdawn خوش آمدید", "روش ورود را انتخاب کنید یا حساب رایگان خود را بسازید.", "کلید عبور", "ساختن حساب من", "رایگان. حدود یک دقیقه طول می‌کشد.", "مرکز کنترل", "همه‌چیز در Wisdawn"]),
+  sw: pack(["Nyumbani", "Jifunze", "Mazoezi", "Ongea", "Wasifu", "Maktaba", "Zana", "Zaidi", "Kozi", "Madarasa", "Reels", "Leo", "Maendeleo", "Gundua", "Endelea", "Anza", "Angalia", "Endelea", "Nimeelewa", "Kidokezo", "Kidokezo kingine", "Onyesha jibu", "Karibu Wisdawn", "Chagua jinsi ya kuingia, au fungua akaunti yako ya bure.", "Passkey", "Fungua akaunti yangu", "Bure. Inachukua takriban dakika moja.", "Kituo cha Udhibiti", "Kila kitu ndani ya Wisdawn"]),
+  it: pack(["Home", "Impara", "Esercitati", "Parla", "Profilo", "Biblioteca", "Strumenti", "Altro", "Corsi", "Classi", "Reel", "Oggi", "Progressi", "Esplora", "Continua", "Inizia", "Verifica", "Continua", "Capito", "Suggerimento", "Un altro suggerimento", "Mostra la risposta", "Ti diamo il benvenuto su Wisdawn", "Scegli come accedere o crea il tuo account gratuito.", "Passkey", "Crea il mio account", "Gratis. Ci vuole circa un minuto.", "Centro di Controllo", "Tutto Wisdawn"]),
+  nl: pack(["Home", "Leren", "Oefenen", "Spreken", "Profiel", "Bibliotheek", "Hulpmiddelen", "Meer", "Cursussen", "Klassen", "Reels", "Vandaag", "Voortgang", "Ontdekken", "Doorgaan", "Beginnen", "Controleren", "Doorgaan", "Begrepen", "Hint", "Nog een hint", "Antwoord tonen", "Welkom bij Wisdawn", "Kies hoe je inlogt of maak je gratis account.", "Toegangssleutel", "Mijn account maken", "Gratis. Duurt ongeveer een minuut.", "Bedieningspaneel", "Alles in Wisdawn"]),
+  pl: pack(["Start", "Nauka", "Ćwiczenia", "Mów", "Profil", "Biblioteka", "Narzędzia", "Więcej", "Kursy", "Klasy", "Rolki", "Dziś", "Postępy", "Odkrywaj", "Dalej", "Zacznij", "Sprawdź", "Dalej", "Rozumiem", "Podpowiedź", "Kolejna podpowiedź", "Pokaż odpowiedź", "Witamy w Wisdawn", "Wybierz sposób logowania lub załóż darmowe konto.", "Klucz dostępu", "Załóż moje konto", "Za darmo. Zajmie około minuty.", "Centrum sterowania", "Wszystko w Wisdawn"]),
+  uk: pack(["Головна", "Навчання", "Практика", "Говорити", "Профіль", "Бібліотека", "Інструменти", "Більше", "Курси", "Класи", "Рілси", "Сьогодні", "Прогрес", "Огляд", "Продовжити", "Почати", "Перевірити", "Продовжити", "Зрозуміло", "Підказка", "Ще підказка", "Показати відповідь", "Ласкаво просимо до Wisdawn", "Виберіть спосіб входу або створіть безкоштовний обліковий запис.", "Ключ доступу", "Створити мій обліковий запис", "Безкоштовно. Займе близько хвилини.", "Пункт керування", "Усе в Wisdawn"]),
+  te: pack(["హోమ్", "నేర్చుకోండి", "సాధన", "మాట్లాడండి", "ప్రొఫైల్", "గ్రంథాలయం", "సాధనాలు", "మరిన్ని", "కోర్సులు", "తరగతులు", "రీల్స్", "ఈరోజు", "పురోగతి", "అన్వేషించండి", "కొనసాగించండి", "ప్రారంభించండి", "తనిఖీ చేయండి", "కొనసాగించండి", "అర్థమైంది", "సూచన", "మరో సూచన", "సమాధానం చూపించు", "Wisdawn కి స్వాగతం", "సైన్ ఇన్ ఎలా చేయాలో ఎంచుకోండి, లేదా మీ ఉచిత ఖాతాను సృష్టించండి.", "పాస్‌కీ", "నా ఖాతాను సృష్టించండి", "ఉచితం. సుమారు ఒక నిమిషం పడుతుంది.", "కంట్రోల్ సెంటర్", "Wisdawn లో అన్నీ"]),
+  kn: pack(["ಮುಖಪುಟ", "ಕಲಿಯಿರಿ", "ಅಭ್ಯಾಸ", "ಮಾತನಾಡಿ", "ಪ್ರೊಫೈಲ್", "ಗ್ರಂಥಾಲಯ", "ಸಾಧನಗಳು", "ಇನ್ನಷ್ಟು", "ಕೋರ್ಸ್‌ಗಳು", "ತರಗತಿಗಳು", "ರೀಲ್ಸ್", "ಇಂದು", "ಪ್ರಗತಿ", "ಅನ್ವೇಷಿಸಿ", "ಮುಂದುವರಿಸಿ", "ಪ್ರಾರಂಭಿಸಿ", "ಪರಿಶೀಲಿಸಿ", "ಮುಂದುವರಿಸಿ", "ಅರ್ಥವಾಯಿತು", "ಸುಳಿವು", "ಇನ್ನೊಂದು ಸುಳಿವು", "ಉತ್ತರ ತೋರಿಸಿ", "Wisdawn ಗೆ ಸ್ವಾಗತ", "ಸೈನ್ ಇನ್ ಹೇಗೆ ಮಾಡಬೇಕೆಂದು ಆಯ್ಕೆಮಾಡಿ, ಅಥವಾ ನಿಮ್ಮ ಉಚಿತ ಖಾತೆಯನ್ನು ರಚಿಸಿ.", "ಪಾಸ್‌ಕೀ", "ನನ್ನ ಖಾತೆ ರಚಿಸಿ", "ಉಚಿತ. ಸುಮಾರು ಒಂದು ನಿಮಿಷ ಸಾಕು.", "ನಿಯಂತ್ರಣ ಕೇಂದ್ರ", "Wisdawn ನಲ್ಲಿ ಎಲ್ಲವೂ"]),
+  mr: pack(["होम", "शिका", "सराव", "बोला", "प्रोफाइल", "ग्रंथालय", "साधने", "अधिक", "कोर्स", "वर्ग", "रील्स", "आज", "प्रगती", "शोधा", "पुढे चला", "सुरू करा", "तपासा", "पुढे चला", "समजले", "सूचना", "आणखी एक सूचना", "उत्तर दाखवा", "Wisdawn मध्ये आपले स्वागत आहे", "साइन इन कसे करायचे ते निवडा, किंवा तुमचे मोफत खाते तयार करा.", "पासकी", "माझे खाते तयार करा", "मोफत. सुमारे एक मिनिट लागतो.", "नियंत्रण केंद्र", "Wisdawn मधील सर्व काही"]),
+  gu: pack(["હોમ", "શીખો", "અભ્યાસ", "બોલો", "પ્રોફાઇલ", "પુસ્તકાલય", "સાધનો", "વધુ", "કોર્સ", "વર્ગો", "રીલ્સ", "આજે", "પ્રગતિ", "શોધો", "ચાલુ રાખો", "શરૂ કરો", "તપાસો", "ચાલુ રાખો", "સમજાયું", "સંકેત", "બીજો સંકેત", "જવાબ બતાવો", "Wisdawn માં આપનું સ્વાગત છે", "સાઇન ઇન કેવી રીતે કરવું તે પસંદ કરો, અથવા તમારું મફત ખાતું બનાવો.", "પાસકી", "મારું ખાતું બનાવો", "મફત. લગભગ એક મિનિટ લાગે છે.", "કંટ્રોલ સેન્ટર", "Wisdawn માં બધું"]),
+  pa: pack(["ਹੋਮ", "ਸਿੱਖੋ", "ਅਭਿਆਸ", "ਬੋਲੋ", "ਪ੍ਰੋਫਾਈਲ", "ਲਾਇਬ੍ਰੇਰੀ", "ਟੂਲ", "ਹੋਰ", "ਕੋਰਸ", "ਕਲਾਸਾਂ", "ਰੀਲਜ਼", "ਅੱਜ", "ਤਰੱਕੀ", "ਖੋਜੋ", "ਜਾਰੀ ਰੱਖੋ", "ਸ਼ੁਰੂ ਕਰੋ", "ਜਾਂਚੋ", "ਜਾਰੀ ਰੱਖੋ", "ਸਮਝ ਗਿਆ", "ਸੰਕੇਤ", "ਇੱਕ ਹੋਰ ਸੰਕੇਤ", "ਜਵਾਬ ਦਿਖਾਓ", "Wisdawn ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ", "ਸਾਈਨ ਇਨ ਕਰਨ ਦਾ ਤਰੀਕਾ ਚੁਣੋ, ਜਾਂ ਆਪਣਾ ਮੁਫ਼ਤ ਖਾਤਾ ਬਣਾਓ।", "ਪਾਸਕੀ", "ਮੇਰਾ ਖਾਤਾ ਬਣਾਓ", "ਮੁਫ਼ਤ। ਲਗਭਗ ਇੱਕ ਮਿੰਟ ਲੱਗਦਾ ਹੈ।", "ਕੰਟਰੋਲ ਸੈਂਟਰ", "Wisdawn ਵਿੱਚ ਸਭ ਕੁਝ"]),
+  ms: pack(["Laman utama", "Belajar", "Latihan", "Bercakap", "Profil", "Perpustakaan", "Alatan", "Lagi", "Kursus", "Kelas", "Reels", "Hari ini", "Kemajuan", "Teroka", "Teruskan", "Mula", "Semak", "Teruskan", "Faham", "Petunjuk", "Petunjuk lain", "Tunjukkan jawapan", "Selamat datang ke Wisdawn", "Pilih cara log masuk, atau cipta akaun percuma anda.", "Kunci laluan", "Cipta akaun saya", "Percuma. Kira-kira seminit.", "Pusat Kawalan", "Semua dalam Wisdawn"]),
 };
 
 export const MESSAGES: Record<string, Messages> = { en, hi, ml, ta, ar, es, fr, ...MORE };

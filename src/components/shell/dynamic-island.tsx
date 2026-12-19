@@ -4,6 +4,9 @@ import { useAudioOutputs } from "@/lib/audio-devices";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useActivities } from "@/lib/live-activity";
+import { useActiveCourse } from "@/lib/active-course";
+import { courseNext } from "@/lib/course-next";
 import { CreditIcon, StreakIcon } from "@/components/art/symbols";
 import { cn } from "@/lib/cn";
 import { useLearner } from "@/lib/learner-store";
@@ -65,9 +68,17 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
       window.clearTimeout(t);
       t = window.setTimeout(() => setNotice(null), 3200);
     };
+    const onNotice = (e: Event) => {
+      const d = (e as CustomEvent<{ icon: string; text: string }>).detail;
+      setNotice({ icon: d.icon, text: d.text, n: Date.now() });
+      window.clearTimeout(t);
+      t = window.setTimeout(() => setNotice(null), 3200);
+    };
     window.addEventListener("wisdawn:audio-device", on);
+    window.addEventListener("wisdawn:island-notice", onNotice);
     return () => {
       window.removeEventListener("wisdawn:audio-device", on);
+      window.removeEventListener("wisdawn:island-notice", onNotice);
       window.clearTimeout(t);
     };
   }, []);
@@ -78,7 +89,18 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
   const today = s ? (s.days[dayKey()]?.xp ?? 0) : 0;
   const streak = s ? liveStreak(s) : 0;
   const lit = s ? studiedToday(s) : false;
-  const next = useMemo(() => (s ? currentLesson(s) : null), [s]);
+  const course = useActiveCourse();
+  const live = useActivities();
+  // What's next in the course the learner is in now (English uses its lesson path).
+  const next = useMemo(() => {
+    if (!s) return null;
+    if (course.id === "english") {
+      const l = currentLesson(s);
+      return l ? { title: l.title, href: `/lesson/${l.id}`, sub: "English" } : null;
+    }
+    const n = courseNext(course.id, s);
+    return n ? { title: n.title, href: n.href, sub: course.name } : null;
+  }, [s, course.id, course.name]);
   const ready = useMemo(() => {
     if (!s) return 0;
     const m = missions(s);
@@ -88,8 +110,8 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
   const amb = useAmbient();
   const focus = useFocus();
   // Only the shown text needs the real temperature; it is read when the clock ticks.
-  const live = now ? readLiveWeather() : null;
-  const temp = live ? `${live.temp}°` : null;
+  const liveWx = now ? readLiveWeather() : null;
+  const temp = liveWx ? `${liveWx.temp}°` : null;
   const mm = String(Math.floor(focus.left / 60)).padStart(2, "0");
   const ss = String(focus.left % 60).padStart(2, "0");
 
@@ -125,13 +147,20 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
     label: streak ? `${streak}-day streak` : "No streak yet",
   });
   if (amb.on) activities.push({ key: "music", lead: <span className="island-eq" aria-hidden><i /><i /><i /></span>, text: "Calm music", label: "Calm music is playing" });
-  if (next) activities.push({ key: "next", lead: <span className="island-dot" aria-hidden />, text: <span className="truncate">{next.title}</span>, label: `Next lesson: ${next.title}` });
+  if (next) activities.unshift({ key: `next-${course.id}`, lead: <span className="text-[15px] leading-none">{course.flag}</span>, text: <span className="truncate">{next.title}</span>, label: `${course.name}: next is ${next.title}` });
 
   const focusing = focus.mode !== "idle";
   const shown = notice
     ? { key: `notice-${notice.n}`, lead: <span className="text-[15px]">{notice.icon}</span>, text: <span className="island-burst-text truncate">{notice.text}</span>, label: notice.text }
     : burst
     ? { key: `burst-${burst.n}`, lead: <span className="text-[15px]">✨</span>, text: <span className="island-burst-text">+{burst.xp} XP</span>, label: `You earned ${burst.xp} XP` }
+    : live[0]
+      ? {
+          key: `live-${live[0].id}`,
+          lead: live[0].progress !== undefined ? <Ring value={live[0].progress} /> : <span className="text-[15px] leading-none">{live[0].icon}</span>,
+          text: <span className="truncate">{live[0].title}{live[0].detail ? <span className="ml-1.5 opacity-75">{live[0].detail}</span> : null}</span>,
+          label: `${live[0].title}${live[0].detail ? `, ${live[0].detail}` : ""}`,
+        }
     : focusing
       ? { key: "focus", lead: <Ring value={1 - focus.left / Math.max(1, focus.length)} />, text: <span className="tabular">{focus.mode === "break" ? "Break" : "Focus"} {mm}:{ss}</span>, label: `${focus.mode === "break" ? "Break" : "Focus"}: ${mm}:${ss} left` }
       : activities[index % activities.length];
@@ -249,7 +278,7 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
                   {temp ? `${temp} ` : ""}
                   {weatherNames[weather]}
                 </p>
-                {live ? <p className="text-[10.5px] font-bold text-white/50">Live, your location</p> : null}
+                {liveWx ? <p className="text-[10.5px] font-bold text-white/50">Live, your location</p> : null}
               </div>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2">
@@ -275,6 +304,27 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
                 <span className="text-[11px] font-bold text-white/65">{s?.quills ?? 0} credits</span>
               </div>
             </div>
+            {live.length ? (
+              <ul className="mt-3 grid gap-2" aria-label="Happening now">
+                {live.map((a) => (
+                  <li key={a.id}>
+                    <Link href={a.href ?? "#"} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-2xl bg-white/10 px-3.5 py-2.5 text-small font-bold ring-1 ring-white/12 hover:bg-white/15">
+                      <span className="text-[18px] leading-none" aria-hidden>{a.icon}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate">{a.title}</span>
+                        {a.detail ? <span className="block truncate text-[11.5px] text-white/65">{a.detail}</span> : null}
+                        {a.progress !== undefined ? (
+                          <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/15">
+                            <span className="block h-full rounded-full bg-white" style={{ width: `${Math.round(Math.min(1, Math.max(0, a.progress)) * 100)}%` }} />
+                          </span>
+                        ) : null}
+                      </span>
+                      <span aria-hidden>›</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             {focusing || amb.on ? (
               <div className="mt-3 grid gap-2">
                 {focusing ? (
@@ -298,9 +348,9 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
               </Link>
             ) : null}
             {next ? (
-              <Link href={`/lesson/${next.id}`} onClick={() => setOpen(false)} className="island-go mt-3 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 font-bold">
+              <Link href={next.href} onClick={() => setOpen(false)} className="island-go mt-3 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 font-bold">
                 <span className="min-w-0">
-                  <span className="block text-[11px] font-extrabold tracking-wide text-white/75">CONTINUE</span>
+                  <span className="block text-[11px] font-extrabold tracking-wide text-white/75">CONTINUE {next.sub.toUpperCase()}</span>
                   <span className="block truncate">{next.title}</span>
                 </span>
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-[#3b24c8]" aria-hidden>
