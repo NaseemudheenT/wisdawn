@@ -34,7 +34,7 @@ Updated 19 Dec 2026.
 | `CREDENTIAL_SIGNING_KEY` on Vercel (optional) | Signed Open Badges | Owner (`node scripts/make-signing-key.mjs`) | Records are still checkable on the verify page |
 | Supabase Auth redirect URL | Email sign-in on the live site | Owner | Email links fail |
 | Vercel deployment protection off for the public site | Learners can open it | Owner | Visitors see a Vercel sign-in |
-| A payment provider account (Stripe, Razorpay, app stores) | Selling Premium | Owner | The Royal page explains plans; it does not take money |
+| A payment provider account (Stripe, Razorpay, app stores), then `NEXT_PUBLIC_ROYAL_MONTHLY_URL`, `_YEARLY_URL`, `_FAMILY_URL` (and optional `_PRICE`) on Vercel | Selling Royal (Premium) | Owner | The Royal page shows the plans with "Opening soon" and takes no money; Royal perks are not locked yet |
 | A TURN relay service | Live classes on strict networks | Owner | Most home networks connect directly; some school or office networks will not |
 | A media server (SFU) | Live classes over 6 people | Owner | Up to 6 people per room |
 | GitHub `workflows` permission for the app | Pushing CI changes | Owner | Add `.github/workflows/ci.yml` by hand |
