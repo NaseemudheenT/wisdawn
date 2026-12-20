@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import {
-  AlarmClock, Apple, Armchair, Atom, Award, Baby, Backpack, Banana, Bed, Bell, BookOpen, Book, Bot, Brain, Briefcase, Brush, Bug, Building2,
+  AlarmClock, Apple, BookOpenCheck, FlaskConical, ScrollText, Sigma, Armchair, Atom, Award, Baby, Backpack, Banana, Bed, Bell, BookOpen, Book, Bot, Brain, Briefcase, Brush, Bug, Building2,
   Bus, BusFront, Calculator, Camera, Car, Carrot, Castle, Cat, ChefHat, ChessKnight, Circle, CircleDot, Citrus, Clapperboard, Cloud, CloudFog, CloudLightning,
   CloudRain, CloudSun, Code2, Coffee, Coins, Compass, Cookie, Croissant, CupSoda, DoorOpen, Dog, Droplet, Drumstick, Dumbbell, Ear, Egg, EggFried, Eye,
   Feather, Film, Fish, Flag as FlagIcon, Flame, Footprints, Frown, Gamepad2, Gift, Globe2, GraduationCap, Guitar, Hand, Handshake, Headphones, Heart,
@@ -215,7 +215,8 @@ export function RichText({ text, size = "1.05em" }: { text: string; size?: strin
 /** Each course's mark: a drawn flag for a language, a line icon in a midnight-blue tile for everything else. */
 const COURSE_ICON: Record<string, LucideIcon> = {
   chess: ChessKnight, coding: Code2, money: Coins, business: Briefcase, technology: Bot, space: Orbit, oceans: Waves, body: HeartPulse,
-  climate: Leaf, civics: Landmark, thinking: Brain,
+  climate: Leaf, civics: Landmark, thinking: Brain, maths: Sigma, physics: Atom, chemistry: FlaskConical, history: ScrollText,
+  study: BookOpenCheck, speaking: Mic,
 };
 const COURSE_FLAG: Record<string, string> = { english: "GB", french: "FR", spanish: "ES" };
 

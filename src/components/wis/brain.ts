@@ -1,5 +1,6 @@
 "use client";
 
+import { arithmetic, didntCatch, isKnowledgeQuestion, smallTalk } from "@/lib/wis-chat";
 import type { GuideMode } from "@/lib/guide-modes";
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
@@ -69,17 +70,24 @@ export function useWisBrain() {
           if (clean) return { text: clean, source };
         }
       } catch {}
-      // Without the AI service, Wis still knows a lot: a sourced encyclopedia summary, searched by topic.
+      // Without the AI service, Wis still talks like a friend: everyday conversation and sums first, an
+      // encyclopedia answer only for a real question about the world, and an honest "say that another way" otherwise.
+      const ctx = { name: s?.profile?.name, child };
+      const talk = smallTalk(question, ctx);
+      if (talk) return { text: talk };
+      const sum = arithmetic(question);
+      if (sum) return { text: sum };
+      if (!isKnowledgeQuestion(question)) return { text: didntCatch(question, ctx) };
       const q = (topic ?? question).trim();
       try {
         const r = await fetch(`/api/knowledge?q=${encodeURIComponent(q)}&lang=${encodeURIComponent(lang)}`);
         const j = (await r.json()) as { found?: boolean; title?: string; text?: string; url?: string };
         if (j.found && j.text) {
-          const short = j.text.split(/(?<=[.!?।])\s+/).slice(0, child ? 2 : 3).join(" ");
+          const short = j.text.split(/(?<=[.!?।])\s+/).slice(0, 2).join(" ");
           return { text: short, source: { title: `Wikipedia: ${j.title}`, url: j.url ?? "https://wikipedia.org" } };
         }
       } catch {}
-      return { text: "I couldn't find that one. Try asking it another way, or ask me to open a lesson, play music, start a focus timer or explain a word." };
+      return { text: "I don't know that one yet. Try asking it another way, or ask me to explain a topic from your course." };
     },
     [lang, s?.profile, child],
   );

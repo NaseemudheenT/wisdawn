@@ -168,6 +168,31 @@ export const OUTFITS: Outfit[] = [
   { id: "plum", name: "Plum jumper", top: 3, shirt: 0, bottom: 2, legs: 6, ages: [1, 2, 3], for: "f" },
 ];
 
+/**
+ * What each gender's avatar can wear: the setup's "I am" choice decides it. Male avatars get men's hair, beards,
+ * trousers, shorts and coats; female avatars get women's hair, skirts and dresses and no beard. Non-binary and
+ * "prefer not to say" see everything.
+ */
+const ALLOWED: Record<"male" | "female", Partial<Record<string, number[]>>> = {
+  male: { style: [0, 3, 4, 5, 6, 7, 10], bottom: [0, 1, 4], hat: [0, 1, 2, 3], eyes: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
+  female: { style: [1, 2, 3, 8, 9, 10, 11], facial: [0], hat: [0, 1, 2, 3, 4] },
+};
+export function allowedFor(gender: string, part: string, i: number) {
+  const g = gender === "male" || gender === "female" ? ALLOWED[gender][part] : undefined;
+  return !g || g.includes(i);
+}
+/** Swaps any part that doesn't fit the gender for the nearest one that does. */
+export function fitToGender(look: AvatarLook, gender: string): AvatarLook {
+  if (gender !== "male" && gender !== "female") return look;
+  const out: AvatarLook = { ...look };
+  for (const [part, list] of Object.entries(ALLOWED[gender]) as [keyof AvatarLook, number[]][]) {
+    const v = (out[part] as number | undefined) ?? 0;
+    if (!list.includes(v)) (out as Record<string, number>)[part] = list[0];
+  }
+  if (gender === "male" && out.bottom !== undefined && !ALLOWED.male.bottom!.includes(out.bottom)) out.bottom = 0;
+  return out;
+}
+
 /** The outfits that fit an age (0 child … 3 senior) and gender, best first, twenty at most. */
 export function outfitsFor(age: number, gender: string) {
   const g = gender === "female" ? "f" : gender === "male" ? "m" : "";
@@ -1281,11 +1306,12 @@ export function AvatarEditor({
   const FEMALE = [1, 2, 3, 8, 9, 11];
   const fits = (q: AvatarLook) =>
     gender === "female" ? FEMALE.includes(q.style ?? 0) : gender === "male" ? !FEMALE.includes(q.style ?? 0) : true;
-  const quick = [...QUICK.filter(fits), ...QUICK.filter((q) => !fits(q))].map((q) =>
+  const quick = QUICK.filter(fits).map((q) =>
     L.age <= 1 ? { ...q, facial: 0, hair: q.hair === 7 || q.hair === 6 ? 1 : q.hair } : q,
   );
   const set = (part: Part, i: number) => onChange({ ...L, [part]: i });
-  const shuffle = () => onChange(randomLook(L));
+  const shuffle = () => onChange(fitToGender(randomLook(L), gender));
+  const cats = CATS.filter((c) => !(c.id === "facial" && (gender === "female" || L.age <= 1)));
   const preview = current.body ? "body" : view;
   return (
     <div className="grid gap-4">
@@ -1327,7 +1353,7 @@ export function AvatarEditor({
 
       {/* Categories */}
       <div role="tablist" aria-label="Avatar parts" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 scrollbar-none">
-        {CATS.map((c) => {
+        {cats.map((c) => {
           const Icon = c.icon;
           return (
             <button
@@ -1375,7 +1401,7 @@ export function AvatarEditor({
                 role="radio"
                 aria-checked={on}
                 aria-label={`Look ${i + 1}`}
-                onClick={() => onChange({ ...L, ...look })}
+                onClick={() => onChange(fitToGender({ ...L, ...look }, gender))}
                 className={cn("grid place-items-center rounded-2xl p-1.5 transition-transform hover:scale-105", on ? "bg-ink-soft ring-2 ring-ink" : "bg-subtle")}
               >
                 <PersonAvatar name={name || "You"} look={{ ...L, ...look }} size={68} />
@@ -1406,6 +1432,7 @@ export function AvatarEditor({
       ) : (
         <div role="radiogroup" aria-label={current.label} className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
           {current.names!.map((n, i) => {
+            if (!allowedFor(gender, current.part!, i)) return null;
             const on = L[current.part!] === i;
             return (
               <button

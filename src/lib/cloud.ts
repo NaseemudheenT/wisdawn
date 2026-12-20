@@ -234,14 +234,15 @@ export type Person = { id: string; handle: string; display_name: string | null; 
 export type Friend = Person & { status: "pending" | "accepted"; incoming: boolean };
 
 /** What others can see of you: name, avatar, level and country. Never progress or email. */
-export async function publishProfile(p: { name: string; look: unknown; level: string; country?: string; discoverable: boolean }) {
+export async function publishProfile(p: { name: string; look: unknown; level: string; country?: string; discoverable: boolean; ageBand?: "child" | "teen" | "adult" }) {
   const c = need();
   const { data } = await c.auth.getUser();
   if (!data.user) throw new Error("Sign in to your Wisdawn account first.");
-  const { error } = await c
-    .from("profiles")
-    .update({ display_name: p.name.slice(0, 60), look: p.look, level: p.level.slice(0, 40), country: p.country?.slice(0, 60) ?? null, discoverable: p.discoverable, updated_at: new Date().toISOString() })
-    .eq("id", data.user.id);
+  const row: Record<string, unknown> = { display_name: p.name.slice(0, 60), look: p.look, level: p.level.slice(0, 40), country: p.country?.slice(0, 60) ?? null, discoverable: p.discoverable, updated_at: new Date().toISOString() };
+  // The age band keeps young learners' chats among young learners (Campus safeguarding). Older databases
+  // without the column still save the rest.
+  let { error } = await c.from("profiles").update(p.ageBand ? { ...row, age_band: p.ageBand } : row).eq("id", data.user.id);
+  if (error && /age_band/.test(error.message)) ({ error } = await c.from("profiles").update(row).eq("id", data.user.id));
   if (error) throw new Error(error.message);
 }
 

@@ -6,6 +6,8 @@
  *
  * Figures are rounded, widely published values (sources are named in the lesson where it matters).
  */
+import { moreSubjects } from "./subjects-more";
+
 export type LabId = "compound" | "budget" | "breakeven" | "planets" | "lightspeed" | "dive" | "heart" | "carbon" | "binary" | "coins" | "powers";
 
 export type SubjectQuestion = { q: string; options: string[]; answer: number; why: string };
@@ -645,6 +647,8 @@ export const subjects: Subject[] = [
     next: ["Statistics and graphs", "Logic and arguments", "Great experiments in history"],
   },
 ];
+
+subjects.push(...moreSubjects);
 
 export const subjectById = (id: string) => subjects.find((s) => s.id === id);
 export const allSubjectLessons = () => subjects.flatMap((s) => s.units.flatMap((u) => u.lessons.map((l) => ({ subject: s, unit: u, lesson: l }))));

@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, BadgeCheck, Building2, Check, Fingerprint, KeyRound, Loader2, Lock, MapPin, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Building2, Check, KeyRound, Loader2, Lock, MapPin, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { ageFrom, ageGroupFor } from "@/lib/audience";
 import { COMBOS, courses, FREE_COURSE_LIMIT, ROYAL_COURSE_LIMIT } from "@/lib/courses";
 import { APP_LANGUAGES } from "@/lib/languages";
@@ -18,7 +18,8 @@ import { SetupProgress, type SetupStep } from "./setup-progress";
 import { RecCtor } from "@/components/wis/brain";
 import { WisOrb } from "@/components/wis/orb";
 import { setWisWake } from "@/components/wis/wis";
-import { AvatarEditor } from "@/components/art/avatar";
+import { AvatarEditor, fitToGender } from "@/components/art/avatar";
+import { FaceIdGlyph } from "@/components/account/face-id";
 import { currentAccountId, ensureAccounts, fixId, keyErrorMessage, previewId, setReservedId, useAccounts } from "@/lib/accounts";
 import { idNamePart } from "@/lib/wisdawn-id";
 import { assignWisdawnId } from "@/lib/cloud";
@@ -32,7 +33,7 @@ import { CourseIcon, Glyph } from "@/components/ui/glyph";
 /**
  * Setup as a conversation with Wis: one question at a time, so it is quick, calm and clear. Wisdawn learns who the
  * learner is (name, age, where they study, what they love, their dream) and fits everything to them. The account
- * is made with Face ID or a passkey only: no email, no password. Anything personal can be skipped, and the
+ * is made with Face ID or a passkey only: no email, no password. Every step is needed (nothing is skipped), and the
  * learner is told plainly why each question is asked and who sees the answer.
  */
 
@@ -192,14 +193,14 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     hello: true,
     name: first.length > 0,
     birthday: Boolean(birthDate) && !ageError,
-    you: Boolean(country),
+    you: Boolean(country) && Boolean(gender),
     study: Boolean(status),
-    place: true,
-    hobbies: true,
-    dream: true,
+    place: Boolean(place) && studyYear.trim().length > 0 && subject.trim().length > 0,
+    hobbies: hobbies.length > 0,
+    dream: Boolean(dream) && dreamNote.trim().length >= 3,
     course: picks.length > 0,
     level: Boolean(level),
-    rhythm: true,
+    rhythm: Boolean(studyTime) && minutes > 0,
     look: true,
     account: Boolean(account),
   };
@@ -327,8 +328,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
       }
       return "Not now";
     });
-    // New learners see the Wisdawn intro film once, then Home.
-    router.push("/welcome");
+    // The account card is shown next (SetupProgress); "Start Wisdawn" opens the intro film once, then Home.
   };
 
   const makeKey = async (kind: KeyKind) => {
@@ -348,7 +348,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
   const body: Record<StepId, ReactNode> = {
     hello: (
       <div className="grid gap-5">
-        <p className="text-lead text-fg-2">Wisdawn will fit your age, your school, your interests and your dream. Only you and Wis see what you tell us, and you can skip anything personal.</p>
+        <p className="text-lead text-fg-2">Wisdawn will fit your age, your school, your interests and your dream. Only you and Wis see what you tell us.</p>
         <label className="grid gap-2">
           <span className="text-small font-bold">Wisdawn&apos;s language</span>
           <select
@@ -410,10 +410,10 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     you: (
       <div className="grid gap-5">
         <div className="grid gap-2">
-          <span className="text-small font-bold">I am <span className="font-semibold text-fg-3">(optional, helps your first avatar)</span></span>
+          <span className="text-small font-bold">I am <span className="font-semibold text-fg-3">(your avatar follows this)</span></span>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Gender">
             {genders.map((g) => (
-              <button key={g.id} type="button" role="radio" aria-checked={gender === g.id} onClick={() => { setGender(g.id); fitLook(g.id, age); }} className={chip(gender === g.id)}>
+              <button key={g.id} type="button" role="radio" aria-checked={gender === g.id} onClick={() => { setGender(g.id); if (lookTouched) setLook((l) => fitToGender(l, g.id)); else fitLook(g.id, age); }} className={chip(gender === g.id)}>
                 {g.label}
               </button>
             ))}
@@ -452,11 +452,11 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
         <PlaceSearch kind={status === "school" ? "school" : "university"} country={country} lang={appLang} value={place} onChange={setPlace} />
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="grid gap-2">
-            <span className="text-small font-bold">{status === "school" ? "Class or grade" : "Year"} <span className="font-semibold text-fg-3">(optional)</span></span>
+            <span className="text-small font-bold">{status === "school" ? "Class or grade" : "Year"}</span>
             <input className={field} value={studyYear} onChange={(e) => setStudyYear(e.target.value.slice(0, 30))} placeholder={status === "school" ? "e.g. Class 12, Year 10" : "e.g. 2nd year"} />
           </label>
           <label className="grid gap-2">
-            <span className="text-small font-bold">{status === "school" ? "Stream or favourite subject" : "Course or major"} <span className="font-semibold text-fg-3">(optional)</span></span>
+            <span className="text-small font-bold">{status === "school" ? "Stream or board" : "Course or major"}</span>
             <input className={field} value={subject} onChange={(e) => setSubject(e.target.value.slice(0, 60))} placeholder={status === "school" ? "e.g. Science (PCM)" : "e.g. Computer Science"} />
           </label>
         </div>
@@ -492,7 +492,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
           ))}
         </div>
         <label className="grid gap-2">
-          <span className="text-small font-bold">In your own words <span className="font-semibold text-fg-3">(optional)</span></span>
+          <span className="text-small font-bold">In your own words</span>
           <input className={field} value={dreamNote} onChange={(e) => setDreamNote(e.target.value.slice(0, 140))} placeholder="e.g. Build robots that help people" />
         </label>
       </div>
@@ -597,10 +597,10 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
       <div className="grid gap-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <KeyCard
-            icon={<Fingerprint className="size-7" aria-hidden />}
+            icon={<FaceIdGlyph state={keyBusy === "face" ? "scanning" : account ? "success" : keyError ? "error" : "idle"} size={30} />}
             title="Face ID"
-            body={keys.face ? "Your face or fingerprint on this device is the key." : "This device has no face or fingerprint sensor here. Use a passkey instead."}
-            busy={keyBusy === "face"}
+            body={keyBusy === "face" ? "Look at your device…" : keys.face ? "Your face or fingerprint on this device is the key." : "This device has no face or fingerprint sensor here. Use a passkey instead."}
+            busy={false}
             disabled={!keys.face || Boolean(keyBusy) || Boolean(account)}
             onClick={() => void makeKey("face")}
           />
@@ -647,11 +647,10 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     look: "Your avatar",
     account: "Your Wisdawn account",
   };
-  const optional: StepId[] = ["place", "hobbies", "dream"];
 
   return (
     <>
-      {steps ? <SetupProgress steps={steps} name={first} /> : null}
+      {steps ? <SetupProgress steps={steps} name={first} handle={handle} onStart={() => router.push("/welcome")} /> : null}
       <div className="welcome-flow mx-auto grid w-full max-w-2xl gap-5">
         {/* progress */}
         <div className="flex items-center gap-3">
@@ -690,11 +689,6 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
 
         {at !== "account" ? (
           <div className="flex items-center justify-end gap-3">
-            {optional.includes(at) ? (
-              <button type="button" onClick={() => go(1)} className="h-12 rounded-full px-5 font-bold text-fg-2 hover:text-fg">
-                Skip
-              </button>
-            ) : null}
             <button type="button" onClick={() => go(1)} disabled={!can[at]} className="inline-flex h-12 items-center gap-2 rounded-full bg-brand px-7 font-bold text-white shadow-[0_14px_30px_-12px_var(--brand-solid)] transition-transform active:scale-95 disabled:opacity-40">
               {at === "hello" ? "Let's go" : "Continue"} <ArrowRight className="size-5" aria-hidden />
             </button>

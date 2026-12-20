@@ -28,11 +28,16 @@ export type WisAction =
 
 const PLACES: { words: RegExp; href: string; label: string }[] = [
   { words: /\b(home|dashboard|start page)\b/, href: "/home", label: "Home" },
+  { words: /\b(campus|my space|private (page|space))\b/, href: "/campus", label: "Campus" },
+  { words: /\b(chats?|messages?|call (a )?friend|my friends|groups?)\b/, href: "/campus?tab=people", label: "your chats" },
+  { words: /\b(planner|calendar|timetable|reminders?|schedule)\b/, href: "/campus?tab=planner", label: "the planner" },
+  { words: /\b(syllabus|my subjects|topics tracker)\b/, href: "/campus?tab=syllabus", label: "your syllabus" },
+  { words: /\b(school (news|notices?|updates?)|circulars?|notices?)\b/, href: "/campus", label: "your school's notices" },
   { words: /\b(study desk|desk|homework|assignments?|my projects?|essay)\b/, href: "/desk", label: "the Study Desk" },
   { words: /\b(learn|lessons?|my course)\b/, href: "/learn", label: "Learn" },
   { words: /\b(all courses|courses|course list|catalog(ue)?)\b/, href: "/courses", label: "Courses" },
   { words: /\bpractis?ce\b/, href: "/practice", label: "Practice" },
-  { words: /\b(live class|video call|meeting|meet)\b/, href: "/live", label: "Live class" },
+  { words: /\b(live class|video call|meeting|meet)\b/, href: "/campus?tab=meetings", label: "Meetings" },
   { words: /\b(classes|classroom|my class)\b/, href: "/classes", label: "Classes" },
   { words: /\b(reels?|shorts|videos?)\b/, href: "/reels", label: "Reels" },
   { words: /\b(library|books?|reading|read)\b/, href: "/books", label: "Library" },

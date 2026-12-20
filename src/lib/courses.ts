@@ -116,6 +116,12 @@ export const courses: Course[] = [
   { id: "climate", flag: "🌍", name: "Climate & Earth", note: "Weather, carbon and our planet", live: true, href: "/subjects/climate", scene: "kochi", places: ["kochi", "sydney"], country: "Kochi, Kerala", kind: "science" },
   { id: "civics", flag: "🏛️", name: "Life & society", note: "Rights, law and how countries work", live: true, href: "/subjects/civics", scene: "delhi", places: ["delhi", "agra"], country: "India", kind: "life" },
   { id: "thinking", flag: "🧠", name: "Thinking skills", note: "Logic, decisions and spotting fakes", live: true, href: "/subjects/thinking", scene: "rome", places: ["rome", "cairo"], country: "Rome", kind: "mind" },
+  { id: "maths", flag: "📐", name: "Mathematics", note: "Percentages, ratios and probability", live: true, href: "/subjects/maths", scene: "cambridge", places: ["cambridge", "oxford"], country: "Cambridge", kind: "science" },
+  { id: "physics", flag: "⚛️", name: "Physics", note: "Motion, forces and electricity", live: true, href: "/subjects/physics", scene: "edinburgh", places: ["edinburgh", "cambridge"], country: "Edinburgh", kind: "science" },
+  { id: "chemistry", flag: "🔬", name: "Chemistry", note: "Atoms, acids and reactions", live: true, href: "/subjects/chemistry", scene: "paris", places: ["paris", "london"], country: "Paris", kind: "science" },
+  { id: "history", flag: "🗺️", name: "History", note: "Turning points that made our world", live: true, href: "/subjects/history", scene: "rome", places: ["rome", "cairo", "agra", "delhi"], country: "Rome", kind: "life" },
+  { id: "study", flag: "📚", name: "Study skills", note: "Memory, focus and exam strategy", live: true, href: "/subjects/study", scene: "oxford", places: ["oxford", "cambridge"], country: "Oxford", kind: "mind" },
+  { id: "speaking", flag: "🎤", name: "Public speaking", note: "Talks, voice and confidence", live: true, href: "/subjects/speaking", scene: "london", places: ["london", "newyork"], country: "London", kind: "mind" },
 ];
 
 /** The place for a course on a given day: its country's places take turns, one a day. */
@@ -152,4 +158,7 @@ export const COMBOS: { id: string; icon: string; name: string; note: string; cou
   { id: "doctor", icon: "🩺", name: "Future doctor", note: "Human body, thinking skills and English", courses: ["body", "thinking", "english"] },
   { id: "planet", icon: "🌊", name: "Planet protector", note: "Oceans, climate and life & society", courses: ["oceans", "climate", "civics"] },
   { id: "career", icon: "💼", name: "Career ready", note: "English, technology & AI and thinking skills", courses: ["english", "technology", "thinking"] },
+  { id: "science", icon: "🔬", name: "Science stream", note: "Mathematics, physics and chemistry", courses: ["maths", "physics", "chemistry"] },
+  { id: "exam", icon: "🎯", name: "Exam ready", note: "Study skills, mathematics and English", courses: ["study", "maths", "english"] },
+  { id: "leader", icon: "🎤", name: "Future leader", note: "Public speaking, business and history", courses: ["speaking", "business", "history"] },
 ];

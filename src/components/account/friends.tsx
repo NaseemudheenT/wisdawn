@@ -1,5 +1,7 @@
 "use client";
 
+import { audienceOf } from "@/lib/audience";
+
 import { useRouter } from "next/navigation";
 import { QrScanner, handleFromPass } from "@/components/ui/qr-scanner";
 
@@ -15,6 +17,11 @@ import { estimatedLevel } from "@/lib/progress";
 const FIND_KEY = "wisdawn-findable";
 
 /** Friendly words for database errors (most often: the Wisdawn setup has not been run in Supabase yet). */
+function bandOf(p: Parameters<typeof audienceOf>[0]): "child" | "teen" | "adult" {
+  const a = audienceOf(p);
+  return a === "child" || a === "teen" ? a : "adult";
+}
+
 function say(e: unknown) {
   const m = e instanceof Error ? e.message : String(e);
   if (/does not exist|schema cache|function .* not found|relation/i.test(m)) return "Friends are not switched on yet: the Wisdawn database setup still needs to be run.";
@@ -64,7 +71,7 @@ export function FriendsPanel() {
     if (!signedIn || !s?.profile || published.current) return;
     published.current = true;
     const { working } = estimatedLevel(s);
-    publishProfile({ name: s.profile.name, look: s.profile.look, level: `${working.code} ${working.name}`, country: s.profile.country, discoverable: findable })
+    publishProfile({ name: s.profile.name, look: s.profile.look, level: `${working.code} ${working.name}`, country: s.profile.country, discoverable: findable, ageBand: bandOf(s.profile) })
       .catch((e) => setError(say(e)))
       .finally(refresh);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -202,7 +209,7 @@ export function FriendsPanel() {
           localStorage.setItem(FIND_KEY, v ? "1" : "0");
           if (s?.profile) {
             const { working } = estimatedLevel(s);
-            publishProfile({ name: s.profile.name, look: s.profile.look, level: `${working.code} ${working.name}`, country: s.profile.country, discoverable: v }).catch((e) => setError(say(e)));
+            publishProfile({ name: s.profile.name, look: s.profile.look, level: `${working.code} ${working.name}`, country: s.profile.country, discoverable: v, ageBand: bandOf(s.profile) }).catch((e) => setError(say(e)));
           }
         }}
         label="Let people find me"
