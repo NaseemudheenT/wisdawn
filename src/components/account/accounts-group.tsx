@@ -5,7 +5,7 @@ import { CameraFace } from "./camera-face";
 import { hasCameraFace, removeCameraFace } from "@/lib/face-sign-in";
 import { useEffect, useState } from "react";
 import { Camera, KeyRound, Lock, Plus, ScanFace, Trash2, UserRound, Users } from "lucide-react";
-import { addFaceId, addPasskey, createAccount, ensureAccounts, hasLock, lockNow, passkeySupported, removeAccount, removeFaceId, removePasskey, switchAccount, useAccounts } from "@/lib/accounts";
+import { addFaceId, addPasskey, confirmItsYou, createAccount, ensureAccounts, hasLock, lockNow, passkeySupported, removeAccount, removeFaceId, removePasskey, switchAccount, useAccounts } from "@/lib/accounts";
 import { useToast } from "@/components/ui/overlays";
 import { FaceIdGlyph, type FaceState } from "./face-id";
 import { cn } from "@/lib/cn";
@@ -74,7 +74,7 @@ export function AccountsGroup() {
             </p>
           </div>
           {me?.faceId ? (
-            <button type="button" onClick={() => me && removeFaceId(me.id)} className="h-10 shrink-0 rounded-xl border-2 border-line px-3 text-small font-bold">
+            <button type="button" onClick={async () => me && (await confirmItsYou(me.id)) && removeFaceId(me.id)} className="h-10 shrink-0 rounded-xl border-2 border-line px-3 text-small font-bold">
               Turn off
             </button>
           ) : (
@@ -138,7 +138,7 @@ export function AccountsGroup() {
             </p>
           </div>
           {me?.passkey ? (
-            <button type="button" onClick={() => me && removePasskey(me.id)} className="h-10 shrink-0 rounded-xl border-2 border-line px-3 text-small font-bold">
+            <button type="button" onClick={async () => me && (await confirmItsYou(me.id)) && removePasskey(me.id)} className="h-10 shrink-0 rounded-xl border-2 border-line px-3 text-small font-bold">
               Remove
             </button>
           ) : (
@@ -175,7 +175,8 @@ export function AccountsGroup() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
+                      if (!(await confirmItsYou(a.id))) return toast({ title: "Not removed: Face ID or passkey didn't confirm it's you", tone: "warn" });
                       if (removeAccount(a.id)) toast({ title: `Removed ${a.name}`, tone: "info" });
                     }}
                     className="grid size-9 place-items-center rounded-xl text-fg-3 hover:text-bad"

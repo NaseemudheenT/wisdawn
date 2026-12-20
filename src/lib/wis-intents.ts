@@ -20,6 +20,7 @@ export type WisAction =
   | { kind: "bye" }
   | { kind: "setting"; key: "sound" | "text" | "motion" | "wake" | "life"; on: boolean; label: string }
   | { kind: "weather"; to: "auto" | "clear" | "cloudy" | "rain" | "snow" | "storm" | "fog" }
+  | { kind: "forecast" }
   | { kind: "world"; to: "auto" | "space" | "ocean" }
   | { kind: "founder" }
   | { kind: "hello" }
@@ -124,6 +125,9 @@ export function understand(raw: string): WisAction {
       return { kind: "setting", key: hit[1], on: want, label: hit[2] };
     }
   }
+
+  // The real weather outside ("what's the weather?", "is it going to rain?")
+  if (/\b(what('?s| is) the weather|how('?s| is) the weather|weather (today|now|like|outside|forecast)|weather report|the forecast|is it (raining|going to rain|cold|hot|sunny|snowing)|will it rain|temperature (outside|today|now)|how (hot|cold) is it)\b/.test(t)) return { kind: "forecast" };
 
   // Weather and worlds
   const wx = /\b(make it|turn it|set( the)? weather( to)?|let it|i want|show)\b.*\b(rain|raining|snow|snowing|storm|thunder|fog|foggy|cloudy|clouds|clear|sunny|real weather|live weather)\b/.exec(t) ?? /^(rain|snow|storm|fog|clear sky|sunny)$/.exec(t);

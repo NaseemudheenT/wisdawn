@@ -1079,7 +1079,8 @@ html.calm-motion .castle-flag { animation: none; }
   .liquid-tint { background-color: color-mix(in oklab, var(--ink) 20%, transparent); border: 1px solid color-mix(in oklab, var(--ink) 30%, transparent); --lb-glow: color-mix(in oklab, var(--ink) 35%, transparent); }
   .liquid-gold { background-color: rgb(255 200 60 / 0.9); background-image: linear-gradient(135deg, rgb(255 220 100 / 0.92), rgb(255 173 47 / 0.9)); --lb-glow: rgb(230 150 20 / 0.55); }
   .liquid-red { background-color: rgb(224 68 82 / 0.9); --lb-glow: rgb(224 68 82 / 0.5); }
-  .liquid-green { background-color: rgb(20 176 117 / 0.9); --lb-glow: rgb(20 176 117 / 0.5); }
+  /* "success" buttons are Wisdawn midnight blue, like the Settings icons */
+  .liquid-green { background-color: #1a2590; background-image: linear-gradient(160deg, #2234b8, #121a5c); --lb-glow: rgb(34 52 184 / 0.5); }
 }
 @media (prefers-reduced-transparency: reduce) {
   .glass, .side-glass, .top-glass, .dock-bar, .liquid-btn, .cc-panel { -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -1102,6 +1103,8 @@ html.dark .water[data-gl] .water-reflection { opacity: 0.55; }
   radial-gradient(120% 90% at 0% 0%, rgb(124 77 255 / 0.55), transparent 55%),
   radial-gradient(90% 80% at 100% 100%, rgb(255 170 60 / 0.28), transparent 60%),
   linear-gradient(135deg, #1b1250 0%, #2a1a78 45%, #120c38 100%); }
+/* The back: soft pearl with a hint of Wisdawn blue, so the scan code sits on the card itself. */
+.pass-back-pearl { background: radial-gradient(120% 90% at 0% 0%, #ffffff, transparent 60%), radial-gradient(110% 90% at 100% 100%, #dfe4ff, transparent 65%), linear-gradient(135deg, #f7f6ff, #e9ecff 55%, #f3efff) !important; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7); }
 .pass-back { transform: rotateY(180deg); background:
   radial-gradient(100% 80% at 100% 0%, rgb(124 77 255 / 0.45), transparent 60%),
   linear-gradient(160deg, #150e40 0%, #241868 55%, #0f0a2e 100%); }
@@ -1129,12 +1132,11 @@ html.calm-motion .dock-hop .mag-icon { animation: none; }
 .avatar-ring > svg { box-shadow: 0 0 0 2px var(--elevated); }
 .avatar-halo { position: absolute; left: 50%; top: 4%; width: 118%; aspect-ratio: 1; translate: -50% 0; border-radius: 9999px; background: radial-gradient(circle, rgb(255 236 170 / 0.55) 0%, rgb(154 134 255 / 0.32) 38%, rgb(98 224 255 / 0.12) 58%, transparent 70%); filter: blur(4px); animation: halo-breathe 5s ease-in-out infinite; pointer-events: none; }
 @keyframes halo-breathe { 50% { opacity: 0.7; scale: 0.94; } }
-.figure-breathe { transform-box: fill-box; transform-origin: 50% 100%; animation: figure-breathe 4.2s ease-in-out infinite; }
-.avatar-figure .figure-head { animation: head-bob 4.2s ease-in-out infinite; }
-@keyframes figure-breathe { 50% { transform: scaleY(1.012); } }
-@keyframes head-bob { 50% { translate: -50% -0.8%; rotate: -1.2deg; } }
-@media (prefers-reduced-motion: reduce) { .avatar-ring, .avatar-halo, .figure-breathe, .avatar-figure .figure-head { animation: none; } }
-html.calm-motion :is(.avatar-ring, .avatar-halo, .figure-breathe, .avatar-figure .figure-head) { animation: none; }
+/* The whole figure breathes as one, so the head always stays on its neck. */
+.avatar-figure { animation: figure-breathe 4.2s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes figure-breathe { 50% { transform: translateY(-0.6%) scaleY(1.006); } }
+@media (prefers-reduced-motion: reduce) { .avatar-ring, .avatar-halo, .avatar-figure { animation: none; } }
+html.calm-motion :is(.avatar-ring, .avatar-halo, .avatar-figure) { animation: none; }
 
 /* The Wisdawn Island (dynamic-island.tsx): a live capsule in the top bar. */
 :root { interpolate-size: allow-keywords; }
@@ -1436,9 +1438,10 @@ html[data-dir="rtl"] #main { direction: rtl; }
 .section-world { z-index: 2; }
 /* Environment engine: rendered worlds behind the interface */
 
-/* Each course has its own colour, taken from its places: the Control Center, the menu panel, the island and the
+/* Each course has its own colour, taken from its places: the menu panel, the island, the panel washes and the
    buttons follow it (city backgrounds only; space, the ocean, the library and the desk keep their own). */
-:root { --cc-on: var(--btn, var(--ink, #0a84ff)); }
+:root { --cc-on: #2234b8; }
+html.dark, .dark { --cc-on: #3d52e6; }
 html[data-section="city"][data-course="english"] { --ink: #2747b8; --ink-soft: rgb(39 71 184 / 0.14); --island-a: #0e1b52; --island-b: #2747b8; --island-c: #c8384e; --btn: #2747b8; }
 html[data-section="city"][data-course="chess"] { --ink: #6b4f2a; --ink-soft: rgb(107 79 42 / 0.14); --island-a: #1d1712; --island-b: #6b4f2a; --island-c: #d0a85c; --btn: #5c4325; }
 html[data-section="city"][data-course="french"] { --ink: #3156c8; --ink-soft: rgb(49 86 200 / 0.14); --island-a: #142a6e; --island-b: #3156c8; --island-c: #e0607a; --btn: #2c4db4; }

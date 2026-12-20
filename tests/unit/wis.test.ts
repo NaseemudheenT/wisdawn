@@ -45,3 +45,15 @@ describe("Wis understands commands", () => {
     expect(understand("tell me about the Great Barrier Reef")).toMatchObject({ kind: "ask", topic: "great barrier reef" });
   });
 });
+
+describe("wake words and the real weather", () => {
+  it("hears Wis, Hey Wis and Hello Wis", async () => {
+    const { WAKE } = await import("@/components/wis/brain");
+    for (const said of ["Wis", "hey wis open my desk", "Hello Wis", "hello, wiz", "okay wis"]) expect(WAKE.test(said)).toBe(true);
+    expect(WAKE.test("this is my homework")).toBe(false);
+  });
+  it("answers weather questions with the real weather", () => {
+    for (const q of ["what's the weather", "is it going to rain", "how hot is it", "weather today"]) expect(understand(q).kind).toBe("forecast");
+    expect(understand("make it snow")).toEqual({ kind: "weather", to: "snow" });
+  });
+});

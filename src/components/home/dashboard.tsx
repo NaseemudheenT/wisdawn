@@ -26,7 +26,7 @@ import type { Profile } from "@/lib/learner-store";
 import { audienceOf } from "@/lib/audience";
 import { GlowIcon, type GlowTone } from "@/components/art/objects";
 import { LevelPath } from "@/components/learn/level-path";
-import { LeagueCard, MissionsCard, StreakCard } from "./rail";
+import { LeagueCard, MissionsCard, ScoreCard, StreakCard } from "./rail";
 import { TodayCards } from "./today-cards";
 import { AudienceCorner } from "./audience-corner";
 import { LearningPlan, SubjectPlan } from "./learning-plan";
@@ -334,6 +334,7 @@ export function HomeDashboard() {
       </div>
 
       <aside className="flex h-fit flex-col gap-5 xl:sticky xl:top-24">
+        <ScoreCard s={s} />
         <StreakCard s={s} />
         <MissionsCard s={s} />
       </aside>

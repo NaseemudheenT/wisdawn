@@ -24,6 +24,8 @@ export type PassData = {
   since: string;
   serial: string;
   link: string;
+  /** The Wisdawn Score, shown on the owner's own card. */
+  score?: number;
 };
 
 /* Patterns are made once, from fixed seeds, so every card looks the same on the server and in the browser. */
@@ -88,7 +90,7 @@ const CRESTS = `url("data:image/svg+xml;utf8,${encodeURIComponent(
  * The scan code: a QR code made of round dots with rounded corner eyes and the learner's own avatar in the
  * middle, like a Snapcode. High error correction keeps it scannable with the avatar on top.
  */
-function QrMark({ text, className, name, look }: { text: string; className?: string; name: string; look?: AvatarLook }) {
+function QrMark({ text, className, name, look, ink = "#121a5c", eye = "#2234b8", plate = true }: { text: string; className?: string; name: string; look?: AvatarLook; ink?: string; eye?: string; plate?: boolean }) {
   const cells = useMemo(() => {
     const q = QRCode.create(text, { errorCorrectionLevel: "H" });
     const n = q.modules.size;
@@ -103,18 +105,18 @@ function QrMark({ text, className, name, look }: { text: string; className?: str
   return (
     <span className={cn("relative block", className)}>
       <svg viewBox={`-1.5 -1.5 ${cells.n + 3} ${cells.n + 3}`} className="block w-full" role="img" aria-label="Scan code that opens this Wisdawn Pass">
-        <rect x={-1.5} y={-1.5} width={cells.n + 3} height={cells.n + 3} rx={3} fill="#fff" />
+        {plate ? <rect x={-1.5} y={-1.5} width={cells.n + 3} height={cells.n + 3} rx={3} fill="#fff" /> : null}
         {cells.on.map(([x, y]) => (
-          <circle key={`${x}-${y}`} cx={x + 0.5} cy={y + 0.5} r={0.43} fill="#1b1460" />
+          <circle key={`${x}-${y}`} cx={x + 0.5} cy={y + 0.5} r={0.43} fill={ink} />
         ))}
         {cells.eyes.map(([x, y]) => (
           <g key={`${x}-${y}`}>
-            <rect x={x + 0.5} y={y + 0.5} width={6} height={6} rx={1.8} fill="none" stroke="#1b1460" strokeWidth={1} />
-            <rect x={x + 2} y={y + 2} width={3} height={3} rx={0.9} fill="#4f3df0" />
+            <rect x={x + 0.5} y={y + 0.5} width={6} height={6} rx={1.8} fill="none" stroke={ink} strokeWidth={1} />
+            <rect x={x + 2} y={y + 2} width={3} height={3} rx={0.9} fill={eye} />
           </g>
         ))}
       </svg>
-      <span className="absolute inset-0 m-auto grid size-[30%] place-items-center overflow-hidden rounded-full bg-white p-[2.5%] shadow-[0_0_0_2px_#fff] [&>span]:!size-full">
+      <span className="absolute inset-0 m-auto grid size-[30%] place-items-center overflow-hidden rounded-full bg-white p-[2.5%] shadow-[0_6px_18px_-6px_rgb(18_26_92/0.5)] [&>span]:!size-full">
         <PersonAvatar name={name} look={look} size={64} />
       </span>
     </span>
@@ -218,7 +220,6 @@ export function WisdawnPass({ data, className }: { data: PassData; className?: s
 
   const holoShards = useTransform(holo, (h) => h * 0.42);
   const holoCrests = useTransform(holo, (h) => h * 0.45);
-  const holoBack = useTransform(holo, (h) => h * 0.4);
   const foil = (mask: string, size: string, opacity: typeof holo) => (
     <motion.span
       aria-hidden
@@ -285,35 +286,38 @@ export function WisdawnPass({ data, className }: { data: PassData; className?: s
               </span>
               <span className="flex items-end justify-between gap-3">
                 <span className="font-mono text-[10.5px] font-bold tracking-[0.22em] text-[#2a1a6e]/80">{data.serial}</span>
-                <SealChip />
+                <span className="flex items-end gap-2">
+                  {typeof data.score === "number" ? (
+                    <span className="grid rounded-xl bg-white/14 px-2.5 py-1 text-right ring-1 ring-white/20 backdrop-blur-sm">
+                      <span className="text-[8.5px] font-extrabold tracking-[0.18em] text-[#f3d48b]">SCORE</span>
+                      <span className="font-display text-[17px] font-[700] leading-none text-white tabular-nums">{data.score}</span>
+                    </span>
+                  ) : null}
+                  <SealChip />
+                </span>
               </span>
             </span>
             <motion.span aria-hidden className="pointer-events-none absolute inset-0 mix-blend-overlay" style={{ background: glare }} />
             <span aria-hidden className="pass-edge pointer-events-none absolute inset-0 rounded-[22px]" />
           </span>
 
-          {/* Back: a QR code that adds you as a friend, and your signature. */}
-          <span className="pass-face pass-back absolute inset-0 overflow-hidden rounded-[22px]">
-            {foil(CRESTS, "84px 44px", holoBack)}
-            <span className="relative flex size-full items-center gap-[6%] p-[6%]">
-              <span className="flex w-[40%] shrink-0 flex-col items-center gap-1.5">
-                <QrMark text={data.link} name={data.name} look={data.look} className="w-full overflow-hidden rounded-xl shadow-[0_8px_24px_rgb(0_0_0/0.4)]" />
-                <span className="text-center text-[10px] font-bold leading-tight text-white/75">Scan to add me</span>
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col justify-between self-stretch">
+          {/* Back: a clean scan code printed straight on the card (no box, no border), like a Snapcode. */}
+          <span className="pass-face pass-back pass-back-pearl absolute inset-0 overflow-hidden rounded-[22px]">
+            <span className="relative flex size-full items-center gap-[5%] p-[6%]">
+              <QrMark text={data.link} name={data.name} look={data.look} plate={false} className="aspect-square h-full shrink-0" />
+              <span className="flex min-w-0 flex-1 flex-col justify-between self-stretch py-[2%]">
                 <span>
-                  <span className="block text-[10px] font-extrabold tracking-[0.18em] text-[#f3d48b]">WISDAWN PASS</span>
-                  <span className="mt-1 block truncate font-display text-[20px] font-[700] text-white">{data.handle ? `@${data.handle}` : data.name}</span>
-                  <span className="mt-0.5 block text-[11px] font-semibold leading-snug text-white/65">Learning together, anywhere in the world.</span>
+                  <span className="block text-[10px] font-extrabold tracking-[0.2em] text-[#2234b8]">WISDAWN ID</span>
+                  <span className="mt-1 block truncate font-display text-[clamp(16px,6cqw,22px)] font-[700] text-[#121a5c]">{data.handle ? `@${data.handle}` : data.name}</span>
+                  <span className="mt-1 block text-[11px] font-semibold leading-snug text-[#121a5c]/70">Scan to add me, chat, call or join my meeting.</span>
                 </span>
                 <span>
-                  <span className="pass-sign block truncate font-serif-book text-[22px] italic text-white/90">{data.name}</span>
-                  <span className="mt-0.5 block border-t border-white/20 pt-1 font-mono text-[9.5px] tracking-[0.2em] text-white/55">{data.serial}</span>
+                  <span className="pass-sign block truncate font-serif-book text-[20px] italic text-[#121a5c]/85">{data.name}</span>
+                  <span className="mt-0.5 block font-mono text-[9.5px] tracking-[0.2em] text-[#121a5c]/50">{data.serial}</span>
                 </span>
               </span>
             </span>
-            <motion.span aria-hidden className="pointer-events-none absolute inset-0 mix-blend-overlay" style={{ background: glare }} />
-            <span aria-hidden className="pass-edge pointer-events-none absolute inset-0 rounded-[22px]" />
+            <motion.span aria-hidden className="pointer-events-none absolute inset-0 mix-blend-soft-light" style={{ background: glare }} />
           </span>
         </motion.button>
       </motion.div>

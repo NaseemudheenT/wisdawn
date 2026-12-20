@@ -19,6 +19,7 @@ import { MENU_KEY, setPref, usePref } from "@/lib/prefs";
 import { CreditIcon, StreakIcon, XpIcon } from "@/components/art/symbols";
 import { cn } from "@/lib/cn";
 import { myCourses, otherCourses } from "@/lib/my-courses";
+import { FREE_COURSE_LIMIT, ROYAL_COURSE_LIMIT } from "@/lib/courses";
 import { learnHref, switchCourse, useActiveCourse } from "@/lib/active-course";
 import { isActive, primaryNav, secondaryNav, sidebarNav } from "@/lib/nav";
 import { openWis } from "@/components/wis/wis";
@@ -200,7 +201,11 @@ function CourseSwitcher({ mini = false, below = false, onPick }: { mini?: boolea
               {c.id === current.id ? <Check className="size-4 text-ink" strokeWidth={3} aria-hidden /> : null}
             </button>
           ))}
-          {others.length ? (
+          {others.length && mine.length >= FREE_COURSE_LIMIT ? (
+            <p className="mt-1 border-t border-line px-2.5 pb-1.5 pt-2.5 text-caption font-semibold text-fg-2">
+              You&apos;re taking {FREE_COURSE_LIMIT} courses, the most at once. Wisdawn Royal will allow {ROYAL_COURSE_LIMIT}.
+            </p>
+          ) : others.length ? (
             <>
               <button
                 type="button"

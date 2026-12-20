@@ -19,16 +19,27 @@ import { useToast } from "@/components/ui/overlays";
 import { cn } from "@/lib/cn";
 import { clearActivity, setActivity } from "@/lib/live-activity";
 
-type Tab = "foryou" | "real" | "community" | "make";
+type View = "feed" | "saved" | "make";
 const field = "h-11 w-full rounded-xl border-2 border-line bg-elevated px-3 font-semibold outline-none focus:border-ink";
 
-/** Reels: short knowledge videos. Wisdawn's narrated explainers, the community's own videos, and AI teachers. */
+type Item = { kind: "fact"; id: string; reel: Reel } | { kind: "video"; id: string; v: NasaVideo } | { kind: "community"; id: string; reel: CloudReel };
+
+/** Which real-footage topic suits each course. */
+const VIDEO_TOPIC: Record<string, string> = { space: "space", oceans: "ocean", climate: "earth", technology: "tech", body: "earth", coding: "tech", business: "earth", money: "earth" };
+
+/**
+ * Reels, like Instagram: one feed that never stops. Fact reels made from the learner's course, real footage
+ * (NASA's library) and approved community videos come mixed together, and start playing as soon as the page
+ * opens (muted until the first tap, as browsers require). Saved and Make are one tap away at the top.
+ */
 export function ReelsHub() {
-  const [tab, setTab] = useState<Tab>("foryou");
-  const [filter, setFilter] = useState("course");
+  const [view, setView] = useState<View>("feed");
   const [first, setFirst] = useState("");
   const local = useReelsLocal();
   const active = useActiveCourse();
+  const c = useCloud();
+  const [videos, setVideos] = useState<NasaVideo[]>([]);
+  const [people, setPeople] = useState<CloudReel[]>([]);
   useEffect(() => {
     const r = new URLSearchParams(window.location.search).get("r") ?? "";
     if (r) {
@@ -36,55 +47,81 @@ export function ReelsHub() {
       return () => window.clearTimeout(t);
     }
   }, []);
+  // Real footage for the course, and the community's approved videos, load in the background.
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/nasa-videos?topic=${VIDEO_TOPIC[active.id] ?? "earth"}`)
+      .then((r) => (r.ok ? r.json() : { videos: [] }))
+      .then((j: { videos?: NasaVideo[] }) => live && setVideos(j.videos ?? []))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [active.id]);
+  useEffect(() => {
+    if (!c.configured || !c.ready) return;
+    let live = true;
+    communityReels()
+      .then((l) => live && setPeople(l))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [c.configured, c.ready]);
+
   const feed = useMemo(() => {
-    // Only the learner's own course: its reels, what they saved from it, and reels Wis made for them.
-    const mine = courseReels(active.id);
-    let list = filter === "saved" ? [...local.ai, ...mine].filter((r) => local.saved.includes(r.id)) : filter === "ai" ? local.ai : mine;
-    const i = list.findIndex((r) => r.id === first);
+    const facts: Item[] = [...local.ai, ...courseReels(active.id)].map((r) => ({ kind: "fact" as const, id: r.id, reel: r }));
+    const vids: Item[] = videos.map((v) => ({ kind: "video" as const, id: `nasa-${v.id}`, v }));
+    const comm: Item[] = people.map((r) => ({ kind: "community" as const, id: `c-${r.id}`, reel: r }));
+    // mixed: two fact reels, then real footage, then a community video, and so on
+    const out: Item[] = [];
+    let f = 0;
+    let v = 0;
+    let m = 0;
+    while (f < facts.length || v < vids.length || m < comm.length) {
+      for (let k = 0; k < 2 && f < facts.length; k++) out.push(facts[f++]);
+      if (v < vids.length) out.push(vids[v++]);
+      if (m < comm.length) out.push(comm[m++]);
+    }
+    const savedId = (x: Item) => (x.kind === "video" ? x.v.id : x.kind === "community" ? x.reel.id : x.id);
+    let list = view === "saved" ? out.filter((x) => local.saved.includes(savedId(x))) : out;
+    const i = list.findIndex((x) => x.id === first || savedId(x) === first);
     if (i > 0) list = [list[i], ...list.slice(0, i), ...list.slice(i + 1)];
     return list;
-  }, [filter, local.ai, local.saved, first, active.id]);
+  }, [local.ai, local.saved, active.id, videos, people, view, first]);
 
   return (
     <div className="grid grid-cols-1 gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="Reels" className="glass no-card-in inline-grid grid-cols-4 rounded-full p-1">
-          {(
-            [
-              ["foryou", "For you"],
-              ["real", "Real videos"],
-              ["community", "Community"],
-              ["make", "Make"],
-            ] as const
-          ).map(([k, label]) => (
-            <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("h-10 rounded-full px-4 text-small font-bold", tab === k ? "bg-brand text-white" : "text-fg-2")}>
-              {label}
-            </button>
-          ))}
-        </div>
-        {tab === "foryou" ? (
-          <div className="flex min-w-0 max-w-full flex-1 basis-[260px] gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
-            {[["course", `${active.flag} ${active.name}`], ["saved", "Saved"], ...(local.ai.length ? [["ai", "✨ Made by Wis"]] : [])].map(([k, label]) => (
-              <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={cn("h-9 shrink-0 rounded-full px-3 text-small font-bold", filter === k ? "bg-ink-soft text-ink" : "glass")}>
-                {label}
-              </button>
-            ))}
-          </div>
-        ) : null}
+      <div className="flex items-center gap-2">
+        <h1 className="mr-auto font-display text-h2 font-[700]">Reels</h1>
+        <button type="button" aria-pressed={view === "saved"} onClick={() => setView((x) => (x === "saved" ? "feed" : "saved"))} className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-small font-bold", view === "saved" ? "bg-brand text-white" : "glass")}>
+          <Bookmark className="size-4" aria-hidden /> Saved
+        </button>
+        <button type="button" aria-pressed={view === "make"} onClick={() => setView((x) => (x === "make" ? "feed" : "make"))} className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-small font-bold", view === "make" ? "bg-brand text-white" : "glass")}>
+          <Upload className="size-4" aria-hidden /> Make
+        </button>
       </div>
-      {tab === "foryou" ? (
-        feed.length ? (
-          <Feed key={filter} items={feed} keyOf={(r) => r.id} render={(r, on, next) => <ExplainerReel key={on ? `${r.id}-on` : r.id} reel={r} active={on} onDone={next} />} />
-        ) : (
-          <Empty text={filter === "saved" ? "Reels you save appear here." : "Nothing here yet."} />
-        )
-      ) : tab === "real" ? (
-        <RealVideos />
-      ) : tab === "community" ? (
-        <Community />
+      {view === "make" ? (
+        <Make onWatch={() => setView("feed")} />
+      ) : feed.length ? (
+        <Feed
+          key={view}
+          items={feed}
+          keyOf={(x) => x.id}
+          render={(x, on, next) =>
+            x.kind === "fact" ? (
+              <ExplainerReel key={on ? `${x.id}-on` : x.id} reel={x.reel} active={on} onDone={next} />
+            ) : x.kind === "video" ? (
+              <NasaReel v={x.v} active={on} onDone={next} />
+            ) : (
+              <VideoReel reel={x.reel} active={on} onDone={next} />
+            )
+          }
+        />
       ) : (
-        <Make onWatch={() => (setTab("foryou"), setFilter("ai"))} />
+        <Empty text={view === "saved" ? "Reels you save appear here." : "Nothing here yet."} />
       )}
+      <p className="text-caption text-fg-3">Real footage from NASA&apos;s Image and Video Library, credited on each video. Community videos appear only after review.</p>
     </div>
   );
 }
@@ -102,7 +139,8 @@ function Empty({ text, children }: { text: string; children?: ReactNode }) {
 
 // ---------------------------------------------------------------- the vertical feed
 
-let soundOn = true;
+// Like every video app, the feed starts muted (browsers block sound before a tap); the first tap turns it on.
+let soundOn = false;
 const soundSubs = new Set<(on: boolean) => void>();
 function useSound() {
   const [on, setOn] = useState(soundOn);
@@ -116,7 +154,7 @@ function useSound() {
 function Feed<T>({ items, keyOf, render }: { items: T[]; keyOf: (t: T) => string; render: (t: T, active: boolean, next: () => void) => ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
-  const [started, setStarted] = useState(false);
+  const [, setSound] = useSound();
   useEffect(() => {
     const root = box.current;
     if (!root) return;
@@ -148,6 +186,7 @@ function Feed<T>({ items, keyOf, render }: { items: T[]; keyOf: (t: T) => string
         ref={box}
         tabIndex={0}
         aria-label="Reels feed. Use the arrow keys to move between reels."
+        onPointerDown={() => !soundOn && setSound(true)}
         onKeyDown={(e) => {
           const d = e.key === "ArrowDown" || e.key === "PageDown" ? 1 : e.key === "ArrowUp" || e.key === "PageUp" ? -1 : 0;
           if (!d) return;
@@ -158,28 +197,10 @@ function Feed<T>({ items, keyOf, render }: { items: T[]; keyOf: (t: T) => string
       >
         {items.map((t, i) => (
           <section key={keyOf(t)} data-i={i} className="grid h-full snap-start snap-always place-items-center py-1">
-            {render(t, started && i === active, next)}
+            {render(t, i === active, next)}
           </section>
         ))}
       </div>
-      <AnimatePresence>
-        {!started ? (
-          <motion.button
-            type="button"
-            exit={{ opacity: 0, scale: 1.1 }}
-            onClick={() => setStarted(true)}
-            className="absolute inset-0 z-30 grid place-items-center rounded-2xl bg-black/35 backdrop-blur-[2px]"
-            aria-label="Start watching"
-          >
-            <span className="grid place-items-center gap-3 text-white">
-              <span className="grid size-20 place-items-center rounded-full bg-white/95 text-[#13241c] shadow-2xl">
-                <Play className="size-9 translate-x-0.5" aria-hidden />
-              </span>
-              <span className="font-display text-h3 font-[700] drop-shadow">Tap to start watching</span>
-            </span>
-          </motion.button>
-        ) : null}
-      </AnimatePresence>
     </div>
   );
 }
@@ -385,55 +406,6 @@ function ExplainerReel({ reel, active, onDone }: { reel: Reel; active: boolean; 
 // ---------------------------------------------------------------- real videos (NASA)
 
 type NasaVideo = { id: string; title: string; description: string; date: string; center: string; src: string; poster: string | null; page: string };
-const NASA_TOPICS = [
-  ["space", "Space"],
-  ["earth", "Earth"],
-  ["ocean", "Oceans"],
-  ["mars", "Mars"],
-  ["moon", "Moon"],
-  ["tech", "Technology"],
-] as const;
-
-/** Real footage from NASA's video library: missions, Earth from orbit, the oceans, rovers on Mars. */
-function RealVideos() {
-  const [topic, setTopic] = useState<(typeof NASA_TOPICS)[number][0]>("space");
-  const [list, setList] = useState<NasaVideo[] | null>(null);
-  const [err, setErr] = useState("");
-  useEffect(() => {
-    let live = true;
-    const t = window.setTimeout(() => {
-      setList(null);
-      setErr("");
-    }, 0);
-    fetch(`/api/nasa-videos?topic=${topic}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((j: { videos?: NasaVideo[] }) => live && setList(j.videos ?? []))
-      .catch(() => live && (setErr("NASA's video library couldn't be reached right now. Try again in a moment."), setList([])));
-    return () => {
-      live = false;
-      window.clearTimeout(t);
-    };
-  }, [topic]);
-  return (
-    <div className="grid grid-cols-1 gap-3">
-      <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
-        {NASA_TOPICS.map(([k, label]) => (
-          <button key={k} type="button" aria-pressed={topic === k} onClick={() => setTopic(k)} className={cn("h-9 shrink-0 rounded-full px-3 text-small font-bold", topic === k ? "bg-ink-soft text-ink" : "glass")}>
-            {label}
-          </button>
-        ))}
-      </div>
-      {list === null ? (
-        <div className="glass h-[60vh] animate-pulse rounded-2xl" aria-busy="true" />
-      ) : err || !list.length ? (
-        <Empty text={err || "No videos for this topic right now."} />
-      ) : (
-        <Feed key={topic} items={list} keyOf={(v) => v.id} render={(v, on, next) => <NasaReel v={v} active={on} onDone={next} />} />
-      )}
-      <p className="text-caption text-fg-3">Videos from NASA&apos;s Image and Video Library (images.nasa.gov). NASA media is generally free to use with credit; each video links to its NASA page.</p>
-    </div>
-  );
-}
 
 function NasaReel({ v, active, onDone }: { v: NasaVideo; active: boolean; onDone: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -473,27 +445,6 @@ function NasaReel({ v, active, onDone }: { v: NasaVideo; active: boolean; onDone
 }
 
 // ---------------------------------------------------------------- community videos
-
-function Community() {
-  const c = useCloud();
-  const [list, setList] = useState<CloudReel[] | null>(null);
-  const [err, setErr] = useState("");
-  useEffect(() => {
-    if (!c.configured || !c.ready) return;
-    let live = true;
-    communityReels()
-      .then((l) => live && setList(l))
-      .catch((e) => live && (setErr(reelError(e)), setList([])));
-    return () => {
-      live = false;
-    };
-  }, [c.configured, c.ready]);
-  if (!c.configured) return <Empty text="The Wisdawn cloud is not connected on this site, so community reels can't load here." />;
-  if (!list) return <div className="glass h-[60vh] animate-pulse rounded-2xl" aria-busy="true" />;
-  if (err) return <Empty text={err} />;
-  if (!list.length) return <Empty text="No community reels yet. Teachers and learners can make one in Make a reel; it appears here once it's approved." />;
-  return <Feed items={list} keyOf={(r) => r.id} render={(r, on, next) => <VideoReel reel={r} active={on} onDone={next} />} />;
-}
 
 function VideoReel({ reel, active, onDone }: { reel: CloudReel; active: boolean; onDone: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);

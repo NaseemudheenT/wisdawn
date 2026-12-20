@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, BadgeCheck, Building2, Check, Fingerprint, KeyRound, Loader2, Lock, MapPin, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { ageFrom, ageGroupFor } from "@/lib/audience";
-import { courses } from "@/lib/courses";
+import { COMBOS, courses, FREE_COURSE_LIMIT, ROYAL_COURSE_LIMIT } from "@/lib/courses";
 import { APP_LANGUAGES } from "@/lib/languages";
 import { setAppLanguage } from "@/lib/i18n";
 import { explainThenAsk } from "@/lib/permissions";
@@ -109,7 +109,10 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
   const [hobbies, setHobbies] = useState<string[]>([]);
   const [dream, setDream] = useState("");
   const [dreamNote, setDreamNote] = useState("");
-  const [course, setCourse] = useState("");
+  // Up to 3 courses; the first one chosen is where Wisdawn starts.
+  const [picks, setPicks] = useState<string[]>([]);
+  const course = picks[0] ?? "";
+  const togglePick = (id: string) => setPicks((l) => (l.includes(id) ? l.filter((x) => x !== id) : l.length < FREE_COURSE_LIMIT ? [...l, id] : l));
   const [level, setLevel] = useState<StartLevel | "">("");
   const [picked, setPicked] = useState<string[]>([]);
   const [minutes, setMinutes] = useState(10);
@@ -193,7 +196,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     place: true,
     hobbies: true,
     dream: true,
-    course: Boolean(course),
+    course: picks.length > 0,
     level: Boolean(level),
     rhythm: true,
     look: true,
@@ -287,7 +290,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
         goals: picked,
         dailyMinutes: minutes,
         joined: dayKey(),
-        courses: [c.id],
+        courses: picks.length ? picks : [c.id],
         appLanguage: appLang,
         about,
       }),
@@ -495,15 +498,45 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
       </div>
     ),
     course: (
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {[...courses.filter((c) => c.live)].sort((a, b) => Number(recommended.includes(b.id)) - Number(recommended.includes(a.id))).map((c) => (
-          <button key={c.id} type="button" role="radio" aria-checked={course === c.id} onClick={() => setCourse(c.id)} className={cn("relative flex flex-col items-start gap-1 rounded-2xl border-2 p-4 text-left transition-colors", course === c.id ? "border-ink bg-ink-soft" : "border-line bg-elevated/70 hover:border-line-strong")}>
-            {recommended.includes(c.id) ? <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-[10.5px] font-bold text-white"><Sparkles className="size-3" aria-hidden /> For you</span> : null}
-            <span className="text-[34px] leading-none" aria-hidden>{c.flag}</span>
-            <span className="font-display text-lead font-[650] leading-tight">{c.name}</span>
-            <span className="text-caption font-semibold text-fg-2">{c.note}</span>
-          </button>
+      <div className="grid gap-6">
+        <p className="flex items-center justify-between gap-3 rounded-2xl bg-ink-soft px-4 py-3 text-small font-bold" aria-live="polite">
+          <span>Choose up to {FREE_COURSE_LIMIT} courses. Your first choice is where you start.</span>
+          <span className="tabular-nums">{picks.length} / {FREE_COURSE_LIMIT}</span>
+        </p>
+        <CourseGroup title="Combos" note="Courses that belong together, in one tap">
+          {COMBOS.map((c) => {
+            const on = c.courses.every((x) => picks.includes(x)) && picks.length === c.courses.length;
+            return (
+              <button key={c.id} type="button" aria-pressed={on} onClick={() => setPicks(on ? [] : c.courses.slice(0, FREE_COURSE_LIMIT))} className={cn("flex items-center gap-3 rounded-2xl border-2 p-3 text-left transition-colors", on ? "border-ink bg-ink-soft" : "border-line bg-elevated/70 hover:border-line-strong")}>
+                <span className="text-[28px] leading-none" aria-hidden>{c.icon}</span>
+                <span className="min-w-0"><span className="block font-bold leading-tight">{c.name}</span><span className="block text-caption font-semibold text-fg-2">{c.note}</span></span>
+              </button>
+            );
+          })}
+        </CourseGroup>
+        {([["Languages", "Speak, read and write", courses.filter((c) => c.live && c.kind === "language")], ["Subjects and skills", "Science, money, technology, life and the mind", courses.filter((c) => c.live && c.kind !== "language")]] as const).map(([title, note, list]) => (
+          <CourseGroup key={title} title={title} note={note}>
+            {[...list].sort((a, b) => Number(recommended.includes(b.id)) - Number(recommended.includes(a.id))).map((c) => {
+              const at = picks.indexOf(c.id);
+              const full = at < 0 && picks.length >= FREE_COURSE_LIMIT;
+              return (
+                <button key={c.id} type="button" aria-pressed={at >= 0} disabled={full} onClick={() => togglePick(c.id)} className={cn("relative flex items-center gap-3 rounded-2xl border-2 p-3 text-left transition-colors disabled:opacity-45", at >= 0 ? "border-ink bg-ink-soft" : "border-line bg-elevated/70 hover:border-line-strong")}>
+                  <span className="text-[30px] leading-none" aria-hidden>{c.flag}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold leading-tight">{c.name}</span>
+                    <span className="block text-caption font-semibold text-fg-2">{c.note}</span>
+                  </span>
+                  {at >= 0 ? (
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand text-small font-bold text-white">{at + 1}</span>
+                  ) : recommended.includes(c.id) ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-[10.5px] font-bold text-white"><Sparkles className="size-3" aria-hidden /> For you</span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </CourseGroup>
         ))}
+        <p className="text-caption font-semibold text-fg-3">Wisdawn Royal will let you take up to {ROYAL_COURSE_LIMIT} courses at once. You can change your courses any time.</p>
       </div>
     ),
     level: (
@@ -608,7 +641,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     place: status === "university" ? "Your university" : status === "college" ? "Your college" : "Your school",
     hobbies: "What you love",
     dream: "Your dream",
-    course: "Your first course",
+    course: "Your courses",
     level: "Your level",
     rhythm: "Your rhythm",
     look: "Your avatar",
@@ -782,3 +815,13 @@ export function PlaceSearch({ kind, country, lang, value, onChange }: { kind: "s
     </div>
   );
 }
+
+function CourseGroup({ title, note, children }: { title: string; note: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-2" aria-label={title}>
+      <h2 className="flex items-baseline gap-2"><span className="font-display text-h3 font-[700]">{title}</span><span className="text-caption font-semibold text-fg-3">{note}</span></h2>
+      <div className="grid gap-2 sm:grid-cols-2">{children}</div>
+    </section>
+  );
+}
+

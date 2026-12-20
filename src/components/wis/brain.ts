@@ -12,6 +12,7 @@ import { useTheme } from "@/components/shell/preview";
 import { setAmbient } from "@/components/studio/ambient";
 import { startFocus, stopFocus } from "@/lib/focus";
 import { setSound, useLearner, type Profile } from "@/lib/learner-store";
+import { enableLiveWeather, liveWeatherOn, readLiveWeather, refreshLiveWeather } from "@/lib/live-weather";
 import { DREAMS, HOBBIES } from "@/components/setup/about-pickers";
 import { MOTION_KEY, TEXT_KEY, setPref } from "@/lib/prefs";
 import { setLife } from "@/lib/scene-pref";
@@ -26,7 +27,7 @@ export const RecCtor = () =>
   typeof window === "undefined" ? null : ((window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => Rec }).webkitSpeechRecognition ?? null);
 export const WAKE_KEY = "wisdawn-wis-wake";
 // Speech engines often hear "Wis" as "wiz", "whis", "wes" or "with"; after "hey" those count too.
-export const WAKE = /\b(?:(?:hey|hi|ok|okay)\s+(?:wis+|wiz+|whiz|whis|wes|wiss|vis|with|wish)|wis+|wiz|whiz|wisdawn)\b/i;
+export const WAKE = /\b(?:(?:hey|hi|hello|hallo|ok|okay|yo)[,\s]+(?:wis+|wiz+|whiz|whis|wes|wiss|vis|with|wish|weiss|wise)|wis+|wiz|whiz|whis|wisdawn)\b/i;
 
 /**
  * What Wis understands and does, shared by the full-screen voice orb and the Wis chat page: it reads a request,
@@ -140,6 +141,23 @@ export function useWisBrain() {
         case "weather":
           setWeather(a.to);
           return { text: a.to === "auto" ? "Back to the real weather." : `Okay, ${a.to === "clear" ? "clear skies" : a.to}. Indoors stays dry; it shows outside.`, done: true };
+        case "forecast": {
+          let wx = readLiveWeather();
+          if (!wx && liveWeatherOn()) wx = await refreshLiveWeather().catch(() => null);
+          if (!wx) {
+            try {
+              wx = await enableLiveWeather();
+            } catch {
+              return { text: "I need your location for the real weather. Allow it when your browser asks, or switch on Live weather in the Control Center." };
+            }
+          }
+          const words: Record<string, string> = { clear: wx.night ? "clear" : "sunny", cloudy: "cloudy", rain: "rainy", snow: "snowy", storm: "stormy", fog: "foggy" };
+          const next = wx.hours?.find((h) => h.weather === "rain" || h.weather === "storm");
+          return {
+            text: `${wx.place ? `In ${wx.place}` : "Outside"} it's ${Math.round(wx.temp)}° and ${words[wx.weather] ?? wx.weather}${typeof wx.hi === "number" && typeof wx.lo === "number" ? `, with a high of ${Math.round(wx.hi)}° and a low of ${Math.round(wx.lo)}°` : ""}.${next ? ` Rain is likely around ${next.label}.` : ""}`,
+            source: { title: "Open-Meteo", url: "https://open-meteo.com" },
+          };
+        }
         case "world":
           setWorldChoice(a.to);
           return { text: a.to === "auto" ? "Back to your course's places." : `Welcome to ${a.to === "space" ? "space" : "the ocean"}.`, done: true };

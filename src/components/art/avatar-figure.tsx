@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { cn } from "@/lib/cn";
-import { PersonAvatar, resolveLook, shade, shirts, skins, type AvatarLook } from "./avatar";
+import { LEGS, PersonAvatar, resolveLook, shade, shirts, skins, type AvatarLook } from "./avatar";
 
 /**
  * The learner's avatar from head to toe, in the Wisdawn style: a big friendly head (the same face, hair and extras
@@ -21,7 +21,8 @@ export function AvatarFigure({ name, look, height = 260, className, halo = true 
   const top = shirts[L.shirt];
   const topDark = shade(top, -0.2);
   const topLight = shade(top, 0.12);
-  const pants = TROUSERS[(L.shirt + L.skin) % TROUSERS.length];
+  const pants = look?.legs !== undefined ? LEGS[L.legs ?? 0] : TROUSERS[(L.shirt + L.skin) % TROUSERS.length];
+  const bottom = L.bottom ?? 0;
   const pantsDark = shade(pants, -0.25);
   const sole = SOLES[(L.hair + L.shirt) % SOLES.length];
   const child = L.age === 0;
@@ -96,9 +97,35 @@ export function AvatarFigure({ name, look, height = 260, className, halo = true 
         </defs>
         <ellipse cx="50" cy="194" rx="26" ry="4.5" fill="#0b0830" opacity=".22" />
         <g className="figure-breathe">
-          {/* legs and trainers */}
-          <path d="M33 140 H67 L66 184 H53.5 L50 152 L46.5 184 H34 Z" fill={`url(#${id}p)`} />
-          <path d="M50 152 L46.5 184 H43 L48 150 Z" fill={pantsDark} opacity=".5" />
+          {/* legs: trousers, shorts, a skirt or a dress (skin shows below the hem), and the long coat over trousers */}
+          {bottom === 0 || bottom === 4 ? (
+            <>
+              <path d="M33 140 H67 L66 184 H53.5 L50 152 L46.5 184 H34 Z" fill={`url(#${id}p)`} />
+              <path d="M50 152 L46.5 184 H43 L48 150 Z" fill={pantsDark} opacity=".5" />
+            </>
+          ) : (
+            <>
+              <path d="M37 150 H47 L46.5 184 H38 Z M53 150 H63 L62 184 H53.5 Z" fill={skin} />
+              <path d="M38 176 H46.6 V184 H38 Z M53.4 176 H62 V184 H53.4 Z" fill="#fff" opacity=".95" />
+              {bottom === 1 ? (
+                <>
+                  <path d="M32 138 H68 L67.5 160 H52.5 L50 149 L47.5 160 H32.5 Z" fill={`url(#${id}p)`} />
+                  <path d="M50 149 L47.5 160 H44 L48.5 147 Z" fill={pantsDark} opacity=".5" />
+                </>
+              ) : bottom === 2 ? (
+                <>
+                  <path d="M31 138 H69 L74 166 C62 169 38 169 26 166 Z" fill={`url(#${id}p)`} />
+                  <path d="M40 140 L36 166 M50 140 V168 M60 140 L64 166" stroke={pantsDark} strokeWidth=".7" opacity=".45" />
+                </>
+              ) : (
+                <>
+                  <path d="M30 120 H70 L76 168 C63 172 37 172 24 168 Z" fill={`url(#${id}t)`} />
+                  <path d="M30 136 C42 140 58 140 70 136" stroke={topDark} strokeWidth="1.6" fill="none" opacity=".6" />
+                  <path d="M38 142 L34 168 M50 142 V171 M62 142 L66 168" stroke={topDark} strokeWidth=".7" opacity=".35" />
+                </>
+              )}
+            </>
+          )}
           <g>
             <path d="M31 184 H47 C49 184 50 186 50 188 V190 H28 C28 186.5 29 184 31 184 Z" fill="#fff" />
             <path d="M28 190 H50 V192 H28 Z" fill={sole} />
@@ -123,10 +150,22 @@ export function AvatarFigure({ name, look, height = 260, className, halo = true 
           <path d="M30 86 C30 80 39 77 50 77 C61 77 70 80 70 86 L71.5 141 C71.5 146 64 148 50 148 C36 148 28.5 146 28.5 141 Z" fill={`url(#${id}t)`} />
           <path d="M63 80 C68 82 70 84 70 88 L71.5 141 C71.5 144 69 146 64 147 Z" fill={topDark} opacity=".3" />
           {detail()}
+          {bottom === 4 ? (
+            <>
+              {/* the long coat: open front, lapels, buttons and pockets, down to the knees */}
+              <path d="M29 86 C29 80 38 77 50 77 C62 77 71 80 71 86 L73 170 H56 L52 100 L50 96 L48 100 L44 170 H27 Z" fill={`url(#${id}t)`} />
+              <path d="M44 80 L50 98 L39 92 Z M56 80 L50 98 L61 92 Z" fill={topDark} />
+              <path d="M44 170 L48 100 M56 170 L52 100" stroke={topDark} strokeWidth="1" opacity=".6" />
+              <circle cx="46.5" cy="118" r="1.4" fill={topDark} />
+              <circle cx="46" cy="132" r="1.4" fill={topDark} />
+              <path d="M31 140 h9 M60 140 h9" stroke={topDark} strokeWidth="1.2" strokeLinecap="round" opacity=".7" />
+              <path d="M63 80 C68 82 71 84 71 88 L73 170 H66 Z" fill={topDark} opacity=".25" />
+            </>
+          ) : null}
         </g>
       </svg>
       {/* The same head the learner built, on top of the body: its neck meets the collar. */}
-      <span className="figure-head absolute left-1/2 -translate-x-1/2" style={{ top: (0.785 - 0.86 * headK) * width, width: headK * width }}>
+      <span className="figure-head absolute left-1/2 -translate-x-1/2" style={{ top: (0.792 - 0.86 * headK) * width, width: headK * width }}>
         <PersonAvatar name={name} look={L} size={headK * width} part="head" />
       </span>
     </span>
