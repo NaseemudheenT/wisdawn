@@ -1,5 +1,6 @@
 "use client";
 
+import { fitScale } from "@/lib/fit-text";
 import type { CSSProperties } from "react";
 import LanyardBadge from "@/components/ui/lanyard-badge";
 import { PersonAvatar } from "@/components/art/avatar";
@@ -52,8 +53,8 @@ export function LanyardPass({ data, height = "600px", cardWidth = 230 }: { data:
             <PersonAvatar name={data.name} look={data.look} size={96 * s} />
           </span>
         </span>
-        <span className="mt-2 block max-w-full truncate font-display font-[700] leading-tight" style={{ fontSize: px(21) }}>{data.name}</span>
-        <span className="block max-w-full truncate font-bold text-[#d9ccff]" style={{ fontSize: px(11.5) }}>{data.handle ? `@${data.handle}` : "Wisdawn account"}</span>
+        <span className="mt-2 block max-w-full truncate font-display font-[700] leading-tight" style={{ fontSize: px(21 * fitScale(data.name, 13)) }}>{data.name}</span>
+        <span className="block max-w-full truncate font-bold text-[#d9ccff]" style={{ fontSize: px(11.5 * fitScale(data.handle ? `@${data.handle}` : "", 24)) }}>{data.handle ? `@${data.handle}` : "Wisdawn account"}</span>
         <span className="mt-0.5 block max-w-full truncate font-semibold text-white/65" style={{ fontSize: px(8.5) }}>
           {data.country ? `${data.country} · ` : ""}since {data.since}
         </span>
@@ -88,11 +89,11 @@ export function LanyardPass({ data, height = "600px", cardWidth = 230 }: { data:
         <span className="mt-3 block" style={{ width: px(170) }}>
           <QrMark text={data.link} name={data.name} look={data.look} plate={false} className="w-full" />
         </span>
-        <span className="mt-3 block max-w-full truncate font-display font-[700]" style={{ fontSize: px(17) }}>{data.handle ? `@${data.handle}` : data.name}</span>
+        <span className="mt-3 block max-w-full truncate font-display font-[700]" style={{ fontSize: px(17 * fitScale(data.handle ? `@${data.handle}` : data.name, 15)) }}>{data.handle ? `@${data.handle}` : data.name}</span>
         <span className="block font-semibold text-[#121a5c]/65" style={{ fontSize: px(9) }}>Chat · Call · Join my meetings</span>
       </div>
       <div className="absolute inset-x-0 text-center" style={{ bottom: px(18), paddingInline: px(18) }}>
-        <span className="block truncate font-serif-book italic text-[#121a5c]/85" style={{ fontSize: px(16) }}>{data.name}</span>
+        <span className="block truncate font-serif-book italic text-[#121a5c]/85" style={{ fontSize: px(16 * fitScale(data.name, 17)) }}>{data.name}</span>
         <span className="mt-0.5 block border-t border-[#121a5c]/15 pt-1 font-mono tracking-[0.2em] text-[#121a5c]/50" style={{ fontSize: px(7.5) }}>{data.serial}</span>
       </div>
     </div>

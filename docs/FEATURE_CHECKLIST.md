@@ -406,3 +406,12 @@ Design and animation (25)
 - [x] Course categories and search; Biology, Economics, Geography, Art and design
 - [ ] Reading a photo of a timetable (needs an image-reading service or the AI key)
 - [ ] Automatic detection of adult images (needs a moderation service); rules and reports are in place
+
+## Round 5 (21 Dec 2026)
+
+- [x] Liquid Glass icon tiles everywhere (two-layer symbol, light colours, no pink)
+- [x] Glass switches (lens knob while pressed) and glass notification banners
+- [x] Long names shrink to fit on the account card, Settings and profile; Home greets by first name
+- [x] Writing Tools redesign: Describe your change (Wisdawn AI), change marks, Try again
+- [x] 15 new language courses with an A1 starter unit each (German, Italian, Portuguese, Arabic, Hindi, Malayalam, Tamil, Japanese, Chinese, Korean, Russian, Turkish, Indonesian, Swahili, Dutch)
+- [ ] More units for the new languages, painted cities for Brazil, China, Korea, Russia, Türkiye, Indonesia, East Africa and the Netherlands

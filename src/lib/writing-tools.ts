@@ -87,6 +87,48 @@ export function offlineWrite(tool: WritingTool, text: string): string {
 }
 
 /** Runs a tool: the AI when it's set up, otherwise the built-in version. */
+/** "Describe your change": only the Wisdawn AI service can follow a free instruction. null when it isn't set up. */
+export async function runCustomChange(instruction: string, text: string): Promise<string | null> {
+  try {
+    const r = await fetch("/api/write", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tool: "custom", instruction, text }) });
+    if (!r.ok) return null;
+    return ((await r.json()) as { text?: string }).text ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Marks which words of the new text are new or changed, so the result shows what Writing Tools did
+ * (longest common run of words; for very long texts nothing is marked).
+ */
+export function markChanges(before: string, after: string): { t: string; changed: boolean }[] {
+  const tok = (x: string) => x.match(/\s+|[^\s]+/g) ?? [];
+  const a = tok(before).filter((w) => w.trim());
+  const b = tok(after);
+  const words = b.filter((w) => w.trim());
+  if (a.length * words.length > 400_000) return [{ t: after, changed: false }];
+  const n = a.length, m = words.length;
+  const L: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === words[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const same = new Set<number>();
+  for (let i = 0, j = 0; i < n && j < m; ) {
+    if (a[i] === words[j]) { same.add(j); i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) i++;
+    else j++;
+  }
+  const out: { t: string; changed: boolean }[] = [];
+  let k = 0;
+  for (const w of b) {
+    const changed = w.trim() ? !same.has(k++) : false;
+    const last = out[out.length - 1];
+    if (last && last.changed === changed) last.t += w;
+    else if (last && !w.trim()) last.t += w;
+    else out.push({ t: w, changed });
+  }
+  return out;
+}
+
 export async function runWritingTool(tool: WritingTool, text: string): Promise<{ text: string; by: "ai" | "device" }> {
   try {
     const r = await fetch("/api/write", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tool, text }) });

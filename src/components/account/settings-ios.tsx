@@ -1,5 +1,6 @@
 "use client";
 
+import { fitScale } from "@/lib/fit-text";
 import { confirmItsYou, currentAccountId as itsYouId } from "@/lib/accounts";
 
 import { languageByCode, usableLanguages } from "@/lib/languages";
@@ -121,13 +122,13 @@ function Toggle({
       aria-label={label}
       onClick={() => onChange(!on)}
       className={cn(
-        "relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors",
+        "glass-switch relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors",
         on ? "bg-ok-strong" : "bg-muted",
       )}
     >
       <span
         className={cn(
-          "absolute left-[2px] top-[2px] size-[27px] rounded-full bg-white shadow-[0_3px_8px_rgb(0_0_0/0.25)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)]",
+          "glass-knob absolute left-[2px] top-[2px] size-[27px] rounded-full bg-white shadow-[0_3px_8px_rgb(0_0_0/0.25)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)]",
           on && "translate-x-5",
         )}
       />
@@ -380,16 +381,16 @@ export function SettingsView() {
   return (
     <div className="mx-auto grid max-w-6xl gap-6 pb-10 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
       {/* Sidebar, as in System Settings on a Mac: search, the Wisdawn Account, then each settings pane. */}
-      <aside className={cn("grid gap-3 lg:sticky lg:top-24", pane && "hidden lg:grid")} aria-label="Settings">
+      <aside className={cn("grid min-w-0 gap-3 lg:sticky lg:top-24", pane && "hidden lg:grid")} aria-label="Settings">
         <label className="relative block">
           <span className="sr-only">Search settings</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden />
           <input value={find} onChange={(e) => setFind(e.target.value.slice(0, 40))} placeholder="Search" className="h-9 w-full rounded-[10px] bg-subtle pl-9 pr-3 text-small font-semibold outline-none focus:ring-2 focus:ring-ink/40" />
         </label>
-        <button type="button" onClick={() => setPane("account")} aria-current={show === "account" ? "page" : undefined} className={cn("flex items-center gap-3 rounded-[12px] p-2.5 text-left transition-colors", show === "account" ? "bg-[#1f2fa8] text-white" : "hover:bg-subtle")}>
+        <button type="button" onClick={() => setPane("account")} aria-current={show === "account" ? "page" : undefined} className={cn("flex w-full min-w-0 items-center gap-3 rounded-[12px] p-2.5 text-left transition-colors", show === "account" ? "bg-[#1f2fa8] text-white" : "hover:bg-subtle")}>
           <PersonAvatar name={p.name} look={p.look} size={44} />
-          <span className="min-w-0">
-            <span className="block truncate font-bold leading-tight">{p.name}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-bold leading-tight" style={{ fontSize: `${16 * fitScale(p.name, 20, 0.72)}px` }}>{p.name}</span>
             <span className={cn("block truncate text-caption font-semibold", show === "account" ? "text-white/75" : "text-fg-3")}>Wisdawn Account</span>
           </span>
         </button>
@@ -418,7 +419,7 @@ export function SettingsView() {
       >
         <PersonAvatar name={p.name} look={p.look} size={68} ring />
         <span className="min-w-0 flex-1">
-          <span className="block font-display text-h2 font-[600] leading-tight">
+          <span className="block truncate font-display text-h2 font-[600] leading-tight" style={{ fontSize: `calc(var(--text-h2) * ${fitScale(p.name, 22, 0.62)})` }}>
             {p.name}
           </span>
           {myHandle ? (

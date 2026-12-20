@@ -147,7 +147,7 @@ export function ChallengeRound({ questions, onAnswer, onDone, share }: { questio
     <div className="grid gap-4 rounded-[26px] bg-[linear-gradient(160deg,#1f2fa8,#0d1450)] p-5 text-white sm:p-6">
       <div className="flex items-center gap-3 text-small font-bold">
         <span className="flex gap-1" aria-label={`${lives} lives left`}>
-          {[0, 1, 2].map((i) => <Heart key={i} className={cn("size-5", i < lives ? "fill-[#ff5a7a] text-[#ff5a7a]" : "text-white/25")} aria-hidden />)}
+          {[0, 1, 2].map((i) => <Heart key={i} className={cn("size-5", i < lives ? "fill-[#ff5a4d] text-[#ff5a4d]" : "text-white/25")} aria-hidden />)}
         </span>
         <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1", combo >= 2 ? "bg-[#ff9d2e] text-[#2b1200]" : "bg-white/10")} aria-live="polite">
           <Flame className="size-4" aria-hidden /> {combo >= 2 ? `Combo ×${Math.min(combo, 4)}` : "Combo"}
@@ -175,14 +175,14 @@ export function ChallengeRound({ questions, onAnswer, onDone, share }: { questio
                     "flex items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left font-semibold transition-[transform,background-color,border-color] active:scale-[0.98]",
                     !shown && "border-white/20 bg-white/5 hover:border-white/60 hover:bg-white/10",
                     shown && k === q.answer && "border-[#5be39b] bg-[#5be39b]/20",
-                    shown && picked === k && k !== q.answer && "border-[#ff6b81] bg-[#ff6b81]/20",
+                    shown && picked === k && k !== q.answer && "border-[#ff6b5a] bg-[#ff6b5a]/20",
                     shown && picked !== k && k !== q.answer && "border-white/10 opacity-50",
                   )}
                 >
                   <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-white/15 text-caption font-bold">{k + 1}</span>
                   <span className="flex-1">{o}</span>
                   {shown && k === q.answer ? <Check className="size-5 text-[#5be39b]" aria-label="Right answer" /> : null}
-                  {shown && picked === k && k !== q.answer ? <X className="size-5 text-[#ff6b81]" aria-label="Your answer" /> : null}
+                  {shown && picked === k && k !== q.answer ? <X className="size-5 text-[#ff6b5a]" aria-label="Your answer" /> : null}
                 </button>
               );
             })}

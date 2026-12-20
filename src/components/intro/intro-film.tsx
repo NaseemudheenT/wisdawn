@@ -107,7 +107,7 @@ export function IntroFilm() {
       title: "Your people",
       line: "The Common Room keeps friends, groups, chats, calls and meetings in one place. Your Wisdawn ID card is your key: scan it to add friends and join meetings safely.",
       say: "In the Common Room, your friends, groups, chats, calls and meetings live in one place. Your Wisdawn I D card is your key.",
-      tone: ["#ff5ca8", "#2a0e2a"],
+      tone: ["#4fd1ff", "#2a0e2a"],
       art: <Tiles items={[["Friends", Users], ["Calls", Video], ["Groups", Users], ["Safe", Shield]]} />,
     },
     {

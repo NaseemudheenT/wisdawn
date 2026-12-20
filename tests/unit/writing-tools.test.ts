@@ -25,3 +25,12 @@ describe("missing apostrophes", () => {
     expect(offlineWrite("professional", "hey guys, i cant come to teh class tomorrow .i will send my notes")).toBe("Hello everyone, I cannot come to the class tomorrow. I will send my notes");
   });
 });
+
+describe("markChanges", () => {
+  it("marks only the words that changed", async () => {
+    const { markChanges } = await import("@/lib/writing-tools");
+    const parts = markChanges("i cant come to teh class", "I can't come to the class");
+    expect(parts.filter((p) => p.changed).map((p) => p.t.trim())).toEqual(["I can't", "the"]);
+    expect(parts.map((p) => p.t).join("")).toBe("I can't come to the class");
+  });
+});

@@ -42,7 +42,7 @@ import { ProgressBar } from "@/components/ui/primitives";
 import { ThemeToggle, useTheme } from "./preview";
 import { ControlCenter } from "./control-center";
 import { DynamicIsland } from "./dynamic-island";
-import { CourseIcon } from "@/components/ui/glyph";
+import { CourseIcon, GlassIcon } from "@/components/ui/glyph";
 
 export function StatPills({ className }: { className?: string }) {
   const s = useLearner();
@@ -327,8 +327,8 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
                     style={{ "--i": gi * 4 + ii } as CSSProperties}
                     className="menu-tile group flex items-center gap-3 rounded-xl border border-line bg-subtle p-3 font-semibold transition-[border-color,translate,box-shadow] hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_10px_24px_-16px_rgb(20_30_80/0.5)] active:scale-[0.98]"
                   >
-                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-ink-soft text-ink transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
-                      <Icon className="size-5" aria-hidden />
+                    <span className="grid shrink-0 place-items-center transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
+                      <GlassIcon icon={Icon} name={item.href} size={36} />
                     </span>
                     <span className="truncate">{label(item.href, item.label)}</span>
                   </Link>
@@ -529,11 +529,7 @@ function Sidebar({ onMore }: { onMore: () => void }) {
                 )}
               >
                 <span className="mag-icon grid shrink-0 place-items-center">
-                  <Icon
-                    className={cn("size-[20px] shrink-0", !active && "icon-glow")}
-                    strokeWidth={active ? 2.5 : 2.2}
-                    aria-hidden
-                  />
+                  <GlassIcon icon={Icon} name={n.href} size={30} />
                 </span>
                 <span
                   className={full ? "menu-label" : "sr-only"}
@@ -564,7 +560,7 @@ function Sidebar({ onMore }: { onMore: () => void }) {
             )}
           >
             <span className="mag-icon grid shrink-0 place-items-center">
-              <MoreHorizontal className="icon-glow size-[20px] shrink-0" strokeWidth={2.2} aria-hidden />
+              <GlassIcon icon={MoreHorizontal} hue={222} size={30} />
             </span>
             <span
               className={full ? "animate-[fade-in_0.25s_ease-out]" : "sr-only"}
@@ -714,7 +710,7 @@ function TopBar({ onMore }: { onMore: () => void }) {
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node)) setHover(false);
       }}
-      className="top-island pointer-events-none fixed inset-x-0 top-[calc(10px+env(safe-area-inset-top))] z-40 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 px-2 sm:gap-2 sm:px-3"
+      className="top-island pointer-events-none fixed inset-x-0 top-[calc(10px+env(safe-area-inset-top))] z-40 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 px-2 max-[420px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.7fr)] sm:gap-2 sm:px-3"
     >
         <div className="top-glass side-pill side-pill-left island-side island-left pointer-events-auto h-[52px] justify-self-end rounded-full px-1.5">
           <Link
@@ -829,11 +825,7 @@ function BottomNav() {
               !active && "text-fg-2",
             )}
           >
-            <Icon
-              className="size-[19px]"
-              strokeWidth={active ? 2.4 : 2}
-              aria-hidden
-            />
+            <GlassIcon icon={Icon} name={item.href} size={27} />
             {label(item.href, item.label)}
           </Link>
         );

@@ -18,13 +18,15 @@ const TOOLS: Record<string, string> = {
 };
 
 export async function POST(req: Request) {
-  let body: { tool?: string; text?: string };
+  let body: { tool?: string; text?: string; instruction?: string };
   try {
-    body = (await req.json()) as { tool?: string; text?: string };
+    body = (await req.json()) as { tool?: string; text?: string; instruction?: string };
   } catch {
     return Response.json({ error: "bad request" }, { status: 400 });
   }
-  const how = TOOLS[body.tool ?? ""];
+  // "Describe your change": the writer's own instruction, kept short and treated as a request about this text only.
+  const asked = (body.instruction ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
+  const how = body.tool === "custom" ? (asked ? `Change the text as the writer asks: "${asked}". Keep everything else about it.` : "") : TOOLS[body.tool ?? ""];
   const text = (body.text ?? "").slice(0, 12000);
   if (!how || !text.trim()) return Response.json({ error: "bad request" }, { status: 400 });
   const out = await askAI({

@@ -176,13 +176,13 @@ export function Switch({
           onChange?.(next);
         }}
         className={cn(
-          "relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60",
+          "glass-switch relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60",
           on ? "bg-brand" : "bg-muted ring-1 ring-inset ring-line-strong",
         )}
       >
         <span
           className={cn(
-            "absolute top-1 size-5 rounded-full bg-white shadow-hair transition-transform duration-200 ease-[var(--ease-pop)]",
+            "glass-knob absolute top-1 size-5 rounded-full bg-white shadow-hair transition-transform duration-200 ease-[var(--ease-pop)]",
             on ? "translate-x-6" : "translate-x-1",
           )}
         />

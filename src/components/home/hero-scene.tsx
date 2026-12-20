@@ -36,7 +36,7 @@ export function HeroScene({ place = "london" }: { place?: Scene }) {
         </linearGradient>
         <linearGradient id={`${id}e`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#30287e" />
-          <stop offset="0.5" stopColor="#c9557a" />
+          <stop offset="0.5" stopColor="#8a5cc0" />
           <stop offset="0.85" stopColor="#ff9a5c" />
           <stop offset="1" stopColor="#ffc985" />
         </linearGradient>

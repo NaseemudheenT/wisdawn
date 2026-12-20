@@ -112,7 +112,7 @@ function Challenge({ s }: { s: LearnerState }) {
   return (
     <section
       aria-labelledby="challenge-h"
-      className="relative overflow-hidden rounded-xl bg-[linear-gradient(120deg,#6b2cff,#d63bff_55%,#ff4f9a)] p-5 text-white shadow-[0_18px_40px_-18px_#a03bff]"
+      className="relative overflow-hidden rounded-xl bg-[linear-gradient(120deg,#6b2cff,#d63bff_55%,#22c3ee)] p-5 text-white shadow-[0_18px_40px_-18px_#3b6cff]"
     >
       <div className="flex flex-wrap items-center gap-4">
         <span

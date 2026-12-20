@@ -52,7 +52,7 @@ const THEMES = {
     accent: "#ffc43a",
   },
   sunset: {
-    bg: ["#30287e", "#c9557a", "#ff9a5c"],
+    bg: ["#30287e", "#8a5cc0", "#ff9a5c"],
     ink: "#ffffff",
     accent: "#ffe07a",
   },

@@ -11,6 +11,7 @@ import {
 } from "react";
 import { CheckCircle2, Info, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { GlassIcon } from "@/components/ui/glyph";
 
 /**
  * Dialog built on the native <dialog> element: focus is trapped, Escape
@@ -123,24 +124,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         aria-live="polite"
         aria-atomic="false"
-        className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex flex-col items-center gap-2 px-4 lg:bottom-6"
+        className="pointer-events-none fixed inset-x-0 top-[calc(64px+env(safe-area-inset-top))] z-[60] flex flex-col items-center gap-2 px-4"
       >
         {items.map((t) => (
           <div
             key={t.id}
             role="status"
-            className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-white/50 bg-elevated/85 p-4 shadow-float backdrop-blur-xl animate-rise dark:border-white/10"
+            className="glass-banner pointer-events-auto flex w-full max-w-md items-center gap-3 p-3 pr-3.5 animate-[banner-drop_0.45s_cubic-bezier(0.2,0.9,0.25,1.15)_both]"
           >
-            {t.tone === "ok" ? (
-              <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-ok" aria-hidden />
-            ) : t.tone === "warn" ? (
-              <TriangleAlert className="mt-0.5 size-5 shrink-0 text-warn" aria-hidden />
-            ) : (
-              <Info className="mt-0.5 size-5 shrink-0 text-info" aria-hidden />
-            )}
+            <GlassIcon icon={t.tone === "ok" ? CheckCircle2 : t.tone === "warn" ? TriangleAlert : Info} hue={t.tone === "ok" ? 150 : t.tone === "warn" ? 36 : 212} size={40} />
             <div className="min-w-0 flex-1">
-              <p className="font-bold">{t.title}</p>
-              {t.body ? <p className="text-small text-fg-2">{t.body}</p> : null}
+              <p className="flex items-baseline gap-2">
+                <span className="min-w-0 flex-1 truncate font-bold">{t.title}</span>
+                <span className="shrink-0 text-caption font-semibold opacity-60">now</span>
+              </p>
+              {t.body ? <p className="line-clamp-2 text-small opacity-85">{t.body}</p> : null}
             </div>
             {t.action ? (
               <button
@@ -156,7 +154,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             ) : null}
             <button
               type="button"
-              className="-m-1 grid size-8 place-items-center rounded-full text-fg-3 hover:bg-subtle hover:text-fg"
+              className="-m-1 grid size-8 shrink-0 place-items-center rounded-full opacity-60 hover:bg-white/20 hover:opacity-100"
               aria-label="Dismiss"
               onClick={() => setItems((list) => list.filter((x) => x.id !== t.id))}
             >
