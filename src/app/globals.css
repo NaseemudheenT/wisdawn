@@ -894,6 +894,8 @@ html.dark .dock-item[aria-current="page"] { color: #fff; }
     border: 1px solid var(--dk-line); background: var(--dk-inner); color: var(--fg-2);
   }
   .dock-icon:hover { background: var(--dk-raised); color: var(--fg); }
+  /* Small phones: slightly smaller round buttons so the bar fits with the island exactly in the centre. */
+  @media (max-width: 420px) { .top-island .dock-icon { inline-size: 34px; block-size: 34px; } .top-island .side-pill { padding-inline: 4px; } }
 }
 .dock-ask {
   border: 1px solid var(--dk-line); background: var(--dk-inner); box-shadow: inset 0 1px 0 var(--dk-gloss);
