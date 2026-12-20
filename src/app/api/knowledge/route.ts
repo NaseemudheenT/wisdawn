@@ -5,7 +5,7 @@
  * GET /api/knowledge?q=<question or topic>&lang=<code>
  */
 
-const UA = "Wisdawn/1.0 (learning app; https://wisdawn-mu.vercel.app)";
+const UA = "Wisdawn/1.0 (learning app; https://wisdawn.duckdns.org)";
 
 async function getJSON(url: string) {
   const ac = new AbortController();

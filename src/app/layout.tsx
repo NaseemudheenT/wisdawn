@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { SITE_URL } from "@/lib/site";
 import "@fontsource-variable/bricolage-grotesque/wght.css";
 import "@fontsource-variable/nunito/wght.css";
 import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
@@ -11,6 +12,7 @@ import { themeScript } from "@/lib/theme";
 import { Sky } from "@/components/art/sky";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: `${brand.name} — ${brand.tagline}`,
     template: `%s · ${brand.name}`,

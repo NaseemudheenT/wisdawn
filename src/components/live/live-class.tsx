@@ -1,5 +1,6 @@
 "use client";
 
+import { publicOrigin } from "@/lib/site";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -845,7 +846,7 @@ function BreakoutMenu({ session, st, onDone }: { session: LiveSession; st: LiveS
 function ClassCode({ room, onClose }: { room: string; onClose: () => void }) {
   const [svg, setSvg] = useState("");
   useEffect(() => {
-    const link = `${window.location.origin}/live?room=${room}`;
+    const link = `${publicOrigin()}/live?room=${room}`;
     void QRCode.toString(link, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#14123d", light: "#ffffff" } }).then(setSvg);
   }, [room]);
   return (

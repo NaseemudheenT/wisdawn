@@ -1,5 +1,6 @@
 "use client";
 
+import { publicOrigin } from "@/lib/site";
 import { RotateCcw, Share2, Users } from "lucide-react";
 import { ShareSheet } from "@/components/ui/share-sheet";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -13,7 +14,7 @@ import { LanyardPass } from "./lanyard-pass";
 import { wisdawnScore } from "@/lib/score";
 
 const noop = () => () => {};
-const originNow = () => window.location.origin;
+const originNow = () => publicOrigin();
 
 /** Just the learner's Wisdawn account card on its lanyard (the end of setup shows it). */
 export function AccountCardOnly({ height = "520px", cardWidth = 210 }: { height?: string; cardWidth?: number }) {

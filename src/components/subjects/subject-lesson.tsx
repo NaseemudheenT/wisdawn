@@ -1,5 +1,6 @@
 "use client";
 
+import { SITE_URL } from "@/lib/site";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { clearActivity, setActivity } from "@/lib/live-activity";
@@ -134,7 +135,7 @@ export function SubjectLessonView({ subjectId, lessonId }: { subjectId: string; 
                 <h2 className="font-display text-h3 font-[650]">Challenge round</h2>
                 <p className="text-small font-semibold text-fg-2">{lesson.check.length} questions, 20 seconds each and three lives. Answers in a row build a combo; three stars for a perfect round. Press 1, 2 or 3 to answer.</p>
               </div>
-              <ChallengeRound questions={lesson.check} onAnswer={answer} onDone={challengeDone} share={{ lesson: lesson.title, subject: subject.name, url: `https://wisdawn-mu.vercel.app/subjects/${subject.id}/${lesson.id}` }} />
+              <ChallengeRound questions={lesson.check} onAnswer={answer} onDone={challengeDone} share={{ lesson: lesson.title, subject: subject.name, url: `${SITE_URL}/subjects/${subject.id}/${lesson.id}` }} />
             </div>
           ) : (
             <div className="grid gap-4">

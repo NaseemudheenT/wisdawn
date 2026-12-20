@@ -1,5 +1,6 @@
 "use client";
 
+import { publicOrigin } from "@/lib/site";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { BadgeCheck, Download, Link2, ShieldCheck, Undo2 } from "lucide-react";
@@ -51,7 +52,7 @@ export function VerifiableCredentials() {
       setBusy("");
     }
   };
-  const link = (id: string) => `${window.location.origin}/verify?id=${id}`;
+  const link = (id: string) => `${publicOrigin()}/verify?id=${id}`;
   const record = (title: string) => mine?.find((m) => m.title === title && !m.revoked_at);
   const fromTeachers = (mine ?? []).filter((m) => m.kind === "teacher");
 

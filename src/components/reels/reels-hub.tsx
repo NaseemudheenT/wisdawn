@@ -1,5 +1,6 @@
 "use client";
 
+import { publicOrigin } from "@/lib/site";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -236,7 +237,7 @@ function RailButton({ label, onClick, on, icon: Icon, href }: { label: string; o
 function useShare() {
   const { toast } = useToast();
   return (id: string, title: string) => {
-    const url = `${window.location.origin}/reels?r=${encodeURIComponent(id)}`;
+    const url = `${publicOrigin()}/reels?r=${encodeURIComponent(id)}`;
     if (navigator.share) void navigator.share({ title, url }).catch(() => {});
     else void navigator.clipboard?.writeText(url).then(() => toast({ title: "Link copied", tone: "ok" }));
   };

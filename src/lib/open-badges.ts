@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site";
 /**
  * Open Badges 3.0 credentials, signed by Wisdawn (server only).
  *
@@ -31,6 +32,8 @@ const fromB64url = (s: string) => new Uint8Array(Buffer.from(s, "base64url"));
 export function siteOrigin(req: Request) {
   const pinned = process.env.NEXT_PUBLIC_SITE_URL;
   if (pinned && /^https?:\/\//.test(pinned)) return pinned.replace(/\/$/, "");
+  // The live site always signs as its own address (wisdawn.duckdns.org), whichever address the request came in on.
+  if (process.env.VERCEL_ENV === "production") return SITE_URL;
   const u = new URL(req.url);
   const host = req.headers.get("x-forwarded-host") ?? u.host;
   const proto = req.headers.get("x-forwarded-proto") ?? u.protocol.replace(":", "");
