@@ -134,7 +134,7 @@ export function WisHome() {
               <p className="font-display text-h3 font-[700]">{name ? `Hi ${name.split(" ")[0]}, what can I do?` : "What can I do for you?"}</p>
               <div className="flex flex-wrap justify-center gap-2">
                 {EXAMPLES.map((c) => (
-                  <button key={c} type="button" onClick={() => void send(c)} className="h-9 rounded-full bg-ink-soft px-3 text-small font-bold text-ink">
+                  <button key={c} type="button" onClick={() => void send(c)} className="h-9 rounded-full bg-ink-soft px-3 text-small font-bold text-fg">
                     {c}
                   </button>
                 ))}

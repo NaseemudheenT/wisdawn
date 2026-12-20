@@ -19,7 +19,7 @@ from mathutils import Vector
 a = args(["day", "night"])
 sc = reset(seed=44)
 night = a.variant == "night"
-setup(sc, a.w, a.h, a.samples, exposure=0.45 if not night else 0.25, look="AgX - Medium High Contrast", clamp=10)
+setup(sc, a.w, a.h, a.samples, exposure=0.45 if not night else -1.0, look="AgX - Medium High Contrast", clamp=10)
 
 X0, X1, Y0, Y1, HT = -6.0, 6.0, -5.0, 7.0, 3.4
 if night:

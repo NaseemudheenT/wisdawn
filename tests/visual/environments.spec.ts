@@ -4,7 +4,7 @@ import { mkdirSync } from "node:fs";
 /**
  * Every rendered world at seven screen widths, by day and by night: the right plate loads, the Dynamic Island stays
  * centred at the top, nothing overflows sideways, and the console stays clean. Screenshots go to
- * test-results/screenshots (or SHOTS_DIR) so they can be looked at, not just counted; a reduced set is kept in
+ * visual-shots/ (or SHOTS_DIR) so they can be looked at, not just counted; a reduced set is kept in
  * docs/audit/screenshots.
  */
 const WIDTHS = [320, 360, 390, 768, 1024, 1440, 1920];
@@ -19,7 +19,7 @@ const WORLDS = [
   "earth",
   "studio",
 ] as const;
-const SHOTS = process.env.SHOTS_DIR ?? "test-results/screenshots";
+const SHOTS = process.env.SHOTS_DIR ?? "visual-shots"; // outside test-results, which Playwright empties on every run
 // A learner who has finished setup, in the saved-state shape the app reads (see src/lib/store).
 const learner = {
   v: 1,
@@ -105,6 +105,9 @@ for (const world of WORLDS) {
             Math.abs(island.x + island.width / 2 - w / 2),
             "island centred",
           ).toBeLessThan(6);
+        // let pending style changes (the page turning to dark glass in dark worlds) reach the screen
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        await page.waitForTimeout(600);
         if (light === "morning" || w === 390 || w === 1440)
           await page.screenshot({
             path: `${SHOTS}/${world}-${light}-${w}.jpg`,

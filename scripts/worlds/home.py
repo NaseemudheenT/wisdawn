@@ -59,7 +59,7 @@ bank.location.z = 0.4
 far = plane("FarShore", 700, 220, (0, 330, 0.0), mottled("FarGround", (0.07, 0.11, 0.04), (0.14, 0.18, 0.07), rough=0.95, scale=0.05, bump_strength=0), subdiv=200)
 displace(far, 26, 70, subdiv=0)
 far.location.z = -2
-mount = plane("Mountains", 2400, 600, (0, 1100, 0), mottled("Rock", (0.08, 0.09, 0.11), (0.18, 0.19, 0.21), rough=0.9, scale=0.004, bump_strength=0.5, bump_scale=0.6), subdiv=420)
+mount = plane("Mountains", 2400, 600, (0, 1100, 0), mottled("Rock", (0.13, 0.14, 0.17), (0.27, 0.28, 0.31), rough=0.9, scale=0.004, bump_strength=0.5, bump_scale=0.6), subdiv=420)
 displace(mount, 420, 300, subdiv=0)
 mount.location.z = 40
 
@@ -135,8 +135,24 @@ for dx in (-0.8, 0.8):
     box(f"BenchLeg{dx}", (0.06, 0.45, 0.5), (6 + dx, 3.5, 0.7), frame)
 
 if v != "day":
-    compositor(sc, glare="FOG_GLOW", glare_threshold=1.2, glare_size=8, glare_mix=-0.65, mist={"start": 150, "depth": 1200, "color": (0.85, 0.55, 0.4) if v == "golden" else (0.05, 0.07, 0.12), "amount": 0.3}, vignette=0.15)
+    compositor(sc, glare="FOG_GLOW", glare_threshold=1.2, glare_size=8, glare_mix=-0.65, mist={"start": 100, "depth": 1100, "color": (0.85, 0.55, 0.4) if v == "golden" else (0.05, 0.07, 0.12), "amount": 0.55 if v == "golden" else 0.4}, vignette=0.15)
 else:
-    compositor(sc, glare="FOG_GLOW", glare_threshold=1.6, glare_size=8, glare_mix=-0.8, mist={"start": 150, "depth": 1200, "color": (0.62, 0.72, 0.85), "amount": 0.3}, vignette=0.12)
+    compositor(sc, glare="FOG_GLOW", glare_threshold=1.6, glare_size=8, glare_mix=-0.8, mist={"start": 100, "depth": 1100, "color": (0.62, 0.72, 0.85), "amount": 0.72}, vignette=0.12)
+# aerial perspective: a thin, even layer of air over the whole valley, so the far mountains turn blue-grey and soft
+# the way they do in real air, instead of staying dark against the sky
+air = box("Air", (3200, 1700, 320), (0, 550, 160), None)
+am = bpy.data.materials.new("Air")
+am.use_nodes = True
+an = am.node_tree
+an.nodes.clear()
+ao = an.nodes.new("ShaderNodeOutputMaterial")
+av = an.nodes.new("ShaderNodeVolumePrincipled")
+av.inputs["Density"].default_value = {"day": 0.0004, "golden": 0.00035, "night": 0.00015}[v]
+av.inputs["Color"].default_value = {"day": (0.62, 0.76, 1.0, 1), "golden": (1.0, 0.78, 0.6, 1), "night": (0.4, 0.5, 0.8, 1)}[v]
+av.inputs["Anisotropy"].default_value = 0.5
+an.links.new(av.outputs[0], ao.inputs["Volume"])
+air.data.materials.append(am)
+air.visible_shadow = False
+
 camera((-3.0, -14.0, 1.8), (40.0, 260.0, 22.0), lens=32)
 render(sc, a.out, f"home-{v}" + ("-preview" if a.preview else ""))

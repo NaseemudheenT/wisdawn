@@ -21,7 +21,7 @@ a = args(["day", "golden", "night"])
 sc = reset(seed=19)
 v = a.variant
 rnd = random.Random(19)
-setup(sc, a.w, a.h, a.samples, exposure={"day": -2.0, "golden": -1.2, "night": 0.3}[v], look="AgX - Medium High Contrast", clamp=12)
+setup(sc, a.w, a.h, a.samples, exposure={"day": -2.0, "golden": -1.2, "night": -0.2}[v], look="AgX - Medium High Contrast", clamp=12)
 
 if v == "day":
     world_nishita(sc, 38, 160, strength=0.5, dust=3.0)
@@ -74,18 +74,21 @@ def facade(name, glass_tint, lit):
     nt.links.new(br.outputs["Fac"], rough.inputs["Value"])
     nt.links.new(rough.outputs["Result"], b.inputs["Roughness"])
     if lit > 0:
-        # which windows are lit: a random value per window cell
-        cell = nt.nodes.new("ShaderNodeTexVoronoi")
-        cell.inputs["Scale"].default_value = 1.0
-        cell.inputs["Randomness"].default_value = 0.0
+        # which offices are lit: one random value per block of four windows on one floor, so lights come on in
+        # runs along a floor the way offices do, not as single scattered pixels
         mp = nt.nodes.new("ShaderNodeMapping")
-        mp.inputs["Scale"].default_value = (1 / 1.6, 1 / 3.6, 1)
+        mp.inputs["Scale"].default_value = (1 / 6.4, 1 / 3.6, 1)
         nt.links.new(uv.outputs[0], mp.inputs["Vector"])
-        nt.links.new(mp.outputs[0], cell.inputs["Vector"])
+        fl = nt.nodes.new("ShaderNodeVectorMath")
+        fl.operation = "FLOOR"
+        nt.links.new(mp.outputs[0], fl.inputs[0])
+        cell = nt.nodes.new("ShaderNodeTexWhiteNoise")
+        cell.noise_dimensions = "3D"
+        nt.links.new(fl.outputs[0], cell.inputs["Vector"])
         gt = nt.nodes.new("ShaderNodeMath")
         gt.operation = "GREATER_THAN"
         gt.inputs[1].default_value = 1 - lit
-        nt.links.new(cell.outputs["Color"], gt.inputs[0])
+        nt.links.new(cell.outputs["Value"], gt.inputs[0])
         win = nt.nodes.new("ShaderNodeMath")
         win.operation = "MULTIPLY"
         nt.links.new(gt.outputs[0], win.inputs[0])
@@ -103,13 +106,13 @@ def facade(name, glass_tint, lit):
         b.inputs["Emission Strength"].default_value = 1.0
         mul = nt.nodes.new("ShaderNodeMath")
         mul.operation = "MULTIPLY"
-        mul.inputs[1].default_value = 2.2
+        mul.inputs[1].default_value = 0.55
         nt.links.new(mask.outputs[0], mul.inputs[0])
         nt.links.new(mul.outputs[0], b.inputs["Emission Strength"])
     return m
 
 
-lit = 0.4 if v == "night" else (0.1 if v == "golden" else 0.0)
+lit = 0.14 if v == "night" else (0.04 if v == "golden" else 0.0)  # share of offices with the lights on
 tints = [(0.12, 0.2, 0.25), (0.2, 0.25, 0.3), (0.08, 0.15, 0.2), (0.25, 0.22, 0.18), (0.1, 0.2, 0.22)]
 facades = [facade(f"Glass{i}", t, lit) for i, t in enumerate(tints)]
 crown = emission("CrownLight", (1.0, 0.9, 0.75), 18.0 if v == "night" else 0.0)
@@ -162,6 +165,9 @@ for i, (x, y, w, d, h, kind) in enumerate(towers):
 # low-rise podiums and the far city
 podium = mottled("Podium", (0.36, 0.33, 0.3), (0.45, 0.42, 0.38), rough=0.6, scale=0.2, bump_strength=0.05)
 box("Podium", (560, 70, 5), (40, 210 + CITY, 2.5), podium)
+if v != "day":
+    # shops and restaurants along the waterfront light the podium edge after sunset
+    box("Shopfronts", (560, 0.2, 1.2), (40, 210 + CITY - 35.15, 1.4), emission("Shops", (1.0, 0.78, 0.5), 2.5 if v == "night" else 0.8))
 for i in range(60):
     x, y = rnd.uniform(-520, 560), rnd.uniform(320 + CITY, 700 + CITY)
     h = rnd.uniform(20, 90)

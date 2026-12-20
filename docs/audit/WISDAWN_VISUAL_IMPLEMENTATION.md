@@ -26,20 +26,20 @@ Milestones of the visual realism overhaul, with where each piece lives and how i
 
 | World | Plates | Rendered at | Status |
 |---|---|---|---|
-| Classroom | day, night | 2048 × 1152 | Published (board text re-rendered with a font that has π) |
-| Library | day, night | 2048 × 1152 / 1600 × 900 | See status below |
-| Laboratory | day, night | 1600 × 900 | See status below |
-| Studio | day, night | 1600 × 900 | See status below |
+| Classroom | day, night | 1600 × 900 | Published (re-rendered so the board shows π) |
+| Library | day, night | 1600 × 900 (day), 2048 × 1152 (night) | Published |
+| Laboratory | day, night | 1600 × 900 | Published |
+| Studio | day, night | 1600 × 900 | Published |
 | Space | orbit | 2400 wide | Published |
 | Earth | globe | 1600 × 900 | Published |
 | Ocean | reef | 1600 × 900 | Published |
-| Forest | day, golden, night | 1600 × 900 | See status below |
-| Home | day, golden, night | 1600 × 900 | See status below |
-| Business district | day, golden, night | 1600 × 900 | See status below |
+| Forest | day, golden, night | 1600 × 900 | Published |
+| Home | day, golden, night | 1600 × 900 | Published |
+| Business district | day, golden, night | 1600 × 900 | Published |
 
 Plates rendered at 1600 px are scaled up with Lanczos for the 2048 px file.
 
-Status at commit time is listed in the "Render status" section at the end of this file.
+All 20 plates are published, each at 3 widths in AVIF and WebP (120 files).
 
 ## Visual tests
 
@@ -53,5 +53,13 @@ BASE_URL=http://localhost:3000 npx playwright test
 For each of the nine section worlds, by morning and by night, at 320, 360, 390, 768, 1024, 1440 and 1920 px: the
 right world is shown, its plate decodes, the world has faded in, nothing scrolls sideways, the Dynamic Island is
 centred, and the console has no errors. Also: light changes without a reload, and the Solar System has a text version
-when WebGL is missing. Screenshots go to `test-results/screenshots/`; a reduced set (390 and 1440 px) is kept in
+when WebGL is missing. Screenshots go to `visual-shots/`; a reduced set (390 and 1440 px) is kept in
 `docs/audit/screenshots/`.
+
+## Last run
+
+20 December 2026, against a production build: 20 of 20 tests passed (18 world tests covering 9 worlds × 7 widths ×
+morning and night, plus light change without reload and the no-WebGL text version). Also checked: Wis orb at 390 and
+1440 px (opens full screen, explains a missing microphone, Esc closes); axe WCAG 2 A/AA on start, sign-in, setup, Wis
+AI, Classes, Settings, Books, ocean, space and Climate in light and dark (two issues found and fixed: chip contrast on
+Wis AI, a sideways-scrolling list on setup that keyboards could not reach).
