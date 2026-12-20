@@ -710,7 +710,7 @@ function TopBar({ onMore }: { onMore: () => void }) {
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node)) setHover(false);
       }}
-      className="top-island pointer-events-none fixed inset-x-0 top-[calc(10px+env(safe-area-inset-top))] z-40 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 px-2 max-[420px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.7fr)] sm:gap-2 sm:px-3"
+      className="top-island pointer-events-none fixed inset-x-0 top-[calc(10px+env(safe-area-inset-top))] z-40 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 px-2 sm:gap-2 sm:px-3"
     >
         <div className="top-glass side-pill side-pill-left island-side island-left pointer-events-auto h-[52px] justify-self-end rounded-full px-1.5">
           <Link
