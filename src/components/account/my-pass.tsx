@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, RotateCcw, Share2, Users } from "lucide-react";
+import { RotateCcw, Share2, Users } from "lucide-react";
+import { ShareSheet } from "@/components/ui/share-sheet";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { myWisNumber, useCloud } from "@/lib/cloud";
 import { Dialog } from "@/components/ui/overlays";
@@ -52,23 +53,14 @@ export function MyPass() {
   if (!s?.profile) return <div className="aspect-[1.586] w-full animate-pulse rounded-[22px] bg-subtle" aria-busy="true" />;
   const acct = list.find((a) => a.id === current);
   const data = { ...passFor(s, { handle: acct?.handle, accountId: current || s.profile.name, origin, number }), score: wisdawnScore(s).total };
-  const share = async () => {
-    try {
-      if (navigator.share) await navigator.share({ title: `${data.name} on Wisdawn`, text: "Add me on Wisdawn", url: data.link });
-      else await navigator.clipboard.writeText(data.link);
-      setShared(true);
-      window.setTimeout(() => setShared(false), 2200);
-    } catch {
-      /* The learner closed the share sheet. */
-    }
-  };
+  const share = () => setShared(true);
   return (
     <section aria-label="Your Wisdawn account card" className="flex flex-col items-center gap-3">
       <LanyardPass data={data} height="560px" cardWidth={220} />
       <div className="grid w-full max-w-[420px] grid-cols-2 gap-2">
         <button type="button" onClick={share} className="liquid-btn liquid-clear inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-3.5 text-small font-bold">
-          {shared ? <Check className="size-4" aria-hidden /> : <Share2 className="size-4" aria-hidden />}
-          {shared ? "Link ready" : "Share"}
+          <Share2 className="size-4" aria-hidden />
+          Share
         </button>
         <button type="button" onClick={() => setFriends(true)} className="liquid-btn liquid-brand inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-3.5 text-small font-bold text-white">
           <Users className="size-4" aria-hidden /> Find friends
@@ -77,7 +69,12 @@ export function MyPass() {
       <p className="flex items-center gap-1.5 text-caption font-semibold text-fg-3">
         <RotateCcw className="size-3.5" aria-hidden /> Tap the card to turn it over; drag it to swing
       </p>
-      <Dialog open={friends} onClose={() => setFriends(false)} title="Friends" description="Find people by their Wisdawn ID and learn together.">
+      <ShareSheet
+        open={shared}
+        onClose={() => setShared(false)}
+        item={{ title: `${data.name} is on Wisdawn`, big: data.handle ? `@${data.handle}` : data.name, line: `Wisdawn number ${data.serial}. Scan my account card or open the link to add me.`, text: `Add me on Wisdawn: @${data.handle ?? ""}`, url: data.link, file: "wisdawn-account.png" }}
+      />
+      <Dialog open={friends} onClose={() => setFriends(false)} title="Friends" description="Find people by their Wisdawn ID name or number, and learn together.">
         <FriendsPanel />
       </Dialog>
     </section>

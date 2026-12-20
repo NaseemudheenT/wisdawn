@@ -101,3 +101,9 @@ Campus planner, syllabus tracker and school-updates state live on the device (lo
 
 ## Campus files and reports (in `20261220000000_campus_chat.sql`)
 Private storage bucket `campus-files` (25 MB limit): read and upload only inside rooms the user is in (`in_chat_room` on the first path segment), delete own. Files are encrypted on the device before upload. `chat_reports` (reporter, message_id, room, reason, shown_text): insert by people in the room, read by owners only. `chat_messages.kind` also allows `file`.
+
+## Wisdawn One and notifications (migration `20261221010000_wisdawn_one_and_push.sql`, also in `supabase/RUN_ME.sql`)
+
+- `royal_customers` (table name kept so nothing breaks; it holds Wisdawn One members): adds `stripe_customer`, `stripe_subscription` (unique), `status`; the plan check allows `monthly`, `yearly`, `family`, `teams`. Rows are written only by the Stripe webhook on the server (service role); no email is stored.
+- `is_wisdawn_one()`: true when the signed-in user has an active or trialing membership that hasn't ended. Used by the app to raise the course limit to 5 and show the member banner.
+- `push_subscriptions` (endpoint primary key, user_id, p256dh, auth, created_at): one row per device that turned on "When Wisdawn is closed". RLS "push: own" lets a user add, read and delete only their own rows; the server sends with the service role and deletes endpoints the push service reports as gone.

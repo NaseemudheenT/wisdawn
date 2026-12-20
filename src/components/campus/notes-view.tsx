@@ -6,6 +6,7 @@ import { addNote, listNotes, MAX_NOTE, onNotes, removeNote, updateNote, type Not
 import { useToast } from "@/components/ui/overlays";
 import { speak } from "@/lib/speech";
 import { cn } from "@/lib/cn";
+import { WritingTools } from "@/components/ui/writing-tools";
 import { Btn, Empty, field, Pane, Tile } from "./ui";
 
 type Rec = { start: () => void; stop: () => void; onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null; onend: (() => void) | null; continuous: boolean; interimResults: boolean; lang: string };
@@ -147,6 +148,7 @@ function Writer({ subject, onDone }: { subject: string; onDone: () => void }) {
             {dict.on ? <Square className="size-4" aria-hidden /> : <Mic className="size-4" aria-hidden />}
             {dict.on ? "Stop dictating" : "Dictate"}
           </Btn>
+          <WritingTools text={text} onReplace={setText} />
           <Btn
             className="ml-auto"
             disabled={!text.trim()}

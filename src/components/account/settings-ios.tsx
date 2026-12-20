@@ -5,6 +5,7 @@ import { confirmItsYou, currentAccountId as itsYouId } from "@/lib/accounts";
 import { languageByCode, usableLanguages } from "@/lib/languages";
 import { setAppLanguage } from "@/lib/i18n";
 import { AccountsGroup } from "./accounts-group";
+import { PushRow } from "./push-row";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode, useSyncExternalStore } from "react";
@@ -657,6 +658,7 @@ export function SettingsView() {
           {show === "notifications" ? (
             <>
       <NotificationsGroup />
+      <PushRow />
             </>
           ) : null}
           {show === "privacy" ? (

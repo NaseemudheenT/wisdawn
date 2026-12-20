@@ -465,7 +465,7 @@ function LivePanel() {
             ["Accounts", stats.users],
             ["New this week", stats.new_7d],
             ["Synced today", stats.active_1d],
-            ["Royal customers", stats.royal],
+            ["Wisdawn One members", stats.royal],
           ] as const
         ).map(([label, n]) => (
           <div key={label} className="glass rounded-2xl p-4">
@@ -506,6 +506,34 @@ function LivePanel() {
         </table>
       </div>
     </div>
+  );
+}
+
+/** Which services are switched on (yes or no only: no key is ever shown) and what each one still needs. */
+function ServicesPanel() {
+  const [s, setS] = useState<{ ai: boolean; payments: boolean; push: boolean; cloudAdmin: boolean } | null>(null);
+  useEffect(() => {
+    void fetch("/api/services").then((r) => r.json()).then(setS).catch(() => {});
+  }, []);
+  const rows: [string, boolean | undefined, string][] = [
+    ["Wis AI, Writing Tools, timetable photos", s?.ai, "Add ANTHROPIC_API_KEY in Vercel, Settings, Environment Variables."],
+    ["Wisdawn One payments", s?.payments, "Add STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, a STRIPE_PRICE_ for each plan, and SUPABASE_SERVICE_ROLE_KEY. Point Stripe's webhook at /api/one/webhook."],
+    ["Notifications while Wisdawn is closed", s?.push, "Run node scripts/make-vapid-keys.mjs on your computer, then add NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and SUPABASE_SERVICE_ROLE_KEY."],
+  ];
+  return (
+    <section className="glass grid gap-2 rounded-2xl p-5" aria-label="Services">
+      <h2 className="font-display text-h3 font-[700]">Services</h2>
+      {rows.map(([name, on, need]) => (
+        <div key={name} className="flex items-start gap-3 rounded-xl bg-subtle/60 p-3">
+          <span className={on ? "mt-1 size-2.5 shrink-0 rounded-full bg-good" : "mt-1 size-2.5 shrink-0 rounded-full bg-warn"} aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold">{name}: {s ? (on ? "on" : "not set up") : "checking…"}</span>
+            {s && !on ? <span className="block text-caption font-semibold text-fg-2">{need}</span> : null}
+          </span>
+        </div>
+      ))}
+      <p className="text-caption font-semibold text-fg-3">After adding variables, redeploy on Vercel so they take effect. Keys are never shown here.</p>
+    </section>
   );
 }
 
@@ -619,7 +647,12 @@ export function OwnerConsole() {
       {tab === "posters" ? <PosterStudio /> : null}
       {tab === "brand" ? <BrandKit /> : null}
       {tab === "device" ? <DeviceOverview /> : null}
-      {tab === "live" ? <LivePanel /> : null}
+      {tab === "live" ? (
+        <>
+          <ServicesPanel />
+          <LivePanel />
+        </>
+      ) : null}
     </div>
   );
 }

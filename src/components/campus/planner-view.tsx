@@ -9,7 +9,8 @@ import { cn } from "@/lib/cn";
 import { parseTimetable } from "@/lib/timetable-import";
 import { useDictation } from "./notes-view";
 import { useToast } from "@/components/ui/overlays";
-import { FileUp, Mic, Square, Upload } from "lucide-react";
+import { Camera, FileUp, Mic, Square, Upload } from "lucide-react";
+import { readTimetablePhoto } from "@/lib/timetable-photo";
 import { Btn, Empty, field, Pane } from "./ui";
 
 const noop = () => () => {};
@@ -180,18 +181,42 @@ function ImportTimetable() {
   const { toast } = useToast();
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
+  const [reading, setReading] = useState<number | null>(null);
   const dict = useDictation((t) => setText((x) => (x ? `${x}\n${t}` : t)));
   const preview = text.trim() ? parseTimetable(text, new Date()) : [];
   return (
     <Pane title="Import a timetable" action={<Btn kind="quiet" onClick={() => setOpen((v) => !v)}>{open ? "Close" : "Import"}</Btn>}>
       {open ? (
         <div className="grid gap-3">
-          <p className="text-small font-semibold text-fg-2">Paste your timetable or test schedule, speak it, or upload a text file. One line each, like “Monday 9:00 Physics” or “12/01 Maths unit test”.</p>
+          <p className="text-small font-semibold text-fg-2">Paste your timetable or test schedule, speak it, take a photo of it, or upload a text file. One line each, like “Monday 9:00 Physics” or “12/01 Maths unit test”.</p>
           <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 8000))} rows={6} className="w-full rounded-xl border border-line bg-elevated/80 p-3 text-small font-semibold outline-none focus:border-ink" placeholder={"Monday 9:00 Physics, 11:00 Maths\nTuesday 10:30 Chemistry lab\n15/01 Physics unit test"} aria-label="Timetable" />
           <div className="flex flex-wrap gap-2">
             <Btn kind={dict.on ? "danger" : "quiet"} onClick={() => (dict.on ? dict.stop() : !dict.start() && toast({ title: "Dictation isn't available in this browser", tone: "warn" }))}>
               {dict.on ? <Square className="size-4" aria-hidden /> : <Mic className="size-4" aria-hidden />} {dict.on ? "Stop" : "Speak it"}
             </Btn>
+            <label className={cn("inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-subtle px-4 text-small font-bold hover:bg-muted", reading !== null && "pointer-events-none opacity-60")}>
+              <Camera className="size-4" aria-hidden /> {reading !== null ? `Reading… ${Math.round(reading * 100)}%` : "Photo"}
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!f) return;
+                  setReading(0);
+                  void readTimetablePhoto(f, setReading)
+                    .then((r) => {
+                      setText(r.text.slice(0, 8000));
+                      if (!r.text.trim()) toast({ title: "No timetable found in that photo", body: "Try a straight, well-lit photo, or type it in.", tone: "warn" });
+                      else if (r.by === "device") toast({ title: "Read on this device", body: "Check the lines: printed timetables read best.", tone: "info" });
+                    })
+                    .catch(() => toast({ title: "The photo couldn't be read", tone: "warn" }))
+                    .finally(() => setReading(null));
+                }}
+              />
+            </label>
             <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-subtle px-4 text-small font-bold hover:bg-muted">
               <FileUp className="size-4" aria-hidden /> Text file
               <input type="file" accept=".txt,.csv,text/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void f.text().then((t) => setText(t.slice(0, 8000))); e.target.value = ""; }} />

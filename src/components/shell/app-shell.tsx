@@ -3,6 +3,7 @@
 import { useT } from "@/lib/i18n";
 import type { MessageKey } from "@/data/i18n";
 import Link from "next/link";
+import { useMembership } from "@/components/one/plan-button";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import {
@@ -112,6 +113,7 @@ function CourseSwitcher({ mini = false, below = false, onPick }: { mini?: boolea
   const current = useActiveCourse();
   const learner = useLearner();
   const mine = myCourses(learner?.profile);
+  const member = useMembership();
   const others = otherCourses(learner?.profile);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -202,9 +204,15 @@ function CourseSwitcher({ mini = false, below = false, onPick }: { mini?: boolea
               {c.id === current.id ? <Check className="size-4 text-ink" strokeWidth={3} aria-hidden /> : null}
             </button>
           ))}
-          {others.length && mine.length >= FREE_COURSE_LIMIT ? (
+          {others.length && mine.length >= (member ? ROYAL_COURSE_LIMIT : FREE_COURSE_LIMIT) ? (
             <p className="mt-1 border-t border-line px-2.5 pb-1.5 pt-2.5 text-caption font-semibold text-fg-2">
-              You&apos;re taking {FREE_COURSE_LIMIT} courses, the most at once. Wisdawn One will allow {ROYAL_COURSE_LIMIT}.
+              {member ? (
+                <>You&apos;re taking {ROYAL_COURSE_LIMIT} courses, the most at once with Wisdawn One.</>
+              ) : (
+                <>
+                  You&apos;re taking {FREE_COURSE_LIMIT} courses, the most at once. <Link href="/one" className="font-bold text-ink underline">Wisdawn One</Link> allows {ROYAL_COURSE_LIMIT}.
+                </>
+              )}
             </p>
           ) : others.length ? (
             <>
