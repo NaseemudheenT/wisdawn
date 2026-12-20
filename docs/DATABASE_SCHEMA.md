@@ -79,3 +79,19 @@ types in `src/data/types.ts` already match the content tables below.
 | speaking_sessions, recordings | user_id, scenario_id, transcript, feedback (jsonb) / storage_key, delete_after | Deletable by the user |
 | ai_interactions | user_id, kind, prompt_hash, tokens, created_at | No raw private data retained longer than needed |
 | admin_users, audit_logs | role / actor_id, action, target, at | Every admin read of learner data is logged |
+
+## Campus chats (migration `20261220000000_campus_chat.sql`, also appended to `supabase/RUN_ME.sql`)
+
+End-to-end encrypted: the server stores only ciphertext.
+
+| Table | Columns | Who can read / write |
+|---|---|---|
+| `profiles.age_band` | `child` \| `teen` \| `adult` (published by the learner's device) | Used by `can_talk` for safeguarding |
+| `chat_keys` | `user_id` PK, `public_key` jsonb (ECDH P-256 JWK), `updated_at` | Read: any signed-in user. Write: own row only |
+| `chat_groups` | `id`, `name` (1–60), `created_by`, `created_at` | Read: creator and members. Create/rename/delete: creator |
+| `chat_members` | `group_id`, `user_id`, `wrapped_key` (group key encrypted to the member), `iv`, `wrapped_by`, `added_at` | Read: members. Add: the group's creator, only themselves or friends who pass `can_talk`. Remove: the member or the creator |
+| `chat_messages` | `id`, `room` (`dm:<a>:<b>` or `g:<group id>`), `sender`, `kind` (`text` \| `call` \| `meeting`), `iv`, `body` (ciphertext), `created_at` | Read and send: only people in the room (`in_chat_room`). Delete: the sender |
+
+Functions: `can_talk(a, b)` (accepted friends, and both adults or both under 18), `is_chat_member(g)`, `in_chat_room(room)`. `chat_messages` is added to the `supabase_realtime` publication so new messages and calls arrive live (Realtime applies the same row rules).
+
+Campus planner, syllabus tracker and school-updates state live on the device (localStorage keys `wisdawn-planner`, `wisdawn-syllabus`, `wisdawn-school-updates`); the chat private key is `wisdawn-chat-key` and travels only inside the password-locked progress backup.

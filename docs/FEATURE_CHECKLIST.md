@@ -377,3 +377,17 @@ Design and animation (25)
 - [x] Settings sign-in with Face ID or a passkey only; add a key to the signed-in account; no email form
 - [x] Face ID and passkey failures explained in plain words with the device's error name
 - [ ] Face ID on the owner's iPad: needs the owner to try again and send the new message shown, if it still fails
+
+## 20 Dec 2026 (night, round 2)
+- [x] Campus page after Courses: Today, People, Meetings, Desk, Syllabus, Planner
+- [x] End-to-end encrypted chats and groups between friends, with safeguarding (needs the Campus database update to be run)
+- [x] Voice and video calls from a chat, with a ringing message and Answer
+- [x] Meetings: start, join by code, schedule with reminder and invite link
+- [x] Syllabus tracker with CBSE 10, CBSE 12 PCM/PCB and first-year engineering, or pasted syllabus
+- [x] Planner with weekly timetable, exams, deadlines, events and reminders
+- [x] School and university notices from the institution's website, with notifications while Wisdawn is open
+- [x] Setup: no skips, avatar follows gender, account card shown at the end
+- [x] Six new courses with lessons and projects; three new combos
+- [x] Wis conversation without the AI service; arithmetic; relevant encyclopedia answers only
+- [ ] Notifications to a closed app (needs Web Push with a server key)
+- [ ] Wis speaking like ChatGPT everywhere (needs ANTHROPIC_API_KEY on Vercel)

@@ -102,3 +102,9 @@ Sample or not connected (labelled in the UI):
 - The member card is the **Wisdawn account** card.
 - Accounts: Face ID or a passkey only, in setup, sign-in and Settings; no email or password anywhere in the interface. The owner list is still verified on the server.
 - Control Center tile for the view behind the app is called **Place**.
+
+## Update 20 Dec 2026 (night, round 2)
+- **Campus** is the learner's private space (`/campus`), placed right after Courses: people (end-to-end encrypted chats, groups, calls), meetings, Study Desk, syllabus tracker, planner with reminders, and their school's or university's notices.
+- Side menu order: Home, Learn, Courses, Campus, Practice, Reels, Library, Wis AI.
+- Setup has no optional steps; the avatar follows the chosen gender; the account card is shown at the end of setup.
+- Courses now include Mathematics, Physics, Chemistry, History, Study skills and Public speaking.

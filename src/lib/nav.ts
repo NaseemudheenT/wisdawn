@@ -34,6 +34,8 @@ import {
   type LucideIcon,
   AudioLines,
   Waves,
+  University,
+  CalendarDays,
 } from "lucide-react";
 
 export type NavItem = {
@@ -50,22 +52,22 @@ export const primaryNav: NavItem[] = [
   { href: "/home", label: "Home", icon: House },
   { href: "/learn", label: "Learn", icon: MapIcon },
   { href: "/courses", label: "Courses", icon: Telescope },
-  { href: "/classes", label: "Classes", icon: School },
+  { href: "/campus", label: "Campus", icon: University },
   { href: "/reels", label: "Reels", icon: Clapperboard },
 ];
 
 /**
- * The menu panel: School first (your course, real-life subjects, practice, classes), then Discover (reels,
- * the library, the AI guide). Everything else stays one tap away under More, grouped the same way.
+ * The menu panel, in one order everywhere: your learning (Home, Learn, Courses), then Campus, your private
+ * space (friends, chats, calls, meetings, groups, Study Desk, syllabus, planner and school notices), then
+ * practice, reels, the library and Wis. Everything else stays one tap away under More.
  */
 export const sidebarNav: NavItem[] = [
   { href: "/home", label: "Home", icon: House },
   { href: "/learn", label: "Learn", icon: MapIcon },
   { href: "/courses", label: "Courses", icon: Telescope },
+  { href: "/campus", label: "Campus", icon: University },
   { href: "/practice", label: "Practice", icon: Dumbbell },
-  { href: "/classes", label: "Classes", icon: School },
   { href: "/reels", label: "Reels", icon: Clapperboard },
-  { href: "/desk", label: "Study Desk", icon: PenLine },
   { href: "/books", label: "Library", icon: Library },
   { href: "/wis", label: "Wis AI", icon: AudioLines },
 ];
@@ -97,6 +99,16 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
     ],
   },
   {
+    group: "Campus",
+    items: [
+      { href: "/campus", label: "Campus", icon: University, description: "Your private space: people, desk and plans" },
+      { href: "/campus?tab=people", label: "Chats and calls", icon: Users, description: "Friends, groups, voice and video" },
+      { href: "/desk", label: "Study Desk", icon: PenLine, description: "Homework, assignments and projects" },
+      { href: "/campus?tab=planner", label: "Planner", icon: CalendarDays, description: "Timetable, exams and reminders" },
+      { href: "/classes", label: "Classes", icon: School, description: "Teachers' classes and assignments" },
+    ],
+  },
+  {
     group: "Create and explore",
     items: [
       { href: "/board", label: "Smart board", icon: Presentation, description: "Write, draw and graph with a pen" },
@@ -120,7 +132,7 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/profile/stats", label: "Progress", icon: BarChart3 },
       { href: "/profile/history", label: "History", icon: History },
-      { href: "/friends", label: "Friends", icon: Users, description: "Find people by Wisdawn ID" },
+      { href: "/friends", label: "Add friends", icon: Users, description: "Find people by Wisdawn ID" },
       { href: "/notifications", label: "Notifications", icon: Bell },
       { href: "/settings", label: "Settings", icon: Settings },
       { href: "/owner", label: "Owner console", icon: ShieldCheck, description: "For the Wisdawn owner", ownerOnly: true },

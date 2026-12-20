@@ -8,6 +8,7 @@ import { AudienceSync } from "./audience-sync";
 import { AmbientEngine } from "@/components/studio/ambient";
 import { Shortcuts } from "./shortcuts";
 import { ReminderWatcher } from "./reminder-watcher";
+import { CampusWatcher } from "@/components/campus/campus-watcher";
 import { LockScreen } from "@/components/account/lock-screen";
 import { SpeechBar } from "./speech-bar";
 import { PermissionSheet } from "./permission-sheet";
@@ -29,6 +30,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <AmbientEngine />
       <Shortcuts />
       <ReminderWatcher />
+      <CampusWatcher />
       <SpeechBar />
       <PermissionSheet />
       <LanguageSync />

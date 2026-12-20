@@ -13,7 +13,18 @@ import { wisdawnScore } from "@/lib/score";
 const noop = () => () => {};
 const originNow = () => window.location.origin;
 
-/** The signed-in learner's own Wisdawn Pass: share it, or find friends. Tap the card to turn it over. */
+/** Just the learner's Wisdawn account card on its lanyard (the end of setup shows it). */
+export function AccountCardOnly({ height = "520px", cardWidth = 210 }: { height?: string; cardWidth?: number }) {
+  const s = useLearner();
+  const { list, current } = useAccounts();
+  const origin = useSyncExternalStore(noop, originNow, () => "https://wisdawn.app");
+  if (!s?.profile) return <div className="aspect-[0.7] w-[210px] animate-pulse rounded-[22px] bg-white/10" aria-busy="true" />;
+  const acct = list.find((a) => a.id === current);
+  const data = { ...passFor(s, { handle: acct?.handle, accountId: current || s.profile.name, origin }), score: wisdawnScore(s).total };
+  return <LanyardPass data={data} height={height} cardWidth={cardWidth} />;
+}
+
+/** The signed-in learner's own Wisdawn account card: share it, or find friends. Tap the card to turn it over. */
 export function MyPass() {
   const s = useLearner();
   const { list, current } = useAccounts();
