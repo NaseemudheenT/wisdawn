@@ -6,7 +6,8 @@ import { Dialog } from "@/components/ui/overlays";
 import { useAccounts } from "@/lib/accounts";
 import { useLearner } from "@/lib/learner-store";
 import { FriendsPanel } from "./friends";
-import { passFor, WisdawnPass } from "./wisdawn-pass";
+import { passFor } from "./wisdawn-pass";
+import { LanyardPass } from "./lanyard-pass";
 import { wisdawnScore } from "@/lib/score";
 
 const noop = () => () => {};
@@ -34,7 +35,7 @@ export function MyPass() {
   };
   return (
     <section aria-label="Your Wisdawn Pass" className="flex flex-col items-center gap-3">
-      <WisdawnPass data={data} />
+      <LanyardPass data={data} height="560px" cardWidth={220} />
       <div className="grid w-full max-w-[420px] grid-cols-2 gap-2">
         <button type="button" onClick={share} className="liquid-btn liquid-clear inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-3.5 text-small font-bold">
           {shared ? <Check className="size-4" aria-hidden /> : <Share2 className="size-4" aria-hidden />}
@@ -45,7 +46,7 @@ export function MyPass() {
         </button>
       </div>
       <p className="flex items-center gap-1.5 text-caption font-semibold text-fg-3">
-        <RotateCcw className="size-3.5" aria-hidden /> Tap the pass to see your QR code
+        <RotateCcw className="size-3.5" aria-hidden /> Tap the card to turn it over; drag it to swing
       </p>
       <Dialog open={friends} onClose={() => setFriends(false)} title="Friends" description="Find people by their Wisdawn ID and learn together.">
         <FriendsPanel />

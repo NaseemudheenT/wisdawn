@@ -358,3 +358,9 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Avatar: the head and body breathe as one, so the neck never separates. New bottoms (shorts, skirt, dress, long coat) and colours, and 28 ready-made outfits (school uniforms, business suits, skirt suits, coats, lab coat, dresses, sports kits…), up to 20 shown for each age and gender. New avatars start dressed in an outfit that fits; accessories stay the learner's choice.
 - `docs/IDENTITY.md`: Wisdawn's fixed identity (what it is, what it does, who it is for, what it promises, how it earns) and 20 features for founders, business people and employees, with sources.
 
+## 20 Dec 2026 (night): the ID card on a lanyard; the top panel centred and the side menu fixed
+
+- The Wisdawn ID card now hangs from a lanyard: the owner's Lanyard Badge component (`src/components/ui/lanyard-badge.tsx`, kept exactly as supplied, with two lint rules switched off in its header for its deliberate ref and effect patterns). Wisdawn's own faces (`src/components/account/lanyard-pass.tsx`): the front shows the avatar, name, Wisdawn ID, country, Score, serial and a small scan code; the back is a large scan code printed straight on the card with the avatar in the middle. Midnight-blue strap printed "learn · create · connect" and "WISDAWN ID". Drag to swing, flick to spin, tap or "Show back" to turn it over. Used on the profile and on shared card links.
+- Scrolling: the side menu stays where it is (the change that hid it on scroll is undone, as the owner asked). Only the top panel folds away; the island, Wis and the Control Center stay as small bubbles.
+- The top panel is balanced around the island: search and the stats on the left, the controls on the right, so the whole panel sits in the centre with the island at the exact top centre.
+

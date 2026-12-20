@@ -451,8 +451,7 @@ function bounce(e: { currentTarget: HTMLElement }) {
 function Sidebar({ onMore }: { onMore: () => void }) {
   const pathname = usePathname();
   const open = usePref(MENU_KEY);
-  // Scrolling down to read moves the whole menu panel out of the way; scrolling up brings it straight back.
-  const scrolledDown = useHideOnScroll();
+  // The side menu always stays; only the top panel folds away while you scroll down to read.
   const full = open;
   const { nav, marker } = useDockIndicator(`${pathname}|${full}`);
   const label = useNavLabel();
@@ -469,8 +468,6 @@ function Sidebar({ onMore }: { onMore: () => void }) {
     >
       <aside
         data-full={full}
-        data-away={scrolledDown}
-        aria-hidden={scrolledDown || undefined}
         className={cn(
           "side-glass side-menu fixed left-3 top-1/2 z-50 flex max-h-[calc(100dvh-24px)] -translate-y-1/2 flex-col rounded-[28px] py-3.5 transition-[width,padding,box-shadow,translate,opacity] duration-300 ease-[cubic-bezier(0.24,0.89,0.26,1)]",
           full ? "w-[208px] overflow-x-clip px-3" : "w-[68px] px-2",
@@ -694,8 +691,9 @@ function TopBar({ onMore }: { onMore: () => void }) {
     : 0;
   return (
     <>
-    {/* The Dynamic Island sits at the exact top centre of the screen on every device; the two side pills hold
-        search and the controls, and fold into it on scroll. */}
+    {/* The top panel is centred: the Dynamic Island at the exact top centre, search and your stats on the left,
+        the controls on the right, balanced. While you scroll down only this panel folds away (the island, Wis and
+        the Control Center stay as small bubbles); the side menu never moves. */}
     <header
       data-compact={compact}
       onPointerEnter={() => setHover(true)}
@@ -719,13 +717,15 @@ function TopBar({ onMore }: { onMore: () => void }) {
           </Link>
           <BackButton />
           <SearchPill open={searchOpen} setOpen={setSearchOpen} />
+          <div className="island-side island-left-b">
+            <StatPills className="hidden lg:flex" />
+          </div>
         </div>
         <div className="island-wrap pointer-events-auto flex">
           <DynamicIsland />
         </div>
         <div className="top-glass side-pill side-pill-right pointer-events-auto flex h-[52px] items-center justify-self-start rounded-full px-1.5">
         <div className="island-side island-right">
-          <StatPills className="hidden lg:flex" />
           <ThemeToggle className="hidden sm:block" />
         </div>
         {/* Wis and the Control Center keep their places. When the bar folds while scrolling (on every page), they

@@ -90,7 +90,7 @@ const CRESTS = `url("data:image/svg+xml;utf8,${encodeURIComponent(
  * The scan code: a QR code made of round dots with rounded corner eyes and the learner's own avatar in the
  * middle, like a Snapcode. High error correction keeps it scannable with the avatar on top.
  */
-function QrMark({ text, className, name, look, ink = "#121a5c", eye = "#2234b8", plate = true }: { text: string; className?: string; name: string; look?: AvatarLook; ink?: string; eye?: string; plate?: boolean }) {
+export function QrMark({ text, className, name, look, ink = "#121a5c", eye = "#2234b8", plate = true }: { text: string; className?: string; name: string; look?: AvatarLook; ink?: string; eye?: string; plate?: boolean }) {
   const cells = useMemo(() => {
     const q = QRCode.create(text, { errorCorrectionLevel: "H" });
     const n = q.modules.size;
@@ -168,7 +168,7 @@ function PassScene() {
   );
 }
 
-function SealChip() {
+export function SealChip() {
   return (
     <span className="pass-chip relative grid size-[46px] place-items-center overflow-hidden rounded-[11px]" aria-hidden>
       <svg viewBox="0 0 46 46" className="absolute inset-0 size-full">
