@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { clearActivity, setActivity } from "@/lib/live-activity";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, ArrowRight, BookOpen, Check, FlaskConical, Globe2, HelpCircle, Volume2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, FlaskConical, Globe2, Volume2, Zap } from "lucide-react";
+import { ChallengeRound, type ChallengeResult } from "./challenge";
 import { allSubjectLessons, subjectLessonKey } from "@/data/subjects";
 import { logActivity, useLearner } from "@/lib/learner-store";
 import { recordEvidence } from "@/lib/learning-engine";
@@ -17,7 +18,7 @@ import { Glyph } from "@/components/ui/glyph";
 const STEPS = [
   { id: "learn", label: "Learn", icon: BookOpen },
   { id: "lab", label: "Try it", icon: FlaskConical },
-  { id: "check", label: "Check", icon: HelpCircle },
+  { id: "check", label: "Challenge", icon: Zap },
   { id: "world", label: "Real world", icon: Globe2 },
 ] as const;
 
@@ -31,7 +32,7 @@ export function SubjectLessonView({ subjectId, lessonId }: { subjectId: string; 
   const { subject, lesson } = found;
   const steps = STEPS.filter((s) => s.id !== "lab" || lesson.lab);
   const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [result, setResult] = useState<ChallengeResult | null>(null);
   const startedAt = useRef(0);
   useEffect(() => {
     startedAt.current = performance.now();
@@ -48,15 +49,15 @@ export function SubjectLessonView({ subjectId, lessonId }: { subjectId: string; 
     setActivity({ id: "lesson", icon: subject.icon, title: lesson.title, detail: `${steps[step].label} · ${step + 1} of ${steps.length}`, progress: step / steps.length, href: `/subjects/${subject.id}/${lesson.id}`, priority: 2 });
   }, [step, steps, justDone, lesson.title, lesson.id, subject.icon, subject.id]);
   useEffect(() => () => clearActivity("lesson"), []);
-  const allAnswered = lesson.check.every((_, i) => answers[i] !== undefined);
-  const right = lesson.check.filter((q, i) => answers[i] === q.answer).length;
+  const allAnswered = result !== null;
 
-  const answer = (i: number, k: number) => {
-    if (answers[i] !== undefined) return;
-    setAnswers((a) => ({ ...a, [i]: k }));
-    const ok = lesson.check[i].answer === k;
-    playSfx(ok ? "correct" : "wrong");
+  const answer = (i: number, ok: boolean) => {
     recordEvidence({ itemId: `${lesson.id}-q${i}`, lessonId: lesson.id, skill: "reading", correct: ok, firstTry: true, hints: 0, seconds: 0, mistake: ok ? undefined : "meaning" });
+  };
+  const challengeDone = (r: ChallengeResult) => {
+    setResult(r);
+    // Stars earn bonus XP once per lesson.
+    if (r.stars) logActivity({ key: `${subjectLessonKey(lesson.id)}-challenge`, title: `${subject.name}: ${lesson.title} challenge`, xp: r.stars * 5, seconds: 0 });
   };
   /** `at` is the click's own timestamp, on the same clock as performance.now(). */
   const finish = (at: number) => {
@@ -128,51 +129,12 @@ export function SubjectLessonView({ subjectId, lessonId }: { subjectId: string; 
               <Lab id={lesson.lab} />
             </div>
           ) : id === "check" ? (
-            <div className="grid gap-5">
-              <h2 className="font-display text-h3 font-[650]">Check your understanding</h2>
-              {lesson.check.map((q, i) => (
-                <div key={q.q} className="grid gap-2">
-                  <p className="font-bold">
-                    {i + 1}. {q.q}
-                  </p>
-                  <div className="grid gap-2">
-                    {q.options.map((o, k) => {
-                      const picked = answers[i] === k;
-                      const shown = answers[i] !== undefined;
-                      return (
-                        <button
-                          key={o}
-                          type="button"
-                          onClick={() => answer(i, k)}
-                          disabled={shown}
-                          className={cn(
-                            "flex items-center gap-2 rounded-xl border-2 px-4 py-3 text-left font-semibold transition-colors",
-                            !shown && "border-line hover:border-line-strong",
-                            shown && k === q.answer && "border-ok bg-ok/12",
-                            shown && picked && k !== q.answer && "border-bad bg-bad/12",
-                            shown && !picked && k !== q.answer && "border-line opacity-60",
-                          )}
-                        >
-                          <span className="flex-1">{o}</span>
-                          {shown && k === q.answer ? <Check className="size-5 text-ok" aria-label="Right answer" /> : null}
-                          {shown && picked && k !== q.answer ? <X className="size-5 text-bad" aria-label="Your answer" /> : null}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {answers[i] !== undefined ? (
-                    <p className="rounded-xl bg-subtle px-3 py-2 text-small">
-                      <span className="font-bold">{answers[i] === q.answer ? "Right. " : "Not quite. "}</span>
-                      {q.why}
-                    </p>
-                  ) : null}
-                </div>
-              ))}
-              {allAnswered ? (
-                <p className="font-display text-h3 font-[700]">
-                  {right} of {lesson.check.length} right
-                </p>
-              ) : null}
+            <div className="grid gap-4">
+              <div>
+                <h2 className="font-display text-h3 font-[650]">Challenge round</h2>
+                <p className="text-small font-semibold text-fg-2">{lesson.check.length} questions, 20 seconds each and three lives. Answers in a row build a combo; three stars for a perfect round. Press 1, 2 or 3 to answer.</p>
+              </div>
+              <ChallengeRound questions={lesson.check} onAnswer={answer} onDone={challengeDone} />
             </div>
           ) : (
             <div className="grid gap-4">

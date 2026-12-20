@@ -736,7 +736,7 @@ function Tile({ p, me, big }: { p: PeerView; me?: boolean; big?: boolean }) {
   const speaking = useSpeaking(p.stream, p.mic);
   const connecting = !me && p.conn !== "connected";
   return (
-    <div className={cn("relative aspect-video overflow-hidden rounded-2xl bg-[#14231c] ring-2 transition-shadow", speaking ? "ring-[#3ddc84] shadow-[0_0_0_4px_rgb(61_220_132/0.25)]" : "ring-transparent", big && "min-h-[38vh]")}>
+    <div className={cn("holo-tile relative aspect-video overflow-hidden rounded-2xl ring-2 transition-shadow", speaking ? "is-speaking ring-[#5ff2ff]" : "ring-transparent", big && "min-h-[38vh]")}>
       <VideoEl stream={p.stream} muted={me} mirror={me && !p.screen} hidden={!showVideo} />
       {!showVideo ? <Avatar name={p.name || "Guest"} big /> : null}
       {connecting ? <p className="absolute inset-x-0 top-3 text-center text-caption font-bold text-white/80">{p.conn === "failed" ? "Couldn't connect" : "Connecting…"}</p> : null}

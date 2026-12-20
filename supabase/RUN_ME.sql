@@ -667,7 +667,7 @@ $$;
 revoke all on function public.verify_credential(uuid) from public;
 grant execute on function public.verify_credential(uuid) to anon, authenticated;
 
--- ===== Campus: private chats, groups and calls (20 Dec 2026) =====
+-- ===== Campus: private chats, groups, calls and files (20 Dec 2026) =====
 -- Campus: private chats, groups and calls between friends, end-to-end encrypted.
 --
 -- The server only ever holds ciphertext. Each account publishes an ECDH P-256 public key; a chat between two
@@ -788,7 +788,7 @@ create table if not exists public.chat_messages (
   id uuid primary key default gen_random_uuid(),
   room text not null check (char_length(room) <= 120),
   sender uuid not null default auth.uid() references auth.users on delete cascade,
-  kind text not null default 'text' check (kind in ('text', 'call', 'meeting')),
+  kind text not null default 'text' check (kind in ('text', 'call', 'meeting', 'file')),
   iv text not null check (char_length(iv) <= 40),
   body text not null check (char_length(body) <= 24000),
   created_at timestamptz not null default now()
@@ -810,3 +810,83 @@ begin
     alter publication supabase_realtime add table public.chat_messages;
   end if;
 end $$;
+
+-- Photos, videos, files and folders sent in chats: encrypted on the sender's device with the room's key before
+-- upload, so the stored files are unreadable to the server too. Only people in the room can read or add files.
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('campus-files', 'campus-files', false, 26214400)
+on conflict (id) do nothing;
+drop policy if exists "campus files: read in my rooms" on storage.objects;
+create policy "campus files: read in my rooms" on storage.objects for select to authenticated
+  using (bucket_id = 'campus-files' and public.in_chat_room(replace(split_part(name, '/', 1), '_', ':')));
+drop policy if exists "campus files: add in my rooms" on storage.objects;
+create policy "campus files: add in my rooms" on storage.objects for insert to authenticated
+  with check (bucket_id = 'campus-files' and public.in_chat_room(replace(split_part(name, '/', 1), '_', ':')));
+drop policy if exists "campus files: delete own" on storage.objects;
+create policy "campus files: delete own" on storage.objects for delete to authenticated
+  using (bucket_id = 'campus-files' and owner_id = auth.uid()::text);
+
+-- Reports: anyone in a room can report a message that breaks the Campus rules. Only owners can read reports.
+-- (Messages are end-to-end encrypted, so a report includes the text the reporter saw, by their choice.)
+create table if not exists public.chat_reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter uuid not null default auth.uid() references auth.users on delete cascade,
+  message_id uuid,
+  room text not null check (char_length(room) <= 120),
+  reason text not null check (reason in ('adult', 'violence', 'bullying', 'spam', 'other')),
+  shown_text text check (char_length(shown_text) <= 4000),
+  created_at timestamptz not null default now()
+);
+alter table public.chat_reports enable row level security;
+drop policy if exists "reports: send" on public.chat_reports;
+create policy "reports: send" on public.chat_reports for insert to authenticated with check (reporter = auth.uid() and public.in_chat_room(room));
+drop policy if exists "reports: owners read" on public.chat_reports;
+create policy "reports: owners read" on public.chat_reports for select to authenticated
+  using (exists (select 1 from public.app_owners where email = lower(auth.jwt() ->> 'email')));
+
+-- ===== Wisdawn numbers (21 Dec 2026) =====
+-- Wisdawn numbers: besides the Wisdawn ID name (letters only, e.g. amira.silverlark), every account gets a
+-- unique 10-digit Wisdawn number (digits only). Friends can be found by either, exactly; names can't be browsed.
+alter table public.profiles add column if not exists wis_number bigint unique check (wis_number between 1000000000 and 9999999999);
+
+create or replace function public.give_wis_number()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  n bigint;
+begin
+  -- A number, once given, never changes.
+  if tg_op = 'UPDATE' and old.wis_number is not null then
+    new.wis_number := old.wis_number;
+    return new;
+  end if;
+  if new.wis_number is not null and tg_op = 'INSERT' then
+    new.wis_number := null;
+  end if;
+  loop
+    n := 1000000000 + floor(random() * 8999999999)::bigint;
+    exit when not exists (select 1 from public.profiles where wis_number = n);
+  end loop;
+  new.wis_number := n;
+  return new;
+end;
+$$;
+drop trigger if exists profiles_wis_number on public.profiles;
+create trigger profiles_wis_number before insert or update on public.profiles for each row execute function public.give_wis_number();
+update public.profiles set wis_number = null where wis_number is null;
+
+-- Find people by their exact Wisdawn ID name, or their exact Wisdawn number.
+drop function if exists public.find_people(text);
+create or replace function public.find_people(q text)
+returns table (id uuid, handle text, display_name text, look jsonb, level text, country text, wis_number bigint)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.handle, p.display_name, p.look, p.level, p.country, p.wis_number
+  from public.profiles p
+  where p.discoverable and p.handle is not null and p.id <> coalesce(auth.uid(), '00000000-0000-0000-0000-000000000000'::uuid)
+    and (
+      p.handle = lower(trim(leading '@' from trim(q)))
+      or (regexp_replace(q, '\s', '', 'g') ~ '^\d{10}$' and p.wis_number = regexp_replace(q, '\s', '', 'g')::bigint)
+    )
+  limit 5;
+$$;
+revoke all on function public.find_people(text) from public, anon;
+grant execute on function public.find_people(text) to authenticated;

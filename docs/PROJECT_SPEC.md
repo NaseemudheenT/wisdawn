@@ -108,3 +108,8 @@ Sample or not connected (labelled in the UI):
 - Side menu order: Home, Learn, Courses, Campus, Practice, Reels, Library, Wis AI.
 - Setup has no optional steps; the avatar follows the chosen gender; the account card is shown at the end of setup.
 - Courses now include Mathematics, Physics, Chemistry, History, Study skills and Public speaking.
+
+## Update 21 Dec 2026 (round 3)
+- Ecosystem apps inside Wisdawn: WisMessage, WisMeeting, WisWatch, WisMusic.
+- Identity: Wisdawn ID name (letters only) and Wisdawn number (10 digits); the account card is the pass for adding friends.
+- Focus modes, Mac-style Settings, pen tray, Campus Notes, timetable import, revision plan, challenge rounds, seven course categories, 20 live courses.

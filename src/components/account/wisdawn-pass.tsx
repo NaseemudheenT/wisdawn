@@ -329,19 +329,21 @@ export function WisdawnPass({ data, className }: { data: PassData; className?: s
 export function passSerial(id: string) {
   let h = 2166136261;
   for (const ch of id || "wisdawn") h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
-  const d = String(h).padStart(10, "0") + String(Math.imul(h, 2654435761) >>> 0).padStart(10, "0");
-  return `WD ${d.slice(0, 4)} ${d.slice(4, 8)} ${d.slice(8, 12)}`;
+  // Digits only, like the Wisdawn number the cloud gives (10 digits, never starting with 0).
+  const d = String(1000000000 + (Math.imul(h, 2654435761) >>> 0) % 9000000000).padStart(10, "1");
+  return `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6, 10)}`;
 }
 
 /** The Pass for whoever is signed in on this device. */
 export function passFor(
   s: { profile?: { name: string; look?: AvatarLook; joined: string; country?: string } | null },
-  extra: { handle?: string; accountId: string; origin: string },
+  extra: { handle?: string; accountId: string; origin: string; number?: number | null },
 ): PassData {
   const p = s.profile!;
   const [y, m] = p.joined.split("-").map(Number);
   const since = new Date(y, (m || 1) - 1, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
-  const serial = passSerial(extra.accountId);
+  // The cloud's Wisdawn number when the account has one (it's what friends search for); a device number before that.
+  const serial = extra.number ? String(extra.number).replace(/^(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3") : passSerial(extra.accountId);
   // Kept short so the QR code stays easy to scan.
   const q = new URLSearchParams({ n: p.name, s: since, id: serial.replace(/ /g, "") });
   if (extra.handle) q.set("h", extra.handle);

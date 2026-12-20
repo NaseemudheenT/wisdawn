@@ -30,7 +30,7 @@ export function SharedPass() {
     handle,
     country: q.get("c")?.slice(0, 60) || undefined,
     since: (q.get("s") ?? "").slice(0, 30),
-    serial: id.length >= 12 ? `${id.slice(0, 2)} ${id.slice(2, 6)} ${id.slice(6, 10)} ${id.slice(10, 14)}` : id,
+    serial: /^\d{10}$/.test(id) ? `${id.slice(0, 3)} ${id.slice(3, 6)} ${id.slice(6)}` : id.replace(/\D/g, ""),
     link: href || "https://wisdawn.app/card",
   };
   return (

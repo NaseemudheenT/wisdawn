@@ -4,7 +4,8 @@ import { useAudioOutputs } from "@/lib/audio-devices";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { useActivities } from "@/lib/live-activity";
+import { clearActivity, useActivities } from "@/lib/live-activity";
+import { Phone, PhoneOff } from "lucide-react";
 import { useActiveCourse } from "@/lib/active-course";
 import { courseNext } from "@/lib/course-next";
 import { CreditIcon, StreakIcon } from "@/components/art/symbols";
@@ -92,6 +93,12 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
   const lit = s ? studiedToday(s) : false;
   const course = useActiveCourse();
   const live = useActivities();
+  const ringing = live.some((x) => x.id === "call-in");
+  useEffect(() => {
+    if (!ringing) return;
+    const t = window.setTimeout(() => setOpen(true), 0);
+    return () => window.clearTimeout(t);
+  }, [ringing]);
   // What's next in the course the learner is in now (English uses its lesson path).
   const next = useMemo(() => {
     if (!s) return null;
@@ -309,6 +316,21 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
               <ul className="mt-3 grid gap-2" aria-label="Happening now">
                 {live.map((a) => (
                   <li key={a.id}>
+                    {a.id === "call-in" ? (
+                      <div className="flex items-center gap-3 rounded-2xl bg-white/10 px-3.5 py-2.5 ring-1 ring-white/12">
+                        <Glyph e={a.icon} size={20} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-small font-bold">{a.title}</span>
+                          <span className="block truncate text-[11.5px] text-white/65">WisMessage</span>
+                        </span>
+                        <button type="button" onClick={() => clearActivity("call-in")} className="grid size-10 place-items-center rounded-full bg-[#ff3b30] text-white" aria-label="Decline">
+                          <PhoneOff className="size-[18px]" aria-hidden />
+                        </button>
+                        <Link href={a.href ?? "#"} onClick={() => { clearActivity("call-in"); setOpen(false); }} className="grid size-10 place-items-center rounded-full bg-[#34c759] text-white" aria-label="Answer">
+                          <Phone className="size-[18px]" aria-hidden />
+                        </Link>
+                      </div>
+                    ) : (
                     <Link href={a.href ?? "#"} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-2xl bg-white/10 px-3.5 py-2.5 text-small font-bold ring-1 ring-white/12 hover:bg-white/15">
                       <Glyph e={a.icon} size={18} />
                       <span className="min-w-0 flex-1">
@@ -322,6 +344,7 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
                       </span>
                       <span aria-hidden>›</span>
                     </Link>
+                    )}
                   </li>
                 ))}
               </ul>

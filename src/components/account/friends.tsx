@@ -59,7 +59,8 @@ export function FriendsPanel() {
   const [asked, setAsked] = useState<Set<string>>(new Set());
   const [findable, setFindable] = useState(() => (typeof window === "undefined" ? true : localStorage.getItem(FIND_KEY) !== "0"));
   const published = useRef(false);
-  const signedIn = Boolean(cloud.email);
+  // Passkey and Face ID accounts have no email: being signed in is having a cloud account id.
+  const signedIn = Boolean(cloud.id);
 
   const refresh = () =>
     myFriends()
@@ -83,9 +84,15 @@ export function FriendsPanel() {
     const term = q.trim();
     if (term.length < 3) return;
     const t = window.setTimeout(() => {
-      findPeople(term)
+      // People are added only from their account card: its scan code, or the exact Wisdawn ID printed on it.
+      // Names can't be searched, so nobody can be found by browsing.
+      const id = term.replace(/^@/, "").toLowerCase();
+      const digits = term.replace(/\s/g, "");
+      const isNumber = /^\d{10}$/.test(digits);
+      if (!isNumber && /\d/.test(term)) return;
+      findPeople(isNumber ? digits : id)
         .then((r) => {
-          setFound(r);
+          setFound(r.filter((p) => (isNumber ? String(p.wis_number) === digits : p.handle === id)));
           setError("");
         })
         .catch((e) => setError(say(e)));
@@ -123,14 +130,14 @@ export function FriendsPanel() {
           onClose={() => setScan(false)}
           onResult={(text) => {
             setScan(false);
-            if (!handleFromPass(text)) return setError("That isn't a Wisdawn ID card.");
+            if (!handleFromPass(text)) return setError("That isn't a Wisdawn account card.");
             const u = new URL(text);
             router.push(`/card${u.search}`);
           }}
         />
       ) : null}
       <label className="relative block">
-        <span className="sr-only">Find people by Wisdawn ID or name</span>
+        <span className="sr-only">Their Wisdawn ID name or Wisdawn number</span>
         <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden />
         <input
           value={q}
@@ -138,7 +145,7 @@ export function FriendsPanel() {
             setQ(e.target.value);
             if (e.target.value.trim().length < 3) setFound(null);
           }}
-          placeholder="Wisdawn ID or name, like @amira.silverlark"
+          placeholder="Their Wisdawn ID (@amira.silverlark) or 10-digit number"
           className="h-11 w-full rounded-full border border-line bg-subtle pl-10 pr-4 font-semibold outline-none focus:ring-4 focus:ring-ink/20"
           autoComplete="off"
         />
@@ -162,7 +169,7 @@ export function FriendsPanel() {
             ))}
           </ul>
         ) : (
-          <p className="text-small text-fg-2">Nobody found. Check the Wisdawn ID and try again.</p>
+          <p className="text-small text-fg-2">No account has that exact Wisdawn ID or number. Check it on their card, or scan the card.</p>
         )
       ) : null}
 
@@ -225,7 +232,7 @@ export function AddFromPass({ handle, name }: { handle: string; name: string }) 
   const [state, setState] = useState<"idle" | "busy" | "done" | "self">("idle");
   const [error, setError] = useState("");
   if (!cloud.configured) return null;
-  if (!cloud.email)
+  if (!cloud.id)
     return (
       <Link href="/settings#account" className="liquid-btn liquid-clear inline-flex h-11 items-center gap-2 rounded-full px-5 font-bold">
         <UserPlus className="size-4" aria-hidden /> Sign in to add {name}

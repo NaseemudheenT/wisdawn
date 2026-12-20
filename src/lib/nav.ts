@@ -35,6 +35,7 @@ import {
   AudioLines,
   Waves,
   University,
+  Video,
   CalendarDays,
 } from "lucide-react";
 
@@ -53,7 +54,7 @@ export const primaryNav: NavItem[] = [
   { href: "/learn", label: "Learn", icon: MapIcon },
   { href: "/courses", label: "Courses", icon: Telescope },
   { href: "/campus", label: "Campus", icon: University },
-  { href: "/reels", label: "Reels", icon: Clapperboard },
+  { href: "/reels", label: "WisWatch", icon: Clapperboard },
 ];
 
 /**
@@ -67,7 +68,7 @@ export const sidebarNav: NavItem[] = [
   { href: "/courses", label: "Courses", icon: Telescope },
   { href: "/campus", label: "Campus", icon: University },
   { href: "/practice", label: "Practice", icon: Dumbbell },
-  { href: "/reels", label: "Reels", icon: Clapperboard },
+  { href: "/reels", label: "WisWatch", icon: Clapperboard },
   { href: "/books", label: "Library", icon: Library },
   { href: "/wis", label: "Wis AI", icon: AudioLines },
 ];
@@ -102,7 +103,8 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
     group: "Campus",
     items: [
       { href: "/campus", label: "Campus", icon: University, description: "Your private space: people, desk and plans" },
-      { href: "/campus?tab=people", label: "Chats and calls", icon: Users, description: "Friends, groups, voice and video" },
+      { href: "/campus?tab=people", label: "WisMessage", icon: Users, description: "Encrypted chats, groups, voice and video calls" },
+      { href: "/campus?tab=meetings", label: "WisMeeting", icon: Video, description: "Meetings with video, screen share and invites" },
       { href: "/desk", label: "Study Desk", icon: PenLine, description: "Homework, assignments and projects" },
       { href: "/campus?tab=planner", label: "Planner", icon: CalendarDays, description: "Timetable, exams and reminders" },
       { href: "/classes", label: "Classes", icon: School, description: "Teachers' classes and assignments" },

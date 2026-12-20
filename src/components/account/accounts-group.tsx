@@ -1,11 +1,8 @@
 "use client";
 
-import { AnimatePresence } from "motion/react";
-import { CameraFace } from "./camera-face";
-import { hasCameraFace, removeCameraFace } from "@/lib/face-sign-in";
 import { useEffect, useState } from "react";
-import { Camera, KeyRound, Lock, Plus, ScanFace, Trash2, UserRound, Users } from "lucide-react";
-import { addFaceId, addPasskey, confirmItsYou, createAccount, ensureAccounts, hasLock, lockNow, passkeySupported, removeAccount, removeFaceId, removePasskey, switchAccount, useAccounts } from "@/lib/accounts";
+import { KeyRound, Lock, Plus, ScanFace, ShieldCheck, Trash2, UserRound, Users } from "lucide-react";
+import { addFaceId, addPasskey, confirmItsYou, createAccount, ensureAccounts, hasLock, keyErrorMessage, lockNow, passkeySupported, removeAccount, removeFaceId, removePasskey, switchAccount, useAccounts } from "@/lib/accounts";
 import { useToast } from "@/components/ui/overlays";
 import { FaceIdGlyph, type FaceState } from "./face-id";
 import { cn } from "@/lib/cn";
@@ -27,9 +24,29 @@ export function AccountsGroup() {
     void passkeySupported().then(setSupported);
   }, []);
   const me = list.find((a) => a.id === current);
-  const [camOpen, setCamOpen] = useState(false);
-  const [camSet, setCamOn] = useState<boolean | null>(null);
-  const camOn = camSet ?? (me ? hasCameraFace(me.id) : false);
+  const [check, setCheck] = useState("");
+  /** A real platform-authenticator test: the device's Face ID / Touch ID / Windows Hello prompt, nothing stored. */
+  const runCheck = async () => {
+    setCheck("Look at your device…");
+    try {
+      if (!window.PublicKeyCredential) throw Object.assign(new Error(""), { name: "NotSupportedError" });
+      const ok = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+      if (!ok) return setCheck("This browser reports no Face ID, Touch ID or fingerprint here. Use a passkey instead, or open Wisdawn in Safari or Chrome.");
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          rp: { name: "Wisdawn", id: location.hostname },
+          user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "face-id-check", displayName: "Face ID check" },
+          pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },
+          timeout: 60000,
+        },
+      });
+      setCheck(cred ? "Face ID works on this device. You can turn it on above." : "The device didn't answer. Try again.");
+    } catch (e) {
+      setCheck(keyErrorMessage(e));
+    }
+  };
   const protect = async () => {
     if (!me) return;
     setFace("scanning");
@@ -37,9 +54,9 @@ export function AccountsGroup() {
       await addFaceId(me.id);
       setFace("success");
       toast({ title: "Face ID is on", body: "Wisdawn will ask for your face or fingerprint when it opens on this device.", tone: "ok" });
-    } catch {
+    } catch (e) {
       setFace("error");
-      toast({ title: "Face ID was not turned on", body: "Your device did not confirm. You can try again.", tone: "warn" });
+      toast({ title: "Face ID was not turned on", body: keyErrorMessage(e), tone: "warn" });
     }
   };
   const makeKey = async () => {
@@ -48,8 +65,8 @@ export function AccountsGroup() {
     try {
       await addPasskey(me.id);
       toast({ title: "Passkey saved", body: "Sign in from the login page with “Use a passkey”, on this or another device.", tone: "ok" });
-    } catch {
-      toast({ title: "Passkey not saved", body: "Your device or password manager did not confirm. You can try again.", tone: "warn" });
+    } catch (e) {
+      toast({ title: "Passkey not saved", body: keyErrorMessage(e), tone: "warn" });
     } finally {
       setKeyBusy(false);
     }
@@ -83,49 +100,17 @@ export function AccountsGroup() {
             </button>
           )}
         </div>
-        {/* Camera face sign-in: for devices without Face ID, kept on this device only */}
+        {/* Face ID check: asks the device for a real Face ID / Touch ID prompt and reports exactly what it says. */}
         <div className="ios-row flex items-center gap-4 p-4">
           <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(160deg,#2234b8,#121a5c)] text-white">
-            <Camera className="size-7" aria-hidden />
+            <ShieldCheck className="size-7" aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-bold">Camera face sign-in{camOn ? " is on" : ""}</p>
-            <p className="text-small text-fg-2">
-              Sign in by looking at the camera and blinking. Your face is kept as numbers on this device only; no photo is
-              saved or sent. Device Face ID is stronger where you have it.
-            </p>
+            <p className="font-bold">Check Face ID on this device</p>
+            <p className="text-small text-fg-2" aria-live="polite">{check || "Opens your device's own Face ID or Touch ID once, saves nothing, and tells you whether it works here."}</p>
           </div>
-          {camOn ? (
-            <button
-              type="button"
-              onClick={() => {
-                if (!me) return;
-                removeCameraFace(me.id);
-                setCamOn(false);
-              }}
-              className="h-10 shrink-0 rounded-xl border-2 border-line px-3 text-small font-bold"
-            >
-              Remove
-            </button>
-          ) : (
-            <button type="button" onClick={() => setCamOpen(true)} className="h-10 shrink-0 rounded-xl bg-brand px-3 text-small font-bold text-white">
-              Set up
-            </button>
-          )}
+          <button type="button" onClick={runCheck} className="h-10 shrink-0 rounded-xl border-2 border-line px-3 text-small font-bold">Check</button>
         </div>
-        <AnimatePresence>
-          {camOpen && me ? (
-            <CameraFace
-              mode={{ kind: "enrol", accountId: me.id }}
-              onClose={() => setCamOpen(false)}
-              onDone={() => {
-                setCamOpen(false);
-                setCamOn(true);
-                toast({ title: "Camera face sign-in is on", body: "Next time, look at the camera and blink to sign in.", tone: "ok" });
-              }}
-            />
-          ) : null}
-        </AnimatePresence>
         {/* Passkey: a sign-in key for any device */}
         <div className="ios-row flex items-center gap-4 p-4">
           <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(160deg,#2234b8,#121a5c)] text-white">

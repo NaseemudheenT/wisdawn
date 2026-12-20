@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import {
-  AlarmClock, Apple, BookOpenCheck, FlaskConical, ScrollText, Sigma, Armchair, Atom, Award, Baby, Backpack, Banana, Bed, Bell, BookOpen, Book, Bot, Brain, Briefcase, Brush, Bug, Building2,
+  AlarmClock, Apple, BellOff, CalendarDays, Phone, Video, BookOpenCheck, FlaskConical, ScrollText, Sigma, Armchair, Atom, Award, Baby, Backpack, Banana, Bed, Bell, BookOpen, Book, Bot, Brain, Briefcase, Brush, Bug, Building2,
   Bus, BusFront, Calculator, Camera, Car, Carrot, Castle, Cat, ChefHat, ChessKnight, Circle, CircleDot, Citrus, Clapperboard, Cloud, CloudFog, CloudLightning,
   CloudRain, CloudSun, Code2, Coffee, Coins, Compass, Cookie, Croissant, CupSoda, DoorOpen, Dog, Droplet, Drumstick, Dumbbell, Ear, Egg, EggFried, Eye,
   Feather, Film, Fish, Flag as FlagIcon, Flame, Footprints, Frown, Gamepad2, Gift, Globe2, GraduationCap, Guitar, Hand, Handshake, Headphones, Heart,
@@ -41,7 +41,7 @@ const MAP: Record<string, LucideIcon> = {
   "🤔": Lightbulb, "🤖": Bot, "🤝": Handshake, "🤵": User, "🤿": Waves, "🥚": Egg, "🥛": Milk, "🥣": Soup, "🥤": CupSoda, "🥦": Salad, "🥪": Sandwich,
   "🦁": PawPrint, "🦊": PawPrint, "🦓": PawPrint, "🦵": Footprints, "🦶": Footprints, "🧀": Pizza, "🧃": CupSoda, "🧍": PersonStanding, "🧑": User,
   "🧒": UserRound, "🧔": User, "🧠": Brain, "🧩": Puzzle, "🧭": Compass, "🩺": Stethoscope, "🪐": Orbit, "🪑": Armchair, "🪟": Square, "🫀": HeartPulse,
-  "🏆": Trophy, "🎯": Target, "⚡": Zap, "💡": Lightbulb, "🔭": Telescope, "⚛": Atom, "🐢": Turtle, "🚢": Ship, "⛰": Mountain, "🎂": Cake, "🥕": Carrot,
+  "📅": CalendarDays, "📞": Phone, "📹": Video, "👤": User, "🔕": BellOff, "🏆": Trophy, "🎯": Target, "⚡": Zap, "💡": Lightbulb, "🔭": Telescope, "⚛": Atom, "🐢": Turtle, "🚢": Ship, "⛰": Mountain, "🎂": Cake, "🥕": Carrot,
   "🧮": Calculator, "🪶": Feather, "🛡": Shield, "🏆️": Award, "🎭": Theater,
 };
 /** The colour each coloured-dot emoji stood for. */
@@ -216,7 +216,7 @@ export function RichText({ text, size = "1.05em" }: { text: string; size?: strin
 const COURSE_ICON: Record<string, LucideIcon> = {
   chess: ChessKnight, coding: Code2, money: Coins, business: Briefcase, technology: Bot, space: Orbit, oceans: Waves, body: HeartPulse,
   climate: Leaf, civics: Landmark, thinking: Brain, maths: Sigma, physics: Atom, chemistry: FlaskConical, history: ScrollText,
-  study: BookOpenCheck, speaking: Mic,
+  study: BookOpenCheck, speaking: Mic, biology: Sprout, geography: Compass, economics: TrendingUp, art: Palette,
 };
 const COURSE_FLAG: Record<string, string> = { english: "GB", french: "FR", spanish: "ES" };
 
@@ -226,8 +226,26 @@ export function CourseIcon({ id, size = 22, tile = true, className }: { id: stri
   const Icon = COURSE_ICON[id] ?? BookOpen;
   if (!tile) return <Icon className={className} style={{ width: size, height: size }} aria-hidden />;
   return (
-    <span className={cn("inline-grid shrink-0 place-items-center rounded-[28%] bg-[linear-gradient(160deg,#2234b8,#121a5c)] text-white", className)} style={{ width: size * 1.25, height: size * 1.25 }} aria-hidden>
+    <span className={cn("glass-icon inline-grid", className)} style={{ width: size * 1.25, height: size * 1.25, ["--h" as string]: hueOf(id) } as React.CSSProperties} aria-hidden>
       <Icon style={{ width: size * 0.72, height: size * 0.72 }} strokeWidth={2.1} />
+    </span>
+  );
+}
+
+/** A soft, stable hue (0–359) for a name, so each icon keeps its own light colour everywhere. */
+export function hueOf(name: string) {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  // Keep to the clear, friendly part of the wheel (skip muddy yellow-greens).
+  return h > 60 && h < 100 ? h + 90 : h;
+}
+
+/** A light glass icon tile: soft colour, bright rim, inner highlight. */
+export function GlassIcon({ icon: Icon, hue, size = 32, name }: { icon: React.ComponentType<{ className?: string; strokeWidth?: number; style?: React.CSSProperties }>; hue?: number; size?: number; name?: string }) {
+  const h = hue ?? hueOf(name ?? (Icon as { displayName?: string }).displayName ?? "wisdawn");
+  return (
+    <span className="glass-icon" style={{ width: size, height: size, ["--h" as string]: h } as React.CSSProperties} aria-hidden>
+      <Icon strokeWidth={2.2} style={{ width: size * 0.54, height: size * 0.54 }} />
     </span>
   );
 }

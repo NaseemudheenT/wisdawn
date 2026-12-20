@@ -230,7 +230,7 @@ export async function ownerStats() {
 
 /* Friends ------------------------------------------------------------------ */
 
-export type Person = { id: string; handle: string; display_name: string | null; look: unknown; level: string | null; country: string | null };
+export type Person = { id: string; handle: string; display_name: string | null; look: unknown; level: string | null; country: string | null; wis_number?: number | null };
 export type Friend = Person & { status: "pending" | "accepted"; incoming: boolean };
 
 /** What others can see of you: name, avatar, level and country. Never progress or email. */
@@ -251,6 +251,20 @@ export async function findPeople(q: string): Promise<Person[]> {
   if (error) throw new Error(error.message);
   return (data ?? []) as Person[];
 }
+
+/** This account's 10-digit Wisdawn number (given by the cloud), or null before it has one. */
+export async function myWisNumber(): Promise<number | null> {
+  const c = cloud();
+  if (!c) return null;
+  const { data: u } = await c.auth.getUser();
+  if (!u.user) return null;
+  const { data, error } = await c.from("profiles").select("wis_number").eq("id", u.user.id).maybeSingle();
+  if (error) return null;
+  return (data?.wis_number as number | null) ?? null;
+}
+
+/** 1234567890 → "123 456 7890", easy to read out. */
+export const formatWisNumber = (n: number | string) => String(n).replace(/^(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3");
 
 export async function myFriends(): Promise<Friend[]> {
   const { data, error } = await need().rpc("my_friends");

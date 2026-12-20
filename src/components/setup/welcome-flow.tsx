@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, BadgeCheck, Building2, Check, KeyRound, Loader2, Lock, MapPin, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { ageFrom, ageGroupFor } from "@/lib/audience";
-import { COMBOS, courses, FREE_COURSE_LIMIT, ROYAL_COURSE_LIMIT } from "@/lib/courses";
+import { COMBOS, courses, FREE_COURSE_LIMIT, KIND_INFO, ROYAL_COURSE_LIMIT } from "@/lib/courses";
 import { APP_LANGUAGES } from "@/lib/languages";
 import { setAppLanguage } from "@/lib/i18n";
 import { explainThenAsk } from "@/lib/permissions";
@@ -514,7 +514,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
             );
           })}
         </CourseGroup>
-        {([["Languages", "Speak, read and write", courses.filter((c) => c.live && c.kind === "language")], ["Subjects and skills", "Science, money, technology, life and the mind", courses.filter((c) => c.live && c.kind !== "language")]] as const).map(([title, note, list]) => (
+        {KIND_INFO.map((k) => [k.title, k.line, courses.filter((c) => c.live && c.kind === k.kind)] as const).filter(([, , list]) => list.length).map(([title, note, list]) => (
           <CourseGroup key={title} title={title} note={note}>
             {[...list].sort((a, b) => Number(recommended.includes(b.id)) - Number(recommended.includes(a.id))).map((c) => {
               const at = picks.indexOf(c.id);

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { GlassIcon } from "@/components/ui/glyph";
 
 /** Campus building blocks: one panel style, one icon tile, one button style, used by every Campus view. */
 export function Pane({ title, action, children, className, id }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; id?: string }) {
@@ -18,14 +19,10 @@ export function Pane({ title, action, children, className, id }: { title?: React
   );
 }
 
-export function Tile({ icon: Icon, size = 40, className }: { icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; size?: number; className?: string }) {
+export function Tile({ icon, size = 40, className, hue }: { icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; size?: number; className?: string; hue?: number }) {
   return (
-    <span
-      className={cn("grid shrink-0 place-items-center rounded-[12px] bg-[linear-gradient(160deg,#2234b8,#121a5c)] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_6px_16px_-8px_rgb(18_26_92/0.8)]", className)}
-      style={{ width: size, height: size }}
-      aria-hidden
-    >
-      <Icon className="size-[52%]" strokeWidth={2.1} />
+    <span className={className}>
+      <GlassIcon icon={icon} size={size} hue={hue} />
     </span>
   );
 }

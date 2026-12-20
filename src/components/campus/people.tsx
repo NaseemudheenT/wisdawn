@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Lock, MessageCircle, Phone, Plus, Send, ShieldCheck, Trash2, UserPlus, Users, Video } from "lucide-react";
+import { ArrowLeft, Download, File as FileIcon, Flag, Folder, Image as ImageIcon, Loader2, Lock, MessageCircle, Paperclip, Phone, Plus, Send, ShieldCheck, Trash2, UserPlus, Users, Video } from "lucide-react";
 import { PersonAvatar } from "@/components/art/avatar";
 import { Dialog, useToast } from "@/components/ui/overlays";
 import { cloud, myFriends, useCloud, type Friend } from "@/lib/cloud";
-import { createGroup, deleteMessage, dmRoom, ensureChatKey, groupRoom, leaveGroup, loadRoom, myGroups, onMessages, send, type ChatGroup, type ChatMessage, type KeyStatus } from "@/lib/chat";
+import { createGroup, deleteMessage, dmRoom, ensureChatKey, groupRoom, leaveGroup, loadRoom, MAX_FILE, myGroups, onMessages, openFile, reportMessage, send, sendFile, type ChatFile, type ChatGroup, type ChatMessage, type KeyStatus, type ReportReason } from "@/lib/chat";
 import { newRoomCode } from "@/lib/live-room";
 import { cn } from "@/lib/cn";
 import { Btn, Empty, field, Pane, Tile } from "./ui";
@@ -175,7 +175,43 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
   const [msgs, setMsgs] = useState<ChatMessage[] | null>(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const [attach, setAttach] = useState(false);
+  const [upload, setUpload] = useState<string>("");
+  const [rules, setRules] = useState<null | (() => void)>(null);
+  const [reporting, setReporting] = useState<ChatMessage | null>(null);
+  const media = useRef<HTMLInputElement>(null);
+  const files = useRef<HTMLInputElement>(null);
+  const folder = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
+  /** The Campus rules are agreed once before the first photo, video or file. */
+  const withRules = (go: () => void) => {
+    let ok = false;
+    try {
+      ok = localStorage.getItem("wisdawn-campus-rules") === "1";
+    } catch {}
+    if (ok) go();
+    else setRules(() => go);
+  };
+  const sendFiles = async (list: FileList | null) => {
+    if (!list?.length) return;
+    const all = Array.from(list).slice(0, 40);
+    const big = all.find((f) => f.size > MAX_FILE);
+    if (big) toast({ title: "Too large to send", body: `${big.name} is over 24 MB.`, tone: "warn" });
+    const ok = all.filter((f) => f.size <= MAX_FILE);
+    for (let i = 0; i < ok.length; i++) {
+      const f = ok[i];
+      const path = (f as File & { webkitRelativePath?: string }).webkitRelativePath;
+      setUpload(ok.length > 1 ? `Sending ${i + 1} of ${ok.length}…` : `Sending ${f.name}…`);
+      try {
+        await sendFile(thread.room, f, path ? path.split("/").slice(0, -1).join("/") : undefined);
+      } catch (e) {
+        toast({ title: "Not sent", body: e instanceof Error ? e.message : "Try again.", tone: "warn" });
+        break;
+      }
+    }
+    setUpload("");
+    void loadRoom(thread.room).then(setMsgs).catch(() => {});
+  };
   useEffect(() => {
     let alive = true;
     loadRoom(thread.room)
@@ -261,7 +297,9 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
               return (
                 <li key={m.id} className={cn("group flex", mine ? "justify-end" : "justify-start")}>
                   <div className={cn("max-w-[78%] rounded-[20px] px-3.5 py-2", mine ? "rounded-br-md bg-[#1f2fa8] text-white" : "rounded-bl-md bg-subtle", m.locked && "italic opacity-70")}>
-                    {m.kind === "call" && m.call ? (
+                    {m.kind === "file" && m.file ? (
+                      <FileBubble room={thread.room} f={m.file} mine={mine} />
+                    ) : m.kind === "call" && m.call ? (
                       <span className="flex items-center gap-2 font-bold">
                         {m.call.video ? <Video className="size-4" aria-hidden /> : <Phone className="size-4" aria-hidden />}
                         {m.call.video ? "Video call" : "Voice call"}
@@ -278,7 +316,11 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
                         <button type="button" onClick={() => void deleteMessage(m.id).then(() => setMsgs((l) => (l ?? []).filter((x) => x.id !== m.id)))} className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100" aria-label="Delete message">
                           <Trash2 className="size-3" aria-hidden />
                         </button>
-                      ) : null}
+                      ) : (
+                        <button type="button" onClick={() => setReporting(m)} className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100" aria-label="Report this message">
+                          <Flag className="size-3" aria-hidden />
+                        </button>
+                      )}
                     </span>
                   </div>
                 </li>
@@ -290,6 +332,23 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
         )}
         <div ref={end} />
       </div>
+      {upload ? <p className="flex items-center gap-2 border-t border-line px-4 py-2 text-caption font-bold text-fg-2"><Loader2 className="size-3.5 animate-spin" aria-hidden /> {upload}</p> : null}
+      {attach ? (
+        <div className="grid grid-cols-3 gap-2 border-t border-line p-3">
+          {[
+            { label: "Photos and videos", icon: ImageIcon, el: media },
+            { label: "Files", icon: FileIcon, el: files },
+            { label: "Folder", icon: Folder, el: folder },
+          ].map((a) => (
+            <button key={a.label} type="button" onClick={() => withRules(() => { setAttach(false); a.el.current?.click(); })} className="flex flex-col items-center gap-1.5 rounded-2xl bg-subtle/70 p-3 text-caption font-bold hover:bg-muted">
+              <Tile icon={a.icon} size={36} /> {a.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <input ref={media} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { void sendFiles(e.target.files); e.target.value = ""; }} />
+      <input ref={files} type="file" multiple hidden onChange={(e) => { void sendFiles(e.target.files); e.target.value = ""; }} />
+      <input ref={folder} type="file" multiple hidden {...({ webkitdirectory: "" } as Record<string, string>)} onChange={(e) => { void sendFiles(e.target.files); e.target.value = ""; }} />
       <form
         className="flex items-end gap-2 border-t border-line p-3"
         onSubmit={(e) => {
@@ -297,6 +356,9 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
           void submit();
         }}
       >
+        <button type="button" onClick={() => setAttach((v) => !v)} aria-expanded={attach} className={cn("grid size-11 shrink-0 place-items-center rounded-full transition-colors", attach ? "bg-[#1f2fa8] text-white" : "bg-subtle hover:bg-muted")} aria-label="Send a photo, video, file or folder">
+          <Paperclip className="size-5" aria-hidden />
+        </button>
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value.slice(0, 4000))}
@@ -315,7 +377,108 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
           <Send className="size-5" aria-hidden />
         </button>
       </form>
+      <RulesSheet open={rules !== null} onClose={() => setRules(null)} onAgree={() => { try { localStorage.setItem("wisdawn-campus-rules", "1"); } catch {} const go = rules; setRules(null); go?.(); }} />
+      <ReportSheet m={reporting} onClose={() => setReporting(null)} />
     </section>
+  );
+}
+
+const RULES = [
+  "No adult or sexual content of any kind: no photos, videos, drawings or links. It is never allowed, for anyone.",
+  "No violence, gore, weapons, drugs or anything that could hurt someone.",
+  "No bullying, hate, threats or sharing someone's photo without their permission.",
+  "Only share what you have the right to share. Keep it kind, safe and professional.",
+];
+
+function RulesSheet({ open, onClose, onAgree }: { open: boolean; onClose: () => void; onAgree: () => void }) {
+  return (
+    <Dialog open={open} onClose={onClose} title="Campus rules" description="Wisdawn is for learners of every age, all over the world. Before you send photos, videos or files:">
+      <ul className="grid gap-2">
+        {RULES.map((r) => (
+          <li key={r} className="flex items-start gap-2 rounded-2xl bg-subtle/70 p-3 text-small font-semibold"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />{r}</li>
+        ))}
+      </ul>
+      <p className="mt-3 text-caption font-semibold text-fg-3">Anyone can report a message. Breaking these rules can close an account, and illegal content is reported to the authorities.</p>
+      <Btn className="mt-3 w-full" onClick={onAgree}>I agree</Btn>
+    </Dialog>
+  );
+}
+
+function ReportSheet({ m, onClose }: { m: ChatMessage | null; onClose: () => void }) {
+  const { toast } = useToast();
+  const [reason, setReason] = useState<ReportReason>("adult");
+  const [include, setInclude] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const REASONS: [ReportReason, string][] = [["adult", "Adult or sexual content"], ["violence", "Violence or danger"], ["bullying", "Bullying or hate"], ["spam", "Spam or scam"], ["other", "Something else"]];
+  return (
+    <Dialog open={m !== null} onClose={onClose} title="Report this message" description="Reports go to the Wisdawn team. The person isn't told who reported them.">
+      <div className="grid gap-2" role="radiogroup" aria-label="Reason">
+        {REASONS.map(([id, label]) => (
+          <button key={id} type="button" role="radio" aria-checked={reason === id} onClick={() => setReason(id)} className={cn("rounded-2xl border-2 px-4 py-3 text-left text-small font-bold", reason === id ? "border-ink bg-ink-soft" : "border-line")}>{label}</button>
+        ))}
+      </div>
+      <label className="mt-3 flex items-start gap-2 text-small font-semibold"><input type="checkbox" checked={include} onChange={(e) => setInclude(e.target.checked)} className="mt-0.5 size-5 accent-[#1f2fa8]" /> Include what I saw, so the team can check it (messages are encrypted, so this is the only way they can see it).</label>
+      <Btn
+        className="mt-3 w-full"
+        disabled={busy}
+        onClick={async () => {
+          if (!m) return;
+          setBusy(true);
+          try {
+            await reportMessage(m, reason, include);
+            toast({ title: "Reported", body: "Thank you. You can also remove this friend from Add friends.", tone: "ok" });
+            onClose();
+          } catch (e) {
+            toast({ title: "Report not sent", body: e instanceof Error ? e.message : "Try again.", tone: "warn" });
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        Send report
+      </Btn>
+    </Dialog>
+  );
+}
+
+function FileBubble({ room, f, mine }: { room: string; f: ChatFile; mine: boolean }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const visual = /^(image|video)\//.test(f.type);
+  useEffect(() => {
+    if (!visual || f.size > 12 * 1024 * 1024) return;
+    let alive = true;
+    openFile(room, f)
+      .then((u) => alive && setUrl(u))
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [room, f, visual]);
+  const size = f.size > 1048576 ? `${(f.size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(f.size / 1024))} KB`;
+  const download = async () => {
+    try {
+      const u = url ?? (await openFile(room, f));
+      const a = document.createElement("a");
+      a.href = u;
+      a.download = f.name;
+      a.click();
+    } catch {
+      setFailed(true);
+    }
+  };
+  // eslint-disable-next-line @next/next/no-img-element -- a decrypted local image, not a web image
+  if (url && f.type.startsWith("image/")) return <img src={url} alt={f.name} className="max-h-72 max-w-full rounded-2xl object-contain" />;
+  if (url && f.type.startsWith("video/")) return <video src={url} controls playsInline className="max-h-72 max-w-full rounded-2xl" />;
+  return (
+    <button type="button" onClick={() => void download()} className={cn("flex min-w-[200px] items-center gap-3 rounded-2xl p-2 text-left", mine ? "bg-white/15" : "bg-elevated/70")}>
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#1f2fa8] text-white">{f.folder ? <Folder className="size-5" aria-hidden /> : <FileIcon className="size-5" aria-hidden />}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-small font-bold">{f.name}</span>
+        <span className={cn("block truncate text-caption font-semibold", mine ? "text-white/70" : "text-fg-3")}>{failed ? "Couldn't open" : `${f.folder ? `${f.folder} · ` : ""}${size}`}</span>
+      </span>
+      <Download className="size-4 shrink-0" aria-hidden />
+    </button>
   );
 }
 

@@ -23,7 +23,17 @@ export type Scene =
   | "cairo"
   | "rome";
 
-export type CourseKind = "language" | "life" | "science" | "mind";
+/** Course categories, shown separately everywhere: languages, sciences, maths and computing, history and society, life and career skills, mind and strategy, creative arts. */
+export type CourseKind = "language" | "science" | "maths" | "humanities" | "skills" | "mind" | "creative";
+export const KIND_INFO: { kind: CourseKind; title: string; line: string }[] = [
+  { kind: "language", title: "Languages", line: "Speak with people, in the countries where they live." },
+  { kind: "science", title: "Sciences", line: "Physics, chemistry, biology, space, the oceans, the body and the planet, with labs and 3D worlds." },
+  { kind: "maths", title: "Maths and computing", line: "Numbers, code and how computers and AI really work." },
+  { kind: "humanities", title: "History and society", line: "How the world came to be, how it works and where people live." },
+  { kind: "skills", title: "Life and career skills", line: "Money, business, study and speaking, practised on real situations." },
+  { kind: "mind", title: "Mind and strategy", line: "Think clearly and play well." },
+  { kind: "creative", title: "Creative arts", line: "See, draw and design." },
+];
 export type World = "space" | "ocean" | "lab" | "earth" | "business" | "classroom";
 export type CourseEnv = "space" | "ocean";
 
@@ -104,24 +114,28 @@ export const courses: Course[] = [
     scene: "tech",
     places: ["tech", "tokyo"],
     country: "Online",
-    kind: "life",
+    kind: "maths",
   },
   // Real-life courses: each one is taught in the place where it happens.
-  { id: "money", flag: "💰", name: "Money & finance", note: "Budgets, saving, interest and risk", live: true, href: "/subjects/money", scene: "newyork", places: ["newyork"], country: "New York's financial district", kind: "life" },
-  { id: "business", flag: "🚀", name: "Business", note: "Start, price and grow an idea", live: true, href: "/subjects/business", scene: "dubai", places: ["dubai", "arabia", "newyork"], country: "Dubai", kind: "life" },
-  { id: "technology", flag: "🤖", name: "Technology & AI", note: "How computers and AI really work", live: true, href: "/subjects/technology", scene: "tokyo", places: ["tokyo", "tech"], country: "Tokyo", kind: "life" },
+  { id: "money", flag: "💰", name: "Money & finance", note: "Budgets, saving, interest and risk", live: true, href: "/subjects/money", scene: "newyork", places: ["newyork"], country: "New York's financial district", kind: "skills" },
+  { id: "business", flag: "🚀", name: "Business", note: "Start, price and grow an idea", live: true, href: "/subjects/business", scene: "dubai", places: ["dubai", "arabia", "newyork"], country: "Dubai", kind: "skills" },
+  { id: "technology", flag: "🤖", name: "Technology & AI", note: "How computers and AI really work", live: true, href: "/subjects/technology", scene: "tokyo", places: ["tokyo", "tech"], country: "Tokyo", kind: "maths" },
   { id: "space", flag: "🪐", name: "Space", note: "Planets, light and how we explore", live: true, href: "/subjects/space", scene: "tech", world: "space", country: "Space", kind: "science", env: "space" },
   { id: "oceans", flag: "🌊", name: "Oceans", note: "From the reef to the deepest trench", live: true, href: "/subjects/oceans", scene: "sydney", world: "ocean", country: "The deep ocean", kind: "science", env: "ocean" },
   { id: "body", flag: "🫀", name: "Human body & health", note: "How your body keeps you alive", live: true, href: "/subjects/body", scene: "london", places: ["london", "cambridge", "oxford"], country: "London", kind: "science" },
   { id: "climate", flag: "🌍", name: "Climate & Earth", note: "Weather, carbon and our planet", live: true, href: "/subjects/climate", scene: "kochi", places: ["kochi", "sydney"], country: "Kochi, Kerala", kind: "science" },
-  { id: "civics", flag: "🏛️", name: "Life & society", note: "Rights, law and how countries work", live: true, href: "/subjects/civics", scene: "delhi", places: ["delhi", "agra"], country: "India", kind: "life" },
+  { id: "civics", flag: "🏛️", name: "Life & society", note: "Rights, law and how countries work", live: true, href: "/subjects/civics", scene: "delhi", places: ["delhi", "agra"], country: "India", kind: "humanities" },
   { id: "thinking", flag: "🧠", name: "Thinking skills", note: "Logic, decisions and spotting fakes", live: true, href: "/subjects/thinking", scene: "rome", places: ["rome", "cairo"], country: "Rome", kind: "mind" },
-  { id: "maths", flag: "📐", name: "Mathematics", note: "Percentages, ratios and probability", live: true, href: "/subjects/maths", scene: "cambridge", places: ["cambridge", "oxford"], country: "Cambridge", kind: "science" },
+  { id: "maths", flag: "📐", name: "Mathematics", note: "Percentages, ratios and probability", live: true, href: "/subjects/maths", scene: "cambridge", places: ["cambridge", "oxford"], country: "Cambridge", kind: "maths" },
   { id: "physics", flag: "⚛️", name: "Physics", note: "Motion, forces and electricity", live: true, href: "/subjects/physics", scene: "edinburgh", places: ["edinburgh", "cambridge"], country: "Edinburgh", kind: "science" },
   { id: "chemistry", flag: "🔬", name: "Chemistry", note: "Atoms, acids and reactions", live: true, href: "/subjects/chemistry", scene: "paris", places: ["paris", "london"], country: "Paris", kind: "science" },
-  { id: "history", flag: "🗺️", name: "History", note: "Turning points that made our world", live: true, href: "/subjects/history", scene: "rome", places: ["rome", "cairo", "agra", "delhi"], country: "Rome", kind: "life" },
-  { id: "study", flag: "📚", name: "Study skills", note: "Memory, focus and exam strategy", live: true, href: "/subjects/study", scene: "oxford", places: ["oxford", "cambridge"], country: "Oxford", kind: "mind" },
-  { id: "speaking", flag: "🎤", name: "Public speaking", note: "Talks, voice and confidence", live: true, href: "/subjects/speaking", scene: "london", places: ["london", "newyork"], country: "London", kind: "mind" },
+  { id: "history", flag: "🗺️", name: "History", note: "Turning points that made our world", live: true, href: "/subjects/history", scene: "rome", places: ["rome", "cairo", "agra", "delhi"], country: "Rome", kind: "humanities" },
+  { id: "study", flag: "📚", name: "Study skills", note: "Memory, focus and exam strategy", live: true, href: "/subjects/study", scene: "oxford", places: ["oxford", "cambridge"], country: "Oxford", kind: "skills" },
+  { id: "speaking", flag: "🎤", name: "Public speaking", note: "Talks, voice and confidence", live: true, href: "/subjects/speaking", scene: "london", places: ["london", "newyork"], country: "London", kind: "skills" },
+  { id: "biology", flag: "🌱", name: "Biology", note: "Cells, plants and genes", live: true, href: "/subjects/biology", scene: "kochi", places: ["kochi", "sydney"], country: "Kerala's forests", kind: "science" },
+  { id: "geography", flag: "🧭", name: "Geography", note: "Maps, climate and people", live: true, href: "/subjects/geography", scene: "sydney", places: ["sydney", "tokyo", "cairo"], country: "Around the world", kind: "humanities" },
+  { id: "economics", flag: "📈", name: "Economics", note: "Markets, prices and growth", live: true, href: "/subjects/economics", scene: "newyork", places: ["newyork", "dubai"], country: "New York", kind: "humanities" },
+  { id: "art", flag: "🎨", name: "Art and design", note: "Colour, layout and drawing", live: true, href: "/subjects/art", scene: "paris", places: ["paris", "rome"], country: "Paris", kind: "creative" },
 ];
 
 /** The place for a course on a given day: its country's places take turns, one a day. */

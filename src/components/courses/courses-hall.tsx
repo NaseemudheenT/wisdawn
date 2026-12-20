@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { ArrowRight, Check, Plus } from "lucide-react";
-import { courses, type CourseKind } from "@/lib/courses";
+import { courses, KIND_INFO, type CourseKind } from "@/lib/courses";
+import { useState } from "react";
+import { Search } from "lucide-react";
 import { learnHref, switchCourse, useActiveCourse } from "@/lib/active-course";
 import { addCourse, myCourseIds } from "@/lib/my-courses";
 import { useLearner } from "@/lib/learner-store";
@@ -10,12 +12,7 @@ import { subjects } from "@/data/subjects";
 import { cn } from "@/lib/cn";
 import { CourseIcon } from "@/components/ui/glyph";
 
-const GROUPS: { kind: CourseKind; title: string; line: string }[] = [
-  { kind: "language", title: "Languages", line: "Speak with people, in the countries where they live." },
-  { kind: "life", title: "Life and work", line: "Money, business, technology and how society works: practised on real situations." },
-  { kind: "science", title: "Science and our world", line: "Space, the oceans, the body and the planet, with labs and 3D worlds to explore." },
-  { kind: "mind", title: "Mind and strategy", line: "Think clearly and play well." },
-];
+const GROUPS = KIND_INFO;
 
 /**
  * Every Wisdawn course in one place. Choosing a course makes it the active course: the background moves to its
@@ -31,18 +28,32 @@ export function CoursesHall() {
     const all = sub.units.flatMap((u) => u.lessons);
     return { done: all.filter((l) => s.claimed.includes(`act:subject-${l.id}`)).length, total: all.length };
   };
+  const [cat, setCat] = useState<CourseKind | "all">("all");
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const live = courses.filter((c) => c.live);
   return (
     <div className="grid gap-8">
       <section className="glass rounded-3xl p-6 sm:p-8">
-        <p className="text-small font-bold text-ink">Courses</p>
         <h1 className="font-display text-h1 font-[750]">What do you want to get good at?</h1>
         <p className="mt-1 max-w-[62ch] text-lead font-semibold text-fg-2">
-          Every course is practical: you learn an idea, try it in a hands-on lab or a real situation, and use it in your own life. Certificates
-          come automatically as you finish.
+          {live.length} courses. Each one teaches by doing: a short idea, a challenge round, a hands-on lab or real situation, and a project. Certificates come automatically as you finish.
         </p>
+        <label className="relative mt-5 block max-w-md">
+          <span className="sr-only">Find a course</span>
+          <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden />
+          <input value={q} onChange={(e) => setQ(e.target.value.slice(0, 60))} placeholder="Find a course" className="h-11 w-full rounded-full bg-subtle pl-11 pr-4 font-semibold outline-none focus:ring-2 focus:ring-ink/40" />
+        </label>
+        <div role="tablist" aria-label="Categories" className="-mx-1 mt-4 flex gap-1.5 overflow-x-auto px-1 pb-1 scrollbar-none">
+          {[{ kind: "all" as const, title: "All" }, ...GROUPS].filter((g) => g.kind === "all" || live.some((c) => c.kind === g.kind)).map((g) => (
+            <button key={g.kind} type="button" role="tab" aria-selected={cat === g.kind} onClick={() => setCat(g.kind)} className={cn("h-10 shrink-0 rounded-full px-4 text-small font-bold transition-colors", cat === g.kind ? "bg-[#1f2fa8] text-white" : "bg-subtle text-fg-2 hover:text-fg")}>
+              {g.title}
+            </button>
+          ))}
+        </div>
       </section>
-      {GROUPS.map((g) => {
-        const list = courses.filter((c) => c.live && c.kind === g.kind);
+      {GROUPS.filter((g) => cat === "all" || g.kind === cat).map((g) => {
+        const list = live.filter((c) => c.kind === g.kind && (!needle || `${c.name} ${c.note}`.toLowerCase().includes(needle)));
         if (!list.length) return null;
         return (
           <section key={g.kind} className="grid gap-3">

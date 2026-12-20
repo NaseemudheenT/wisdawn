@@ -118,7 +118,7 @@ create table if not exists public.chat_messages (
   id uuid primary key default gen_random_uuid(),
   room text not null check (char_length(room) <= 120),
   sender uuid not null default auth.uid() references auth.users on delete cascade,
-  kind text not null default 'text' check (kind in ('text', 'call', 'meeting')),
+  kind text not null default 'text' check (kind in ('text', 'call', 'meeting', 'file')),
   iv text not null check (char_length(iv) <= 40),
   body text not null check (char_length(body) <= 24000),
   created_at timestamptz not null default now()
@@ -140,3 +140,36 @@ begin
     alter publication supabase_realtime add table public.chat_messages;
   end if;
 end $$;
+
+-- Photos, videos, files and folders sent in chats: encrypted on the sender's device with the room's key before
+-- upload, so the stored files are unreadable to the server too. Only people in the room can read or add files.
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('campus-files', 'campus-files', false, 26214400)
+on conflict (id) do nothing;
+drop policy if exists "campus files: read in my rooms" on storage.objects;
+create policy "campus files: read in my rooms" on storage.objects for select to authenticated
+  using (bucket_id = 'campus-files' and public.in_chat_room(replace(split_part(name, '/', 1), '_', ':')));
+drop policy if exists "campus files: add in my rooms" on storage.objects;
+create policy "campus files: add in my rooms" on storage.objects for insert to authenticated
+  with check (bucket_id = 'campus-files' and public.in_chat_room(replace(split_part(name, '/', 1), '_', ':')));
+drop policy if exists "campus files: delete own" on storage.objects;
+create policy "campus files: delete own" on storage.objects for delete to authenticated
+  using (bucket_id = 'campus-files' and owner_id = auth.uid()::text);
+
+-- Reports: anyone in a room can report a message that breaks the Campus rules. Only owners can read reports.
+-- (Messages are end-to-end encrypted, so a report includes the text the reporter saw, by their choice.)
+create table if not exists public.chat_reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter uuid not null default auth.uid() references auth.users on delete cascade,
+  message_id uuid,
+  room text not null check (char_length(room) <= 120),
+  reason text not null check (reason in ('adult', 'violence', 'bullying', 'spam', 'other')),
+  shown_text text check (char_length(shown_text) <= 4000),
+  created_at timestamptz not null default now()
+);
+alter table public.chat_reports enable row level security;
+drop policy if exists "reports: send" on public.chat_reports;
+create policy "reports: send" on public.chat_reports for insert to authenticated with check (reporter = auth.uid() and public.in_chat_room(room));
+drop policy if exists "reports: owners read" on public.chat_reports;
+create policy "reports: owners read" on public.chat_reports for select to authenticated
+  using (exists (select 1 from public.app_owners where email = lower(auth.jwt() ->> 'email')));

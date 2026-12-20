@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { ArrowRight, ChevronLeft, ChevronRight, Circle, Download, Eraser, FunctionSquare, Highlighter, Minus, PenLine, Plus, Redo2, Square, StickyNote, Trash2, Type, Undo2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
 import { applyOp, hit, type BoardDoc, type BoardOp, type Item } from "@/lib/board/doc";
 import { compile } from "@/lib/board/expr";
 import { cn } from "@/lib/cn";
+import { PenTray } from "./pen-tray";
 
 /**
  * The smart board: pen with real stylus pressure, highlighter, eraser, lines, arrows, boxes, circles, text with
@@ -12,7 +13,7 @@ import { cn } from "@/lib/cn";
  * Undo and redo, pages, export as an image. Works with mouse, touch and stylus (with palm rejection while a pen
  * is in use). The same board is used on its own and, shared, in live classes.
  */
-type Tool = "pen" | "highlighter" | "eraser" | "line" | "arrow" | "rect" | "ellipse" | "text" | "note" | "graph";
+type Tool = "pen" | "mono" | "pencil" | "highlighter" | "eraser" | "line" | "arrow" | "rect" | "ellipse" | "text" | "note" | "graph";
 type Paper = "plain" | "grid" | "lined" | "dots" | "chalk";
 const W = 1600;
 const H = 900;
@@ -62,15 +63,30 @@ function drawItem(g: CanvasRenderingContext2D, it: Item) {
     const p = it.pts;
     g.lineCap = g.lineJoin = "round";
     g.strokeStyle = it.color;
-    g.globalAlpha = it.tool === "highlighter" ? 0.32 : 1;
+    g.globalAlpha = it.tool === "highlighter" ? 0.32 : it.tool === "pencil" ? 0.72 : 1;
     if (p.length === 3) {
       g.fillStyle = it.color;
       g.beginPath();
       g.arc(p[0] * W, p[1] * H, it.w / 2, 0, Math.PI * 2);
       g.fill();
     }
+    // See-through tools (marker, pencil) and the fineliner are drawn as one smooth path, so overlaps don't darken
+    // into beads; the pen keeps its pressure-shaped segments.
+    if (it.tool !== "pen" && p.length > 3) {
+      let avg = 0;
+      for (let i = 2; i < p.length; i += 3) avg += p[i];
+      avg /= p.length / 3;
+      g.lineWidth = it.w * (it.tool === "pencil" ? 0.55 + avg * 0.7 : 1);
+      g.beginPath();
+      g.moveTo(p[0] * W, p[1] * H);
+      for (let i = 3; i < p.length - 3; i += 3) g.quadraticCurveTo(p[i] * W, p[i + 1] * H, ((p[i] + p[i + 3]) / 2) * W, ((p[i + 1] + p[i + 4]) / 2) * H);
+      g.lineTo(p[p.length - 3] * W, p[p.length - 2] * H);
+      g.stroke();
+      g.restore();
+      return;
+    }
     for (let i = 3; i < p.length; i += 3) {
-      const pr = it.tool === "pen" ? 0.35 + p[i + 2] * 1.3 : 1;
+      const pr = it.tool === "pen" ? 0.35 + p[i + 2] * 1.3 : it.tool === "pencil" ? 0.55 + p[i + 2] * 0.7 : 1;
       g.lineWidth = it.w * pr;
       g.beginPath();
       const mx0 = i >= 6 ? (p[i - 6] + p[i - 3]) / 2 : p[i - 3];
@@ -239,7 +255,7 @@ export function SmartBoard({ doc, dispatch, readOnly, className, title }: { doc:
     e.currentTarget.setPointerCapture(e.pointerId);
     active.current = e.pointerId;
     const pr = e.pointerType === "pen" ? e.pressure || 0.5 : 0.5;
-    if (tool === "pen" || tool === "highlighter") setDraft({ k: "stroke", id: uid(), tool, color, w: tool === "highlighter" ? 22 : width, pts: [p.x, p.y, pr] });
+    if (tool === "pen" || tool === "mono" || tool === "pencil" || tool === "highlighter") setDraft({ k: "stroke", id: uid(), tool, color, w: tool === "highlighter" ? 22 : tool === "pencil" ? Math.max(2, width * 0.8) : width, pts: [p.x, p.y, pr] });
     else if (tool === "eraser") erase(p.x, p.y);
     else if (tool === "graph") setDraft({ k: "shape", id: uid(), shape: "rect", color: "#8e4ec6", w: 2, x1: p.x, y1: p.y, x2: p.x, y2: p.y });
     else setDraft({ k: "shape", id: uid(), shape: tool, color, w: width, x1: p.x, y1: p.y, x2: p.x, y2: p.y });
@@ -321,38 +337,11 @@ export function SmartBoard({ doc, dispatch, readOnly, className, title }: { doc:
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const T = ({ id, icon: Icon, label }: { id: Tool; icon: typeof PenLine; label: string }) => (
-    <button type="button" aria-label={label} title={label} aria-pressed={tool === id} onClick={() => setTool(id)} className={cn("grid size-10 place-items-center rounded-xl", tool === id ? "bg-ink text-white" : "hover:bg-subtle")}>
-      <Icon className="size-5" aria-hidden />
-    </button>
-  );
 
   return (
     <div className={cn("grid gap-2", className)}>
       {!readOnly ? (
-        <div className="glass flex flex-wrap items-center gap-1 rounded-2xl p-1.5" role="toolbar" aria-label="Board tools">
-          {T({ id: "pen", icon: PenLine, label: "Pen" })}
-          {T({ id: "highlighter", icon: Highlighter, label: "Highlighter" })}
-          {T({ id: "eraser", icon: Eraser, label: "Eraser" })}
-          <span className="mx-1 h-6 w-px bg-line" aria-hidden />
-          {T({ id: "line", icon: Minus, label: "Line" })}
-          {T({ id: "arrow", icon: ArrowRight, label: "Arrow" })}
-          {T({ id: "rect", icon: Square, label: "Box" })}
-          {T({ id: "ellipse", icon: Circle, label: "Circle" })}
-          {T({ id: "text", icon: Type, label: "Text" })}
-          {T({ id: "note", icon: StickyNote, label: "Sticky note" })}
-          {T({ id: "graph", icon: FunctionSquare, label: "Graph of a function" })}
-          <span className="mx-1 h-6 w-px bg-line" aria-hidden />
-          {inks.map((c) => (
-            <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={color === c} onClick={() => setColor(c)} className={cn("size-7 rounded-full border-2", color === c ? "border-ink" : "border-transparent")} style={{ background: c }} />
-          ))}
-          <select value={width} onChange={(e) => setWidth(Number(e.target.value))} aria-label="Pen size" className="h-9 rounded-xl bg-subtle px-2 text-small font-bold">
-            {[2, 4, 7, 12].map((w) => (
-              <option key={w} value={w}>
-                {w === 2 ? "Fine" : w === 4 ? "Medium" : w === 7 ? "Bold" : "Marker"}
-              </option>
-            ))}
-          </select>
+        <div className="glass flex flex-wrap items-center gap-1 rounded-2xl p-1.5" role="toolbar" aria-label="Page">
           <select
             value={paper}
             onChange={(e) => {
@@ -394,6 +383,13 @@ export function SmartBoard({ doc, dispatch, readOnly, className, title }: { doc:
           aria-label={`${title ?? "Smart board"}, page ${pg + 1} of ${doc.pages.length}. ${items?.length ?? 0} items.`}
           role="img"
         />
+        {!readOnly ? (
+          <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
+            <div className="pointer-events-auto">
+              <PenTray tool={tool} color={color} width={width} inks={inks} onTool={(t) => setTool(t)} onColor={setColor} onWidth={setWidth} />
+            </div>
+          </div>
+        ) : null}
         {typing ? (
           <div className="absolute z-10 grid w-[min(360px,80%)] gap-1.5 rounded-2xl bg-surface p-2 shadow-xl ring-1 ring-line" style={{ left: `${Math.min(typing.x, 0.7) * 100}%`, top: `${Math.min(typing.y, 0.75) * 100}%` }}>
             {typing.k === "graph" ? <p className="text-caption font-bold text-fg-2">Function of x, e.g. y = x² − 2x or y = 3sin(x)</p> : null}

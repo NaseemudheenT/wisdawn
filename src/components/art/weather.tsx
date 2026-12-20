@@ -10,7 +10,7 @@ import { useEffect, useRef } from "react";
  * and draws nothing with Reduce motion.
  */
 
-type Drop = { x: number; y: number; len: number; v: number; o: number };
+type Drop = { x: number; y: number; len: number; v: number; o: number; z: number; k: number; lw: number };
 type Flake = { x: number; y: number; r: number; v: number; phase: number; sway: number; o: number };
 type Splash = { x: number; y: number; t: number };
 type Leaf = { x: number; y: number; r: number; v: number; spin: number; a: number; c: string; sway: number; phase: number };
@@ -30,6 +30,7 @@ export function WeatherCanvas() {
     let raf = 0;
     let last = performance.now();
     let drops: Drop[] = [];
+    let rainT = 0;
     let flakes: Flake[] = [];
     let leaves: Leaf[] = [];
     const splashes: Splash[] = [];
@@ -42,8 +43,13 @@ export function WeatherCanvas() {
       w = canvas.width = window.innerWidth;
       h = canvas.height = window.innerHeight;
     };
+    // Rain in depth: far drops are short, thin, faint and slow; near drops long, bright and fast. Each falls at
+    // its own slightly different angle, and gusts of wind swing them together, so nothing moves in lockstep.
     const makeRain = (n: number) =>
-      Array.from({ length: n }, () => ({ x: Math.random() * (w + 200) - 100, y: Math.random() * h, len: 12 + Math.random() * 16, v: 950 + Math.random() * 500, o: 0.25 + Math.random() * 0.35 }));
+      Array.from({ length: n }, () => {
+        const z = Math.random() ** 1.6;
+        return { x: Math.random() * (w + 200) - 100, y: Math.random() * h, z, len: 7 + z * 28, v: 520 + z * 980 + Math.random() * 120, o: 0.1 + z * 0.5, k: 0.8 + Math.random() * 0.4, lw: 0.6 + z * 1.3 };
+      });
     const makeSnow = (n: number) =>
       Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 0.8 + Math.random() * 2.6, v: 22 + Math.random() * 46, phase: Math.random() * Math.PI * 2, sway: 10 + Math.random() * 26, o: 0.55 + Math.random() * 0.45 }));
 
@@ -94,13 +100,16 @@ export function WeatherCanvas() {
       const night = root.classList.contains("dark");
 
       if (drops.length) {
-        const wind = (mode.startsWith("storm") ? 0.32 : 0.18) * windK;
+        rainT += dt;
+        const gust = 1 + 0.28 * Math.sin(rainT * 0.6) + 0.12 * Math.sin(rainT * 2.1 + 1.3);
+        const wind = (mode.startsWith("storm") ? 0.32 : 0.16) * windK * gust;
         ctx.strokeStyle = night ? "rgb(170 190 255)" : "rgb(196 212 238)";
-        ctx.lineWidth = 1.1;
         ctx.lineCap = "round";
         for (const d of drops) {
+          const dw = wind * d.k;
           d.y += d.v * dt;
-          d.x += d.v * wind * dt;
+          d.x += d.v * dw * dt;
+          ctx.lineWidth = d.lw;
           if (d.y > h) {
             if (Math.random() < 0.25) splashes.push({ x: d.x, y: h - 4 - Math.random() * h * 0.06, t: 0 });
             d.y = -d.len;
@@ -109,7 +118,7 @@ export function WeatherCanvas() {
           ctx.globalAlpha = d.o;
           ctx.beginPath();
           ctx.moveTo(d.x, d.y);
-          ctx.lineTo(d.x - d.len * wind, d.y - d.len);
+          ctx.lineTo(d.x - d.len * dw, d.y - d.len);
           ctx.stroke();
         }
         ctx.lineWidth = 1;

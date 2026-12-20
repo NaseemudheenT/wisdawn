@@ -20,7 +20,8 @@ const b64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uin
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const ECDH = { name: "ECDH", namedCurve: "P-256" } as const;
 
-export type ChatMessage = { id: string; room: string; sender: string; kind: "text" | "call" | "meeting"; created_at: string; text: string; call?: { room: string; video: boolean }; locked?: boolean };
+export type ChatFile = { path: string; name: string; type: string; size: number; iv: string; folder?: string };
+export type ChatMessage = { id: string; room: string; sender: string; kind: "text" | "call" | "meeting" | "file"; created_at: string; text: string; call?: { room: string; video: boolean }; file?: ChatFile; locked?: boolean };
 export type ChatGroup = { id: string; name: string; created_by: string };
 
 export const dmRoom = (a: string, b: string) => `dm:${[a, b].sort().join(":")}`;
@@ -125,8 +126,8 @@ async function open(uid: string, r: Row): Promise<ChatMessage> {
   try {
     const key = await roomKey(uid, r.room);
     const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(r.iv) }, key, unb64(r.body));
-    const p = JSON.parse(new TextDecoder().decode(pt)) as { t?: string; call?: { room: string; video: boolean } };
-    return { id: r.id, room: r.room, sender: r.sender, kind: r.kind, created_at: r.created_at, text: (p.t ?? "").slice(0, 4000), call: p.call };
+    const p = JSON.parse(new TextDecoder().decode(pt)) as { t?: string; call?: { room: string; video: boolean }; file?: ChatFile };
+    return { id: r.id, room: r.room, sender: r.sender, kind: r.kind, created_at: r.created_at, text: (p.t ?? "").slice(0, 4000), call: p.call, file: p.file };
   } catch {
     return { id: r.id, room: r.room, sender: r.sender, kind: r.kind, created_at: r.created_at, text: "Locked message: it was sent to another device's key.", locked: true };
   }
@@ -147,6 +148,48 @@ export async function send(room: string, text: string, kind: ChatMessage["kind"]
   const sealed = await seal(await roomKey(uid, room), { t, call });
   const { error } = await need().from("chat_messages").insert({ room, sender: uid, kind, ...sealed });
   if (error) throw new Error(/row-level|policy/i.test(error.message) ? "You can only message accepted friends (and young learners only other young learners)." : error.message);
+}
+
+/** The largest file Campus sends (after encryption it is a little bigger). */
+export const MAX_FILE = 24 * 1024 * 1024;
+const BUCKET = "campus-files";
+const folderOf = (room: string) => room.replace(/:/g, "_");
+
+/** Sends a photo, video or any file: encrypted here with the room's key, then uploaded; only the room can open it. */
+export async function sendFile(room: string, file: File, folder?: string) {
+  if (file.size > MAX_FILE) throw new Error(`${file.name} is larger than 24 MB.`);
+  const uid = await me();
+  const key = await roomKey(uid, room);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, await file.arrayBuffer());
+  const path = `${folderOf(room)}/${crypto.randomUUID()}`;
+  const { error } = await need().storage.from(BUCKET).upload(path, new Blob([ct], { type: "application/octet-stream" }), { contentType: "application/octet-stream", upsert: false });
+  if (error) throw new Error(/bucket|not found/i.test(error.message) ? "File sharing is being switched on. Try again soon." : error.message);
+  const meta: ChatFile = { path, name: file.name.slice(0, 160), type: file.type || "application/octet-stream", size: file.size, iv: b64(iv), folder: folder?.slice(0, 160) };
+  const sealed = await seal(key, { t: "", file: meta });
+  const { error: e2 } = await need().from("chat_messages").insert({ room, sender: uid, kind: "file", ...sealed });
+  if (e2) throw new Error(e2.message);
+}
+
+const fileCache = new Map<string, string>();
+/** Downloads and decrypts a file from a chat; returns a local address for showing or saving it. */
+export async function openFile(room: string, f: ChatFile): Promise<string> {
+  const hit = fileCache.get(f.path);
+  if (hit) return hit;
+  const uid = await me();
+  const { data, error } = await need().storage.from(BUCKET).download(f.path);
+  if (error || !data) throw new Error("The file couldn't be downloaded.");
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(f.iv) }, await roomKey(uid, room), await data.arrayBuffer());
+  const url = URL.createObjectURL(new Blob([pt], { type: f.type }));
+  fileCache.set(f.path, url);
+  return url;
+}
+
+export type ReportReason = "adult" | "violence" | "bullying" | "spam" | "other";
+/** Reports a message that breaks the Campus rules. The text you saw goes with it only if you choose. */
+export async function reportMessage(m: ChatMessage, reason: ReportReason, includeText: boolean) {
+  const { error } = await need().from("chat_reports").insert({ message_id: m.id, room: m.room, reason, shown_text: includeText ? (m.file ? `[file] ${m.file.name}` : m.text).slice(0, 4000) : null });
+  if (error) throw new Error(error.message);
 }
 
 export async function deleteMessage(id: string) {

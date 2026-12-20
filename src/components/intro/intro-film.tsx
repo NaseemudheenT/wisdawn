@@ -100,7 +100,7 @@ export function IntroFilm() {
       line: `A library and reels made from your ${course.name} lessons, so everything you see teaches you something.`,
       say: `A library and reels made from your ${course.name} lessons.`,
       tone: ["#e0a64a", "#3a2310"],
-      art: <Tiles items={[["Library", BookOpen], ["Reels", MonitorPlay], ["Music", Music], ["Focus", CalendarClock]]} />,
+      art: <Tiles items={[["Library", BookOpen], ["WisWatch", MonitorPlay], ["WisMusic", Music], ["Focus", CalendarClock]]} />,
     },
     {
       id: "people",

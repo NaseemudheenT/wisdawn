@@ -6,6 +6,10 @@ import { addPlan, dayKeyOf, fromKey, itemsOn, KIND_LABEL, planner, removePlan, u
 import { askNotifications, notificationState } from "@/lib/reminders";
 import { syllabus } from "@/lib/syllabus";
 import { cn } from "@/lib/cn";
+import { parseTimetable } from "@/lib/timetable-import";
+import { useDictation } from "./notes-view";
+import { useToast } from "@/components/ui/overlays";
+import { FileUp, Mic, Square, Upload } from "lucide-react";
 import { Btn, Empty, field, Pane } from "./ui";
 
 const noop = () => () => {};
@@ -126,6 +130,7 @@ export function PlannerView() {
         </div>
       </Pane>
       <div className="grid content-start gap-5">
+        <ImportTimetable />
         <Pane title="Add to this day">
           <form
             className="grid gap-3"
@@ -167,5 +172,47 @@ export function PlannerView() {
         {!plans.length ? <Empty icon={CalendarDays} title="Build your week" body="Add your class timetable once with Every week, then exams and deadlines as they come." /> : null}
       </div>
     </div>
+  );
+}
+
+/** Paste, speak or upload a timetable or test schedule; Wisdawn turns it into weekly classes and dated exams. */
+function ImportTimetable() {
+  const { toast } = useToast();
+  const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
+  const dict = useDictation((t) => setText((x) => (x ? `${x}\n${t}` : t)));
+  const preview = text.trim() ? parseTimetable(text, new Date()) : [];
+  return (
+    <Pane title="Import a timetable" action={<Btn kind="quiet" onClick={() => setOpen((v) => !v)}>{open ? "Close" : "Import"}</Btn>}>
+      {open ? (
+        <div className="grid gap-3">
+          <p className="text-small font-semibold text-fg-2">Paste your timetable or test schedule, speak it, or upload a text file. One line each, like “Monday 9:00 Physics” or “12/01 Maths unit test”.</p>
+          <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 8000))} rows={6} className="w-full rounded-xl border border-line bg-elevated/80 p-3 text-small font-semibold outline-none focus:border-ink" placeholder={"Monday 9:00 Physics, 11:00 Maths\nTuesday 10:30 Chemistry lab\n15/01 Physics unit test"} aria-label="Timetable" />
+          <div className="flex flex-wrap gap-2">
+            <Btn kind={dict.on ? "danger" : "quiet"} onClick={() => (dict.on ? dict.stop() : !dict.start() && toast({ title: "Dictation isn't available in this browser", tone: "warn" }))}>
+              {dict.on ? <Square className="size-4" aria-hidden /> : <Mic className="size-4" aria-hidden />} {dict.on ? "Stop" : "Speak it"}
+            </Btn>
+            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-subtle px-4 text-small font-bold hover:bg-muted">
+              <FileUp className="size-4" aria-hidden /> Text file
+              <input type="file" accept=".txt,.csv,text/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void f.text().then((t) => setText(t.slice(0, 8000))); e.target.value = ""; }} />
+            </label>
+          </div>
+          {preview.length ? (
+            <>
+              <ul className="grid max-h-48 gap-1 overflow-y-auto text-small font-semibold">
+                {preview.map((x, i) => (
+                  <li key={i} className="flex gap-2 rounded-xl bg-subtle/60 px-3 py-1.5"><span className="font-bold">{KIND_LABEL[x.kind]}</span><span className="flex-1 truncate">{x.title}</span><span className="text-fg-3">{x.weekly ? `every ${fromKey(x.date).toLocaleDateString(undefined, { weekday: "short" })}` : fromKey(x.date).toLocaleDateString(undefined, { day: "numeric", month: "short" })}{x.time ? ` ${x.time}` : ""}</span></li>
+                ))}
+              </ul>
+              <Btn onClick={() => { for (const x of preview) addPlan(x); toast({ title: `${preview.length} added to your planner`, body: "Classes repeat every week. Reminders are set.", tone: "ok" }); setText(""); setOpen(false); }}>
+                <Upload className="size-4" aria-hidden /> Add {preview.length} to the planner
+              </Btn>
+            </>
+          ) : null}
+        </div>
+      ) : (
+        <p className="text-small font-semibold text-fg-2">Bring your whole week in at once, by typing, speaking or uploading it.</p>
+      )}
+    </Pane>
   );
 }
