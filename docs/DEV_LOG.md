@@ -287,3 +287,15 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Tests: Playwright visual tests (`playwright.config.ts`, `tests/visual/environments.spec.ts`).
 - Not possible here: Poly Haven, ambientCG and Pexels downloads (network allowlist), stock or live video, image generation. Not done yet: language-city plates, hotspots on plates, separate depth layers.
 
+## 20 Dec 2026 (later): final production order, first batch
+
+- App icon: the owner's W mark (two interlocking Vs) on a dawn-blue tile, drawn as `scripts/brand/app-icon.svg`; `scripts/make-icons.mts` now builds `icon.svg`, the favicon, the Apple icon and the install icons (with a smaller mark inside the maskable safe zone) from it. The brand mark inside the app is unchanged, as asked.
+- Light and dark switch instantly: the circle sweep (View Transition) is gone and colour transitions pause for the one frame of the switch (`html.theme-instant`).
+- One AI, Wis: the "Wisdawn AI" page (`assistant-chat.tsx`) is removed; its teaching modes (Teacher, Conversation, Examiner, Coach, Storyteller, Interviewer, Debate, Revision, Problem solver) are now on the Wis AI page; `/assistant` redirects to `/wis`; the AI service always answers as Wis.
+- Every course has a rendered world (`env` in `lib/courses.ts`): English, French, Spanish, chess and Life & society in the library; coding, technology and the human body in the laboratory; money and business in the business district; space, oceans, climate (forest) as before; thinking skills in the classroom. Explore still lets a learner pick a real place, and offers "Back to the library" (or the course's world).
+- Explore in the Control Center works: it was rendered inside the glass top bar, whose backdrop filter trapped the "fixed" overlay in a 50 px strip; it now renders into the page body.
+- Less motion (the owner asked to remove unwanted motion): removed card tilt toward the pointer, staggered card entrances, background drift and pointer parallax, the full-screen sky sweep at each time-of-day change and the full-screen language overlay; switching world is a 0.5 s fade.
+- Setup: after Start, a panel shows each step as it really runs (Wisdawn ID, Face ID if chosen, profile and age, interface language, course, downloading the course world's picture, daily reminder) and opens Home when the last one finishes.
+- Phones: a one-time notice says Wisdawn is made for tablets and computers, with "Continue on this phone".
+- Forest night is now an original bioluminescent forest (glowing moss, fern tips, fungus on trunks, lantern flowers, a dark stream, fireflies and drifting light seeds in blue mist).
+
