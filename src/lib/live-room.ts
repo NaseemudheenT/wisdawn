@@ -30,7 +30,7 @@ export type Perms = { draw: boolean; unmute: boolean; share: boolean; chat: bool
 export type Poll = { id: string; q: string; options: string[]; counts: number[]; closed: boolean; mine?: number };
 export type Reaction = { id: string; from: string; e: string; at: number };
 export const REACTIONS = ["👍", "👏", "❤️", "😂", "🎉", "🤔"];
-type Who = { from: string; name: string; host: boolean };
+type Who = { from: string; name: string; host: boolean; wid?: string };
 type Flags = { mic: boolean; cam: boolean; screen: boolean; hand: boolean };
 export type Sig =
   | ({ t: "knock" } & Who)
@@ -63,7 +63,7 @@ export type LiveState = {
   me: { id: string; name: string; host: boolean } & Flags;
   local: MediaStream | null;
   peers: PeerView[];
-  knocks: { id: string; name: string }[];
+  knocks: { id: string; name: string; wid?: string }[];
   chat: ChatLine[];
   board: BoardDoc;
   perms: Perms;
@@ -128,7 +128,13 @@ export class LiveSession {
   private localMode: boolean;
   state: LiveState;
 
-  constructor(name: string, localMode = false) {
+  /** The joiner's Wisdawn ID (from their ID card), sent with every knock so the host knows who is asking. */
+  private wid?: string;
+  /** Wisdawn IDs the host has already checked by scanning their card: let in as soon as they knock. */
+  private trusted = new Set<string>();
+
+  constructor(name: string, localMode = false, wid?: string) {
+    this.wid = wid;
     this.localMode = localMode;
     this.state = {
       phase: "lobby",
@@ -279,7 +285,7 @@ export class LiveSession {
       if (host) this.enter();
       else {
         this.set({ phase: "waiting" });
-        const knock = () => this.send({ t: "knock", from: this.state.me.id, name: this.state.me.name, host: false });
+        const knock = () => this.send({ t: "knock", from: this.state.me.id, name: this.state.me.name, host: false, wid: this.wid });
         knock();
         this.knockTimer = window.setInterval(knock, 4000);
       }
@@ -306,6 +312,17 @@ export class LiveSession {
   }
 
   // ---------- host tools ----------
+  /**
+   * The host scanned someone's Wisdawn ID card: let them in now if they are knocking, or the moment they knock.
+   * Returns the name of whoever was let in straight away, if anyone.
+   */
+  admitById(wid: string): string | null {
+    this.trusted.add(wid);
+    const k = this.state.knocks.find((x) => x.wid === wid);
+    if (!k) return null;
+    this.admit(k.id);
+    return k.name;
+  }
   admit(id: string) {
     if (this.pcs.size + 1 >= MAX_PEOPLE) {
       this.send({ t: "full", from: this.state.me.id, to: id });
@@ -511,8 +528,9 @@ export class LiveSession {
     const peer = this.pcs.get(m.from);
     switch (m.t) {
       case "knock":
-        if (inRoom && me.host && this.expected.has(m.from)) {
+        if (inRoom && me.host && (this.expected.has(m.from) || (m.wid && this.trusted.has(m.wid)))) {
           this.send({ t: "admit", from: me.id, to: m.from });
+          this.set({ knocks: this.state.knocks.filter((k) => k.id !== m.from) });
           break;
         }
         if (inRoom && me.host && this.state.locked) {
@@ -520,7 +538,7 @@ export class LiveSession {
           break;
         }
         if (inRoom && me.host && !this.pcs.has(m.from) && !this.state.knocks.some((k) => k.id === m.from)) {
-          this.set({ knocks: [...this.state.knocks, { id: m.from, name: m.name.slice(0, 40) || "Guest" }] });
+          this.set({ knocks: [...this.state.knocks, { id: m.from, name: m.name.slice(0, 40) || "Guest", wid: typeof m.wid === "string" ? m.wid.slice(0, 48) : undefined }] });
           this.notify(`${m.name || "Someone"} wants to join`);
         }
         break;

@@ -13,7 +13,7 @@ export type WisAction =
   | { kind: "phase"; to: "morning" | "day" | "evening" | "night" | "auto" | "light" | "dark" }
   | { kind: "course"; id: string; name: string }
   | { kind: "language"; code: string; name: string }
-  | { kind: "music"; on: boolean }
+  | { kind: "music"; on: boolean; mood?: "calm" | "focus" | "dawn" | "night" | "joy" }
   | { kind: "focus"; minutes: number }
   | { kind: "stop-focus" }
   | { kind: "help" }
@@ -137,6 +137,11 @@ export function understand(raw: string): WisAction {
   if (/\b(normal|default|usual|my course'?s?) (background|world)\b/.test(t)) return { kind: "world", to: "auto" };
 
   // Music and focus
+  const mood = /\b(calm|focus|dawn|morning|night|sleepy|joy|happy|lively)\b.*\bmusic\b|\bmusic\b.*\b(calm|focus|dawn|morning|night|joy|happy|lively)\b/.exec(t);
+  if (mood && /\b(play|start|put on|turn on|switch|change)\b/.test(t)) {
+    const w = mood[1] ?? mood[2];
+    return { kind: "music", on: true, mood: /focus/.test(w) ? "focus" : /(dawn|morning)/.test(w) ? "dawn" : /(night|sleepy)/.test(w) ? "night" : /(joy|happy|lively)/.test(w) ? "joy" : "calm" };
+  }
   if (/\b(play|start|turn on)\b.*\b(music|calm sounds?|ambient)\b/.test(t)) return { kind: "music", on: true };
   if (/\b(stop|pause|turn off)\b.*\b(music|sounds?|ambient)\b/.test(t)) return { kind: "music", on: false };
   const focus = /\b(start|begin)?\s*(a )?focus( timer| session)?( for)? ?(\d+)?/.exec(t);

@@ -331,7 +331,12 @@ Design and animation (25)
 - [x] One AI identity (Wis) with teaching modes
 - [x] Every course has its own rendered world; Explore works
 - [x] Setup shows the real steps it runs
-- [ ] Full course catalogue (languages by continent, sciences, maths, computing, law, business, humanities, creative, life skills) with honest availability
+- [x] Full course catalogue (languages by continent, sciences, maths, computing, law, business, humanities, creative, life skills) with honest availability
+- [ ] Full lessons for the catalogue courses still in preparation
 - [ ] Regional English (British, American, Australian, Canadian) throughout the English course
 - [ ] Social: friend groups with server-made room codes, chat, voice and video calls with age safeguards
+- [x] Wisdawn ID card as the key in live classes (scan to admit, class code QR) and to add friends
+- [x] Study Desk for homework, assignments and projects
+- [x] Five music moods
+- [ ] ID card checked by the server for groups and calls (needs authenticated realtime channels)
 

@@ -13,8 +13,21 @@ import { Switch } from "@/components/ui/fields";
  */
 
 const KEY = "wisdawn-ambient";
-type Setting = { on: boolean; music: number; nature: number };
-const DEFAULT: Setting = { on: false, music: 0.35, nature: 0.4 };
+export type Mood = "calm" | "focus" | "dawn" | "night" | "joy";
+type Setting = { on: boolean; music: number; nature: number; mood?: Mood };
+const DEFAULT: Setting = { on: false, music: 0.35, nature: 0.4, mood: "calm" };
+
+/**
+ * Wisdawn's own music, in five moods: each a scale, a chord walk and a pace for the generated piano (always
+ * different, never looping). Calm is the original.
+ */
+export const MOODS: Record<Mood, { name: string; line: string; scale: number[]; roots: number[]; gap: [number, number]; notes: [number, number]; step: [number, number]; octave: number }> = {
+  calm: { name: "Calm", line: "Soft piano, slow and warm", scale: [0, 2, 4, 7, 9], roots: [57, 53, 60, 55], gap: [7000, 6000], notes: [2, 3], step: [0.7, 0.9], octave: 12 },
+  focus: { name: "Focus", line: "Steady, sparse notes for deep work", scale: [0, 2, 4, 7, 9], roots: [52, 52, 57, 55], gap: [9000, 4000], notes: [1, 2], step: [1.2, 0.6], octave: 12 },
+  dawn: { name: "Dawn", line: "Bright and hopeful, for mornings", scale: [0, 2, 4, 5, 7, 9, 11], roots: [60, 65, 67, 64], gap: [5000, 4000], notes: [3, 3], step: [0.45, 0.5], octave: 12 },
+  night: { name: "Night", line: "Low, dreamy minor chords", scale: [0, 3, 5, 7, 10], roots: [50, 46, 53, 48], gap: [8000, 6000], notes: [2, 3], step: [0.9, 1.1], octave: 0 },
+  joy: { name: "Joy", line: "Lively and light, for practice", scale: [0, 2, 4, 7, 9], roots: [60, 67, 69, 65], gap: [3600, 2400], notes: [3, 3], step: [0.3, 0.35], octave: 12 },
+};
 
 const listeners = new Set<() => void>();
 let cache: string | null = null;
@@ -61,8 +74,6 @@ export function useAmbient() {
 
 /* Engine ------------------------------------------------------------------ */
 
-const PENTA = [0, 2, 4, 7, 9]; // major pentatonic
-const ROOTS = [57, 53, 60, 55]; // A, F, C, G: a slow, warm progression
 const midi = (n: number) => 440 * 2 ** ((n - 69) / 12);
 
 class Engine {
@@ -155,20 +166,23 @@ class Engine {
     const ctx = this.ctx!;
     let timer = 0;
     const phrase = () => {
-      const root = ROOTS[this.chord % ROOTS.length];
+      // The mood is read at every phrase, so changing it in the Control Center is heard within seconds.
+      const m = MOODS[ambientSetting().mood ?? "calm"] ?? MOODS.calm;
+      const scale = m.scale;
+      const root = m.roots[this.chord % m.roots.length];
       this.chord += 1;
       const t = ctx.currentTime + 0.1;
-      const notes = 2 + Math.floor(Math.random() * 3);
+      const notes = m.notes[0] + Math.floor(Math.random() * m.notes[1]);
       let when = t;
-      let step = Math.floor(Math.random() * PENTA.length);
+      let step = Math.floor(Math.random() * scale.length);
       for (let k = 0; k < notes; k += 1) {
-        step = Math.max(0, Math.min(PENTA.length * 2 - 1, step + (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 2))));
-        const note = root + 12 + PENTA[step % PENTA.length] + (step >= PENTA.length ? 12 : 0);
+        step = Math.max(0, Math.min(scale.length * 2 - 1, step + (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 2))));
+        const note = root + m.octave + scale[step % scale.length] + (step >= scale.length ? 12 : 0);
         this.piano(midi(note), when, 0.05 - k * 0.006);
-        when += 0.7 + Math.random() * 0.9;
+        when += m.step[0] + Math.random() * m.step[1];
       }
       if (Math.random() < 0.55) this.piano(midi(root - 12), t, 0.035);
-      timer = window.setTimeout(phrase, 7000 + Math.random() * 6000);
+      timer = window.setTimeout(phrase, m.gap[0] + Math.random() * m.gap[1]);
       this.timers = [timer];
     };
     timer = window.setTimeout(phrase, 600);

@@ -6,6 +6,9 @@ import { AnimatePresence, motion } from "motion/react";
 import { BarChart3, Captions, Copy, Download, Hand, Lock, LogOut, MessageSquare, Mic, MicOff, MonitorUp, MoreHorizontal, NotebookPen, PenLine, Send, ShieldCheck, Smile, Split, Unlock, Users, Video, VideoOff, VolumeX, X } from "lucide-react";
 import { SmartBoard } from "@/components/board/smart-board";
 import { readLearner } from "@/lib/learner-store";
+import { currentAccountId, ensureAccounts } from "@/lib/accounts";
+import { QrScanner, handleFromPass } from "@/components/ui/qr-scanner";
+import QRCode from "qrcode";
 import { chosenOutput } from "@/lib/audio-devices";
 import { cleanRoom, LiveSession, MAX_PEOPLE, newRoomCode, validRoom, type LiveState, type PeerView, REACTIONS } from "@/lib/live-room";
 import { useToast } from "@/components/ui/overlays";
@@ -21,7 +24,9 @@ export function LiveClass() {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const p = { room: cleanRoom(q.get("room") ?? ""), title: (q.get("name") ?? "").slice(0, 80), host: q.get("host") === "1", local: q.get("via") === "local" };
-    const x = new LiveSession(readLearner()?.profile?.name ?? "", p.local);
+    // Everyone joins as their Wisdawn ID, the same one printed on their ID card.
+    const me = ensureAccounts().find((a) => a.id === currentAccountId());
+    const x = new LiveSession(readLearner()?.profile?.name ?? "", p.local, me?.handle);
     const t = window.setTimeout(() => {
       setParams(p);
       setSession(x);
@@ -73,6 +78,7 @@ function Live({ session, params }: { session: LiveSession; params: Params }) {
 
 function Lobby({ session, st, params }: { session: LiveSession; st: LiveState; params: Params }) {
   const [room, setRoom] = useState(params.room);
+  const [scan, setScan] = useState(false);
   const busy = st.phase === "connecting";
   const go = (code: string, host: boolean) => {
     if (!st.me.name.trim()) session.rename("Guest");
@@ -124,7 +130,30 @@ function Lobby({ session, st, params }: { session: LiveSession; st: LiveState; p
               <button disabled={!validRoom(room) || busy} className="h-12 rounded-xl bg-brand font-bold text-white disabled:opacity-50">
                 {busy ? "Knocking…" : "Ask to join"}
               </button>
+              <button type="button" disabled={busy} onClick={() => setScan(true)} className="h-11 rounded-xl bg-subtle text-small font-bold disabled:opacity-60">
+                Scan the class code
+              </button>
             </form>
+            {scan ? (
+              <QrScanner
+                title="Scan the class code"
+                hint="Point the camera at the code on the host's screen."
+                onClose={() => setScan(false)}
+                onResult={(text) => {
+                  setScan(false);
+                  let code = "";
+                  try {
+                    code = cleanRoom(new URL(text).searchParams.get("room") ?? "");
+                  } catch {
+                    code = cleanRoom(text);
+                  }
+                  if (validRoom(code)) {
+                    setRoom(code);
+                    go(code, false);
+                  }
+                }}
+              />
+            ) : null}
             <div className="flex items-center gap-3 text-caption font-bold text-fg-3">
               <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
             </div>
@@ -195,6 +224,8 @@ function Room({ session, st, title }: { session: LiveSession; st: LiveState; tit
   const [reactOpen, setReactOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [capOn, setCapOn] = useState(false);
+  const [showCode, setShowCode] = useState(false);
+  const [scanId, setScanId] = useState(false);
   const [now, setNow] = useState(0);
   const recorder = useRef<{ rec: MediaRecorder; streams: MediaStream[]; ctx: AudioContext } | null>(null);
   const [seen, setSeen] = useState(0);
@@ -326,12 +357,36 @@ function Room({ session, st, title }: { session: LiveSession; st: LiveState; tit
         <button type="button" onClick={() => void navigator.clipboard?.writeText(st.room).then(() => toast({ title: "Room code copied", tone: "ok" }))} className="inline-flex h-9 items-center gap-2 rounded-full bg-white/12 px-3 text-small font-bold">
           {st.room} <Copy className="size-3.5" aria-hidden />
         </button>
+        <button type="button" onClick={() => setShowCode(true)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/12 px-3 text-small font-bold">
+          Class code
+        </button>
+        {st.me.host ? (
+          <button type="button" onClick={() => setScanId(true)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/12 px-3 text-small font-bold">
+            <ShieldCheck className="size-4" aria-hidden /> Scan ID card
+          </button>
+        ) : null}
         <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/12 px-3 text-small font-bold">
           <Users className="size-4" aria-hidden /> {tiles.length}
         </span>
         {st.recording ? <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#e5484d] px-3 text-small font-bold" role="status">● Recording</span> : null}
         {st.locked ? <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/12 px-3 text-small font-bold"><Lock className="size-3.5" aria-hidden /> Locked</span> : null}
       </header>
+
+      {showCode ? <ClassCode room={st.room} onClose={() => setShowCode(false)} /> : null}
+      {scanId ? (
+        <QrScanner
+          title="Scan a Wisdawn ID card"
+          hint="Ask the person to open their ID card (Profile, then Wisdawn Pass) and turn it to the back."
+          onClose={() => setScanId(false)}
+          onResult={(text) => {
+            setScanId(false);
+            const wid = handleFromPass(text);
+            if (!wid) return toast({ title: "That isn't a Wisdawn ID card", tone: "warn" });
+            const name = session.admitById(wid);
+            toast({ title: name ? `${name} (@${wid}) is in` : `@${wid} will be let in when they knock`, tone: "ok" });
+          }}
+        />
+      ) : null}
 
       {st.breakout ? (
         <div className="glass flex flex-wrap items-center gap-2 rounded-xl p-3" role="status">
@@ -351,7 +406,10 @@ function Room({ session, st, title }: { session: LiveSession; st: LiveState; tit
             {st.knocks.map((k) => (
               <div key={k.id} className="flex flex-wrap items-center gap-2">
                 <Avatar name={k.name} />
-                <p className="min-w-0 flex-1 font-bold">{k.name} wants to join</p>
+                <p className="min-w-0 flex-1 font-bold">
+                  {k.name} wants to join
+                  <span className="block text-caption font-semibold text-fg-2">{k.wid ? `Wisdawn ID @${k.wid}` : "No Wisdawn ID"}</span>
+                </p>
                 <button type="button" onClick={() => session.deny(k.id)} className="h-9 rounded-full bg-subtle px-4 text-small font-bold">
                   Deny
                 </button>
@@ -365,6 +423,7 @@ function Room({ session, st, title }: { session: LiveSession; st: LiveState; tit
                 Admit everyone
               </button>
             ) : null}
+            <p className="text-caption font-semibold text-fg-3">To be sure who it is, ask them to show their Wisdawn ID card and scan it with “Scan ID card”.</p>
           </motion.div>
         ) : null}
       </AnimatePresence>
@@ -780,3 +839,26 @@ function BreakoutMenu({ session, st, onDone }: { session: LiveSession; st: LiveS
     </div>
   );
 }
+
+/** The class code as a QR code to scan from another device, with the code in large letters underneath. */
+function ClassCode({ room, onClose }: { room: string; onClose: () => void }) {
+  const [svg, setSvg] = useState("");
+  useEffect(() => {
+    const link = `${window.location.origin}/live?room=${room}`;
+    void QRCode.toString(link, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#14123d", light: "#ffffff" } }).then(setSvg);
+  }, [room]);
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Class code" className="fixed inset-0 z-[110] grid place-items-center bg-black/50 p-4 backdrop-blur-sm" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="glass grid w-full max-w-sm justify-items-center gap-3 rounded-[28px] p-6 text-center">
+        <h2 className="font-display text-h3 font-[700]">Join this class</h2>
+        <div className="w-60 overflow-hidden rounded-2xl bg-white p-3" dangerouslySetInnerHTML={{ __html: svg }} />
+        <p className="font-display text-h2 font-[700] tracking-[0.25em]">{room}</p>
+        <p className="text-small font-semibold text-fg-2">Scan with Wisdawn (Live, then “Scan the class code”) or any camera. Everyone joins with their Wisdawn ID, and you let them in.</p>
+        <button type="button" onClick={onClose} className="h-11 w-full rounded-full bg-brand font-bold text-white">
+          Done
+        </button>
+      </div>
+    </div>
+  );
+}
+
