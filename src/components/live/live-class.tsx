@@ -14,6 +14,7 @@ import { cleanRoom, LiveSession, MAX_PEOPLE, newRoomCode, validRoom, type LiveSt
 import { useToast } from "@/components/ui/overlays";
 import { cn } from "@/lib/cn";
 import { clearActivity, islandNotice, setActivity } from "@/lib/live-activity";
+import { Glyph } from "@/components/ui/glyph";
 
 type Params = { room: string; title: string; host: boolean; local: boolean };
 
@@ -376,7 +377,7 @@ function Room({ session, st, title }: { session: LiveSession; st: LiveState; tit
       {scanId ? (
         <QrScanner
           title="Scan a Wisdawn ID card"
-          hint="Ask the person to open their ID card (Profile, then Wisdawn Pass) and turn it to the back."
+          hint="Ask the person to open their Wisdawn account card (Profile, then Account card) and show you the code."
           onClose={() => setScanId(false)}
           onResult={(text) => {
             setScanId(false);
@@ -522,8 +523,8 @@ function Room({ session, st, title }: { session: LiveSession; st: LiveState; tit
           {reactOpen ? (
             <span className="absolute bottom-14 left-1/2 flex -translate-x-1/2 gap-1 rounded-full bg-[#13241c] p-1.5 shadow-xl">
               {REACTIONS.map((e) => (
-                <button key={e} type="button" aria-label={`React ${e}`} onClick={() => (session.react(e), setReactOpen(false))} className="grid size-10 place-items-center rounded-full text-[22px] hover:bg-white/15">
-                  {e}
+                <button key={e} type="button" aria-label={`React ${e}`} onClick={() => (session.react(e), setReactOpen(false))} className="grid size-10 place-items-center rounded-full text-white hover:bg-white/15">
+                  <Glyph e={e} size={20} />
                 </button>
               ))}
             </span>

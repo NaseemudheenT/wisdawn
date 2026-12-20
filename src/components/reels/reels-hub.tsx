@@ -18,6 +18,7 @@ import { WisdawnEdits } from "./edits";
 import { useToast } from "@/components/ui/overlays";
 import { cn } from "@/lib/cn";
 import { clearActivity, setActivity } from "@/lib/live-activity";
+import { Glyph } from "@/components/ui/glyph";
 
 type View = "feed" | "saved" | "make";
 const field = "h-11 w-full rounded-xl border-2 border-line bg-elevated px-3 font-semibold outline-none focus:border-ink";
@@ -300,7 +301,7 @@ function ExplainerReel({ reel, active, onDone }: { reel: Reel; active: boolean; 
     <article className={card} style={{ background: `linear-gradient(160deg, ${reel.colour[0]}, ${reel.colour[1]})` }} aria-label={`${reel.title}, ${reel.subjectName}`}>
       <div aria-hidden className="reel-orbs absolute inset-0" />
       <span aria-hidden className="absolute -right-6 top-16 select-none text-[160px] leading-none opacity-20 blur-[1px]">
-        {reel.icon}
+        <Glyph e={reel.icon} size={44} />
       </span>
       {/* progress */}
       <div className="absolute inset-x-3 top-3 z-10 flex gap-1">
@@ -312,7 +313,7 @@ function ExplainerReel({ reel, active, onDone }: { reel: Reel; active: boolean; 
       </div>
       <div className="absolute inset-x-3 top-7 z-10 flex items-center gap-2">
         <span className="rounded-full bg-black/25 px-2.5 py-1 text-caption font-bold text-white backdrop-blur">
-          {reel.icon} {reel.subjectName}
+          <Glyph e={reel.icon} size={14} /> {reel.subjectName}
         </span>
         {reel.by === "ai" ? <span className="rounded-full bg-white/90 px-2 py-0.5 text-caption font-bold text-[#13241c]">AI teacher · check key facts</span> : null}
         <button type="button" aria-label={paused ? "Play" : "Pause"} onClick={() => setPaused(!paused)} className="ml-auto grid size-9 place-items-center rounded-full bg-black/25 text-white backdrop-blur">
@@ -480,7 +481,7 @@ function VideoReel({ reel, active, onDone }: { reel: CloudReel; active: boolean;
         <RailButton label="Report this reel" onClick={() => setReporting(true)} icon={Flag} />
       </Rail>
       <div className="absolute inset-x-4 bottom-4 z-10 bg-gradient-to-t from-black/60 to-transparent text-white">
-        {subject ? <p className="text-caption font-bold">{subject.icon} {subject.name}</p> : null}
+        {subject ? <p className="text-caption font-bold"><Glyph e={subject.icon} size={14} /> {subject.name}</p> : null}
         <p className="font-display text-h3 font-[700] leading-tight">{reel.title}</p>
         {reel.description ? <p className="line-clamp-2 text-caption font-semibold text-white/85">{reel.description}</p> : null}
       </div>
@@ -622,7 +623,7 @@ function AiTeacher({ onWatch }: { onWatch: () => void }) {
         <ul className="grid gap-1">
           {local.ai.map((r) => (
             <li key={r.id} className="flex items-center gap-2 rounded-xl bg-subtle px-3 py-2">
-              <span aria-hidden>{r.icon}</span>
+              <Glyph e={r.icon} size={18} />
               <span className="min-w-0 flex-1 truncate text-small font-bold">{r.title}</span>
               <button type="button" onClick={onWatch} className="h-8 rounded-full bg-brand px-3 text-caption font-bold text-white">
                 Watch

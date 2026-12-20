@@ -53,6 +53,7 @@ import {
   type StartLevel,
 } from "@/lib/learner-store";
 import { dailyGoals } from "@/lib/progress";
+import { CourseIcon } from "@/components/ui/glyph";
 
 /** Starting levels, worded for the chosen course. */
 export function levelsFor(course: string): { id: StartLevel; title: string; body: string }[] {
@@ -525,7 +526,7 @@ function Form({ initial, edit, onStart }: { initial: Profile | null; edit: boole
                 )}
               >
                 <span className="text-[40px] leading-none" aria-hidden>
-                  {c.flag}
+                  <CourseIcon id={c.id} size={22} />
                 </span>
                 <span className="font-display text-lead font-[650] leading-tight">{c.name}</span>
                 <span className="text-caption font-semibold text-fg-2">{c.note === "Your course" ? "A1 to C2, in London" : c.note}</span>

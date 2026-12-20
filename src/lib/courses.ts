@@ -140,7 +140,7 @@ export function courseFor(pathname: string): Course {
   return courses.find((c) => c.id === id) ?? courses[0];
 }
 
-/** Everyone can take up to 3 courses at once; Wisdawn Royal will allow 5 (once payments are switched on). */
+/** Everyone can take up to 3 courses at once; Wisdawn One will allow 5 (once payments are switched on). */
 export const FREE_COURSE_LIMIT = 3;
 export const ROYAL_COURSE_LIMIT = 5;
 

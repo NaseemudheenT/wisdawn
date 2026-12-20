@@ -8,6 +8,7 @@ import { courseOfPath, learnHref, setActiveCourse } from "@/lib/active-course";
 import { islandNotice } from "@/lib/live-activity";
 import { addCourse } from "@/lib/my-courses";
 import { SCENE_INFO } from "@/lib/scene-pref";
+import { CourseIcon } from "@/components/ui/glyph";
 
 const TONE: Record<string, [string, string]> = {
   english: ["#1f6feb", "#3b2fd8"],
@@ -58,7 +59,7 @@ export function CourseSwitch() {
         () => {
           addCourse(c.id);
           setActiveCourse(c.id);
-          islandNotice(c.flag, `Now in ${c.name}`);
+          islandNotice("", `Now in ${c.name}`);
           const here = path.current;
           const dest = target ?? (courseOfPath(here) && courseOfPath(here) !== c.id ? learnHref(c) : null);
           if (dest && dest !== here) router.push(dest);
@@ -94,7 +95,7 @@ export function CourseSwitch() {
           <div className="course-streaks" aria-hidden />
           <div className="relative text-center">
             <motion.p className="text-[88px] leading-none drop-shadow-[0_10px_30px_rgb(0_0_0/0.35)]" initial={{ scale: 0.3, rotate: -18, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ delay: 0.18, type: "spring", stiffness: 260, damping: 16 }} aria-hidden>
-              {to.flag}
+              <CourseIcon id={to.id} size={40} />
             </motion.p>
             <motion.p className="mt-4 font-display text-[44px] font-[800] leading-none [text-shadow:0_6px_30px_rgb(0_0_0/0.3)]" initial={{ y: 24, opacity: 0, letterSpacing: "0.3em" }} animate={{ y: 0, opacity: 1, letterSpacing: "0em" }} transition={{ delay: 0.28, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}>
               {to.name}

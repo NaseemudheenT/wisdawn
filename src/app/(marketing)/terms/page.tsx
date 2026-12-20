@@ -15,8 +15,8 @@ export default function TermsPage() {
       <p>Wisdawn certificates record that you completed a level and passed its final assessment, with the score and date. Each has a code that anyone can check on the verify page. The level is an estimate aligned with the Common European Framework of Reference (CEFR); it is not an official CEFR examination result.</p>
       <H>Content</H>
       <p>Lessons, characters, artwork, music and the Wisdawn name and logo belong to Wisdawn. Classic books in the library are our own simplified retellings of works that are in the public domain. Books and music you add yourself remain yours and stay on your device.</p>
-      <H>Wisdawn Royal</H>
-      <p>If you subscribe to Wisdawn Royal, the price and billing period are shown before you pay. You can cancel at any time; you keep Royal until the end of the period you paid for.</p>
+      <H>Wisdawn One</H>
+      <p>If you subscribe to Wisdawn One, the price and billing period are shown before you pay. You can cancel at any time; you keep Wisdawn One until the end of the period you paid for.</p>
       <H>The AI tutor</H>
       <p>The tutor is helpful but can make mistakes. Check important information, and do not share passwords or private details with it.</p>
       <H>Changes and contact</H>

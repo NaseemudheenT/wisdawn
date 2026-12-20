@@ -12,6 +12,7 @@ import { speak } from "@/lib/speech";
 import { playSfx } from "@/lib/sfx";
 import { Lab } from "./labs";
 import { cn } from "@/lib/cn";
+import { Glyph } from "@/components/ui/glyph";
 
 const STEPS = [
   { id: "learn", label: "Learn", icon: BookOpen },
@@ -72,7 +73,7 @@ export function SubjectLessonView({ subjectId, lessonId }: { subjectId: string; 
         </Link>
         <div className="min-w-0 flex-1">
           <p className="text-caption font-bold text-ink">
-            {subject.icon} {subject.name}
+            <Glyph e={subject.icon} size={16} /> {subject.name}
           </p>
           <h1 className="truncate font-display text-h2 font-[700]">{lesson.title}</h1>
         </div>

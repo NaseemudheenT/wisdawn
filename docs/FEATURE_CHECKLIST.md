@@ -159,7 +159,7 @@ Design and animation (25)
 - [x] 71. Wisdawn account: email code or link sign-in, the same account on every device (needs the Supabase keys on the live site)
 - [x] 72. Wisdawn ID reserved for you across everyone
 - [x] 73. End-to-end locked cloud vault for progress (sync password, AES-256-GCM)
-- [x] 74. Owner console live numbers: accounts, new this week, synced today, Royal customers, latest sign-ups
+- [x] 74. Owner console live numbers: accounts, new this week, synced today, Wisdawn One members, latest sign-ups
 
 ## Chess gallery (12 Dec 2026)
 
@@ -232,7 +232,7 @@ Design and animation (25)
 - [x] 120. Life on the river, different in every place: tour boat (London, Edinburgh, tech city), bateau-mouche (Paris), rowing boats (Madrid, Edinburgh), royal barge (castle), punts (Oxford, Cambridge), sail boats, swans, lanterns after dark, all bobbing with reflections and wakes
 - [x] 121. Each place has its own riverside: London dolphin lamps and red phone boxes; Paris lantern posts, book stalls and café umbrellas; Madrid three-globe lamps and orange trees; castle torches and banners; tech light bars and drones; Edinburgh gas lamps and post boxes; Oxford and Cambridge willows and bicycles
 - [x] 122. Restored: the plane (contrail by day, blinking lights at night), birds, shooting stars, Edinburgh, Oxford and Cambridge skylines, December festive lights along the river
-- [x] 123. Control Center View tile: choose the city behind the app (My course, London, Paris, Madrid, Royal castle, Tech city, Edinburgh, Oxford, Cambridge) and switch Live details on or off
+- [x] 123. Control Center Place tile (was View, then Background): choose the city behind the app (My course, London, Paris, Madrid, Royal castle, Tech city, Edinburgh, Oxford, Cambridge) and switch Live details on or off
 - [x] 124. Smart learning plan on Home for every course (English, French, Spanish, Chess, Coding): now learning, next lesson with what you will learn, why it matters and where you will use it, a schedule for the coming days at your own pace, and the ladder of units that builds the foundation
 
 ## Owner's fixes: sounds, Control Center, island, Wisdawn ID, avatars (13 Dec 2026, evening)
@@ -307,7 +307,7 @@ Design and animation (25)
 - [x] Reader: highlights, notes, bookmarks, search, night and sepia pages, time left, swipe, export
 - [x] New app icon and install manifest
 - [x] Update notice when a new version is live; Dependabot and CI
-- [~] Premium: the Royal page exists; taking payments needs the owner's payment provider account
+- [~] Premium: Wisdawn One (was Wisdawn Royal) page with perks and four plans exists; taking payments needs the owner's payment provider account
 - [ ] TURN relay for live classes behind strict networks; more than 6 people needs a media server
 - [ ] English A2-C2, chess.com-style chess, guide characters
 
@@ -363,7 +363,17 @@ Design and animation (25)
 - [x] Borderless scan code on the card back; midnight-blue switches; dial ring
 - [x] Avatar outfits (28 presets, age and gender fitted), neck fixed
 - [x] Identity statement and 20-feature plan for professionals (docs/IDENTITY.md)
-- [ ] Payments (Royal, Pro design export, marketplace, creator payouts): needs a payment provider, KYC and payout rules
+- [ ] Payments (Wisdawn One, Pro design export, marketplace, creator payouts): needs a payment provider, KYC and payout rules
 - [ ] End-to-end encrypted chat and calls between friends (design ready in the plan; needs the cloud tables)
 - [ ] Design studio (Canva-like) with "Made with Wisdawn" mark
 
+
+## 20 Dec 2026 (late)
+- [x] No emoji in the interface: Wisdawn icons and drawn flags, with a test that checks every emoji has one
+- [x] More rearranged (Learn, Courses, Create and explore, Wisdawn One, Account); Discover and Achievements removed from it
+- [x] Wisdawn One membership page (perks, plans); payments closed until a provider is connected
+- [x] Wisdawn account card: no show front/back button; "ID card" and "Pass" wording replaced
+- [x] Control Center "Place"; Edinburgh buildings grounded; waterfront trees for every country
+- [x] Settings sign-in with Face ID or a passkey only; add a key to the signed-in account; no email form
+- [x] Face ID and passkey failures explained in plain words with the device's error name
+- [ ] Face ID on the owner's iPad: needs the owner to try again and send the new message shown, if it still fails

@@ -25,7 +25,7 @@ function build(s: LearnerState) {
   const subj = subjects.map((sub) => {
     const lessons = sub.units.flatMap((u) => u.lessons);
     const done = lessons.filter((l) => s.claimed.includes(`act:${subjectLessonKey(l.id)}`));
-    return { name: `${sub.icon} ${sub.name}`, total: lessons.length, rows: done.map((l): Row => ({ what: l.title, detail: "Learn · lab · check · real world", date: dateOf(subjectLessonKey(l.id)) })) };
+    return { name: sub.name, total: lessons.length, rows: done.map((l): Row => ({ what: l.title, detail: "Learn · lab · check · real world", date: dateOf(subjectLessonKey(l.id)) })) };
   });
   const other = s.history.filter((h) => h.lessonId.startsWith("act-") && !h.lessonId.startsWith("act-subject-"));
   return { english, subj, other, certificates: earnedCertificates(s) };

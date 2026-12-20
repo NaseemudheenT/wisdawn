@@ -8,19 +8,18 @@ import {
   CloudUpload,
   KeyRound,
   LogOut,
-  Mail,
+  ScanFace,
 } from "lucide-react";
 import {
   assignWisdawnId,
   pullVault,
   pushVault,
-  sendSignInEmail,
   signOutCloud,
   useCloud,
   vaultInfo,
-  verifyEmailCode,
 } from "@/lib/cloud";
-import { setReservedId, useAccounts } from "@/lib/accounts";
+import { keyErrorMessage, setReservedId, useAccounts } from "@/lib/accounts";
+import { addCloudKey, prepare, prepareSignIn, signInOnce } from "@/lib/passkey-account";
 import { Dialog, useToast } from "@/components/ui/overlays";
 
 /** The same midnight-blue tile as Face ID, like every Settings icon. */
@@ -38,18 +37,15 @@ const field =
   "h-11 w-full rounded-xl border border-line bg-subtle px-3 font-semibold outline-none";
 
 /**
- * Settings → Wisdawn account: sign in with an email code (or the link in the email), keep the
- * same account on every device, and move progress through a vault locked with your own sync
- * password. When the cloud is not switched on for this site, the group says so.
+ * Settings → Wisdawn account: sign in with Face ID or a passkey (no email, no password), keep the same
+ * account on every device, add another device's key, and move progress through a vault locked with your
+ * own sync password. When the cloud is not switched on for this site, the group says so.
  */
 export function CloudGroup() {
   const c = useCloud();
   const { toast } = useToast();
   const { list, current } = useAccounts();
   const me = list.find((a) => a.id === current);
-  const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
-  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<null | "save" | "bring">(null);
   const [pw, setPw] = useState("");
@@ -77,6 +73,13 @@ export function CloudGroup() {
     };
   }, [c.id, me]);
 
+  // Fetch the challenge before the tap, so Safari opens Face ID straight from it.
+  useEffect(() => {
+    if (!c.configured || !c.ready) return;
+    if (c.id) void prepare();
+    else void prepareSignIn();
+  }, [c.configured, c.ready, c.id]);
+
   const run = async (job: () => Promise<void>) => {
     setBusy(true);
     try {
@@ -84,7 +87,7 @@ export function CloudGroup() {
     } catch (e) {
       toast({
         title: "That didn't work",
-        body: e instanceof Error ? e.message : "Try again.",
+        body: keyErrorMessage(e),
         tone: "warn",
       });
     } finally {
@@ -116,9 +119,9 @@ export function CloudGroup() {
           </div>
         </div>
         <p className="px-4 text-caption text-fg-3">
-          For now your progress stays in this browser. When the Wisdawn cloud is
-          switched on, you can sign in with your email and carry the same
-          account to every device.
+          For now your account and progress stay on this device, locked with
+          Face ID or your passkey. When the Wisdawn cloud is switched on, the
+          same key opens your account on every device.
         </p>
       </section>
     );
@@ -134,17 +137,35 @@ export function CloudGroup() {
             <Tile color="#007aff" icon={Cloud} />
             <span className="flex-1 text-fg-3">Checking your account…</span>
           </div>
-        ) : c.email ? (
+        ) : c.id ? (
           <>
             <div className={cell}>
               <Tile color="#007aff" icon={Cloud} />
               <span className="min-w-0 flex-1">
                 Signed in
                 <span className="block truncate text-caption font-semibold text-fg-3">
-                  {c.email}
+                  {me?.handle ? `@${me.handle}` : "Your Wisdawn account"}
                 </span>
               </span>
             </div>
+            <button
+              type="button"
+              className={`${cell} hover:bg-subtle`}
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  await addCloudKey("face");
+                  toast({ title: "Key added", body: "This device can now open your Wisdawn account with Face ID or its passkey.", tone: "ok" });
+                })
+              }
+            >
+              <Tile icon={ScanFace} />
+              <span className="flex-1">
+                Add Face ID or a passkey
+                <span className="block text-caption font-semibold text-fg-3">Open this account on this device without anything to type</span>
+              </span>
+              <ChevronRight className="size-4 text-fg-3" aria-hidden />
+            </button>
             <button
               type="button"
               className={`${cell} hover:bg-subtle`}
@@ -181,91 +202,32 @@ export function CloudGroup() {
             </button>
           </>
         ) : (
-          <form
-            className="grid gap-3 p-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void run(async () => {
-                if (!sent) {
-                  await sendSignInEmail(email.trim());
-                  setSent(true);
-                  toast({
-                    title: "Check your email",
-                    body: "Type the code here, or tap the link in the email.",
-                    tone: "ok",
-                  });
-                } else {
-                  await verifyEmailCode(email.trim(), code);
-                  toast({
-                    title: "Signed in",
-                    body: "This device is now part of your Wisdawn account.",
-                    tone: "ok",
-                  });
-                }
-              });
-            }}
+          <button
+            type="button"
+            className={`${cell} hover:bg-subtle`}
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                const got = await signInOnce();
+                if (got === "none") throw new Error("No key was chosen. Tap again.");
+                toast({ title: "Signed in", body: "This device is now part of your Wisdawn account.", tone: "ok" });
+              })
+            }
           >
-            <label className="grid gap-1 text-small font-bold">
-              Email
-              <span className="flex items-center gap-2 rounded-xl border border-line bg-subtle px-3">
-                <Mail className="size-4 text-fg-3" aria-hidden />
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  autoComplete="email"
-                  disabled={sent}
-                  className="h-11 flex-1 bg-transparent font-semibold outline-none"
-                />
-              </span>
-            </label>
-            {sent ? (
-              <label className="grid gap-1 text-small font-bold">
-                Code from the email
-                <input
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  value={code}
-                  onChange={(e) =>
-                    setCode(e.target.value.replace(/\D/g, "").slice(0, 8))
-                  }
-                  className={`${field} tracking-[0.3em]`}
-                />
-              </label>
-            ) : null}
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="submit"
-                disabled={
-                  busy || !email.includes("@") || (sent && code.length < 6)
-                }
-                className="h-11 flex-1 rounded-xl bg-brand px-4 font-bold text-white disabled:opacity-50"
-              >
-                {busy
-                  ? "Working…"
-                  : sent
-                    ? "Sign in"
-                    : "Email me a sign-in code"}
-              </button>
-              {sent ? (
-                <button
-                  type="button"
-                  onClick={() => (setSent(false), setCode(""))}
-                  className="h-11 rounded-xl border border-line px-4 font-bold"
-                >
-                  Use another email
-                </button>
-              ) : null}
-            </div>
-          </form>
+            <Tile icon={ScanFace} />
+            <span className="flex-1">
+              {busy ? "Waiting for Face ID…" : "Sign in with Face ID or a passkey"}
+              <span className="block text-caption font-semibold text-fg-3">The same account on your phone, tablet and computer</span>
+            </span>
+            <ChevronRight className="size-4 text-fg-3" aria-hidden />
+          </button>
         )}
       </div>
       <p className="px-4 text-caption text-fg-3">
-        {c.email
+        {c.id
           ? idNote ||
             "Your progress is locked on this device with your sync password before it is sent. Wisdawn cannot read it, so keep the password safe."
-          : "One account on every device: sign in here with the same email on your phone, tablet and computer."}
+          : "One account on every device: sign in with Face ID or the passkey you made in setup. No email, no password."}
       </p>
 
       <Dialog

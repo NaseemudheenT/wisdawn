@@ -41,6 +41,7 @@ import { ProgressBar } from "@/components/ui/primitives";
 import { ThemeToggle, useTheme } from "./preview";
 import { ControlCenter } from "./control-center";
 import { DynamicIsland } from "./dynamic-island";
+import { CourseIcon } from "@/components/ui/glyph";
 
 export function StatPills({ className }: { className?: string }) {
   const s = useLearner();
@@ -138,8 +139,8 @@ function CourseSwitcher({ mini = false, below = false, onPick }: { mini?: boolea
           title={`Course: ${current.name}`}
           className="dock-item grid size-11 place-items-center rounded-full border-2 border-line bg-subtle text-[20px] transition-transform hover:scale-105 active:scale-95"
         >
-          <span className="mag-icon" aria-hidden>
-            {current.flag}
+          <span className="mag-icon grid place-items-center" aria-hidden>
+            <CourseIcon id={current.id} size={18} />
           </span>
         </button>
       ) : (
@@ -151,8 +152,8 @@ function CourseSwitcher({ mini = false, below = false, onPick }: { mini?: boolea
         aria-label={`Course: ${current.name}. Change course`}
         className="flex h-12 w-full items-center gap-3 rounded-xl border-2 border-line bg-subtle px-3 text-left transition-colors hover:border-line-strong"
       >
-        <span className="text-xl" aria-hidden>
-          {current.flag}
+        <span className="grid place-items-center" aria-hidden>
+          <CourseIcon id={current.id} size={20} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-caption font-bold text-fg-3">Course</span>
@@ -191,8 +192,8 @@ function CourseSwitcher({ mini = false, below = false, onPick }: { mini?: boolea
               }}
               className={cn("flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left", c.id === current.id ? "bg-ink-soft" : "hover:bg-subtle")}
             >
-              <span className="text-xl" aria-hidden>
-                {c.flag}
+              <span className="grid place-items-center" aria-hidden>
+                <CourseIcon id={c.id} size={20} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-bold leading-tight">{c.name}</span>
@@ -203,7 +204,7 @@ function CourseSwitcher({ mini = false, below = false, onPick }: { mini?: boolea
           ))}
           {others.length && mine.length >= FREE_COURSE_LIMIT ? (
             <p className="mt-1 border-t border-line px-2.5 pb-1.5 pt-2.5 text-caption font-semibold text-fg-2">
-              You&apos;re taking {FREE_COURSE_LIMIT} courses, the most at once. Wisdawn Royal will allow {ROYAL_COURSE_LIMIT}.
+              You&apos;re taking {FREE_COURSE_LIMIT} courses, the most at once. Wisdawn One will allow {ROYAL_COURSE_LIMIT}.
             </p>
           ) : others.length ? (
             <>
@@ -234,7 +235,7 @@ function CourseSwitcher({ mini = false, below = false, onPick }: { mini?: boolea
                       className="flex w-full animate-rise items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-subtle"
                     >
                       <span className="text-xl" aria-hidden>
-                        {c.flag}
+                        <CourseIcon id={c.id} size={18} />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block font-bold leading-tight">{c.name}</span>

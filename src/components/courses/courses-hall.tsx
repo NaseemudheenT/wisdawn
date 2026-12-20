@@ -8,6 +8,7 @@ import { addCourse, myCourseIds } from "@/lib/my-courses";
 import { useLearner } from "@/lib/learner-store";
 import { subjects } from "@/data/subjects";
 import { cn } from "@/lib/cn";
+import { CourseIcon } from "@/components/ui/glyph";
 
 const GROUPS: { kind: CourseKind; title: string; line: string }[] = [
   { kind: "language", title: "Languages", line: "Speak with people, in the countries where they live." },
@@ -58,7 +59,7 @@ export function CoursesHall() {
                   <li key={c.id} className={cn("glass flex flex-col gap-3 rounded-3xl p-5", isActive && "ring-2 ring-ink")}>
                     <div className="flex items-start gap-3">
                       <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-ink-soft text-[30px]" aria-hidden>
-                        {c.flag}
+                        <CourseIcon id={c.id} size={26} />
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="font-display text-h3 font-[700] leading-tight">{c.name}</p>

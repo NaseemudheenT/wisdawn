@@ -133,7 +133,6 @@ export function ProfileView() {
     { href: "/friends", label: "Friends", icon: Users, tone: "cyan" },
     { href: "/profile/history", label: "History", icon: History, tone: "violet" },
     { href: "/quests", label: "Missions", icon: ListChecks, tone: "gold" },
-    { href: "/achievements", label: "Achievements", icon: Medal, tone: "orange" },
     { href: "/rewards", label: "Shop", icon: ShoppingBag, tone: "cyan" },
     { href: "/certificates", label: "Certificates", icon: Award, tone: "green" },
     { href: "/transcript", label: "Transcript", icon: ScrollText, tone: "blue" },
@@ -168,7 +167,7 @@ export function ProfileView() {
           <BigStat tone="violet" icon={<Star className="size-full" fill="currentColor" aria-hidden />} value={lessonsDone(s)} label="Lessons" />
           <BigStat tone="indigo" icon={<BookA className="size-full" aria-hidden />} value={s.words.length} label="Words" />
         </section>
-        <Panel title="Achievements" action={<Link href="/achievements" className="text-small font-bold text-ink hover:underline">View all</Link>}>
+        <Panel title="Earned">
           {earned.length ? (
             <ul className="flex flex-wrap gap-4">
               {earned.slice(0, 8).map((a) => (

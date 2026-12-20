@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { ArrowRight, FlaskConical, Hammer, Radio } from "lucide-react";
 import { subjects, subjectLessonKey } from "@/data/subjects";
 import { useLearner } from "@/lib/learner-store";
+import { Glyph } from "@/components/ui/glyph";
 
 /** The hall of subjects: the school of real life, each subject a door with your progress on it. */
 export function SubjectsHall() {
@@ -40,7 +41,7 @@ export function SubjectsHall() {
               <Link href={`/subjects/${sub.id}`} className="group glass flex h-full flex-col overflow-hidden rounded-xl">
                 <span className="relative flex h-28 items-end p-4 text-white" style={{ background: `linear-gradient(135deg, ${sub.colour[0]}, ${sub.colour[1]})` }}>
                   <span className="absolute right-4 top-3 text-[54px] leading-none transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110" aria-hidden>
-                    {sub.icon}
+                    <Glyph e={sub.icon} size={26} />
                   </span>
                   <span className="font-display text-h2 font-[750] [text-shadow:0_2px_12px_rgb(0_0_0/0.25)]">{sub.name}</span>
                 </span>

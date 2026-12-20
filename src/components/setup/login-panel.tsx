@@ -9,6 +9,7 @@ import { ChevronRight, KeyRound, ShieldCheck, Smartphone, UserPlus } from "lucid
 import {
   ensureAccounts,
   faceIdAccounts,
+  keyErrorMessage,
   passkeySupported,
   signInWithFaceId,
   type Account,
@@ -72,9 +73,9 @@ export function LoginPanel() {
       setFace(ok ? "success" : "error");
       if (ok) window.setTimeout(next, 450);
       else setMsg("Face ID did not confirm. Try again.");
-    } catch {
+    } catch (e) {
       setFace("error");
-      setMsg("Face ID was cancelled or did not match. Try again.");
+      setMsg(keyErrorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -88,7 +89,7 @@ export function LoginPanel() {
       if (where === "cloud") window.location.assign(readLearner()?.profile ? "/home" : "/settings?restore=1");
       else if (where === "none") setMsg("No passkey was chosen.");
     } catch (e) {
-      setMsg(e instanceof Error && /device|confirm/.test(e.message) ? e.message : "Sign-in was cancelled. Tap to try again.");
+      setMsg(e instanceof Error && /device|confirm/.test(e.message) ? e.message : keyErrorMessage(e));
     } finally {
       setBusy(false);
     }

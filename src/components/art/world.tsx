@@ -566,15 +566,16 @@ function Edinburgh({ id }: { id: string }) {
         <Blocks seed={23} from={-10} to={160} min={24} max={60} />
       </g>
       {/* Calton Hill: the Nelson Monument and the National Monument */}
+      {/* the monuments are drawn first and reach down into the hill, so they always stand on it */}
       <g fill={`url(#${id}mid)`}>
-        <path d="M1000 300 C1040 268 1090 252 1140 252 C1192 252 1232 268 1262 300 Z" />
-        <rect x="1092" y="198" width="16" height="56" />
+        <rect x="1092" y="198" width="16" height="80" />
         <rect x="1088" y="190" width="24" height="10" />
         <rect x="1096" y="176" width="8" height="14" />
         <rect x="1150" y="226" width="64" height="6" />
         {[1152, 1162, 1172, 1182, 1192, 1202, 1210].map((cx) => (
-          <rect key={cx} x={cx} y="232" width="4" height="22" />
+          <rect key={cx} x={cx} y="232" width="4" height="46" />
         ))}
+        <path d="M1000 300 C1040 268 1090 256 1140 256 C1192 256 1232 268 1262 300 Z" />
       </g>
       {/* Old Town tenements stepping down the Royal Mile */}
       <g fill={`url(#${id}mid)`}>
@@ -593,12 +594,13 @@ function Edinburgh({ id }: { id: string }) {
       </g>
       {/* The Castle Rock and Edinburgh Castle */}
       <g fill={`url(#${id}near)`}>
-        <path d="M110 300 C140 262 186 238 236 230 C296 222 326 204 378 200 C440 196 482 212 522 232 C562 252 592 276 612 300 Z" />
-        <rect x="236" y="176" width="70" height="56" />
+        {/* the castle's walls are drawn first and run down into the rock, so nothing floats */}
+        <rect x="236" y="176" width="70" height="80" />
         <path d="M236 176 h70 l-6 -10 h-58 Z" />
-        <rect x="306" y="160" width="58" height="44" />
+        <rect x="306" y="160" width="58" height="90" />
         <path d="M306 160 l29 -18 l29 18 Z" />
-        <rect x="364" y="184" width="88" height="24" />
+        <rect x="364" y="184" width="88" height="60" />
+        <path d="M110 300 C140 262 186 238 236 230 C296 222 326 210 378 204 C440 198 482 212 522 232 C562 252 592 276 612 300 Z" />
         {[368, 380, 392, 404, 416, 428, 440].map((x) => (
           <rect key={x} x={x} y="178" width="7" height="7" />
         ))}
@@ -612,6 +614,28 @@ function Edinburgh({ id }: { id: string }) {
       <g className="w-win">
         {[246, 262, 278, 318, 334, 350, 378, 398, 418].map((x, i) => (
           <rect key={x} x={x} y={i < 3 ? 196 : i < 6 ? 176 : 192} width="4" height="7" rx="2" />
+        ))}
+      </g>
+      {/* St Giles' Cathedral and its crown steeple, rising out of the Old Town */}
+      <g fill={`url(#${id}mid)`}>
+        <rect x="690" y="176" width="26" height="124" />
+        <path d="M688 178 Q703 146 718 178 L713 178 Q703 158 693 178 Z" />
+        <path d="M700 152 l3 -16 l3 16 Z" />
+        <rect x="716" y="214" width="40" height="86" />
+        <path d="M716 214 l20 -12 l20 12 Z" />
+      </g>
+      {/* the volcanic crags of the Castle Rock, and the trees of Princes Street Gardens below it */}
+      <g className="w-trim-stroke" fill="none" strokeWidth="1" opacity="0.7">
+        <path d="M150 288 l14 -14 l8 6 l12 -16 M200 270 l10 -12 l8 4 l14 -18 M470 222 l14 8 l6 -6 l18 14 M520 246 l12 6 l8 -4 l16 14 M560 270 l10 4 l6 -2 l14 12" />
+      </g>
+      <g fill={`url(#${id}near)`}>
+        {[128, 150, 176, 548, 574, 600, 626].map((x, i) => (
+          <g key={x}>
+            <rect x={x - 1.5} y={282 - (i % 3) * 3} width="3" height={18 + (i % 3) * 3} />
+            <circle cx={x} cy={280 - (i % 3) * 3} r={9 + (i % 2) * 3} />
+            <circle cx={x - 6} cy={286 - (i % 3) * 3} r={7} />
+            <circle cx={x + 6} cy={285 - (i % 3) * 3} r={7} />
+          </g>
         ))}
       </g>
       {/* The Scott Monument and the Balmoral clock tower */}
@@ -831,6 +855,84 @@ function useFit(ref: React.RefObject<SVGSVGElement | null>) {
   }, [ref]);
 }
 
+/** The trees along each waterfront, chosen for the country: palms in Dubai, Cairo and Kochi, cherry blossom in Tokyo, cypresses in Rome. */
+type Foliage = "round" | "palm" | "blossom" | "cypress";
+const FOLIAGE: Partial<Record<Scene, Foliage | null>> = {
+  dubai: "palm",
+  cairo: "palm",
+  kochi: "palm",
+  tokyo: "blossom",
+  rome: "cypress",
+  madrid: "cypress",
+  arabia: null,
+  tech: null,
+};
+
+const TREE_SPOTS = (() => {
+  const r = rng(91);
+  const out: { x: number; h: number; s: number }[] = [];
+  for (let x = -380; x < 1820; ) {
+    const n = 2 + Math.floor(r() * 3);
+    for (let k = 0; k < n; k++) out.push({ x: x + k * (11 + r() * 6), h: 0.8 + r() * 0.5, s: r() });
+    x += 120 + r() * 160;
+  }
+  return out;
+})();
+
+function Tree({ kind, x, h, s, fill }: { kind: Foliage; x: number; h: number; s: number; fill: string }) {
+  const base = 300;
+  if (kind === "palm") {
+    const top = base - 34 * h;
+    const lean = (s - 0.5) * 8;
+    return (
+      <g fill={fill}>
+        <path d={`M${x - 1.4} ${base} Q${x + lean * 0.4} ${base - 18 * h} ${x + lean} ${top} l2.2 0 Q${x + lean * 0.4 + 2} ${base - 18 * h} ${x + 1.4} ${base} Z`} />
+        {[-1, 1].flatMap((d) => [
+          <path key={`a${d}`} d={`M${x + lean} ${top} q${d * 7} -6 ${d * 15} 2 q${-d * 7} -3 ${-d * 15} -1 Z`} />,
+          <path key={`b${d}`} d={`M${x + lean} ${top} q${d * 5} -9 ${d * 11} -10 q${-d * 4} 3 ${-d * 11} 9 Z`} />,
+        ])}
+      </g>
+    );
+  }
+  if (kind === "cypress") {
+    return (
+      <g fill={fill}>
+        <path d={`M${x} ${base - 38 * h} C${x + 6} ${base - 26 * h} ${x + 6} ${base - 6} ${x + 1.5} ${base} h-3 C${x - 6} ${base - 6} ${x - 6} ${base - 26 * h} ${x} ${base - 38 * h} Z`} />
+      </g>
+    );
+  }
+  const r = 7 + 4 * h;
+  const cy = base - 10 - r * 0.9;
+  return (
+    <g>
+      <g fill={fill}>
+        <rect x={x - 1.3} y={cy} width="2.6" height={base - cy} />
+        <circle cx={x} cy={cy - r * 0.3} r={r} />
+        <circle cx={x - r * 0.7} cy={cy + r * 0.2} r={r * 0.75} />
+        <circle cx={x + r * 0.7} cy={cy + r * 0.25} r={r * 0.72} />
+      </g>
+      {kind === "blossom" ? (
+        <g fill="var(--w-blossom, #f3b4c6)" opacity="0.45">
+          <circle cx={x - r * 0.3} cy={cy - r * 0.5} r={r * 0.55} />
+          <circle cx={x + r * 0.5} cy={cy} r={r * 0.45} />
+        </g>
+      ) : null}
+    </g>
+  );
+}
+
+function Waterfront({ place, id }: { place: Scene; id: string }) {
+  const kind = place in FOLIAGE ? FOLIAGE[place] : "round";
+  if (!kind) return null;
+  return (
+    <g opacity="0.95">
+      {TREE_SPOTS.map((t, i) => (
+        <Tree key={i} kind={kind} x={t.x} h={t.h} s={t.s} fill={`url(#${id}near)`} />
+      ))}
+    </g>
+  );
+}
+
 export function PlaceSkyline({
   place,
   className,
@@ -878,6 +980,7 @@ export function PlaceSkyline({
         </linearGradient>
       </defs>
       <Draw id={id} />
+      <Waterfront place={place} id={id} />
       <rect
         x="-1600"
         y="180"

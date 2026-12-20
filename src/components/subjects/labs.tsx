@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import type { LabId } from "@/data/subjects";
 import { cn } from "@/lib/cn";
+import { Glyph } from "@/components/ui/glyph";
 
 /**
  * Hands-on labs: the learner changes the numbers and sees the result straight away. Each lab is small,
@@ -267,8 +268,8 @@ function Dive() {
         </Result>
       </div>
       <div className="relative h-56 w-full overflow-hidden rounded-xl sm:w-24" style={{ background: "linear-gradient(180deg,#7fe0ff,#0a5e9c 30%,#06325e 60%,#020b1f)" }} aria-hidden>
-        <motion.span className="absolute left-1/2 text-2xl" animate={{ top: `${(Math.log10(depth + 10) / Math.log10(10910)) * 88}%` }} style={{ translate: "-50% 0" }}>
-          🤿
+        <motion.span className="absolute left-1/2 text-white" animate={{ top: `${(Math.log10(depth + 10) / Math.log10(10910)) * 88}%` }} style={{ translate: "-50% 0" }}>
+          <Glyph e="🤿" size={24} />
         </motion.span>
       </div>
     </div>
@@ -284,8 +285,8 @@ function Heart() {
     <div className="grid gap-4">
       <Slider label="Heart rate" value={bpm} min={40} max={180} onChange={setBpm} show={`${bpm} beats a minute`} />
       <div className="grid place-items-center py-3" aria-hidden>
-        <motion.span className="text-[72px] leading-none" animate={{ scale: [1, 1.18, 1] }} transition={{ duration: 60 / bpm, repeat: Infinity, ease: "easeOut" }}>
-          ❤️
+        <motion.span className="leading-none text-[#e5484d]" animate={{ scale: [1, 1.18, 1] }} transition={{ duration: 60 / bpm, repeat: Infinity, ease: "easeOut" }}>
+          <Glyph e="❤️" size={72} />
         </motion.span>
       </div>
       <Result>

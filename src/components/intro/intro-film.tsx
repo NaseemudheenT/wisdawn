@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { BookOpen, Bot, CalendarClock, Gamepad2, Mic, MonitorPlay, Music, PenLine, Play, Shield, SkipForward, Users, Video, Volume2, VolumeX, X } from "lucide-react";
+import { BookOpen, Bot, CalendarClock, Flame, Timer, Gamepad2, Mic, MonitorPlay, Music, PenLine, Play, Shield, SkipForward, Users, Video, Volume2, VolumeX, X } from "lucide-react";
 import { useLearner } from "@/lib/learner-store";
 import { useActiveCourse } from "@/lib/active-course";
 import { courses } from "@/lib/courses";
@@ -60,7 +60,7 @@ export function IntroFilm() {
     },
     {
       id: "world",
-      title: `${course.flag} ${course.name}`,
+      title: course.name,
       line: course.env === "space" ? "You learn among the stars, above a glowing Earth." : course.env === "ocean" ? "You learn under the sea, in clear blue water." : `You learn in ${course.country}, in a living city with real sky and weather.`,
       say: `Your course is ${course.name}. ${course.env === "space" ? "You learn among the stars." : course.env === "ocean" ? "You learn under the sea." : `You learn in ${course.country}, with a real sky and weather.`}`,
       tone: ["#3a6bff", "#0b1240"],
@@ -302,12 +302,12 @@ function Paper() {
 }
 
 function Island() {
-  const items = ["⏱ Focus 24:59", "🎵 Wisdawn calm", "📘 Next: Unit 2", "🔥 3-day streak"];
+  const items: [typeof Timer, string][] = [[Timer, "Focus 24:59"], [Music, "Wisdawn calm"], [BookOpen, "Next: Unit 2"], [Flame, "3-day streak"]];
   return (
     <div className="grid justify-items-center gap-4">
-      {items.map((t, k) => (
-        <motion.div key={t} initial={{ width: 60, opacity: 0 }} animate={{ width: 300, opacity: 1 }} transition={{ delay: 0.3 + k * 0.5, type: "spring", stiffness: 120, damping: 15 }} className="flex h-12 items-center justify-center overflow-hidden whitespace-nowrap rounded-full bg-black px-5 font-bold shadow-[0_20px_40px_-15px_rgb(0_0_0/0.9)] ring-1 ring-white/15">
-          {t}
+      {items.map(([Icon, t], k) => (
+        <motion.div key={t} initial={{ width: 60, opacity: 0 }} animate={{ width: 300, opacity: 1 }} transition={{ delay: 0.3 + k * 0.5, type: "spring", stiffness: 120, damping: 15 }} className="flex h-12 items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full bg-black px-5 font-bold shadow-[0_20px_40px_-15px_rgb(0_0_0/0.9)] ring-1 ring-white/15">
+          <Icon className="size-4 shrink-0" aria-hidden /> {t}
         </motion.div>
       ))}
     </div>

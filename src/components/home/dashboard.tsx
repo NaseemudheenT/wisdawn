@@ -32,6 +32,7 @@ import { AudienceCorner } from "./audience-corner";
 import { LearningPlan, SubjectPlan } from "./learning-plan";
 import { SkillsPanel } from "./skills-panel";
 import { useT } from "@/lib/i18n";
+import { CourseIcon } from "@/components/ui/glyph";
 
 /** The greeting speaks to each age in its own way. */
 function greeting(p: Profile) {
@@ -189,7 +190,7 @@ export function HomeDashboard() {
                 <Link href={learnHref(main)} className="glass rounded-xl p-3.5 transition-colors hover:border-line-strong">
                   <p className="text-caption font-bold text-fg-2">Your {main.name} course</p>
                   <p className="font-display text-h2 font-[700] leading-tight">
-                    {main.flag} <span className="text-body font-semibold text-fg-2">{other.total ? `${other.done} of ${other.total} lessons` : main.note}</span>
+                    <CourseIcon id={main.id} size={18} className="mr-1" /> <span className="text-body font-semibold text-fg-2">{other.total ? `${other.done} of ${other.total} lessons` : main.note}</span>
                   </p>
                   <ProgressBar value={other.total ? (other.done / other.total) * 100 : 0} size="sm" className="mt-1.5" label={`${main.name} progress`} />
                 </Link>
@@ -207,7 +208,7 @@ export function HomeDashboard() {
             {other ? (
               <div className="mt-6 flex flex-col gap-4 rounded-xl bg-brand p-4 glow sm:flex-row sm:items-center sm:p-5">
                 <span className="grid size-[54px] shrink-0 place-items-center rounded-2xl bg-white/15 text-[30px]" aria-hidden>
-                  {main.flag}
+                  <CourseIcon id={main.id} size={22} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-display text-h3 font-[700] text-white">{other.done ? `Continue ${main.name}` : `Start ${main.name}`}</p>

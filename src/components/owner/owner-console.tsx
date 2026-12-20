@@ -445,16 +445,16 @@ function LivePanel() {
   );
   if (!c.configured)
     return note(
-      "The Wisdawn cloud is not connected to this site yet, so there are no live numbers to show. Once it is, sign in under Settings → Wisdawn account with an owner email and this tab fills in by itself.",
+      "The Wisdawn cloud is not connected to this site yet, so there are no live numbers to show. Once it is, sign in under Settings → Wisdawn account with Face ID or the passkey of the owner account and this tab fills in by itself.",
     );
-  if (!c.email)
+  if (!c.id)
     return note(
-      "Sign in under Settings → Wisdawn account with an owner email to see everyone who has signed up, from every device.",
+      "Sign in under Settings → Wisdawn account with Face ID or the passkey of the owner account to see everyone who has signed up, from every device.",
     );
   if (err) return note(`Could not load the numbers: ${err}`);
   if (stats === "none")
     return note(
-      `${c.email} is not on the owner list. Add it to the app_owners table in the database to see live numbers.`,
+      "This account is not on the owner list in the database, so the live numbers stay closed.",
     );
   if (!stats) return note("Loading live numbers…");
   return (
@@ -548,7 +548,7 @@ export function OwnerConsole() {
             {me?.handle ? ` This account is @${me.handle}.` : ""}
           </p>
           <p className="mt-3 text-small text-white/70">
-            Owner: sign in under Settings, Wisdawn account, with your owner email. Wisdawn then gives this account the owner ID and the console opens here, with Face ID or your passkey.
+            Owner: sign in under Settings, Wisdawn account, with Face ID or the passkey of the owner account. The server checks the owner list and the console opens here.
           </p>
         </div>
         <Link href="/settings#account" className="inline-flex h-12 w-full items-center justify-center rounded-2xl bg-white font-bold text-[#121a5c]">

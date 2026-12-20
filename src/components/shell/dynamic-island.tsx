@@ -18,6 +18,7 @@ import { readClock, subscribeClock, WEATHER_ICON } from "./sky-chip";
 import { setAmbient, useAmbient } from "@/components/studio/ambient";
 import { stopFocus, useFocus } from "@/lib/focus";
 import { readLiveWeather } from "@/lib/live-weather";
+import { CourseIcon, Glyph } from "@/components/ui/glyph";
 
 /**
  * The Wisdawn Island: a live capsule in the middle of the top panel, like the Dynamic Island on a phone.
@@ -116,10 +117,10 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
   const ss = String(focus.left % 60).padStart(2, "0");
 
   const activities: Activity[] = [];
-  if (ready) activities.push({ key: "rewards", lead: <span className="text-[15px]">🎁</span>, text: `${ready} reward${ready > 1 ? "s" : ""} ready`, label: `${ready} rewards ready to claim` });
+  if (ready) activities.push({ key: "rewards", lead: <Glyph e="🎁" size={15} />, text: `${ready} reward${ready > 1 ? "s" : ""} ready`, label: `${ready} rewards ready to claim` });
   activities.push({
     key: "clock",
-    lead: <span className="text-[15px] leading-none">{icon}</span>,
+    lead: <Glyph e={icon} size={15} />,
     text: (
       <span className="tabular">
         {short}
@@ -147,13 +148,13 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
     label: streak ? `${streak}-day streak` : "No streak yet",
   });
   if (amb.on) activities.push({ key: "music", lead: <span className="island-eq" aria-hidden><i /><i /><i /></span>, text: "Calm music", label: "Calm music is playing" });
-  if (next) activities.unshift({ key: `next-${course.id}`, lead: <span className="text-[15px] leading-none">{course.flag}</span>, text: <span className="truncate">{next.title}</span>, label: `${course.name}: next is ${next.title}` });
+  if (next) activities.unshift({ key: `next-${course.id}`, lead: <CourseIcon id={course.id} size={14} />, text: <span className="truncate">{next.title}</span>, label: `${course.name}: next is ${next.title}` });
 
   const focusing = focus.mode !== "idle";
   const shown = notice
-    ? { key: `notice-${notice.n}`, lead: <span className="text-[15px]">{notice.icon}</span>, text: <span className="island-burst-text truncate">{notice.text}</span>, label: notice.text }
+    ? { key: `notice-${notice.n}`, lead: notice.icon ? <Glyph e={notice.icon} size={15} /> : <span className="island-dot" />, text: <span className="island-burst-text truncate">{notice.text}</span>, label: notice.text }
     : burst
-    ? { key: `burst-${burst.n}`, lead: <span className="text-[15px]">✨</span>, text: <span className="island-burst-text">+{burst.xp} XP</span>, label: `You earned ${burst.xp} XP` }
+    ? { key: `burst-${burst.n}`, lead: <Glyph e="✨" size={15} />, text: <span className="island-burst-text">+{burst.xp} XP</span>, label: `You earned ${burst.xp} XP` }
     : live[0]
       ? {
           key: `live-${live[0].id}`,
@@ -273,7 +274,7 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
                 <p className="mt-1 text-small font-semibold text-white/65">{date}</p>
               </div>
               <div className="text-right">
-                <p className="text-[28px] leading-none">{icon}</p>
+                <p className="leading-none"><Glyph e={icon} size={28} /></p>
                 <p className="mt-1 text-small font-semibold text-white/65">
                   {temp ? `${temp} ` : ""}
                   {weatherNames[weather]}
@@ -309,7 +310,7 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
                 {live.map((a) => (
                   <li key={a.id}>
                     <Link href={a.href ?? "#"} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-2xl bg-white/10 px-3.5 py-2.5 text-small font-bold ring-1 ring-white/12 hover:bg-white/15">
-                      <span className="text-[18px] leading-none" aria-hidden>{a.icon}</span>
+                      <Glyph e={a.icon} size={18} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate">{a.title}</span>
                         {a.detail ? <span className="block truncate text-[11.5px] text-white/65">{a.detail}</span> : null}
@@ -329,7 +330,7 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
               <div className="mt-3 grid gap-2">
                 {focusing ? (
                   <div className="flex items-center justify-between rounded-2xl bg-white/10 px-3.5 py-2.5 text-small font-bold ring-1 ring-white/12">
-                    <span className="tabular">⏱ {focus.mode === "break" ? "Break" : "Focus"} · {mm}:{ss} left</span>
+                    <span className="tabular inline-flex items-center gap-1"><Glyph e="⏱" size={13} /> {focus.mode === "break" ? "Break" : "Focus"} · {mm}:{ss} left</span>
                     <button type="button" onClick={() => stopFocus()} className="rounded-full bg-white/15 px-3 py-1 text-[12px] hover:bg-white/25">Stop</button>
                   </div>
                 ) : null}
@@ -343,7 +344,7 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
             ) : null}
             {ready ? (
               <Link href="/quests" onClick={() => setOpen(false)} className="mt-3 flex items-center justify-between rounded-2xl bg-white/10 px-3.5 py-2.5 text-small font-bold ring-1 ring-white/12 hover:bg-white/15">
-                <span>🎁 {ready} reward{ready > 1 ? "s" : ""} ready to claim</span>
+                <span className="inline-flex items-center gap-1.5"><Glyph e="🎁" size={14} /> {ready} reward{ready > 1 ? "s" : ""} ready to claim</span>
                 <span aria-hidden>›</span>
               </Link>
             ) : null}

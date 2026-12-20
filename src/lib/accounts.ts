@@ -406,3 +406,31 @@ export function anyPasskey() {
     return false;
   }
 }
+
+/**
+ * Why Face ID or a passkey didn't work, in plain words, with the device's own error name so it can be reported.
+ * The most common causes on iPad: the prompt was closed or timed out, iCloud Keychain is off (Apple keeps
+ * passkeys there, so Face ID can't make one without it), or Wisdawn is open inside another app's browser.
+ */
+export function keyErrorMessage(e: unknown): string {
+  const name = (e as { name?: string })?.name ?? "";
+  const apple = typeof navigator !== "undefined" && /iPad|iPhone|Macintosh/.test(navigator.userAgent);
+  const inApp = typeof navigator !== "undefined" && /FBAN|FBAV|Instagram|Line\/|WhatsApp|GSA\//.test(navigator.userAgent);
+  if (inApp) return "Face ID can't open inside this app's browser. Open Wisdawn in Safari or Chrome and try again.";
+  switch (name) {
+    case "NotAllowedError":
+      return apple
+        ? "Face ID was closed, timed out, or iCloud Keychain is off. Tap again; if it keeps failing, turn on Settings → your name → iCloud → Passwords and Keychain. (NotAllowedError)"
+        : "The prompt was closed or timed out. Tap again and confirm with your face, fingerprint or PIN. (NotAllowedError)";
+    case "InvalidStateError":
+      return "This device already has a key for this account. Use “Sign in with Face ID” instead. (InvalidStateError)";
+    case "SecurityError":
+      return "Face ID only works on Wisdawn's own address (https). Open the app from its usual link and try again. (SecurityError)";
+    case "NotSupportedError":
+      return "This browser can't use Face ID or passkeys. Update it, or use Safari, Chrome or Edge. (NotSupportedError)";
+    case "AbortError":
+      return "The prompt was closed. Tap again when you're ready. (AbortError)";
+    default:
+      return e instanceof Error && e.message ? e.message : "That didn't work. Tap again.";
+  }
+}

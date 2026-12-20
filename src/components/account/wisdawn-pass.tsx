@@ -104,7 +104,7 @@ export function QrMark({ text, className, name, look, ink = "#121a5c", eye = "#2
   }, [text]);
   return (
     <span className={cn("relative block", className)}>
-      <svg viewBox={`-1.5 -1.5 ${cells.n + 3} ${cells.n + 3}`} className="block w-full" role="img" aria-label="Scan code that opens this Wisdawn Pass">
+      <svg viewBox={`-1.5 -1.5 ${cells.n + 3} ${cells.n + 3}`} className="block w-full" role="img" aria-label="Scan code that opens this Wisdawn account">
         {plate ? <rect x={-1.5} y={-1.5} width={cells.n + 3} height={cells.n + 3} rx={3} fill="#fff" /> : null}
         {cells.on.map(([x, y]) => (
           <circle key={`${x}-${y}`} cx={x + 0.5} cy={y + 0.5} r={0.43} fill={ink} />
@@ -241,7 +241,7 @@ export function WisdawnPass({ data, className }: { data: PassData; className?: s
           type="button"
           onClick={() => setFlipped((f) => !f)}
           aria-pressed={flipped}
-          aria-label={flipped ? "Show the front of your Wisdawn Pass" : "Show the back of your Wisdawn Pass"}
+          aria-label={flipped ? "Show the front of your Wisdawn account card" : "Show the back of your Wisdawn account card"}
           className="pass-flip relative block size-full rounded-[22px] text-left outline-none focus-visible:ring-4 focus-visible:ring-[rgb(124_77_255/0.55)]"
           animate={{ rotateY: flipped ? 180 : 0 }}
           transition={{ type: "spring", stiffness: 120, damping: 17 }}

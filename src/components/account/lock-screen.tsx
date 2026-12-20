@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { ensureAccounts, hasLock, isUnlocked, switchAccount, unlockAccount, useAccounts } from "@/lib/accounts";
+import { ensureAccounts, hasLock, isUnlocked, keyErrorMessage, switchAccount, unlockAccount, useAccounts } from "@/lib/accounts";
 import { Logo } from "@/components/brand/logo";
 import { FaceIdGlyph, type FaceState } from "./face-id";
 
@@ -19,18 +19,21 @@ export function LockScreen() {
   }, []);
   const { list, current } = useAccounts();
   const [state, setState] = useState<FaceState>("idle");
+  const [why, setWhy] = useState("");
   const [, force] = useState(0);
   const acct = list.find((a) => a.id === current);
   if (!ready || !hasLock(acct) || !acct || isUnlocked(acct.id) || pathname === "/" || pathname === "/login" || pathname.startsWith("/verify")) return null;
   const how = acct.faceId ? "Face ID" : "your passkey";
   const unlock = async () => {
     setState("scanning");
+    setWhy("");
     try {
       const ok = await unlockAccount(acct.id);
       setState(ok ? "success" : "error");
       if (ok) window.setTimeout(() => force((n) => n + 1), 700);
-    } catch {
+    } catch (e) {
       setState("error");
+      setWhy(keyErrorMessage(e));
     }
   };
   return (
@@ -42,7 +45,7 @@ export function LockScreen() {
         </button>
         <div>
           <p className="font-display text-h2 font-[700]">Hello, {acct.name}</p>
-          <p className="mt-1 text-white/80">{state === "error" ? "That didn't work. Try again." : state === "scanning" ? "Looking for you…" : state === "success" ? "Welcome back!" : `Unlock with ${how}.`}</p>
+          <p className="mt-1 text-white/80">{state === "error" ? why || "That didn't work. Try again." : state === "scanning" ? "Looking for you…" : state === "success" ? "Welcome back!" : `Unlock with ${how}.`}</p>
         </div>
         <button type="button" onClick={unlock} className="h-12 w-full rounded-2xl bg-white font-bold text-[#1c1f5e]">
           Unlock

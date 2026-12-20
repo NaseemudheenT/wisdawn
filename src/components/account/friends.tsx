@@ -107,12 +107,12 @@ export function FriendsPanel() {
   return (
     <div className="grid gap-4">
       <button type="button" onClick={() => setScan(true)} className="liquid-btn liquid-brand inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 font-bold text-white">
-        <ScanLine className="size-4" aria-hidden /> Scan a friend&apos;s Wisdawn ID card
+        <ScanLine className="size-4" aria-hidden /> Scan a friend&apos;s Wisdawn account card
       </button>
       {scan ? (
         <QrScanner
-          title="Scan a Wisdawn ID card"
-          hint="Your friend opens their ID card and turns it to the back. Scan the code to add them."
+          title="Scan a Wisdawn account card"
+          hint="Your friend opens their Wisdawn account card. Scan its code to add them."
           onClose={() => setScan(false)}
           onResult={(text) => {
             setScan(false);
