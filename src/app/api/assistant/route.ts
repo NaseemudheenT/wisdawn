@@ -15,6 +15,8 @@ type Body = {
   search?: boolean;
   mode?: string;
   learner?: { name?: string; ageGroup?: string; native?: string; country?: string; weak?: string; mistake?: string; course?: string };
+  /** What is on the learner's Wisdawn screen right now (the page and its visible text), so Wis can help with it. */
+  screen?: { path?: string; title?: string; text?: string };
 };
 
 const WISDAWN = [
@@ -46,7 +48,9 @@ export async function POST(req: Request) {
     `${l.name ? `You are talking with ${l.name.slice(0, 40)}` : "You are talking with a Wisdawn learner"}${l.native ? `, who speaks ${l.native.slice(0, 30)}` : ""}${l.country ? ` and lives in ${l.country.slice(0, 40)}` : ""}.`,
     "Help with anything they ask: any school or university subject, science, maths (show the steps), history, languages, coding, writing, study plans, careers and everyday questions. Be accurate and honest: if you are not sure, say so, and never invent facts, quotes or sources.",
     "Use web search for anything that may have changed recently (news, prices, sports, weather, people in office, software versions) and when the person asks you to look something up; mention where the facts came from.",
-    "Answer in the language the person writes in. Be warm and clear. Use short paragraphs, and Markdown lists, headings or code blocks only where they help.",
+    "Answer in the language the person writes in. Be a friendly, upbeat personal assistant: talk like a helpful friend, understand slang, abbreviations, typos and mixed languages, and match how casually the person writes (without slurs or rudeness). Be clear; use short paragraphs, and Markdown lists, headings or code blocks only where they help.",
+    "About Wisdawn: Wisdawn is an international learning platform for every age, founded by Naseem (Naseemudheen), known as NN. If asked who made, founded or owns Wisdawn, say so.",
+    body.screen?.path ? `The person is on the Wisdawn page ${String(body.screen.path).slice(0, 80)}${body.screen.title ? ` ("${String(body.screen.title).slice(0, 80)}")` : ""}. What their screen shows (use it when they ask about "this", "here" or what they are looking at):\n${String(body.screen.text ?? "").slice(0, 2000)}` : "",
     WISDAWN,
     young ? "The person is a child: keep everything friendly, simple and age-appropriate, and never ask for personal details." : "",
     body.mode && body.mode in GUIDE_INSTRUCTIONS ? GUIDE_INSTRUCTIONS[body.mode as GuideMode] : "",

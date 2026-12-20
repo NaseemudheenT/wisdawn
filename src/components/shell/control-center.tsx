@@ -346,6 +346,12 @@ function Slider({
   );
 }
 
+const MUSIC_APPS = [
+  { name: "Spotify", short: "Spotify", href: "https://open.spotify.com" },
+  { name: "Apple Music", short: "Apple Music", href: "https://music.apple.com" },
+  { name: "YouTube Music", short: "YouTube", href: "https://music.youtube.com" },
+];
+
 /** Mac-style Control Center: sky, weather, place, calm music, focus timer, comfort settings and today. */
 /**
  * `merged`: on feature pages, when the top bar folds on scroll, the Control Center joins the Dynamic Island as
@@ -519,6 +525,14 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
             >
               {amb.on ? <Pause className="size-5 fill-current" aria-hidden /> : <Play className="ml-0.5 size-5 fill-current" aria-hidden />}
             </button>
+            {/* Their own music apps: these open the app or its web player; Wisdawn's calm music pauses. */}
+            <span className="hidden gap-1 sm:flex">
+              {MUSIC_APPS.map((m) => (
+                <a key={m.name} href={m.href} target="_blank" rel="noreferrer" onClick={() => setAmbient({ on: false })} className="grid h-8 place-items-center rounded-full bg-black/5 px-2.5 text-[11px] font-bold hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" aria-label={`Open ${m.name}`}>
+                  {m.short}
+                </a>
+              ))}
+            </span>
           </Tile>
         );
       case "view":

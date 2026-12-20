@@ -18,10 +18,16 @@ export type WisAction =
   | { kind: "stop-focus" }
   | { kind: "help" }
   | { kind: "bye" }
+  | { kind: "setting"; key: "sound" | "text" | "motion" | "wake" | "life"; on: boolean; label: string }
+  | { kind: "weather"; to: "auto" | "clear" | "cloudy" | "rain" | "snow" | "storm" | "fog" }
+  | { kind: "world"; to: "auto" | "space" | "ocean" }
+  | { kind: "founder" }
+  | { kind: "hello" }
   | { kind: "ask"; question: string; topic?: string };
 
 const PLACES: { words: RegExp; href: string; label: string }[] = [
   { words: /\b(home|dashboard|start page)\b/, href: "/home", label: "Home" },
+  { words: /\b(study desk|desk|homework|assignments?|my projects?|essay)\b/, href: "/desk", label: "the Study Desk" },
   { words: /\b(learn|lessons?|my course)\b/, href: "/learn", label: "Learn" },
   { words: /\b(all courses|courses|course list|catalog(ue)?)\b/, href: "/courses", label: "Courses" },
   { words: /\bpractis?ce\b/, href: "/practice", label: "Practice" },
@@ -96,6 +102,40 @@ export function understand(raw: string): WisAction {
     return { kind: "phase", to };
   }
 
+  // Small talk and who made Wisdawn
+  if (/^(hi|hello|hey|hiya|yo|sup|what'?s up|wassup|good (morning|afternoon|evening))( there| wis)?$/.test(t)) return { kind: "hello" };
+  if (/\b(who (made|built|created|founded|owns|started)|founder of|creator of|owner of)\b.*\b(wisdawn|this app|you)\b|\bwho('?s| is) (your|the) (founder|creator|owner|boss)\b/.test(t)) return { kind: "founder" };
+
+  // Switches: turn things on and off
+  const on = /\b(turn on|switch on|enable|start|unmute|on)\b/.test(t) && !/\b(turn off|switch off|disable|stop|mute|off)\b/.test(t);
+  const off = /\b(turn off|switch off|disable|stop|mute|off)\b/.test(t);
+  if (on || off) {
+    const which: [RegExp, "sound" | "text" | "motion" | "wake" | "life", string][] = [
+      [/\b(sound effects?|sfx|clicks?|button sounds?)\b/, "sound", "Sound effects"],
+      [/\b(larger|bigger|big) (text|font|letters)\b/, "text", "Larger text"],
+      [/\b(calm|reduced?|less) motion\b|\banimations?\b/, "motion", "Calm motion"],
+      [/\bhey wis\b|\bwake word\b|\blistening\b/, "wake", "Hey Wis"],
+      [/\blive city\b|\bboats\b|\btraffic\b/, "life", "Live city"],
+    ];
+    const hit = which.find(([re]) => re.test(t));
+    if (hit) {
+      // "calm motion on" means less movement; "animations off" means the same
+      const want = hit[1] === "motion" && /\banimations?\b/.test(t) ? !on : on;
+      return { kind: "setting", key: hit[1], on: want, label: hit[2] };
+    }
+  }
+
+  // Weather and worlds
+  const wx = /\b(make it|turn it|set( the)? weather( to)?|let it|i want|show)\b.*\b(rain|raining|snow|snowing|storm|thunder|fog|foggy|cloudy|clouds|clear|sunny|real weather|live weather)\b/.exec(t) ?? /^(rain|snow|storm|fog|clear sky|sunny)$/.exec(t);
+  if (wx) {
+    const w = wx[wx.length - 1] ?? wx[0];
+    const to = /rain/.test(w) ? "rain" : /snow/.test(w) ? "snow" : /storm|thunder/.test(w) ? "storm" : /fog/.test(w) ? "fog" : /cloud/.test(w) ? "cloudy" : /real|live/.test(w) ? "auto" : "clear";
+    return { kind: "weather", to };
+  }
+  const world = /\b(take me to|go to|show|put me in|switch to)\b.*\b(space|the ocean|ocean|under ?water)\b/.exec(t);
+  if (world && /\b(world|background|behind)\b/.test(t)) return { kind: "world", to: /space/.test(world[2]) ? "space" : "ocean" };
+  if (/\b(normal|default|usual|my course'?s?) (background|world)\b/.test(t)) return { kind: "world", to: "auto" };
+
   // Music and focus
   if (/\b(play|start|turn on)\b.*\b(music|calm sounds?|ambient)\b/.test(t)) return { kind: "music", on: true };
   if (/\b(stop|pause|turn off)\b.*\b(music|sounds?|ambient)\b/.test(t)) return { kind: "music", on: false };
@@ -142,4 +182,4 @@ export function formatDate(now: Date, locale = "en-GB") {
 }
 
 export const WIS_HELP =
-  "I can take you anywhere in Wisdawn (\"go to reels\"), switch your course (\"switch to French\"), change the time of day (\"turn into evening\"), tell you the time anywhere (\"time in Tokyo\") and the date, play calm music, start a focus timer, change the app language, and answer questions about almost anything.";
+  "I can take you anywhere in Wisdawn (\"open the study desk\"), switch your course (\"switch to French\"), change the time of day (\"make it night\") or the weather (\"make it snow\"), turn things on and off (\"turn off sound effects\", \"larger text on\"), put you in space or under the ocean, tell you the time anywhere and the date, play calm music, start a focus timer, change the app language, see what's on your screen, and answer questions about almost anything.";

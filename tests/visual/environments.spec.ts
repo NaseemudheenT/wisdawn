@@ -2,23 +2,13 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 
 /**
- * Every rendered world at seven screen widths, by day and by night: the right plate loads, the Dynamic Island stays
+ * The two rendered worlds (space and the ocean) at seven screen widths, by day and by night: the right plate loads, the Dynamic Island stays
  * centred at the top, nothing overflows sideways, and the console stays clean. Screenshots go to
  * visual-shots/ (or SHOTS_DIR) so they can be looked at, not just counted; a reduced set is kept in
  * docs/audit/screenshots.
  */
 const WIDTHS = [320, 360, 390, 768, 1024, 1440, 1920];
-const WORLDS = [
-  "classroom",
-  "library",
-  "space",
-  "ocean",
-  "forest",
-  "laboratory",
-  "business",
-  "earth",
-  "studio",
-] as const;
+const WORLDS = ["space", "ocean"] as const;
 const SHOTS = process.env.SHOTS_DIR ?? "visual-shots"; // outside test-results, which Playwright empties on every run
 // A learner who has finished setup, in the saved-state shape the app reads (see src/lib/store).
 const learner = {
@@ -123,21 +113,18 @@ for (const world of WORLDS) {
 }
 
 test("worlds change light without reloading", async ({ page }) => {
-  await prime(page, "classroom", "morning");
+  await prime(page, "ocean", "morning");
   await page.goto("/settings", { waitUntil: "networkidle" });
   const marker = await page.evaluate(
     () => ((window as unknown as { __mark: number }).__mark = Math.random()),
   );
   await expect(page.locator(".env-stage")).toHaveCount(1, { timeout: 10_000 });
-  await expect(page.locator(".env-stage")).toHaveAttribute("data-plate", "day");
+  await expect(page.locator(".env-stage")).toHaveAttribute("data-light", "morning");
   await page.evaluate(() => {
     localStorage.setItem("wisdawn-light", "night");
     window.dispatchEvent(new Event("wisdawn:light"));
   });
-  await expect(page.locator(".env-stage")).toHaveAttribute(
-    "data-plate",
-    "night",
-  );
+  await expect(page.locator(".env-stage")).toHaveAttribute("data-light", "night");
   expect(
     await page.evaluate(() => (window as unknown as { __mark: number }).__mark),
   ).toBe(marker);
@@ -169,4 +156,25 @@ test("space world has a text version when there is no WebGL", async ({
     page.getByRole("button", { name: /Saturn/ }).first(),
   ).toBeVisible();
   await ctx.close();
+});
+
+test("the study desk has its snowy outdoor scene", async ({ page }) => {
+  await prime(page, "auto", "auto");
+  await page.goto("/desk", { waitUntil: "networkidle" });
+  await expect(page.locator(".section-world .desk-snow").first()).toBeAttached();
+});
+
+test("the Arabian desert has dunes, not water", async ({ page }) => {
+  await prime(page, "auto", "auto");
+  await page.addInitScript(() => localStorage.setItem("wisdawn-scene-english", "arabia"));
+  await page.goto("/home", { waitUntil: "networkidle" });
+  await expect(page.locator(".world .desert-sands")).toHaveCount(1);
+  await expect(page.locator(".world .water")).toHaveCount(0);
+});
+
+test("courses show their country's painted places", async ({ page }) => {
+  await prime(page, "auto", "auto");
+  await page.goto("/home", { waitUntil: "networkidle" });
+  await expect(page.locator("html")).toHaveAttribute("data-section", "city");
+  await expect(page.locator(".section-world")).toHaveCount(0);
 });

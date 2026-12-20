@@ -75,15 +75,35 @@ class Engine {
   natureKey = "";
   observer: MutationObserver | null = null;
   chord = 0;
+  element: HTMLAudioElement | null = null;
 
   ensure() {
     if (this.ctx) return this.ctx;
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return null;
+    // On iPad and iPhone the silent switch mutes Web Audio. Asking for "playback" audio (Safari 16.4+) and
+    // playing the mix through an <audio> element keeps the music audible, lets it continue in the background and
+    // gives it lock-screen controls.
+    try {
+      const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+      if (session) session.type = "playback";
+    } catch {}
     const ctx = new Ctx();
     this.ctx = ctx;
     const master = ctx.createDynamicsCompressor();
-    master.connect(ctx.destination);
+    const isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && "ontouchend" in document;
+    if (isApple && typeof ctx.createMediaStreamDestination === "function") {
+      const out = ctx.createMediaStreamDestination();
+      master.connect(out);
+      const el = new Audio();
+      el.setAttribute("playsinline", "");
+      el.srcObject = out.stream;
+      void el.play().catch(() => master.connect(ctx.destination));
+      this.element = el;
+    } else master.connect(ctx.destination);
+    try {
+      if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: "Calm music", artist: "Wisdawn" });
+    } catch {}
     this.reverb = ctx.createConvolver();
     this.reverb.buffer = this.impulse(3.2);
     const wet = ctx.createGain();
@@ -322,7 +342,10 @@ class Engine {
         this.musicBus.gain.setTargetAtTime(0, t, 0.5);
         this.natureBus.gain.setTargetAtTime(0, t, 0.5);
         window.setTimeout(() => {
-          if (!ambientSetting().on) this.ctx?.suspend();
+          if (!ambientSetting().on) {
+            void this.ctx?.suspend();
+            this.element?.pause();
+          }
         }, 2500);
       }
       return;
@@ -330,6 +353,7 @@ class Engine {
     const ctx = this.ensure();
     if (!ctx) return;
     void ctx.resume();
+    if (this.element?.paused) void this.element.play().catch(() => {});
     if (!this.timers.length) this.startMusic();
     const t = ctx.currentTime;
     this.musicBus!.gain.setTargetAtTime(s.music * 0.9, t, 0.8);

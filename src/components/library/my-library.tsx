@@ -86,12 +86,11 @@ export function MyLibrary() {
           <h2 id="mine-h" className="font-display text-h2 font-[600]">
             My books
           </h2>
-          <p className="text-fg-2">Press + to choose a book from your phone or computer: EPUB, PDF or TXT. Only books can be added.</p>
         </div>
-        <button type="button" onClick={() => input.current?.click()} className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-5 font-bold text-white shadow-[0_4px_0_rgb(0_0_0/0.2)] active:translate-y-0.5">
+        <label htmlFor="add-book-files" className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl bg-brand px-5 font-bold text-white shadow-[0_4px_0_rgb(0_0_0/0.2)] active:translate-y-0.5">
           <Upload className="size-5" aria-hidden /> Add a book
-        </button>
-        <input ref={input} type="file" accept={ACCEPT} multiple className="sr-only" onChange={(e) => e.target.files && add(e.target.files).finally(() => (e.target.value = ""))} aria-label="Choose book files" />
+        </label>
+        <input id="add-book-files" ref={input} type="file" accept={ACCEPT} multiple className="sr-only" onChange={(e) => e.target.files && add(e.target.files).finally(() => (e.target.value = ""))} aria-label="Choose book files" />
       </div>
 
       <div
@@ -116,7 +115,7 @@ export function MyLibrary() {
             seed={7}
             files={files}
             action="add"
-            onAddClick={() => input.current?.click()}
+            addInputId="add-book-files"
             onFileSelect={(_, i) => books?.[i] && router.push(`/books/my?id=${encodeURIComponent(books[i].id)}`)}
             width={300}
           />
@@ -149,7 +148,6 @@ export function MyLibrary() {
           ) : (
             <div className="grid gap-2 text-fg-2">
               <p className="font-display text-h3 font-[600] text-fg">{books === null ? "Opening your library…" : "Your folder is empty"}</p>
-              <p>Press + to choose a book, or drop one here.</p>
             </div>
           )}
         </div>

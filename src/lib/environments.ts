@@ -8,7 +8,8 @@
  */
 import type { LightPhase } from "./light-phase";
 
-export type EnvId = "home" | "classroom" | "library" | "space" | "ocean" | "forest" | "laboratory" | "business" | "earth" | "studio";
+/** Space and the ocean are the two rendered, realistic worlds; every other part of Wisdawn uses the painted places. */
+export type EnvId = "space" | "ocean";
 export type Particles = "dust" | "bubbles" | "fireflies" | "leaves" | "sparkle" | "none";
 export type Look = {
   plate: string;
@@ -42,70 +43,9 @@ export type Environment = {
 export const PLATE_WIDTHS = [1024, 1600, 2048] as const;
 export const plateSrc = (env: EnvId, plate: string, w: number, ext: "avif" | "webp") => `/worlds/${env}/${plate}-${w}.${ext}`;
 
-const interior = (day: string, night: string): Record<LightPhase, Look> => ({
-  dawn: { plate: day, tint: "#ffb27a", tintOpacity: 0.18, blend: "soft-light", brightness: 0.92 },
-  morning: { plate: day },
-  afternoon: { plate: day, tint: "#fff1d6", tintOpacity: 0.08, blend: "soft-light" },
-  sunset: { plate: day, tint: "#ff9a4d", tintOpacity: 0.26, blend: "soft-light", brightness: 0.95 },
-  evening: { plate: night, tint: "#ffb066", tintOpacity: 0.1, blend: "soft-light" },
-  night: { plate: night },
-});
-const exterior = (day: string, golden: string, night: string): Record<LightPhase, Look> => ({
-  dawn: { plate: golden, tint: "#b9a6ff", tintOpacity: 0.14, blend: "soft-light" },
-  morning: { plate: day, tint: "#fff3dc", tintOpacity: 0.08, blend: "soft-light" },
-  afternoon: { plate: day },
-  sunset: { plate: golden },
-  evening: { plate: night, tint: "#ff9b5a", tintOpacity: 0.12, blend: "soft-light" },
-  night: { plate: night },
-});
 const timeless = (plate: string): Record<LightPhase, Look> => ({ dawn: { plate }, morning: { plate }, afternoon: { plate }, sunset: { plate }, evening: { plate }, night: { plate } });
 
 export const ENVIRONMENTS: Record<EnvId, Environment> = {
-  home: {
-    id: "home",
-    name: "The Wisdawn World",
-    summary: "A lakeside campus of glass and timber among trees and hills, from dawn to starlight.",
-    dark: false,
-    plates: ["day", "golden", "night"],
-    looks: exterior("day", "golden", "night"),
-    focus: "50% 55%",
-    focusMobile: "62% 55%",
-    particles: "none",
-    drift: true,
-    scrim: 0.12,
-    base: "#7a9cc4",
-    credit: "Rendered for Wisdawn in Blender (scripts/worlds/home.py)",
-  },
-  classroom: {
-    id: "classroom",
-    name: "Classroom",
-    summary: "A bright international classroom with tall windows, desks, a teacher's area and an interactive display.",
-    dark: false,
-    plates: ["day", "night"],
-    looks: interior("day", "night"),
-    focus: "45% 50%",
-    focusMobile: "58% 50%",
-    particles: "dust",
-    drift: true,
-    scrim: 0.16,
-    base: "#c9c2b6",
-    credit: "Rendered for Wisdawn in Blender (scripts/worlds/classroom.py)",
-  },
-  library: {
-    id: "library",
-    name: "Library",
-    summary: "Tall shelves of books, reading tables and lamps, and daylight through arched windows.",
-    dark: true,
-    plates: ["day", "night"],
-    looks: interior("day", "night"),
-    focus: "50% 50%",
-    focusMobile: "50% 50%",
-    particles: "dust",
-    drift: true,
-    scrim: 0.3,
-    base: "#3a2a1c",
-    credit: "Rendered for Wisdawn in Blender (scripts/worlds/library.py)",
-  },
   space: {
     id: "space",
     name: "Space",
@@ -136,84 +76,9 @@ export const ENVIRONMENTS: Record<EnvId, Environment> = {
     base: "#063052",
     credit: "Rendered for Wisdawn in Blender (scripts/worlds/ocean.py)",
   },
-  forest: {
-    id: "forest",
-    name: "Forest",
-    summary: "Tall trees, ferns and moss, with morning mist and sunlight through the leaves.",
-    dark: true,
-    plates: ["day", "golden", "night"],
-    looks: exterior("day", "golden", "night"),
-    focus: "50% 55%",
-    focusMobile: "50% 55%",
-    particles: "leaves",
-    drift: true,
-    scrim: 0.22,
-    base: "#1f2f1c",
-    credit: "Rendered for Wisdawn in Blender (scripts/worlds/forest.py)",
-  },
-  laboratory: {
-    id: "laboratory",
-    name: "Science laboratory",
-    summary: "Benches, microscopes, glassware and molecular models in a modern laboratory.",
-    dark: false,
-    plates: ["day", "night"],
-    looks: interior("day", "night"),
-    focus: "50% 50%",
-    focusMobile: "55% 50%",
-    particles: "dust",
-    drift: true,
-    scrim: 0.16,
-    base: "#c7ced3",
-    credit: "Rendered for Wisdawn in Blender (scripts/worlds/laboratory.py)",
-  },
-  business: {
-    id: "business",
-    name: "Business district",
-    summary: "Glass towers, a waterfront plaza and offices at the edge of the desert.",
-    dark: true,
-    plates: ["day", "golden", "night"],
-    looks: exterior("day", "golden", "night"),
-    focus: "50% 50%",
-    focusMobile: "50% 50%",
-    particles: "none",
-    drift: true,
-    scrim: 0.24,
-    base: "#2b3446",
-    credit: "Rendered for Wisdawn in Blender (scripts/worlds/business.py)",
-  },
-  earth: {
-    id: "earth",
-    name: "Earth and climate",
-    summary: "The whole Earth from space: oceans, continents, weather systems and the thin atmosphere.",
-    dark: true,
-    plates: ["globe"],
-    looks: timeless("globe"),
-    focus: "65% 50%",
-    focusMobile: "70% 45%",
-    particles: "sparkle",
-    drift: true,
-    scrim: 0.18,
-    base: "#02040b",
-    credit: "Rendered for Wisdawn in Blender with NASA's Blue Marble and Earth at Night maps (scripts/worlds/earth.py)",
-  },
-  studio: {
-    id: "studio",
-    name: "Creator studio",
-    summary: "A calm recording studio: camera, ring light, softboxes, microphone and an editing desk.",
-    dark: true,
-    plates: ["day", "night"],
-    looks: interior("day", "night"),
-    focus: "50% 50%",
-    focusMobile: "55% 50%",
-    particles: "none",
-    drift: true,
-    scrim: 0.26,
-    base: "#1d1a22",
-    credit: "Rendered for Wisdawn in Blender (scripts/worlds/studio.py)",
-  },
 };
 
 export const lookFor = (env: Environment, phase: LightPhase): Look => env.looks[phase] ?? env.looks.morning;
 
 /** The environment for a course's or page's world name (the lab is drawn as the laboratory). */
-export const envIdFor = (world: string): EnvId => (world === "lab" ? "laboratory" : world in ENVIRONMENTS ? (world as EnvId) : "home");
+export const envIdFor = (world: string): EnvId | null => (world in ENVIRONMENTS ? (world as EnvId) : null);

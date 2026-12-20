@@ -968,6 +968,11 @@ export function World() {
       <div className="world-city parallax-near">
         <PlaceSkyline place={place} className="w-skyline block h-full w-full" />
       </div>
+      {place === "arabia" ? (
+        <div className="world-river">
+          <DesertSands />
+        </div>
+      ) : (
       <div className="world-river">
         <Embankment place={place} />
         <div className="water">
@@ -985,6 +990,37 @@ export function World() {
           <div className="glitter glitter-moon" />
         </div>
       </div>
+      )}
     </div>
+  );
+}
+
+/**
+ * The desert has no river: smooth sand dunes fill the front, layer on layer, with soft light on one face and
+ * shadow on the other. Their colours follow the sky (gold by day, amber at sunset, blue-violet at night).
+ */
+function DesertSands() {
+  return (
+    <svg className="desert-sands absolute inset-0 block h-full w-full" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden>
+      <defs>
+        {[1, 2, 3, 4].map((k) => (
+          <linearGradient key={k} id={`dune-${k}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor={`var(--dune-${k}-lit)`} />
+            <stop offset="0.55" stopColor={`var(--dune-${k}-mid)`} />
+            <stop offset="1" stopColor={`var(--dune-${k}-shade)`} />
+          </linearGradient>
+        ))}
+      </defs>
+      <path d="M0 18 C160 0 300 10 430 22 C560 6 700 -4 860 16 C1010 2 1180 4 1290 18 C1360 10 1410 12 1440 16 V200 H0 Z" fill="url(#dune-1)" />
+      <path d="M0 62 C140 34 320 30 520 58 C640 74 720 40 880 30 C1040 20 1220 46 1440 40 V200 H0 Z" fill="url(#dune-2)" />
+      <path d="M0 112 C200 80 380 70 560 98 C760 128 900 80 1100 74 C1260 70 1360 88 1440 96 V200 H0 Z" fill="url(#dune-3)" />
+      <path d="M0 170 C240 136 460 132 700 152 C920 170 1140 128 1440 140 V200 H0 Z" fill="url(#dune-4)" />
+      {/* the sharp crest lines that make dunes read as dunes */}
+      <g fill="none" strokeLinecap="round" className="desert-crests">
+        <path d="M520 58 C640 74 720 40 880 30" />
+        <path d="M560 98 C760 128 900 80 1100 74" />
+        <path d="M240 150 C460 132 600 140 700 152" />
+      </g>
+    </svg>
   );
 }

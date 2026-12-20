@@ -85,7 +85,7 @@ export function AccountsGroup() {
         </div>
         {/* Camera face sign-in: for devices without Face ID, kept on this device only */}
         <div className="ios-row flex items-center gap-4 p-4">
-          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(160deg,#6a4bf0,#2a1f86)] text-white">
+          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(160deg,#2234b8,#121a5c)] text-white">
             <Camera className="size-7" aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
@@ -128,7 +128,7 @@ export function AccountsGroup() {
         </AnimatePresence>
         {/* Passkey: a sign-in key for any device */}
         <div className="ios-row flex items-center gap-4 p-4">
-          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(160deg,#14a38b,#0f4c5c)] text-white">
+          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(160deg,#2234b8,#121a5c)] text-white">
             <KeyRound className="size-7" aria-hidden />
           </span>
           <div className="min-w-0 flex-1">

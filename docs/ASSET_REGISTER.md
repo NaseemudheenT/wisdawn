@@ -56,6 +56,10 @@ whiteboard (Bitstream Vera licence, free to embed).
 
 ## Rendered plates (public/worlds/)
 
+Since 20 December 2026 (owner's direction) only space (`space/orbit`, plus the NASA planet maps) and the ocean
+(`ocean/reef`, plus the sea-fan cut-out) are published. The other rendered worlds were removed from `public/`;
+their Blender scripts stay in `scripts/worlds/` for the next visual phase.
+
 Status of each plate is kept in `docs/audit/WISDAWN_VISUAL_IMPLEMENTATION.md`. Each plate is one file per width and
 format: `<plate>-1024|1600|2048.avif|webp`.
 

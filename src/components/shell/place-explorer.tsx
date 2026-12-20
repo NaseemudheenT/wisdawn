@@ -1,39 +1,28 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, MapPin, Sparkles, Stamp, X } from "lucide-react";
-import { courses, type Course, type Scene } from "@/lib/courses";
+import { Check, MapPin, Search, Sparkles, Stamp, X } from "lucide-react";
+import { useState } from "react";
+import type { Scene } from "@/lib/courses";
 import { useActiveCourse, switchCourse } from "@/lib/active-course";
-import { SCENE_INFO, SCENE_STORY, SCENES_BY_COURSE, WORLD_SCENES, setLife, setScene, stampVisited, useLife, useScene, useVisited } from "@/lib/scene-pref";
+import { COUNTRIES, SCENE_INFO, SCENE_STORY, SCENES_BY_COURSE, setLife, setScene, stampVisited, useLife, useScene, useVisited } from "@/lib/scene-pref";
 import { addCourse, myCourseIds } from "@/lib/my-courses";
 import { useLearner } from "@/lib/learner-store";
 import { useTheme } from "./preview";
 import { cn } from "@/lib/cn";
-import { SECTION_NAME } from "@/lib/sections";
-
-const ENV_LABEL = Object.fromEntries(Object.entries(SECTION_NAME).map(([k, v]) => [k, v.toLowerCase()])) as Record<string, string>;
 
 /**
  * The Place Explorer, opened from the View tile: every place in Wisdawn as a journey. The background changes
  * the moment a place is chosen, a short "arrival" plays, and each visit stamps the learner's passport.
  * Places of courses the learner has not chosen can be unlocked by adding that course.
  */
-const SCENE_COUNTRY: Partial<Record<Scene, string>> = {
-  delhi: "india",
-  agra: "india",
-  kochi: "india",
-  newyork: "united states",
-  dubai: "emirates",
-  arabia: "emirates",
-  tokyo: "japan",
-  sydney: "australia",
-  cairo: "egypt",
-  rome: "italy",
-};
-
-const WORLD: Course = { id: "world", flag: "🌍", name: "Around the world", note: "Real places and their landmarks", live: true, scene: "delhi", country: "World", kind: "life" };
+type Group = { id: string; flag: string; name: string; places: Scene[]; note?: string };
+const BEYOND = [
+  { id: "space", flag: "🪐", name: "Space", line: "Earth, the Moon and the space station from orbit, with the 3D Solar System." },
+  { id: "oceans", flag: "🌊", name: "The ocean", line: "A living coral reef and the dive from the surface to the deepest trench." },
+];
 
 export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const current = useActiveCourse();
@@ -46,7 +35,7 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
   const visited = useVisited();
   const life = useLife();
   const { phase } = useTheme();
-  const [arrive, setArrive] = useState<Scene | null>(null);
+  const [q, setQ] = useState("");
   const inBrowser = useSyncExternalStore(noop, () => true, () => false);
 
   useEffect(() => {
@@ -59,37 +48,34 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
   }, [open, here, inWorld, onClose]);
 
   const all = Object.keys(SCENE_INFO) as Scene[];
-  const groups = courses
-    .filter((c) => c.live)
-    .sort((a, b) => Number(!mine.includes(a.id)) - Number(!mine.includes(b.id)) || Number(b.id === current.id) - Number(a.id === current.id))
-    .map((c) => ({ course: c, places: SCENES_BY_COURSE[c.id] ?? [c.scene], unlocked: mine.includes(c.id) }));
-  // Around the world: real countries and their landmarks, open to every course (the lessons stay the same).
-  // The learner's own country comes first.
+  // Your course's places first, then every real place grouped by country (your own country first, then A to Z),
+  // then the places that belong to a course (the royal castle, the tech city), then space and the ocean.
   const home = (s?.profile?.country ?? "").toLowerCase();
-  const worldOrder = [...WORLD_SCENES].sort((a, b) => Number(!home.includes(SCENE_COUNTRY[a] ?? "~")) - Number(!home.includes(SCENE_COUNTRY[b] ?? "~")));
-  groups.splice(1, 0, { course: WORLD, places: worldOrder, unlocked: true });
+  const own: Group = { id: current.id, flag: current.flag, name: `${current.name}: your course`, places: SCENES_BY_COURSE[current.id] ?? [current.scene] };
+  const countries: Group[] = [...COUNTRIES]
+    .sort((a, b) => Number(!home.includes(a.match)) - Number(!home.includes(b.match)))
+    .map((c) => ({ id: c.name, flag: c.flag, name: c.name, places: c.places, note: home.includes(c.match) ? "Your country" : undefined }));
+  const extra: Group = { id: "course-places", flag: "✨", name: "Course worlds", places: (["castle", "tech"] as Scene[]).filter((p) => !own.places.includes(p)) };
+  const needle = q.trim().toLowerCase();
+  const match = (p: Scene, g: Group) => !needle || SCENE_INFO[p].name.toLowerCase().includes(needle) || g.name.toLowerCase().includes(needle) || SCENE_STORY[p].sights.some((x) => x.toLowerCase().includes(needle));
+  const groups = [own, ...countries, extra].map((g) => ({ ...g, places: g.places.filter((p) => match(p, g)) })).filter((g) => g.places.length > 0);
 
-  const visit = (place: Scene, courseId: string) => {
-    if (courseId === "world") {
-      setScene(current.id, place);
-      stampVisited(place);
-      setArrive(place);
-      window.setTimeout(() => {
-        setArrive(null);
-        onClose();
-      }, 1500);
-      return;
-    }
-    const c = courses.find((x) => x.id === courseId)!;
-    if (!mine.includes(courseId)) addCourse(courseId);
-    setScene(courseId, place);
+  // Choosing a place changes the world behind every page at once: no arrival animation, the panel just closes.
+  const visit = (place: Scene) => {
+    const owner = Object.entries(SCENES_BY_COURSE).find(([, list]) => list.includes(place) && (place === "castle" || place === "tech"))?.[0];
+    if (owner && owner !== current.id) {
+      if (!mine.includes(owner)) addCourse(owner);
+      setScene(owner, place);
+      switchCourse(owner);
+    } else setScene(current.id, place);
     stampVisited(place);
-    setArrive(place);
-    window.setTimeout(() => {
-      setArrive(null);
-      onClose();
-      if (courseId !== current.id) switchCourse(c.id);
-    }, 1500);
+    onClose();
+  };
+  const goBeyond = (id: string) => {
+    if (!mine.includes(id)) addCourse(id);
+    setScene(id, "auto");
+    switchCourse(id);
+    onClose();
   };
 
   // Rendered into <body>: inside the glass top bar a "fixed" overlay would be trapped in the bar's 50 px box
@@ -123,14 +109,12 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
               <div className="min-w-0 flex-1">
                 <h2 className="font-display text-h2 font-[700] leading-tight">Explore Wisdawn</h2>
                 <p className="text-small font-semibold text-fg-2">
-                  {choice === "auto" && current.env
-                    ? `${current.name} takes place in the ${ENV_LABEL[current.env]}. Pick a real place to learn there instead.`
-                    : `You are in ${SCENE_INFO[here].name}. Choose where your lessons take place.`}
+                  {inWorld ? `${current.name} takes place in ${current.env === "space" ? "space" : "the ocean"}. Pick a real place to learn there instead.` : `You are in ${SCENE_INFO[here].name}. Choose where your lessons take place.`}
                 </p>
               </div>
               {choice !== "auto" && current.env ? (
                 <button type="button" onClick={() => { setScene(current.id, "auto"); onClose(); }} className="inline-flex h-9 items-center rounded-full bg-brand px-3 text-small font-bold text-white">
-                  Back to the {ENV_LABEL[current.env]}
+                  Back to {current.env === "space" ? "space" : "the ocean"}
                 </button>
               ) : null}
               <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-hl-soft px-3 text-small font-bold">
@@ -153,33 +137,34 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
               </button>
             </header>
 
+            <label className="mt-4 flex h-11 items-center gap-2 rounded-full bg-subtle px-4">
+              <Search className="size-4 text-fg-3" aria-hidden />
+              <span className="sr-only">Find a place or country</span>
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a place, country or landmark" className="min-w-0 flex-1 bg-transparent text-small font-semibold outline-none placeholder:text-fg-3" />
+            </label>
+
             <div className="mt-5 grid gap-6">
-              {groups.map(({ course, places, unlocked }) => (
-                <section key={course.id}>
+              {groups.map(({ id: gid, flag, name: gname, places, note }) => (
+                <section key={gid}>
                   <h3 className="mb-2.5 flex items-center gap-2 font-display text-h3 font-[650]">
-                    <span aria-hidden>{course.flag}</span>
-                    {course.name}
-                    {!unlocked ? <span className="rounded-full bg-subtle px-2 py-0.5 text-caption font-bold text-fg-2">Not in your courses</span> : null}
+                    <span aria-hidden>{flag}</span>
+                    {gname}
+                    {note ? <span className="rounded-full bg-subtle px-2 py-0.5 text-caption font-bold text-fg-2">{note}</span> : null}
                   </h3>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    {places.map((p, i) => {
-                      const isHere = !inWorld && p === here && (course.id === current.id || course.id === "world");
+                    {places.map((p) => {
+                      const isHere = !inWorld && p === here;
                       const stamped = visited.includes(p);
                       return (
                         <motion.button
                           key={p}
                           type="button"
-                          onClick={() => !isHere && visit(p, course.id)}
-                          initial={{ opacity: 0, y: 16 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: 0.05 * i + 0.05, type: "spring", stiffness: 320, damping: 28 }}
-                          whileHover={{ y: -4 }}
+                          onClick={() => !isHere && visit(p)}
                           whileTap={{ scale: 0.98 }}
                           aria-current={isHere || undefined}
                           className={cn(
                             "group relative flex flex-col overflow-hidden rounded-[22px] border-2 text-left transition-colors",
                             isHere ? "border-ink" : "border-line hover:border-line-strong",
-                            !unlocked && "opacity-80",
                           )}
                         >
                           <span className={cn("cc-sky relative block h-28 overflow-hidden", `cc-sky-${phase}`, "cc-wx-clear")}>
@@ -189,9 +174,6 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
                             <span className="absolute bottom-2 left-3 text-[44px] leading-none drop-shadow-[0_4px_10px_rgb(0_0_0/0.3)] transition-transform duration-300 group-hover:scale-110" aria-hidden>
                               {SCENE_INFO[p].icon}
                             </span>
-                            {course.id === "world" && home.includes(SCENE_COUNTRY[p] ?? "~") ? (
-                              <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-bold text-[#1c1f5e]">Your country</span>
-                            ) : null}
                             {stamped ? (
                               <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-bold text-[#1c1f5e]">
                                 <Stamp className="size-3" aria-hidden />
@@ -218,7 +200,7 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
                               ))}
                             </span>
                             <span className={cn("mt-auto pt-1 text-small font-bold", isHere ? "text-fg-3" : "text-ink")}>
-                              {isHere ? "You are here" : unlocked ? `Travel to ${SCENE_INFO[p].name}` : `Add ${course.name} and travel`}
+                              {isHere ? "You are here" : `Travel to ${SCENE_INFO[p].name}`}
                             </span>
                           </span>
                         </motion.button>
@@ -227,35 +209,31 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
                   </div>
                 </section>
               ))}
+              {!needle || "space ocean sea reef".includes(needle) ? (
+                <section>
+                  <h3 className="mb-2.5 flex items-center gap-2 font-display text-h3 font-[650]">
+                    <span aria-hidden>🌌</span>
+                    Beyond the cities
+                  </h3>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {BEYOND.map((b) => (
+                      <button key={b.id} type="button" onClick={() => goBeyond(b.id)} aria-current={current.id === b.id || undefined} className={cn("flex items-center gap-3 rounded-[22px] border-2 bg-elevated/70 p-4 text-left", current.id === b.id ? "border-ink" : "border-line hover:border-line-strong")}>
+                        <span className="text-[40px] leading-none" aria-hidden>
+                          {b.flag}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block font-display text-lead font-[650]">{b.name}</span>
+                          <span className="block text-small font-medium leading-snug text-fg-2">{b.line}</span>
+                          <span className="mt-1 block text-small font-bold text-ink">{current.id === b.id ? "You are here" : `Go to ${b.name.toLowerCase()}`}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
             </div>
           </motion.div>
 
-          {/* Arrival: the sky sweeps across, the place's name appears, then the new view is behind every page. */}
-          <AnimatePresence>
-            {arrive ? (
-              <motion.div
-                key="arrive"
-                className={cn("fixed inset-0 z-[80] grid place-items-center text-white", `cc-sky-${phase}`)}
-                initial={{ clipPath: "circle(0% at 50% 50%)" }}
-                animate={{ clipPath: "circle(75% at 50% 50%)" }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                aria-live="assertive"
-              >
-                <motion.div className="text-center" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.25 }}>
-                  <p className="text-[64px] leading-none" aria-hidden>
-                    {SCENE_INFO[arrive].icon}
-                  </p>
-                  <p className="mt-3 text-small font-bold uppercase tracking-[0.2em] text-white/80">Welcome to</p>
-                  <p className="font-display text-[44px] font-[700] leading-tight [text-shadow:0_4px_24px_rgb(0_0_0/0.3)]">{SCENE_INFO[arrive].name}</p>
-                  <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-small font-bold">
-                    <Stamp className="size-4" aria-hidden />
-                    Passport stamped
-                  </p>
-                </motion.div>
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
         </motion.div>
       ) : null}
     </AnimatePresence>,

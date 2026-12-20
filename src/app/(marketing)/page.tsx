@@ -3,7 +3,6 @@ import { brand } from "@/lib/brand";
 import { ButtonLink } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { GlassLogo } from "@/components/brand/glass-logo";
-import { EnvironmentStage } from "@/components/environment/environment-stage";
 
 export const metadata: Metadata = { title: { absolute: `${brand.name}: learn by doing, in every course` } };
 
@@ -15,8 +14,6 @@ export default function StartPage() {
   const letters = brand.name.split("");
   return (
     <main id="main" className="start-screen relative flex min-h-dvh flex-col overflow-hidden">
-      {/* The Wisdawn World: a lakeside campus that follows the time of day */}
-      <EnvironmentStage id="home" className="z-0 [--scrim:0.2]" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[85%] animate-halo light:opacity-30 bg-[radial-gradient(ellipse_45%_50%_at_50%_42%,rgb(124_77_255/0.42),rgb(60_108_242/0.14)_55%,transparent_100%)]" aria-hidden />
 
       <div className="relative z-20 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 pb-4 pt-12 text-center">

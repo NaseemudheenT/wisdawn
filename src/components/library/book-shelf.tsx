@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { BookOpen, Check, Clock } from "lucide-react";
-import { bookWords, books, type Book } from "@/data/books";
+import { bookWords, type Book } from "@/data/books";
+import { courseBooks } from "@/data/course-books";
+import { useActiveCourse } from "@/lib/active-course";
 import { BookCover } from "./book-cover";
 
 const KEY = "wisdawn-books";
@@ -47,6 +49,11 @@ function CrownMark() {
 /** The library: a grand walnut bookcase, a shelf for each level, every title under its book. */
 export function BookShelf() {
   const saved = useSaved();
+  // The shelf follows the course: English readers for English, textbooks made from each course's own lessons for
+  // every other course.
+  const course = useActiveCourse();
+  const books = courseBooks(course.id);
+  const english = course.id === "english";
   const current = books.find((b) => saved[b.id] && !saved[b.id].finished);
   return (
     <div className="grid gap-10">
@@ -71,12 +78,12 @@ export function BookShelf() {
         <div className="library-crest">
           <CrownMark />
           <p className="font-serif-book text-h2 font-[700] tracking-wide text-[#f6e3b4]">The Wisdawn Library</p>
-          <p className="text-small font-bold text-[#e7cf98]/80">Classics for every level</p>
+          <p className="text-small font-bold text-[#e7cf98]/80">{english ? "Classics for every level" : `${course.flag} ${course.name}: books from your course`}</p>
         </div>
-        {(["A1", "A2", "B1"] as const).map((level) => (
-          <section key={level} aria-label={`Level ${level}`} className="library-shelf">
+        {(english ? (["A1", "A2", "B1"] as const) : (["A1", "A2"] as const)).filter((level) => books.some((b) => b.level === level)).map((level) => (
+          <section key={level} aria-label={english ? `Level ${level}` : course.name} className="library-shelf">
             <p className="library-plate">
-              {level} · {levelNames[level]}
+              {english ? `${level} · ${levelNames[level]}` : `${course.name} textbooks`}
             </p>
             <ul className="library-row">
               {books

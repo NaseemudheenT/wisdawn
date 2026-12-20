@@ -89,6 +89,8 @@ export type GlassFolderProps = {
   onFilesChange?: (files: FolderFile[]) => void
   /** Wisdawn: when set, the + key calls this (for example to open a file picker) instead of adding a sheet. */
   onAddClick?: () => void
+  /** When set, the + is a native label for this file input, so the device's file picker opens directly (iPad too). */
+  addInputId?: string
   /** Items for the `more` menu. An Open / Close item is always first. */
   menu?: FolderMenuItem[]
   /** Where the label sits on the front panel. */
@@ -542,6 +544,7 @@ export default function GlassFolder({
   onAdd,
   onFilesChange,
   onAddClick,
+  addInputId,
   menu = [],
   labelPlacement = "bottom-left",
   open: openProp,
@@ -864,7 +867,13 @@ export default function GlassFolder({
             })}
           </div>
 
-          {action !== "none" ? (
+          {action === "add" && addInputId ? (
+            <label htmlFor={addInputId} className={"gf-key gf-key--add"} aria-label={"Add a file to " + label} role="button" tabIndex={0} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), document.getElementById(addInputId)?.click())}>
+              <svg key={bump} className="gf-glyph gf-glyph--plus" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4.5v15M4.5 12h15" />
+              </svg>
+            </label>
+          ) : action !== "none" ? (
             <button
               ref={keyRef}
               type="button"

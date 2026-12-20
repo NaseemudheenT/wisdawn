@@ -34,8 +34,22 @@ export const SCENE_INFO: Record<Scene, { name: string; icon: string }> = {
   rome: { name: "Rome", icon: "🇮🇹" },
 };
 
-/** Places around the world, open to every course. */
-export const WORLD_SCENES: Scene[] = ["delhi", "agra", "kochi", "newyork", "dubai", "arabia", "tokyo", "sydney", "cairo", "rome"];
+/** Real places around the world, open to every course (the castle and the tech city belong to their courses). */
+export const WORLD_SCENES: Scene[] = ["london", "oxford", "cambridge", "edinburgh", "paris", "madrid", "delhi", "agra", "kochi", "newyork", "dubai", "arabia", "tokyo", "sydney", "cairo", "rome"];
+
+/** The country of each real place, in the order Explore lists countries. */
+export const COUNTRIES: { name: string; flag: string; match: string; places: Scene[] }[] = [
+  { name: "Australia", flag: "🇦🇺", match: "australia", places: ["sydney"] },
+  { name: "Egypt", flag: "🇪🇬", match: "egypt", places: ["cairo"] },
+  { name: "France", flag: "🇫🇷", match: "france", places: ["paris"] },
+  { name: "India", flag: "🇮🇳", match: "india", places: ["delhi", "agra", "kochi"] },
+  { name: "Italy", flag: "🇮🇹", match: "italy", places: ["rome"] },
+  { name: "Japan", flag: "🇯🇵", match: "japan", places: ["tokyo"] },
+  { name: "Spain", flag: "🇪🇸", match: "spain", places: ["madrid"] },
+  { name: "United Arab Emirates", flag: "🇦🇪", match: "emirates", places: ["dubai", "arabia"] },
+  { name: "United Kingdom", flag: "🇬🇧", match: "kingdom", places: ["london", "oxford", "cambridge", "edinburgh"] },
+  { name: "United States", flag: "🇺🇸", match: "united states", places: ["newyork"] },
+];
 
 /** What each place is, for the Place Explorer: a line to read and the sights in the drawing. */
 export const SCENE_STORY: Record<Scene, { line: string; sights: string[]; course: string }> = {

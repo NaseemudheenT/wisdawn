@@ -19,6 +19,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // the on-device handwriting reader, copied from node_modules before builds
+    "public/ocr/**",
     // Third-party build copied in for the PDF reader:
     "public/pdf.worker.min.mjs",
   ]),
