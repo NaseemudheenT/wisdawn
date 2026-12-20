@@ -28,8 +28,17 @@ describe("Wis understands commands", () => {
   });
   it("changes language, music and focus", () => {
     expect(understand("change the language to Hindi")).toMatchObject({ kind: "language", code: "hi" });
-    expect(understand("play calm music")).toEqual({ kind: "music", on: true });
+    expect(understand("play calm music")).toEqual({ kind: "music", on: true, mood: "calm" });
+    expect(understand("play some focus music")).toEqual({ kind: "music", on: true, mood: "focus" });
+    expect(understand("turn on music")).toEqual({ kind: "music", on: true });
     expect(understand("start a focus timer for 15")).toEqual({ kind: "focus", minutes: 15 });
+  });
+  it("turns things on and off, and knows who made Wisdawn", () => {
+    expect(understand("turn off sound effects")).toMatchObject({ kind: "setting", key: "sound", on: false });
+    expect(understand("larger text on")).toMatchObject({ kind: "setting", key: "text", on: true });
+    expect(understand("make it snow")).toMatchObject({ kind: "weather", to: "snow" });
+    expect(understand("who made wisdawn")).toMatchObject({ kind: "founder" });
+    expect(understand("open my homework")).toMatchObject({ kind: "go", href: "/desk" });
   });
   it("sends questions on", () => {
     expect(understand("what is a black hole")).toMatchObject({ kind: "ask", topic: "black hole" });

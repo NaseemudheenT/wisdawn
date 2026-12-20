@@ -110,8 +110,8 @@ export function useWisBrain() {
           setAppLanguage(a.code);
           return { text: `Wisdawn is now in ${a.name}.`, done: true };
         case "music":
-          setAmbient({ on: a.on });
-          return { text: a.on ? "Playing calm music." : "Music off.", done: true };
+          setAmbient(a.mood ? { on: true, mood: a.mood } : { on: a.on });
+          return { text: a.on ? `Playing ${a.mood ?? "calm"} music.` : "Music off.", done: true };
         case "focus":
           startFocus(a.minutes);
           return { text: `Focus timer: ${a.minutes} minutes. You'll see it on the Dynamic Island.`, done: true };

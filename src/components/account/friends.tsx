@@ -1,7 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { QrScanner, handleFromPass } from "@/components/ui/qr-scanner";
+
 import Link from "next/link";
-import { Check, Search, UserPlus, UserRoundX, X } from "lucide-react";
+import { Check, ScanLine, Search, UserPlus, UserRoundX, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PersonAvatar, type AvatarLook } from "@/components/art/avatar";
 import { Switch } from "@/components/ui/fields";
@@ -38,6 +41,8 @@ function Row({ p, children }: { p: Person; children: React.ReactNode }) {
 
 /** Find people by Wisdawn ID or name, answer friend requests and see your friends. Needs a Wisdawn account. */
 export function FriendsPanel() {
+  const [scan, setScan] = useState(false);
+  const router = useRouter();
   const cloud = useCloud();
   const s = useLearner();
   const [q, setQ] = useState("");
@@ -101,6 +106,22 @@ export function FriendsPanel() {
 
   return (
     <div className="grid gap-4">
+      <button type="button" onClick={() => setScan(true)} className="liquid-btn liquid-brand inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 font-bold text-white">
+        <ScanLine className="size-4" aria-hidden /> Scan a friend&apos;s Wisdawn ID card
+      </button>
+      {scan ? (
+        <QrScanner
+          title="Scan a Wisdawn ID card"
+          hint="Your friend opens their ID card and turns it to the back. Scan the code to add them."
+          onClose={() => setScan(false)}
+          onResult={(text) => {
+            setScan(false);
+            if (!handleFromPass(text)) return setError("That isn't a Wisdawn ID card.");
+            const u = new URL(text);
+            router.push(`/card${u.search}`);
+          }}
+        />
+      ) : null}
       <label className="relative block">
         <span className="sr-only">Find people by Wisdawn ID or name</span>
         <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden />

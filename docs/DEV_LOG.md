@@ -312,3 +312,9 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Settings icons all sit on the same midnight-blue tile as Face ID.
 - A Back button on inner pages; the side menu folds to icons while you scroll down and opens again when you scroll up.
 
+## 20 Dec 2026 (afternoon, continued): ID card as the key, curriculum, music moods
+
+- Wisdawn ID card as the key to live classes: everyone joins as their Wisdawn ID (the one on their card) and the host sees "@id" on every knock; hosts tap "Scan ID card" to check a guest's card with the camera, which lets that person in now or the moment they knock; "Class code" shows the room as a QR code, and guests tap "Scan the class code" to join. Friends: "Scan a friend's Wisdawn ID card" opens their card to add them. Scanning runs on the device (jsQR, `components/ui/qr-scanner.tsx`), with a photo fallback when the camera isn't allowed.
+- The Wisdawn curriculum on the Courses page (`data/catalogue.ts`): 191 subjects and languages in 10 divisions, Languages first and grouped by continent (Europe, Asia, Africa, the Americas, Oceania), then Science, Mathematics, Computer Science and Technology, Law and Government, Business and Finance, Humanities, Space and Ocean, Creative and Professional, Practical and Life. Search across all of it. The 14 courses with full lessons are marked ready and open at once; the rest say "in preparation" and offer to learn with Wis now. Nothing is shown as complete when it isn't.
+- More music: Wisdawn's generated piano now has five moods (Calm, Focus, Dawn, Night, Joy), chosen in the Control Center or by asking Wis ("play focus music").
+

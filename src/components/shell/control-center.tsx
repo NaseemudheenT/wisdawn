@@ -40,7 +40,7 @@ import { useTheme } from "./preview";
 import { useT } from "@/lib/i18n";
 import { PlaceExplorer } from "./place-explorer";
 import { phaseNames, weatherNames, type WeatherChoice } from "@/lib/theme";
-import { setAmbient, useAmbient } from "@/components/studio/ambient";
+import { MOODS, setAmbient, useAmbient, type Mood } from "@/components/studio/ambient";
 import { MOTION_KEY, TEXT_KEY, setPref, usePref } from "@/lib/prefs";
 import { FocusWatcher, startFocus, stopFocus, useFocus } from "@/lib/focus";
 import { useLearner, setSound } from "@/lib/learner-store";
@@ -493,6 +493,13 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
         return (
           <Tile className="grid gap-2">
             <span className="px-0.5 text-[12.5px] font-bold">Music</span>
+            <div role="radiogroup" aria-label="Music mood" className="flex flex-wrap gap-1">
+              {(Object.keys(MOODS) as Mood[]).map((k) => (
+                <button key={k} type="button" role="radio" aria-checked={(amb.mood ?? "calm") === k} title={MOODS[k].line} onClick={() => setAmbient({ mood: k, on: true })} className={cn("h-7 rounded-full px-2.5 text-[11.5px] font-bold", (amb.mood ?? "calm") === k ? "bg-[#0a84ff] text-white" : "bg-black/5 dark:bg-white/10")}>
+                  {MOODS[k].name}
+                </button>
+              ))}
+            </div>
             <Slider value={amb.music} onChange={(v) => setAmbient({ music: v, on: true })} icon={Headphones} label="Music volume" />
             <span className="px-0.5 text-[12.5px] font-bold">Nature sounds</span>
             <Slider value={amb.nature} onChange={(v) => setAmbient({ nature: v, on: true })} icon={Volume2} label="Nature volume" />
@@ -507,7 +514,7 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
               <Music className="size-5" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-bold">Wisdawn calm</span>
+              <span className="block truncate text-[13px] font-bold">Wisdawn {MOODS[amb.mood ?? "calm"].name.toLowerCase()}</span>
               <span className="block truncate text-[11.5px] font-semibold text-fg-3">{amb.on ? `${phaseNames[phase]} sounds` : "Not playing"}</span>
             </span>
             {amb.on ? (
