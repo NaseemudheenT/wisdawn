@@ -1,5 +1,7 @@
 "use client";
 
+import { outfitsFor } from "@/components/art/avatar";
+
 import {
   ageFrom,
   ageGroupFor,
@@ -232,13 +234,18 @@ export function autoLook(gender: Gender | "", age: number, seed: string): Avatar
         : [0, 9, 3, 7, 2, 6];
   const a = avatarAgeFor(age);
   const style = styles[h % styles.length];
+  // Dressed from the start in an outfit that fits the age and gender; accessories stay the learner's choice.
+  const fits = outfitsFor(a, gender);
+  const o = fits[(h >>> 9) % Math.max(1, fits.length)];
   return {
     age: a,
     style: a === 3 && gender === "male" && h % 3 === 0 ? 4 : style,
     hair: a === 3 ? 7 : [0, 1, 2, 3][h % 4],
     skin: (h >>> 4) % 8,
-    shirt: (h >>> 7) % 10,
-    top: a === 0 ? 1 : a === 3 ? 3 : (h >>> 9) % 5,
+    shirt: o ? o.shirt : (h >>> 7) % 10,
+    top: o ? o.top : a === 0 ? 1 : a === 3 ? 3 : (h >>> 9) % 5,
+    bottom: o?.bottom ?? 0,
+    legs: o?.legs ?? 0,
     eyes: a === 0 ? 2 : 0,
     mouth: 0,
     facial: gender === "male" && a >= 2 && h % 4 === 1 ? 3 : 0,

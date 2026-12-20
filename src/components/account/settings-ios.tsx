@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmItsYou, currentAccountId as itsYouId } from "@/lib/accounts";
+
 import { languageByCode, usableLanguages } from "@/lib/languages";
 import { setAppLanguage } from "@/lib/i18n";
 import { AccountsGroup } from "./accounts-group";
@@ -687,7 +689,8 @@ export function SettingsView() {
             <Button
               variant="danger"
               disabled={confirm !== "RESET"}
-              onClick={() => {
+              onClick={async () => {
+                if (!(await confirmItsYou(itsYouId()))) return setResetOpen(false);
                 resetProgress();
                 setResetOpen(false);
                 setConfirm("");
@@ -721,7 +724,9 @@ export function SettingsView() {
             </Button>
             <Button
               variant="danger"
-              onClick={() => {
+              onClick={async () => {
+                // Deleting everything needs Face ID or the passkey first.
+                if (!(await confirmItsYou(itsYouId()))) return setWipeOpen(false);
                 forgetEverything();
                 try {
                   localStorage.removeItem(STORE_KEY);

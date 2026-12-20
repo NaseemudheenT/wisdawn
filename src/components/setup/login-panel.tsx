@@ -1,24 +1,16 @@
 "use client";
 
-import { signInEverywhere } from "@/lib/passkey-account";
+import { prepareSignIn, signInOnce } from "@/lib/passkey-account";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Camera, ChevronRight, KeyRound, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
-import { CameraFace } from "@/components/account/camera-face";
-import { cameraStatus, hasCameraFace } from "@/lib/face-sign-in";
+import { ChevronRight, KeyRound, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
 import {
-  addFaceId,
-  addPasskey,
-  createAccount,
-  currentAccountId,
-  enterAccount,
   ensureAccounts,
   faceIdAccounts,
   passkeySupported,
   signInWithFaceId,
-  signInWithPasskey,
   type Account,
 } from "@/lib/accounts";
 import { readLearner } from "@/lib/learner-store";
@@ -64,10 +56,6 @@ export function LoginPanel() {
   const [face, setFace] = useState<FaceState>("idle");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  // Camera face sign-in (for devices without Face ID, or by choice).
-  const [cam, setCam] = useState<null | { kind: "enrol"; accountId: string } | { kind: "signin"; accountIds: string[] }>(null);
-  const [camAuto, setCamAuto] = useState(false);
-  const camFaces = ready ? ensureAccounts().filter((a) => hasCameraFace(a.id)) : [];
 
   /** Where to go once the device has confirmed it is you. */
   const next = () => {
@@ -91,83 +79,37 @@ export function LoginPanel() {
       setBusy(false);
     }
   };
-  const faceSetUp = async () => {
-    setBusy(true);
-    setFace("scanning");
-    setMsg("");
-    try {
-      ensureAccounts();
-      await addFaceId(currentAccountId());
-      setFace("success");
-      window.setTimeout(next, 450);
-    } catch {
-      setFace("error");
-      setMsg("Face ID was not set up. You can try again or use a passkey.");
-    } finally {
-      setBusy(false);
-    }
-  };
   const passkeySignIn = async () => {
     setBusy(true);
     setMsg("");
     try {
-      // A Wisdawn cloud account opens on any device with its passkey; a device account is checked here.
-      if (await signInEverywhere().catch(() => false)) {
-        window.location.assign(readLearner()?.profile ? "/home" : "/settings?restore=1");
-        return;
-      }
-      const ok = await signInWithPasskey();
-      if (!ok) setMsg("No passkey was chosen.");
+      // One prompt: a Wisdawn cloud account opens on any device; a device account opens here.
+      const where = await signInOnce();
+      if (where === "cloud") window.location.assign(readLearner()?.profile ? "/home" : "/settings?restore=1");
+      else if (where === "none") setMsg("No passkey was chosen.");
     } catch (e) {
-      setMsg(e instanceof Error && e.message.includes("another device") ? e.message : "Passkey sign-in was cancelled. Try again.");
+      setMsg(e instanceof Error && /device|confirm/.test(e.message) ? e.message : "Sign-in was cancelled. Tap to try again.");
     } finally {
       setBusy(false);
     }
-  };
-  const passkeyCreate = async () => {
-    setBusy(true);
-    setMsg("");
-    try {
-      ensureAccounts();
-      await addPasskey(currentAccountId());
-      next();
-    } catch {
-      setMsg("No passkey was made. You can try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
-  const create = () => {
-    if (readLearner()?.profile) createAccount("New learner");
-    else router.push("/setup");
   };
 
-  // Coming back: sign in automatically. Device Face ID asks at once; otherwise, if a face is set up for the
-  // camera and the camera is already allowed, the camera sheet opens by itself.
-  const autoTried = useRef(false);
+  // Each person has one Wisdawn account, made at the end of setup with Face ID or a passkey.
+  const create = () => router.push("/setup");
+
+  // The cloud's sign-in challenge is fetched now, so a tap goes straight to Face ID.
   useEffect(() => {
-    if (!ready || autoTried.current) return;
-    autoTried.current = true;
-    const t = window.setTimeout(async () => {
-      if (faces.length) {
-        setOpen("face");
-        await faceSignIn(faces[0]);
-        return;
-      }
-      if (camFaces.length && (await cameraStatus()) === "granted") {
-        setCamAuto(true);
-        setCam({ kind: "signin", accountIds: camFaces.map((a) => a.id) });
-      }
-    }, 500);
+    void prepareSignIn();
+  }, []);
+
+  // No prompt opens by itself: Safari (iPad, iPhone, Mac) only allows Face ID and passkeys straight from a tap,
+  // and a prompt that fails on load looked like "Face ID is broken". The Face ID choice opens ready to tap.
+  useEffect(() => {
+    if (!ready || !faces.length) return;
+    const t = window.setTimeout(() => setOpen((o) => o ?? "face"), 0);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the accounts are known
   }, [ready]);
-
-  const camera = () => {
-    ensureAccounts();
-    if (camFaces.length) setCam({ kind: "signin", accountIds: camFaces.map((a) => a.id) });
-    else setCam({ kind: "enrol", accountId: currentAccountId() });
-  };
 
   const toggle = (o: Exclude<Open, null>) => {
     setMsg("");
@@ -183,7 +125,7 @@ export function LoginPanel() {
         active={open === "face"}
         onClick={() => toggle("face")}
         icon={<FaceIdGlyph state={open === "face" ? face : "idle"} size={34} />}
-        tone="bg-[linear-gradient(160deg,#1fa8f0,#3552f0)]"
+        tone="bg-[linear-gradient(160deg,#2234b8,#121a5c)]"
         title="Face ID"
         note={faces.length ? `Open ${faces.length === 1 ? `${faces[0].name}'s Wisdawn` : "your Wisdawn"} with your face` : "Your face, fingerprint or Windows Hello"}
       >
@@ -193,14 +135,10 @@ export function LoginPanel() {
             : "Your device's own secure sensor checks it is you. Wisdawn never sees your face: the device only tells us yes or no. You can also use the camera."}
         </Explain>
         {canBio === false ? (
-          <button
-            type="button"
-            onClick={camera}
-            className="flex h-12 items-center justify-center gap-2 rounded-xl bg-brand font-bold text-white transition-transform active:scale-[0.98]"
-          >
-            <Camera className="size-4" aria-hidden />
-            {camFaces.length ? "Sign in with my camera" : "Set up face sign-in with my camera"}
-          </button>
+          <p className="rounded-xl bg-subtle px-3 py-2.5 text-small font-semibold text-fg-2">
+            This device has no Face ID, Touch ID, fingerprint or Windows Hello. Use your passkey below: your phone can sign
+            you in by scanning the code your browser shows.
+          </p>
         ) : faces.length ? (
           <div className="grid gap-2">
             {faces.map((a) => (
@@ -212,50 +150,23 @@ export function LoginPanel() {
                 className="flex h-14 items-center gap-3 rounded-xl bg-brand px-3 font-bold text-white transition-transform active:scale-[0.98] disabled:opacity-60"
               >
                 <PersonAvatar name={a.name} size={36} ring />
-                <span className="min-w-0 flex-1 truncate text-left">Open {a.name}&apos;s Wisdawn</span>
+                <span className="min-w-0 flex-1 truncate text-left">{busy ? "Look at your device…" : `Open ${a.name}'s Wisdawn`}</span>
                 <ChevronRight className="size-5" aria-hidden />
               </button>
             ))}
-            <button type="button" disabled={busy} onClick={() => void faceSetUp()} className="h-11 rounded-xl text-small font-bold text-ink hover:bg-ink-soft disabled:opacity-60">
-              Set up Face ID for someone else on this device
-            </button>
           </div>
         ) : (
           <button
             type="button"
             disabled={busy || canBio === null}
-            onClick={() => void faceSetUp()}
+            onClick={() => void passkeySignIn()}
             className="h-12 rounded-xl bg-brand font-bold text-white transition-transform active:scale-[0.98] disabled:opacity-60"
           >
-            {busy ? "Waiting for your device…" : "Allow and set up Face ID"}
+            {busy ? "Look at your device…" : "Sign in with Face ID"}
           </button>
         )}
-        {canBio ? (
-          <button type="button" onClick={camera} className="flex h-11 items-center justify-center gap-2 rounded-xl text-small font-bold text-ink hover:bg-ink-soft">
-            <Camera className="size-4" aria-hidden />
-            {camFaces.length ? "Use my camera instead" : "Set up the camera instead"}
-          </button>
-        ) : null}
       </Choice>
 
-      <AnimatePresence>
-        {cam ? (
-          <CameraFace
-            key={cam.kind}
-            mode={cam}
-            auto={camAuto}
-            onClose={() => {
-              setCam(null);
-              setCamAuto(false);
-            }}
-            onDone={(id) => {
-              if (cam.kind === "signin") enterAccount(id);
-              setCam(null);
-              next();
-            }}
-          />
-        ) : null}
-      </AnimatePresence>
 
       {/* Passkey */}
       <Choice
@@ -263,7 +174,7 @@ export function LoginPanel() {
         active={open === "passkey"}
         onClick={() => toggle("passkey")}
         icon={<KeyRound className="size-5 text-white" aria-hidden />}
-        tone="bg-[linear-gradient(160deg,#14a38b,#0f4c5c)]"
+        tone="bg-[linear-gradient(160deg,#2234b8,#121a5c)]"
         title={t("login.passkey")}
         note="Sign in from this device, your phone or a security key"
       >
@@ -275,13 +186,10 @@ export function LoginPanel() {
           type="button"
           disabled={busy}
           onClick={() => void passkeySignIn()}
-          className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#0f8a76] font-bold text-white transition-transform active:scale-[0.98] disabled:opacity-60"
+          className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[linear-gradient(160deg,#2234b8,#121a5c)] font-bold text-white transition-transform active:scale-[0.98] disabled:opacity-60"
         >
           <Smartphone className="size-4" aria-hidden />
           {busy ? "Waiting for your device…" : "Use my passkey"}
-        </button>
-        <button type="button" disabled={busy} onClick={() => void passkeyCreate()} className="h-11 rounded-xl text-small font-bold text-ink hover:bg-ink-soft disabled:opacity-60">
-          I don&apos;t have one yet: make a passkey
         </button>
       </Choice>
 

@@ -139,3 +139,17 @@ export function courseFor(pathname: string): Course {
           : "english";
   return courses.find((c) => c.id === id) ?? courses[0];
 }
+
+/** Everyone can take up to 3 courses at once; Wisdawn Royal will allow 5 (once payments are switched on). */
+export const FREE_COURSE_LIMIT = 3;
+export const ROYAL_COURSE_LIMIT = 5;
+
+/** Combos: courses that belong together, chosen in one tap. */
+export const COMBOS: { id: string; icon: string; name: string; note: string; courses: string[] }[] = [
+  { id: "world", icon: "🌍", name: "World explorer", note: "English, French and Spanish", courses: ["english", "french", "spanish"] },
+  { id: "founder", icon: "🚀", name: "Future founder", note: "Business, money and English", courses: ["business", "money", "english"] },
+  { id: "space-eng", icon: "🛰️", name: "Space engineer", note: "Space, technology and coding", courses: ["space", "technology", "coding"] },
+  { id: "doctor", icon: "🩺", name: "Future doctor", note: "Human body, thinking skills and English", courses: ["body", "thinking", "english"] },
+  { id: "planet", icon: "🌊", name: "Planet protector", note: "Oceans, climate and life & society", courses: ["oceans", "climate", "civics"] },
+  { id: "career", icon: "💼", name: "Career ready", note: "English, technology & AI and thinking skills", courses: ["english", "technology", "thinking"] },
+];

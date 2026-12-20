@@ -210,6 +210,20 @@ export function removeFaceId(accountId: string) {
   write(ensureAccounts().map((a) => (a.id === accountId ? { ...a, faceId: undefined } : a)));
 }
 
+/**
+ * "Is it really you?" before anything that can't be undone or that weakens security (deleting the account or its
+ * data, removing Face ID or a passkey): asks the account's Face ID or passkey. Accounts with no key pass.
+ */
+export async function confirmItsYou(accountId: string) {
+  const acct = ensureAccounts().find((a) => a.id === accountId);
+  if (!acct || !(acct.faceId || acct.passkey)) return true;
+  try {
+    return await unlockAccount(accountId);
+  } catch {
+    return false;
+  }
+}
+
 /** Unlock an account: Face ID if it has it, otherwise its passkey. */
 export async function unlockAccount(accountId: string) {
   const acct = ensureAccounts().find((a) => a.id === accountId);
@@ -311,9 +325,21 @@ export async function signInWithPasskey() {
   const got = (await navigator.credentials.get({ publicKey: { challenge: random(32), rpId: location.hostname, userVerification: "required", timeout: 60000 } })) as PublicKeyCredential | null;
   const handle = (got?.response as AuthenticatorAssertionResponse | undefined)?.userHandle;
   if (!got || !handle) return false;
+  if (!openFromPasskey(handle)) throw new Error("This passkey belongs to a Wisdawn account on another device.");
+  return true;
+}
+
+/** Which account on this device a passkey belongs to (from its user handle), or null. */
+export function localAccountForHandle(handle: ArrayBuffer) {
   const id = new TextDecoder().decode(handle).replace(/:(owner|face)$/, "");
-  const acct = ensureAccounts().find((a) => a.id === id);
-  if (!acct) throw new Error("This passkey belongs to a Wisdawn account on another device.");
+  return ensureAccounts().find((a) => a.id === id) ?? null;
+}
+
+/** Opens the device account a verified passkey belongs to. Returns false if it isn't on this device. */
+export function openFromPasskey(handle: ArrayBuffer) {
+  const acct = localAccountForHandle(handle);
+  if (!acct) return false;
+  const id = acct.id;
   sessionStorage.setItem(`wisdawn-unlocked-${id}`, "1");
   if (id === currentAccountId()) {
     emit();

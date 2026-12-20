@@ -31,6 +31,10 @@ export type AvatarLook = {
   scene?: number;
   /** Face shape: oval, round, square, heart, long. */
   face?: number;
+  /** Below the top: 0 trousers, 1 shorts, 2 skirt, 3 dress, 4 long coat (over trousers). */
+  bottom?: number;
+  /** Colour of the trousers, shorts or skirt (index into LEGS). */
+  legs?: number;
   eyeColor?: number;
   nose?: number;
   freckles?: number;
@@ -123,6 +127,52 @@ export const facialNames = [
 export const glassesNames = ["None", "Round", "Square", "Sunglasses"];
 export const hatNames = ["None", "Beanie", "Cap", "Headphones", "Earrings"];
 export const topNames = ["T-shirt", "Hoodie", "Shirt", "Jumper", "Blazer"];
+export const bottomNames = ["Trousers", "Shorts", "Skirt", "Dress", "Long coat"];
+/** Trouser, shorts and skirt colours: navy, charcoal, khaki, denim, black, white, plum, olive. */
+export const LEGS = ["#2f3d63", "#3b3f4a", "#b8a07a", "#3f6fa3", "#1d1f27", "#eef0f6", "#5a3a63", "#5b6b3a"];
+
+/**
+ * Ready-made outfits, like a phone avatar maker: twenty for each style, fitted to age (school uniforms and play
+ * clothes for children, smart and professional wear for adults). Picking one dresses the avatar in one tap;
+ * accessories (glasses, headwear) stay the learner's own choice.
+ */
+export type Outfit = { id: string; name: string; top: number; shirt: number; bottom: number; legs: number; ages: number[]; for: "f" | "m" | "all" };
+export const OUTFITS: Outfit[] = [
+  { id: "uniform-m", name: "School uniform", top: 2, shirt: 8, bottom: 0, legs: 0, ages: [0, 1], for: "m" },
+  { id: "uniform-f", name: "School uniform", top: 2, shirt: 8, bottom: 2, legs: 0, ages: [0, 1], for: "f" },
+  { id: "blazer-school", name: "School blazer", top: 4, shirt: 6, bottom: 0, legs: 1, ages: [0, 1], for: "m" },
+  { id: "blazer-school-f", name: "School blazer", top: 4, shirt: 6, bottom: 2, legs: 1, ages: [0, 1], for: "f" },
+  { id: "suit", name: "Business suit", top: 4, shirt: 7, bottom: 0, legs: 1, ages: [2, 3], for: "m" },
+  { id: "suit-f", name: "Business suit", top: 4, shirt: 7, bottom: 0, legs: 1, ages: [2, 3], for: "f" },
+  { id: "suit-navy", name: "Navy suit", top: 4, shirt: 6, bottom: 0, legs: 0, ages: [1, 2, 3], for: "m" },
+  { id: "skirt-suit", name: "Skirt suit", top: 4, shirt: 6, bottom: 2, legs: 0, ages: [1, 2, 3], for: "f" },
+  { id: "smart", name: "Smart casual", top: 2, shirt: 1, bottom: 0, legs: 2, ages: [1, 2, 3], for: "all" },
+  { id: "coat", name: "Winter coat", top: 4, shirt: 7, bottom: 4, legs: 1, ages: [1, 2, 3], for: "all" },
+  { id: "coat-camel", name: "Camel coat", top: 4, shirt: 4, bottom: 4, legs: 4, ages: [2, 3], for: "all" },
+  { id: "rain", name: "Raincoat", top: 1, shirt: 9, bottom: 4, legs: 3, ages: [0, 1], for: "all" },
+  { id: "lab", name: "Lab coat", top: 2, shirt: 8, bottom: 4, legs: 0, ages: [1, 2, 3], for: "all" },
+  { id: "hoodie", name: "Hoodie and jeans", top: 1, shirt: 0, bottom: 0, legs: 3, ages: [0, 1, 2], for: "all" },
+  { id: "jumper", name: "Cosy jumper", top: 3, shirt: 5, bottom: 0, legs: 3, ages: [0, 1, 2, 3], for: "all" },
+  { id: "tee", name: "T-shirt and jeans", top: 0, shirt: 1, bottom: 0, legs: 3, ages: [0, 1, 2], for: "all" },
+  { id: "sport", name: "Sports kit", top: 0, shirt: 5, bottom: 1, legs: 4, ages: [0, 1, 2], for: "all" },
+  { id: "football", name: "Football kit", top: 0, shirt: 0, bottom: 1, legs: 5, ages: [0, 1, 2], for: "m" },
+  { id: "summer", name: "Summer shorts", top: 0, shirt: 9, bottom: 1, legs: 2, ages: [0, 1, 2], for: "all" },
+  { id: "dress-blue", name: "Blue dress", top: 0, shirt: 1, bottom: 3, legs: 0, ages: [0, 1, 2, 3], for: "f" },
+  { id: "dress-red", name: "Red dress", top: 0, shirt: 5, bottom: 3, legs: 0, ages: [0, 1, 2, 3], for: "f" },
+  { id: "dress-formal", name: "Evening dress", top: 0, shirt: 7, bottom: 3, legs: 0, ages: [2, 3], for: "f" },
+  { id: "pinafore", name: "Pinafore", top: 3, shirt: 2, bottom: 3, legs: 0, ages: [0, 1], for: "f" },
+  { id: "blouse", name: "Blouse and skirt", top: 2, shirt: 8, bottom: 2, legs: 6, ages: [1, 2, 3], for: "f" },
+  { id: "office", name: "Office shirt", top: 2, shirt: 8, bottom: 0, legs: 1, ages: [2, 3], for: "all" },
+  { id: "cardigan", name: "Cardigan", top: 3, shirt: 6, bottom: 0, legs: 2, ages: [2, 3], for: "all" },
+  { id: "olive", name: "Explorer", top: 2, shirt: 3, bottom: 0, legs: 7, ages: [0, 1, 2, 3], for: "all" },
+  { id: "plum", name: "Plum jumper", top: 3, shirt: 0, bottom: 2, legs: 6, ages: [1, 2, 3], for: "f" },
+];
+
+/** The outfits that fit an age (0 child … 3 senior) and gender, best first, twenty at most. */
+export function outfitsFor(age: number, gender: string) {
+  const g = gender === "female" ? "f" : gender === "male" ? "m" : "";
+  return OUTFITS.filter((o) => o.ages.includes(age) && (o.for === "all" || !g || o.for === g)).slice(0, 20);
+}
 export const ageNames = ["Child", "Teen", "Adult", "Senior"];
 export const sceneNames = ["Plain", "Elizabeth Tower", "Tower Bridge", "London Eye", "Royal castle", "Eiffel Tower"];
 
@@ -231,6 +281,8 @@ export function resolveLook(name: string, look?: AvatarLook) {
     hair: pick(look?.hair, 6, hairs.length, 3),
     shirt: pick(look?.shirt, 8, shirts.length, 6),
     top: pick(look?.top, topNames.length, topNames.length, 12),
+    bottom: Math.max(0, Math.min(bottomNames.length - 1, look?.bottom ?? 0)),
+    legs: Math.max(0, Math.min(LEGS.length - 1, look?.legs ?? 0)),
     // Unchosen eyes are real eyes (Natural, Almond, Round); the cartoon eyes stay available.
     eyes: look?.eyes === undefined ? 5 + ((h >>> 15) % 3) : pick(look?.eyes, 3, eyeNames.length, 15),
     brows: pick(look?.brows, 2, browNames.length, 17),
@@ -1172,7 +1224,10 @@ const CATS: Cat[] = [
   { id: "facial", label: "Beard", icon: User, part: "facial", names: facialNames },
   { id: "glasses", label: "Glasses", icon: Glasses, part: "glasses", names: glassesNames },
   { id: "hat", label: "Headwear", icon: Crown, part: "hat", names: hatNames },
-  { id: "top", label: "Outfit", icon: Shirt, part: "top", names: topNames, body: true },
+  { id: "outfits", label: "Outfits", icon: Shirt, body: true },
+  { id: "top", label: "Top", icon: Shirt, part: "top", names: topNames, body: true },
+  { id: "bottom", label: "Bottoms", icon: Shirt, part: "bottom", names: bottomNames, body: true },
+  { id: "legs", label: "Bottoms colour", icon: PaintBucket, part: "legs", colors: LEGS, body: true },
   { id: "shirt", label: "Outfit colour", icon: PaintBucket, part: "shirt", colors: shirts, body: true },
   { id: "bg", label: "Background", icon: ImageIcon, part: "bg", colors: backgrounds },
   { id: "scene", label: "Place", icon: MapPin, part: "scene", names: sceneNames },
@@ -1294,7 +1349,20 @@ export function AvatarEditor({
       </div>
 
       {/* Options, shown on your own avatar */}
-      {cat === "quick" ? (
+      {cat === "outfits" ? (
+        <div role="radiogroup" aria-label="Outfits" className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+          {outfitsFor(L.age, gender).map((o) => {
+            const look = { ...L, top: o.top, shirt: o.shirt, bottom: o.bottom, legs: o.legs };
+            const on = L.top === o.top && L.shirt === o.shirt && L.bottom === o.bottom && L.legs === o.legs;
+            return (
+              <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => onChange(look)} className={cn("flex flex-col items-center gap-1 rounded-2xl border-2 p-2 text-caption font-bold transition-colors", on ? "border-ink bg-ink-soft" : "border-transparent bg-subtle hover:border-line-strong")}>
+                <AvatarFigure name={name || "You"} look={look} height={110} halo={false} />
+                <span className="max-w-full truncate">{o.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : cat === "quick" ? (
         <div role="radiogroup" aria-label="Quick looks" className="grid grid-cols-4 gap-2.5 sm:grid-cols-6">
           {quick.map((base, i) => {
             const q: AvatarLook = { ...base, age: L.age, ...(L.age === 3 ? { hair: 7 } : {}) };

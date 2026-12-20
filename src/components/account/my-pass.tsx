@@ -7,6 +7,7 @@ import { useAccounts } from "@/lib/accounts";
 import { useLearner } from "@/lib/learner-store";
 import { FriendsPanel } from "./friends";
 import { passFor, WisdawnPass } from "./wisdawn-pass";
+import { wisdawnScore } from "@/lib/score";
 
 const noop = () => () => {};
 const originNow = () => window.location.origin;
@@ -20,7 +21,7 @@ export function MyPass() {
   const [friends, setFriends] = useState(false);
   if (!s?.profile) return <div className="aspect-[1.586] w-full animate-pulse rounded-[22px] bg-subtle" aria-busy="true" />;
   const acct = list.find((a) => a.id === current);
-  const data = passFor(s, { handle: acct?.handle, accountId: current || s.profile.name, origin });
+  const data = { ...passFor(s, { handle: acct?.handle, accountId: current || s.profile.name, origin }), score: wisdawnScore(s).total };
   const share = async () => {
     try {
       if (navigator.share) await navigator.share({ title: `${data.name} on Wisdawn`, text: "Add me on Wisdawn", url: data.link });

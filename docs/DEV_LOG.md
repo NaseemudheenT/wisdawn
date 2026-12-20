@@ -344,3 +344,17 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Course-only: the reels feed and the Home plan show only the active course.
 - The course menu scrolls when the list is long.
 
+## 20 Dec 2026 (evening, round 2): Face ID and passkey only, wake words, one reel feed, courses, score, outfits
+
+- Sign-in page: Face ID and passkey only (plus "Create my account", which opens setup, where each person's one account is made). Removed from the sign-in page: camera face sign-in, "set up Face ID for someone else", and "make a passkey here" (owner's request: Face ID and passkey only; keys are made in setup).
+- Face ID fix: Wisdawn no longer opens a Face ID prompt by itself when the page loads (Safari refuses prompts that don't come from a tap, which looked like "Face ID is broken"). The cloud's sign-in challenge is fetched when the page opens, so one tap goes straight to Face ID, and the result opens either the cloud account or the device account.
+- Face ID or the passkey is now asked before deleting everything, resetting progress, removing an account, or removing Face ID or a passkey.
+- Wis: "Wis", "Hey Wis" and "Hello Wis" all work. On iPad, listening only starts after a tap, so the wake word now waits for the next touch instead of switching itself off; only a microphone the learner blocked turns it off. The Control Center's Wis tile has a "Say Wis" switch. "What's the weather?" gives the real weather (Open-Meteo) for the learner's place.
+- Reels: one Instagram-style feed that mixes the course's fact reels, real NASA footage for the course and approved community videos; it starts at once (muted until the first tap). Removed: the "For you / Real videos / Community" tabs, the course and topic chips (space, ocean, moon…) and "Tap to start watching" (owner's request). Saved and Make are buttons at the top.
+- Setup courses: Combos (World explorer, Future founder, Space engineer, Future doctor, Planet protector, Career ready), Languages, and Subjects and skills; up to 3 courses, the first is where Wisdawn starts. Royal is described as allowing 5 once payments are switched on. The course menu also stops at 3.
+- Wisdawn Score (0–1000): knowledge, accuracy, mastery, consistency and breadth, from real activity only. On Home and on the owner's ID card.
+- ID card: the back is now a clean scan code printed on a pearl card (no box or border), with the avatar in the middle; the front shows the Score.
+- Control Center switches and "success" buttons are midnight blue instead of green. The time-of-day dial no longer throws a glow; a ring around it fills to the time of day.
+- Avatar: the head and body breathe as one, so the neck never separates. New bottoms (shorts, skirt, dress, long coat) and colours, and 28 ready-made outfits (school uniforms, business suits, skirt suits, coats, lab coat, dresses, sports kits…), up to 20 shown for each age and gender. New avatars start dressed in an outfit that fits; accessories stay the learner's choice.
+- `docs/IDENTITY.md`: Wisdawn's fixed identity (what it is, what it does, who it is for, what it promises, how it earns) and 20 features for founders, business people and employees, with sources.
+

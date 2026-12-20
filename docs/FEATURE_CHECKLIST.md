@@ -354,4 +354,16 @@ Design and animation (25)
 - [x] Side menu hides on scroll; island, Wis and Control Center stay
 - [x] Reels and Home plan follow the active course
 - [ ] Owner: switch on Supabase "Anonymous sign-ins" and "Passkeys" (relying party = the site's domain)
+- [x] Sign-in: Face ID and passkey only; prompts only from a tap; one-prompt cloud or device sign-in
+- [x] Face ID or passkey before deleting data, accounts or keys
+- [x] Wake words "Wis", "Hey Wis", "Hello Wis"; "Say Wis" switch; real weather answers
+- [x] Reels: one mixed feed, starts at once
+- [x] Setup: combos, languages, subjects; up to 3 courses
+- [x] Wisdawn Score on Home and the ID card
+- [x] Borderless scan code on the card back; midnight-blue switches; dial ring
+- [x] Avatar outfits (28 presets, age and gender fitted), neck fixed
+- [x] Identity statement and 20-feature plan for professionals (docs/IDENTITY.md)
+- [ ] Payments (Royal, Pro design export, marketplace, creator payouts): needs a payment provider, KYC and payout rules
+- [ ] End-to-end encrypted chat and calls between friends (design ready in the plan; needs the cloud tables)
+- [ ] Design studio (Canva-like) with "Made with Wisdawn" mark
 

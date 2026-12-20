@@ -40,7 +40,8 @@ import { usePathname } from "next/navigation";
 import { useTheme } from "./preview";
 import { useT } from "@/lib/i18n";
 import { PlaceExplorer } from "./place-explorer";
-import { openWis } from "@/components/wis/wis";
+import { openWis, setWisWake } from "@/components/wis/wis";
+import { WAKE_KEY } from "@/components/wis/brain";
 import { phaseNames, weatherNames, type WeatherChoice } from "@/lib/theme";
 import { LevelBars, MOODS, setAmbient, useAmbient, type Mood } from "@/components/studio/ambient";
 import { MOTION_KEY, TEXT_KEY, setPref, usePref } from "@/lib/prefs";
@@ -614,16 +615,18 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
         );
       case "wis":
         return (
-          <button type="button" onClick={() => { setOpen(false); openWis(); }} className="cc-tile flex h-full w-full items-center gap-3 rounded-[18px] p-3 text-left" aria-label="Talk to Wis">
-            <span className="cc-round grid size-10 shrink-0 place-items-center rounded-full">
-              <AudioLines className="size-4" aria-hidden />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">Wis</span>
-              <span className="block truncate text-small font-bold">Talk to Wis: ask, open, turn on or off</span>
-            </span>
-            <span className="cc-round inline-flex h-9 shrink-0 items-center rounded-full px-3.5 text-small font-bold">Talk</span>
-          </button>
+          <div className="cc-tile flex h-full w-full items-center gap-3 rounded-[18px] p-3">
+            <button type="button" onClick={() => { setOpen(false); openWis(); }} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label="Talk to Wis">
+              <span className="cc-round grid size-10 shrink-0 place-items-center rounded-full">
+                <AudioLines className="size-4" aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">Wis</span>
+                <span className="block truncate text-small font-bold">Ask anything, open or turn on anything</span>
+              </span>
+            </button>
+            <WakeSwitch />
+          </div>
         );
       case "lock":
         return (
@@ -742,3 +745,42 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
     </>
   );
 }
+
+/** "Listen for Wis": say "Wis", "Hey Wis" or "Hello Wis" to call Wis without touching the screen. */
+function WakeSwitch() {
+  const on = useSyncExternalStore(
+    (cb) => {
+      window.addEventListener("wisdawn:wis-wake", cb);
+      window.addEventListener("storage", cb);
+      return () => {
+        window.removeEventListener("wisdawn:wis-wake", cb);
+        window.removeEventListener("storage", cb);
+      };
+    },
+    () => {
+      try {
+        return localStorage.getItem(WAKE_KEY) === "on";
+      } catch {
+        return false;
+      }
+    },
+    () => false,
+  );
+  const toggle = async () => {
+    if (on) return setWisWake(false);
+    try {
+      // Asked from the tap, so Safari shows the microphone prompt.
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((t) => t.stop());
+      setWisWake(true);
+    } catch {
+      setWisWake(false);
+    }
+  };
+  return (
+    <button type="button" role="switch" aria-checked={on} onClick={() => void toggle()} title="Say “Wis”, “Hey Wis” or “Hello Wis”" className={cn("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-small font-bold", on ? "bg-[var(--cc-on)] text-white" : "cc-round")}>
+      <Mic className="size-3.5" aria-hidden /> {on ? "Listening for “Wis”" : "Say “Wis”"}
+    </button>
+  );
+}
+

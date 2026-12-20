@@ -7,7 +7,7 @@ import * as React from "react"
  * Sky Dial: Wisdawn's time-of-day knob, adapted from the Daylight Dial (Louis Studios) to four stops.
  * Turn it clockwise through morning, afternoon, evening and night (or tap it to move on one stop).
  * Originally: a weighty rotary theme knob. Turn it clockwise and night becomes day: the pointer sweeps over the
- * top, the glow travels with it, the scale dots light as it passes, the page tint crossfades and the
+ * top, a ring around the knob fills to it, the scale dots light as it passes, the page tint crossfades and the
  * pixel moon on the face breaks apart and rebuilds itself as a pixel sun, pixel by pixel.
  * Canvas 2D, no dependencies beyond React.
  */
@@ -488,25 +488,28 @@ export function SkyDial({
         ctx.fillRect(-STAGE, -STAGE, STAGE * 2, STAGE * 2)
       }
 
-      // The glow travels with the pointer along the scale.
-      const gx = sinA * R_DOTS, gy = -cosA * R_DOTS
-      // Falloff measured on the reference: strength * e^(-r / reach), reach 85 at night and 64 by day.
-      const reach = 85 - 15 * lp
-      const gr = reach * 3
-      const gs = 0.62 + 0.38 * lp
-      const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr)
-      for (const f of [0, 0.06, 0.14, 0.25, 0.38, 0.52, 0.68, 0.84]) glow.addColorStop(f, alongColour(STOP_ACCENT, p, gs * Math.exp(-f * 3)))
-      glow.addColorStop(1, alongColour(STOP_ACCENT, p, 0))
-      ctx.fillStyle = glow
-      ctx.fillRect(gx - gr, gy - gr, gr * 2, gr * 2)
-      // Hot core around the lit dot.
-      const coreR = 26 + 6 * lp
-      const core = ctx.createRadialGradient(gx, gy, 0, gx, gy, coreR)
-      core.addColorStop(0, alongColour(STOP_ACCENT, p, 0.55 + 0.35 * lp))
-      core.addColorStop(0.5, alongColour(STOP_ACCENT, p, 0.2 + 0.25 * lp))
-      core.addColorStop(1, alongColour(STOP_ACCENT, p, 0))
-      ctx.fillStyle = core
-      ctx.fillRect(gx - coreR, gy - coreR, coreR * 2, coreR * 2)
+      // A ring around the knob, instead of a glow: a quiet full circle, and a bright arc from the start of the
+      // day up to where the pointer is, ending in a small lit bead. Crisp at any size, no light spilling out.
+      {
+        const a0 = rad(-((DOT_COUNT - 1) / 2) * DOT_STEP)
+        const ringR = R_DOTS + 26
+        ctx.save()
+        ctx.lineCap = "round"
+        ctx.lineWidth = 9
+        ctx.strokeStyle = alongColour(STOP_ACCENT, p, 0.16 + 0.06 * lp)
+        ctx.beginPath(); ctx.arc(0, 0, ringR, 0, Math.PI * 2); ctx.stroke()
+        const arc = ctx.createLinearGradient(-ringR, 0, ringR, 0)
+        arc.addColorStop(0, alongColour(STOP_ACCENT, 0, 0.95))
+        arc.addColorStop(1, alongColour(STOP_ACCENT, p, 1))
+        ctx.strokeStyle = arc
+        ctx.lineWidth = 11
+        if (ang > a0 + 0.001) { ctx.beginPath(); ctx.arc(0, 0, ringR, a0 - Math.PI / 2, ang - Math.PI / 2); ctx.stroke() }
+        ctx.fillStyle = "#ffffff"
+        ctx.beginPath(); ctx.arc(sinA * ringR, -cosA * ringR, 8.5, 0, Math.PI * 2); ctx.fill()
+        ctx.fillStyle = accent
+        ctx.beginPath(); ctx.arc(sinA * ringR, -cosA * ringR, 5, 0, Math.PI * 2); ctx.fill()
+        ctx.restore()
+      }
 
       // Scale dots; each lights as the pointer passes and fades behind it.
       const sf = along(STOP_LIGHT, s.tint) // surfaces follow the trailing tint, the accent follows the pointer
@@ -517,7 +520,7 @@ export function SkyDial({
         const h = s.heat[i]
         if (h > 0.02) {
           const halo = ctx.createRadialGradient(x, y, 0, x, y, DOT_R * 3.2)
-          halo.addColorStop(0, alongColour(STOP_ACCENT, p, 0.55 * h))
+          halo.addColorStop(0, alongColour(STOP_ACCENT, p, 0.22 * h))
           halo.addColorStop(1, alongColour(STOP_ACCENT, p, 0))
           ctx.fillStyle = halo
           ctx.beginPath(); ctx.arc(x, y, DOT_R * 3.2, 0, Math.PI * 2); ctx.fill()

@@ -199,7 +199,7 @@ function WorkEditor({ work }: { work: DeskWork }) {
           <Printer className="size-4" aria-hidden /> Print
         </button>
         <DownloadMenu work={work} notes={notes} />
-        <button type="button" onClick={() => updateWork(work.id, { done: !work.done })} aria-pressed={Boolean(work.done)} className={cn("inline-flex h-10 items-center gap-2 rounded-full px-4 text-small font-bold", work.done ? "bg-good text-white" : "bg-subtle")}>
+        <button type="button" onClick={() => updateWork(work.id, { done: !work.done })} aria-pressed={Boolean(work.done)} className={cn("inline-flex h-10 items-center gap-2 rounded-full px-4 text-small font-bold", work.done ? "bg-[linear-gradient(160deg,#2234b8,#121a5c)] text-white" : "bg-subtle")}>
           <Check className="size-4" aria-hidden /> {work.done ? "Done" : "Mark done"}
         </button>
         <button type="button" onClick={() => window.confirm(`Delete "${work.title}" and its files from this device?`) && void removeWork(work.id)} aria-label="Delete this work" className="grid size-10 place-items-center rounded-full text-fg-3 hover:bg-subtle hover:text-bad">

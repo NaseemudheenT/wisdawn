@@ -279,6 +279,7 @@ export function Wis() {
     const C = RecCtor();
     if (!C) return;
     let stopped = false;
+    const cleanups: (() => void)[] = [];
     const runWake = () => {
       if (stopped || document.hidden) return;
       const r = new C();
@@ -299,8 +300,27 @@ export function Wis() {
       };
       r.onerror = (e) => {
         if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+          // Safari (iPad) only lets listening start after a tap: wait for the next touch or key, then listen
+          // again. Only a microphone the learner actually blocked turns the wake word off.
           stopped = true;
-          setWisWake(false);
+          void (async () => {
+            try {
+              const st = await navigator.permissions?.query({ name: "microphone" as PermissionName });
+              if (st?.state === "denied") return setWisWake(false);
+            } catch {}
+            const again = () => {
+              window.removeEventListener("pointerdown", again, true);
+              window.removeEventListener("keydown", again, true);
+              stopped = false;
+              runWake();
+            };
+            window.addEventListener("pointerdown", again, true);
+            window.addEventListener("keydown", again, true);
+            cleanups.push(() => {
+              window.removeEventListener("pointerdown", again, true);
+              window.removeEventListener("keydown", again, true);
+            });
+          })();
         }
       };
       r.onend = () => {
@@ -319,6 +339,7 @@ export function Wis() {
       wakeRec.current?.abort();
       wakeRec.current = null;
       document.removeEventListener("visibilitychange", vis);
+      cleanups.forEach((f) => f());
     };
   }, [wake, open, voice, begin]);
 

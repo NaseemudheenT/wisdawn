@@ -18,7 +18,7 @@
  * account step opens) and `create()` goes straight to the prompt.
  */
 import { cloud, cloudConfigured } from "./cloud";
-import { addFaceId, addPasskey, currentAccountId, ensureAccounts } from "./accounts";
+import { addFaceId, addPasskey, currentAccountId, ensureAccounts, localAccountForHandle, openFromPasskey } from "./accounts";
 
 export type KeyKind = "face" | "passkey";
 type Prepared = { challengeId: string; options: Record<string, unknown>; expires: number };
@@ -122,6 +122,68 @@ export async function signInEverywhere(): Promise<boolean> {
   if (!c) return false;
   const { data, error } = await c.auth.signInWithPasskey();
   return !error && Boolean(data?.session);
+}
+
+type SignInPrep = { challengeId: string; options: Record<string, unknown> & { challenge: string; rpId?: string; allowCredentials?: { id: string; type: "public-key"; transports?: AuthenticatorTransport[] }[] }; expires: number };
+let signInPrep: SignInPrep | null = null;
+
+/** Fetch the cloud's sign-in challenge before the tap (the sign-in page calls this when it opens). */
+export async function prepareSignIn() {
+  const c = cloudConfigured ? cloud() : null;
+  if (!c) return false;
+  try {
+    const { data, error } = await c.auth.passkey.startAuthentication();
+    if (error || !data) return false;
+    signInPrep = { challengeId: data.challenge_id, options: data.options as unknown as SignInPrep["options"], expires: data.expires_at };
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * One tap, one Face ID or passkey prompt, then the right account opens: a Wisdawn cloud account (any device) or
+ * the account on this device the passkey belongs to. Call straight from the tap, with no waiting before it, so
+ * Safari shows the prompt.
+ */
+export async function signInOnce(): Promise<"cloud" | "device" | "none"> {
+  const prep = signInPrep && signInPrep.expires * 1000 > Date.now() ? signInPrep : null;
+  const o = prep?.options;
+  const got = (await navigator.credentials.get({
+    publicKey: {
+      challenge: o ? fromB64u(o.challenge) : crypto.getRandomValues(new Uint8Array(32)),
+      rpId: o?.rpId ?? location.hostname,
+      userVerification: "required",
+      timeout: 60000,
+    },
+  })) as PublicKeyCredential | null;
+  if (!got) return "none";
+  const r = got.response as AuthenticatorAssertionResponse;
+  if (r.userHandle && localAccountForHandle(r.userHandle)) {
+    openFromPasskey(r.userHandle);
+    return "device";
+  }
+  if (!prep) throw new Error("This passkey belongs to a Wisdawn account that isn't on this device.");
+  const c = cloud()!;
+  const { data, error } = await c.auth.passkey.verifyAuthentication({
+    challengeId: prep.challengeId,
+    credential: {
+      id: got.id,
+      rawId: b64u(got.rawId),
+      type: "public-key",
+      response: {
+        clientDataJSON: b64u(r.clientDataJSON),
+        authenticatorData: b64u(r.authenticatorData),
+        signature: b64u(r.signature),
+        userHandle: r.userHandle ? b64u(r.userHandle) : undefined,
+      },
+      clientExtensionResults: got.getClientExtensionResults(),
+      authenticatorAttachment: got.authenticatorAttachment ?? undefined,
+    } as never,
+  });
+  signInPrep = null;
+  if (error || !data?.session) throw new Error("Wisdawn couldn't confirm that passkey. Try again.");
+  return "cloud";
 }
 
 /** Can this browser make passkeys with the device's own sensor (Face ID, Touch ID, Windows Hello)? */
