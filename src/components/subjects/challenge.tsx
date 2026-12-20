@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Flame, Heart, RotateCcw, Star, Timer, X, Zap } from "lucide-react";
+import { Check, Flame, Heart, RotateCcw, Share2, Star, Timer, X, Zap } from "lucide-react";
+import { ShareSheet } from "@/components/ui/share-sheet";
 import { motion, AnimatePresence } from "motion/react";
 import type { SubjectQuestion } from "@/data/subjects";
 import { playSfx } from "@/lib/sfx";
@@ -15,7 +16,8 @@ export type ChallengeResult = { right: number; total: number; stars: number; bes
  * for every answer in a row. Each answer is explained straight away, like a coach would. Stars at the end:
  * three for a perfect round.
  */
-export function ChallengeRound({ questions, onAnswer, onDone }: { questions: SubjectQuestion[]; onAnswer: (i: number, ok: boolean) => void; onDone: (r: ChallengeResult) => void }) {
+export function ChallengeRound({ questions, onAnswer, onDone, share }: { questions: SubjectQuestion[]; onAnswer: (i: number, ok: boolean) => void; onDone: (r: ChallengeResult) => void; share?: { lesson: string; subject: string; url: string } }) {
+  const [sharing, setSharing] = useState(false);
   const [order, setOrder] = useState<number[]>(() => questions.map((_, i) => i));
   const [at, setAt] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -121,9 +123,23 @@ export function ChallengeRound({ questions, onAnswer, onDone }: { questions: Sub
           <span className="rounded-2xl bg-white/10 p-3"><span className="block font-display text-h3">{over.best}</span>best combo</span>
           <span className="rounded-2xl bg-white/10 p-3"><span className="block font-display text-h3">{over.points}</span>points</span>
         </div>
-        <button type="button" onClick={again} className="inline-flex h-11 items-center gap-2 rounded-full bg-white/15 px-5 font-bold hover:bg-white/25">
-          <RotateCcw className="size-4" aria-hidden /> Play again
-        </button>
+        <div className="flex flex-wrap justify-center gap-2">
+          <button type="button" onClick={again} className="inline-flex h-11 items-center gap-2 rounded-full bg-white/15 px-5 font-bold hover:bg-white/25">
+            <RotateCcw className="size-4" aria-hidden /> Play again
+          </button>
+          {share ? (
+            <button type="button" onClick={() => setSharing(true)} className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 font-bold text-[#121a5c]">
+              <Share2 className="size-4" aria-hidden /> Share
+            </button>
+          ) : null}
+        </div>
+        {share ? (
+          <ShareSheet
+            open={sharing}
+            onClose={() => setSharing(false)}
+            item={{ title: `${share.lesson}: challenge round`, big: `${over.points} points`, line: `${over.stars} of 3 stars, ${over.right} of ${over.total} right, best combo ${over.best}. Can you beat it?`, text: `I scored ${over.points} points in the ${share.subject} challenge on Wisdawn. Can you beat it?`, url: share.url, file: "wisdawn-challenge.png" }}
+          />
+        ) : null}
       </div>
     );
 

@@ -51,7 +51,7 @@ export const boardThemes: {
   },
   {
     id: "royal",
-    name: "Wisdawn Royal",
+    name: "Wisdawn Crown",
     swatch: ["#f1e8d6", "#23306e"],
     pieces: "royal",
   },

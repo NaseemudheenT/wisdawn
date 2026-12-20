@@ -12,6 +12,7 @@
  */
 import { cloud } from "./cloud";
 import { localStore } from "./local-store";
+import { notifyRoom } from "./push";
 
 type KeyFile = { uid: string; pub: JsonWebKey; priv: JsonWebKey };
 const KEYS = localStore<KeyFile | null>("wisdawn-chat-key", null);
@@ -148,6 +149,7 @@ export async function send(room: string, text: string, kind: ChatMessage["kind"]
   const sealed = await seal(await roomKey(uid, room), { t, call });
   const { error } = await need().from("chat_messages").insert({ room, sender: uid, kind, ...sealed });
   if (error) throw new Error(/row-level|policy/i.test(error.message) ? "You can only message accepted friends (and young learners only other young learners)." : error.message);
+  void notifyRoom(room, kind === "call" ? "call" : "message");
 }
 
 /** The largest file Campus sends (after encryption it is a little bigger). */
@@ -169,6 +171,7 @@ export async function sendFile(room: string, file: File, folder?: string) {
   const sealed = await seal(key, { t: "", file: meta });
   const { error: e2 } = await need().from("chat_messages").insert({ room, sender: uid, kind: "file", ...sealed });
   if (e2) throw new Error(e2.message);
+  void notifyRoom(room, "message");
 }
 
 const fileCache = new Map<string, string>();

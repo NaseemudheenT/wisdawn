@@ -52,7 +52,7 @@ const PLACES: { words: RegExp; href: string; label: string }[] = [
   { words: /\b(dictionary|meaning of words)\b/, href: "/dictionary", label: "Dictionary" },
   { words: /\b(notebook|notes)\b/, href: "/notebook", label: "Notebook" },
   { words: /\b(shop|rewards|store)\b/, href: "/rewards", label: "Shop" },
-  { words: /\b(premium|royal|wisdawn one|membership|subscription|plans?)\b/, href: "/royal", label: "Wisdawn One" },
+  { words: /\b(premium|royal|wisdawn one|membership|subscription|plans?)\b/, href: "/one", label: "Wisdawn One" },
   { words: /\b(missions?|quests?)\b/, href: "/quests", label: "Missions" },
   { words: /\b(achievements?|badges?)\b/, href: "/achievements", label: "Achievements" },
   { words: /\b(progress|stats|statistics)\b/, href: "/profile/stats", label: "Progress" },

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import { MemberBanner, PlanButton } from "@/components/one/plan-button";
 import { AudioLines, BadgeCheck, BookOpen, Check, Download, GraduationCap, Infinity as InfinityIcon, Layers, Palette, ShieldCheck, Sparkles, Users, Video, WifiOff } from "lucide-react";
 
 export const metadata: Metadata = { title: "Wisdawn One" };
 
 /**
- * Wisdawn One: the membership that opens all of Wisdawn. Prices come from the owner's settings; checkout opens
- * only when a real payment link is set, and until then the plans say "Opening soon". Nothing is charged here.
+ * Wisdawn One: the membership that opens all of Wisdawn. Prices come from the owner's settings. Joining opens
+ * Stripe Checkout (or a payment link the owner set); until payments are connected the plans say "Opening soon".
+ * Nothing is charged on this page.
  */
 const perks = [
   { icon: Layers, title: "Up to 5 courses at once", body: "Take five courses side by side instead of three." },
@@ -40,6 +42,7 @@ export default function WisdawnOnePage() {
         <p className="mx-auto mt-2 max-w-[48ch] text-[1.15rem] font-semibold text-white/85">One membership for all of Wisdawn: more courses, unlimited Wis, Pro design, bigger meetings and every certificate.</p>
       </section>
 
+      <MemberBanner />
       <section aria-labelledby="perks" className="grid gap-4">
         <h2 id="perks" className="font-display text-h2 font-[700]">Everything in One</h2>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -69,24 +72,18 @@ export default function WisdawnOnePage() {
               </div>
               <p className="font-display text-h2 font-[700]">{p.price}</p>
               <ul className="grid gap-1 text-small font-semibold text-fg-2">
-                {["Everything in One", "Cancel any time", "7 days free to try"].map((x) => (
+                {["Everything in One", "Cancel any time", ...(process.env.NEXT_PUBLIC_ONE_TRIAL_DAYS ? [`${process.env.NEXT_PUBLIC_ONE_TRIAL_DAYS} days free to try`] : [])].map((x) => (
                   <li key={x} className="flex items-center gap-2">
                     <Check className="size-4 text-[#2234b8]" aria-hidden /> {x}
                   </li>
                 ))}
               </ul>
-              {p.url ? (
-                <a href={p.url} target="_blank" rel="noopener" className="grid h-12 place-items-center rounded-xl bg-[linear-gradient(160deg,#2234b8,#121a5c)] font-bold text-white">
-                  {p.id === "teams" ? "Talk to us" : "Start free trial"}
-                </a>
-              ) : (
-                <span className="grid h-12 place-items-center rounded-xl border-2 border-dashed border-line-strong font-bold text-fg-2">Opening soon</span>
-              )}
+              <PlanButton plan={p.id} link={p.url} label={p.id === "teams" ? "Talk to us" : "Join Wisdawn One"} />
             </li>
           ))}
         </ul>
         <p className="flex items-center gap-2 text-caption font-semibold text-fg-3">
-          <Users className="size-4" aria-hidden /> Payments open when Wisdawn&apos;s payment partner is connected. Until then nothing is charged.
+          <Users className="size-4" aria-hidden /> Payments are taken by Stripe on its own secure page. Your membership belongs to your Wisdawn account and works on every device.
         </p>
       </section>
     </div>

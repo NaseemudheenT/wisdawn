@@ -84,7 +84,7 @@ Status words are honest: **Done** (built and tested), **Partly** (works, with a 
 
 ### Phase 10: Characters and the finished-product feel
 1. Human-style guide characters.
-2. House adverts for Wisdawn Royal (our own, no third-party ad network until the owner chooses one).
+2. House adverts for Wisdawn One (our own, no third-party ad network until the owner chooses one).
 3. Avatar and Pass scan code polish.
 
 ### Phase 11: Teachers, families and schools

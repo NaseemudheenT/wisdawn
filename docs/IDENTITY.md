@@ -29,7 +29,7 @@ Wisdawn is an international learning platform for tablets and computers. With on
 
 ## How Wisdawn earns (only with real payments)
 
-Wisdawn Royal (more courses at once, unlimited Wis, certificates), company and school plans (seats, reports), paid design and export options (for example removing "Made with Wisdawn"), and fees from a verified expert marketplace. **None of these charge anyone until a real payment provider (for example Razorpay or Stripe) is connected, and creator payouts need identity checks (KYC), age 18+ and fraud controls.** Until then the app says plainly that payments are not open.
+Wisdawn One (more courses at once, unlimited Wis, certificates), company and school plans (seats, reports), paid design and export options (for example removing "Made with Wisdawn"), and fees from a verified expert marketplace. **None of these charge anyone until a real payment provider (for example Razorpay or Stripe) is connected, and creator payouts need identity checks (KYC), age 18+ and fraud controls.** Until then the app says plainly that payments are not open.
 
 ---
 

@@ -10,6 +10,8 @@ import { cloud, myFriends, useCloud, type Friend } from "@/lib/cloud";
 import { createGroup, deleteMessage, dmRoom, ensureChatKey, groupRoom, leaveGroup, loadRoom, MAX_FILE, myGroups, onMessages, openFile, reportMessage, send, sendFile, type ChatFile, type ChatGroup, type ChatMessage, type KeyStatus, type ReportReason } from "@/lib/chat";
 import { newRoomCode } from "@/lib/live-room";
 import { cn } from "@/lib/cn";
+import { checkMedia } from "@/lib/image-safety";
+import { WritingTools } from "@/components/ui/writing-tools";
 import { Btn, Empty, field, Pane, Tile } from "./ui";
 
 type Thread = { room: string; name: string; look?: unknown; group?: ChatGroup };
@@ -201,7 +203,12 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
     for (let i = 0; i < ok.length; i++) {
       const f = ok[i];
       const path = (f as File & { webkitRelativePath?: string }).webkitRelativePath;
-      setUpload(ok.length > 1 ? `Sending ${i + 1} of ${ok.length}…` : `Sending ${f.name}…`);
+      setUpload(ok.length > 1 ? `Checking and sending ${i + 1} of ${ok.length}…` : `Checking and sending ${f.name}…`);
+      const safe = await checkMedia(f);
+      if (!safe.safe) {
+        toast({ title: `${f.name} wasn't sent`, body: `It looks like ${safe.why}, which Campus never allows.`, tone: "warn" });
+        continue;
+      }
       try {
         await sendFile(thread.room, f, path ? path.split("/").slice(0, -1).join("/") : undefined);
       } catch (e) {
@@ -333,6 +340,11 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
         <div ref={end} />
       </div>
       {upload ? <p className="flex items-center gap-2 border-t border-line px-4 py-2 text-caption font-bold text-fg-2"><Loader2 className="size-3.5 animate-spin" aria-hidden /> {upload}</p> : null}
+      {text.trim().length > 20 ? (
+        <div className="border-t border-line px-3 pt-2">
+          <WritingTools text={text} onReplace={setText} />
+        </div>
+      ) : null}
       {attach ? (
         <div className="grid grid-cols-3 gap-2 border-t border-line p-3">
           {[
@@ -444,17 +456,31 @@ function ReportSheet({ m, onClose }: { m: ChatMessage | null; onClose: () => voi
 function FileBubble({ room, f, mine }: { room: string; f: ChatFile; mine: boolean }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const visual = /^(image|video)\//.test(f.type);
   useEffect(() => {
     if (!visual || f.size > 12 * 1024 * 1024) return;
     let alive = true;
+    // Opened and checked on this device before it's shown.
     openFile(room, f)
-      .then((u) => alive && setUrl(u))
+      .then(async (u) => {
+        const blob = await (await fetch(u)).blob();
+        const v = await checkMedia(blob, f.path);
+        if (!alive) return;
+        if (v.safe) setUrl(u);
+        else setHidden(true);
+      })
       .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
     };
   }, [room, f, visual]);
+  if (hidden)
+    return (
+      <span className="flex max-w-[260px] items-start gap-2 rounded-2xl bg-bad/10 p-3 text-small font-semibold text-fg">
+        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden /> Hidden for your safety: this may break the Campus rules. You can report the message.
+      </span>
+    );
   const size = f.size > 1048576 ? `${(f.size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(f.size / 1024))} KB`;
   const download = async () => {
     try {

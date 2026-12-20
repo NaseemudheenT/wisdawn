@@ -123,7 +123,7 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
   {
     group: "Wisdawn One",
     items: [
-      { href: "/royal", label: "Wisdawn One", icon: Sparkles, description: "More courses, unlimited Wis, Pro tools" },
+      { href: "/one", label: "Wisdawn One", icon: Sparkles, description: "More courses, unlimited Wis, Pro tools" },
       { href: "/quests", label: "Missions", icon: ListChecks, description: "Daily, weekly and monthly" },
       { href: "/leagues", label: "Leaderboard", icon: Trophy, description: "This week's ranking" },
       { href: "/rewards", label: "Shop", icon: Gift, description: "Spend your credits" },

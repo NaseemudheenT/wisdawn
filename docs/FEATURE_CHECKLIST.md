@@ -134,7 +134,7 @@ Design and animation (25)
 ## 20 more features (12 Dec 2026), making 70
 
 - [x] 51. Real 3D chess set: Staunton pieces (horse-head knights with manes, castle rooks, mitre bishops), soft studio light and shadows, gliding moves
-- [x] 52. Seven chess sets in 2D and 3D: Classic Wooden, Glass Premium, Marble Luxury, Modern Minimalist, Metal Premium, Futuristic Neon, Wisdawn Royal
+- [x] 52. Seven chess sets in 2D and 3D: Classic Wooden, Glass Premium, Marble Luxury, Modern Minimalist, Metal Premium, Futuristic Neon, Wisdawn Crown (was "Wisdawn Royal")
 - [x] 53. Eight piece finishes to mix with any board: Ivory & ebony, Glass, Gold & black, Matte, Neon, Wood, Marble, Royal pearl; drawn 2D pieces of our own
 - [x] 54. Night glow on the chess board (bloom, gold light, glowing rim)
 - [x] 55. A 15-lesson chess course with ten engine-checked puzzles
@@ -307,7 +307,7 @@ Design and animation (25)
 - [x] Reader: highlights, notes, bookmarks, search, night and sepia pages, time left, swipe, export
 - [x] New app icon and install manifest
 - [x] Update notice when a new version is live; Dependabot and CI
-- [~] Premium: Wisdawn One (was Wisdawn Royal) page with perks and four plans exists; taking payments needs the owner's payment provider account
+- [x] Premium: Wisdawn One at /one (/royal redirects) with perks and four plans; Stripe Checkout + signed webhook + membership check are built; taking payments needs the owner's Stripe keys and prices
 - [ ] TURN relay for live classes behind strict networks; more than 6 people needs a media server
 - [ ] English A2-C2, chess.com-style chess, guide characters
 

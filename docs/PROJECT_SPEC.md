@@ -113,3 +113,15 @@ Sample or not connected (labelled in the UI):
 - Ecosystem apps inside Wisdawn: WisMessage, WisMeeting, WisWatch, WisMusic.
 - Identity: Wisdawn ID name (letters only) and Wisdawn number (10 digits); the account card is the pass for adding friends.
 - Focus modes, Mac-style Settings, pen tray, Campus Notes, timetable import, revision plan, challenge rounds, seven course categories, 20 live courses.
+
+
+## Environment variables (set in Vercel, never in code)
+
+| Variable | What it turns on |
+| --- | --- |
+| `ANTHROPIC_API_KEY` (optional `ASSISTANT_MODEL`, `TUTOR_MODEL`) | Wis conversations, AI tutor, Writing Tools with AI, reading timetable photos with AI |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only jobs: recording Wisdawn One payments, sending closed-app notifications |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`, `STRIPE_PRICE_FAMILY`, `STRIPE_PRICE_TEAMS` | Wisdawn One checkout; webhook URL `/api/one/webhook` |
+| `NEXT_PUBLIC_ONE_TRIAL_DAYS` (optional) | Shows a free-trial line on `/one` |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Notifications when Wisdawn is closed (make with `node scripts/make-vapid-keys.mjs`) |
+| `CREDENTIAL_SIGNING_KEY` (optional) | Signed certificates |

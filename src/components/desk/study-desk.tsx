@@ -1,5 +1,7 @@
 "use client";
 
+import { WritingTools } from "@/components/ui/writing-tools";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, Check, Download, FileText, ListChecks, Paperclip, PenLine, Plus, Printer, ScanText, Sparkles, Target, Timer, Trash2, X } from "lucide-react";
 import { SmartBoard, useLocalBoard } from "@/components/board/smart-board";
@@ -245,6 +247,7 @@ function WorkEditor({ work }: { work: DeskWork }) {
               className="min-h-[60vh] w-full resize-y rounded-[22px] bg-transparent p-6 font-serif-book text-[18px] leading-[1.75] text-[#1f2340] outline-none placeholder:text-[#1f2340]/40"
             />
             <div className="flex items-center justify-end gap-3 px-6 pb-3 text-caption font-semibold text-[#1f2340]/60">
+              <WritingTools text={notes} onReplace={setNotes} className="mr-auto" />
               {work.goal ? (
                 <span className="flex items-center gap-2">
                   <span className="h-1.5 w-28 overflow-hidden rounded-full bg-[#1f2340]/10">
