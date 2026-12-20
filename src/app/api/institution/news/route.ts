@@ -112,11 +112,14 @@ export async function GET(req: Request) {
       return feed && /<(rss|feed)\b/i.test(feed.body.slice(0, 5000)) ? parseFeed(feed.body, feed.url) : [];
     }),
   );
-  const fromFeed = feeds.find((f) => f.length);
+  // Some sites' feeds are machine lists ("Research Areas 8953", "Research Areas 8952"): those don't count as news.
+  const useful = (f: { title: string }[]) => f.length > 0 && new Set(f.map((i) => i.title.replace(/[\s#-]*\d+$/, "").toLowerCase())).size > f.length / 3;
+  const fromFeed = feeds.find(useful);
   if (fromFeed)
     return Response.json({ ok: true, site: home.url.origin, source: "feed", items: fromFeed }, { headers: { "cache-control": "public, s-maxage=1800, stale-while-revalidate=3600" } });
-  // 2. Notice-like links on the home page.
-  const items = noticeLinks(home.body, home.url);
+  // 2. Notice-like links on the home page (or, if it has none, whatever feed the site has).
+  const page = noticeLinks(home.body, home.url);
+  const items = page.length ? page : (feeds.find((f) => f.length) ?? []);
   return Response.json(
     { ok: true, site: home.url.origin, source: "page", items },
     { headers: { "cache-control": "public, s-maxage=1800, stale-while-revalidate=3600" } },
