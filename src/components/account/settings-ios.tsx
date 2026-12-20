@@ -35,7 +35,6 @@ import {
 } from "lucide-react";
 import { LIGHT_NAMES, setLightChoice, useLightChoice, useLightPhase, type LightChoice } from "@/lib/light-phase";
 import { setWorldChoice, useWorldChoice, type WorldChoice } from "@/lib/world-choice";
-import { ENVIRONMENTS, type EnvId } from "@/lib/environments";
 import { setQuality, useQuality, type Quality } from "@/lib/quality";
 import { cn } from "@/lib/cn";
 import { ageFrom } from "@/lib/audience";
@@ -91,13 +90,14 @@ function Group({
   );
 }
 
-function IconTile({ color, icon: Icon }: { color: string; icon: typeof Info }) {
+/**
+ * Every Settings icon sits on the same midnight-blue tile as Face ID: one calm, consistent set. (`color` is kept
+ * on the rows so a future accent can come back without touching each row.)
+ */
+function IconTile({ icon: Icon }: { color?: string; icon: typeof Info }) {
   return (
-    <span
-      className="grid size-8 shrink-0 place-items-center rounded-[9px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]"
-      style={{ background: color }}
-    >
-      <Icon className="size-[18px]" aria-hidden />
+    <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-[linear-gradient(160deg,#2234b8,#121a5c)] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_1px_2px_rgb(10_16_60/0.25)]">
+      <Icon className="size-[17px]" strokeWidth={2.1} aria-hidden />
     </span>
   );
 }
@@ -251,6 +251,8 @@ function Choices<T extends string>({
 }
 
 /* Worlds: the light in the rendered environments, the world behind the app, and visual quality. */
+const WORLD_NAMES: Record<WorldChoice, string> = { auto: "Auto", space: "Space", ocean: "Ocean" };
+
 function WorldRows({ open, toggle }: { open: string | null; toggle: (k: string) => void }) {
   const light = useLightChoice();
   const now = useLightPhase();
@@ -269,15 +271,15 @@ function WorldRows({ open, toggle }: { open: string | null; toggle: (k: string) 
           <p className="text-caption font-semibold text-fg-3">Auto follows your own clock: dawn, morning, afternoon, sunset, evening and night. The worlds change light without reloading.</p>
         </div>
       </Row>
-      <Row icon={Mountain} color="#30b0c7" label="World behind Wisdawn" value={world === "auto" ? "Auto" : ENVIRONMENTS[world as EnvId]?.name} onClick={() => toggle("world")} open={open === "world"}>
+      <Row icon={Mountain} color="#30b0c7" label="World behind Wisdawn" value={WORLD_NAMES[world]} onClick={() => toggle("world")} open={open === "world"}>
         <div className="grid gap-2">
           <Choices
             label="World behind Wisdawn"
             value={world}
-            options={[{ value: "auto" as WorldChoice, label: "Auto" }, ...(Object.keys(ENVIRONMENTS) as EnvId[]).filter((k) => k !== "home").map((k) => ({ value: k as WorldChoice, label: ENVIRONMENTS[k].name.replace("Science laboratory", "Laboratory").replace("Earth and climate", "Earth").replace("Creator studio", "Studio").replace("Business district", "Business") }))]}
+            options={(Object.keys(WORLD_NAMES) as WorldChoice[]).map((k) => ({ value: k, label: WORLD_NAMES[k] }))}
             onChange={(c) => setWorldChoice(c)}
           />
-          <p className="text-caption font-semibold text-fg-3">Auto lets each part of Wisdawn choose: your course&apos;s places at home, the classroom in classes, the library in books, and so on.</p>
+          <p className="text-caption font-semibold text-fg-3">Auto shows your course&apos;s country (London for English, Paris for French...), and space or the ocean in those courses.</p>
         </div>
       </Row>
       <Row icon={GaugeIcon} color="#8e8e93" label="Visual quality" value={q.auto ? `Auto · ${q.quality}` : q.quality} onClick={() => toggle("quality")} open={open === "quality"}>

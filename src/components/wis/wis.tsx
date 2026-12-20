@@ -1,16 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { X } from "lucide-react";
+import { Maximize2, Minimize2, X } from "lucide-react";
 import { canSpeak, speak, stopSpeech } from "@/lib/speech";
 import { RecCtor, WAKE, WAKE_KEY, useWisBrain, type Rec } from "./brain";
 import { WisOrb, type OrbState } from "./orb";
 
-/** Call Wis from anywhere (a menu item, the Control Center, a shortcut). */
-export function openWis(prompt?: string) {
-  window.dispatchEvent(new CustomEvent("wisdawn:wis-open", { detail: { prompt } }));
+/**
+ * Call Wis from anywhere (a menu item, the Control Center, a shortcut). `corner` keeps Wis small in the corner so
+ * the learner can keep working while they talk; otherwise the orb fills the screen.
+ */
+export function openWis(prompt?: string, corner = false) {
+  window.dispatchEvent(new CustomEvent("wisdawn:wis-open", { detail: { prompt, corner } }));
 }
 /** Turn "Hey Wis" on or off (the Wis page has the switch). */
 export function setWisWake(on: boolean) {
@@ -21,9 +25,10 @@ export function setWisWake(on: boolean) {
 }
 
 /**
- * Wis, the voice assistant: invisible until called with "Hey Wis" (when switched on), Alt+W or the menu. Then the
- * whole screen dims and the living orb rises. It is voice only: Wis listens, acts or answers out loud, listens once
- * more for a follow-up, and disappears. Typing and the conversation history live on the Wis page in the menu.
+ * Wis, the voice assistant. A small living orb waits in the bottom-right corner of every page: tap it and Wis
+ * listens right there while you keep working (the page stays usable). "Hey Wis" (when switched on), Alt+W or the
+ * menu bring the full-screen orb. Wis listens, acts or answers out loud, listens once more for a follow-up, and
+ * steps back. Typing and the conversation history live on the Wis AI page in the menu.
  * A screen reader still hears every reply through a hidden live region.
  */
 export function Wis() {
@@ -33,6 +38,8 @@ export function Wis() {
   const [wake, setWake] = useState(false);
   const [problem, setProblem] = useState("");
   const [spoken, setSpoken] = useState("");
+  const [corner, setCorner] = useState(false);
+  const pathname = usePathname();
   const level = useRef(0);
   const rec = useRef<Rec | null>(null);
   const wakeRec = useRef<Rec | null>(null);
@@ -214,7 +221,8 @@ export function Wis() {
   }, [listen]);
 
   const begin = useCallback(
-    (prompt?: string) => {
+    (prompt?: string, small = false) => {
+      setCorner(small);
       opener.current = document.activeElement as HTMLElement | null;
       openRef.current = true;
       history.current = [];
@@ -230,7 +238,10 @@ export function Wis() {
 
   // Called from anywhere, or with Alt+W.
   useEffect(() => {
-    const onOpen = (e: Event) => begin((e as CustomEvent<{ prompt?: string }>).detail?.prompt);
+    const onOpen = (e: Event) => {
+      const d = (e as CustomEvent<{ prompt?: string; corner?: boolean }>).detail;
+      begin(d?.prompt, Boolean(d?.corner));
+    };
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey && (e.key === "w" || e.key === "W" || e.code === "KeyW")) {
         e.preventDefault();
@@ -325,11 +336,55 @@ export function Wis() {
 
   return (
     <>
-      {wake && !open ? (
-        <button type="button" onClick={() => begin()} title="Wis is listening for “Hey Wis”" aria-label="Wis is listening for Hey Wis. Call Wis" className="fixed bottom-[calc(86px+env(safe-area-inset-bottom))] left-3 z-[60] size-3 rounded-full bg-[radial-gradient(circle,#b9a6ff,#6d4dff)] shadow-[0_0_10px_3px_rgba(140,110,255,0.6)] lg:bottom-4" />
+      {!open && pathname !== "/" ? (
+        <button
+          type="button"
+          onClick={() => begin(undefined, true)}
+          title={wake ? "Wis is listening for “Hey Wis”. Tap to talk" : "Talk to Wis"}
+          aria-label={wake ? "Talk to Wis. Wis is listening for Hey Wis" : "Talk to Wis"}
+          className={"fixed bottom-[max(16px,env(safe-area-inset-bottom))] right-[max(16px,env(safe-area-inset-right))] z-[60] grid size-14 place-items-center rounded-full bg-[#0b0820]/40 shadow-[0_8px_24px_rgb(20_10_60/0.35)] backdrop-blur-md transition-transform hover:scale-105 active:scale-95 print:hidden " + (wake ? "ring-2 ring-[#a991ff]/70" : "")}
+        >
+          <WisOrb state="idle" level={level} size={52} />
+        </button>
       ) : null}
       <AnimatePresence>
-        {open ? (
+        {open && corner ? (
+          <motion.div
+            key="wis-corner"
+            role="dialog"
+            aria-label="Wis"
+            className="fixed bottom-[max(16px,env(safe-area-inset-bottom))] right-[max(16px,env(safe-area-inset-right))] z-[95] flex w-[min(340px,calc(100vw-32px))] items-center gap-3 rounded-[28px] bg-[#0b0820]/80 p-3 text-white shadow-[0_18px_50px_rgb(10_6_40/0.45)] backdrop-blur-xl"
+            initial={{ opacity: 0, y: 12, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            transition={{ duration: 0.2 }}
+          >
+            <button type="button" onClick={tapOrb} aria-label={state === "listening" ? "Wis is listening. Tap to finish" : "Tap to talk to Wis"} className="shrink-0 rounded-full outline-none focus-visible:ring-4 focus-visible:ring-white/40">
+              <WisOrb state={state} level={level} size={84} />
+            </button>
+            <div className="min-w-0 flex-1">
+              <p className="text-[12px] font-bold uppercase tracking-wide text-white/60">{state === "listening" ? "Listening" : state === "thinking" ? "Thinking" : state === "speaking" ? "Wis" : "Tap the orb to talk"}</p>
+              <p className="line-clamp-4 text-small font-semibold leading-snug">{problem || spoken || "Ask anything, or tell me what to do. You can keep working."}</p>
+              {problem ? (
+                <Link href="/wis" onClick={close} className="mt-1 inline-block text-small font-bold text-[#c9b8ff] underline">
+                  Type to Wis instead
+                </Link>
+              ) : null}
+            </div>
+            <div className="flex shrink-0 flex-col gap-1.5">
+              <button type="button" onClick={() => setCorner(false)} aria-label="Full screen" className="grid size-8 place-items-center rounded-full bg-white/10 hover:bg-white/20">
+                <Maximize2 className="size-4" aria-hidden />
+              </button>
+              <button type="button" onClick={close} aria-label="Close Wis" className="grid size-8 place-items-center rounded-full bg-white/10 hover:bg-white/20">
+                <X className="size-4" aria-hidden />
+              </button>
+            </div>
+            <p className="sr-only" aria-live="polite">
+              {state === "listening" ? "Listening." : state === "thinking" ? "Thinking." : spoken}
+            </p>
+          </motion.div>
+        ) : null}
+        {open && !corner ? (
           <motion.div
             key="wis"
             role="dialog"
@@ -354,9 +409,14 @@ export function Wis() {
             >
               <WisOrb state={state} level={level} size={320} />
             </motion.button>
-            <button type="button" aria-label="Close Wis" onClick={close} className="absolute right-[max(16px,env(safe-area-inset-right))] top-[max(16px,env(safe-area-inset-top))] grid size-11 place-items-center rounded-full bg-white/10 text-white/80 backdrop-blur hover:bg-white/20">
-              <X className="size-5" aria-hidden />
-            </button>
+            <div className="absolute right-[max(16px,env(safe-area-inset-right))] top-[max(16px,env(safe-area-inset-top))] flex gap-2">
+              <button type="button" aria-label="Keep Wis in the corner and carry on working" onClick={() => setCorner(true)} className="grid size-11 place-items-center rounded-full bg-white/10 text-white/80 backdrop-blur hover:bg-white/20">
+                <Minimize2 className="size-5" aria-hidden />
+              </button>
+              <button type="button" aria-label="Close Wis" onClick={close} className="grid size-11 place-items-center rounded-full bg-white/10 text-white/80 backdrop-blur hover:bg-white/20">
+                <X className="size-5" aria-hidden />
+              </button>
+            </div>
             {problem ? (
               <div className="absolute inset-x-4 bottom-[max(28px,env(safe-area-inset-bottom))] mx-auto grid max-w-md gap-2 rounded-3xl bg-white/10 p-4 text-center text-white backdrop-blur">
                 <p className="text-small font-semibold">{problem}</p>

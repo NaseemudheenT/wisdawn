@@ -23,13 +23,11 @@ import {
 import { setReservedId, useAccounts } from "@/lib/accounts";
 import { Dialog, useToast } from "@/components/ui/overlays";
 
-function Tile({ color, icon: Icon }: { color: string; icon: typeof Cloud }) {
+/** The same midnight-blue tile as Face ID, like every Settings icon. */
+function Tile({ icon: Icon }: { color?: string; icon: typeof Cloud }) {
   return (
-    <span
-      className="grid size-8 shrink-0 place-items-center rounded-lg text-white"
-      style={{ background: color }}
-    >
-      <Icon className="size-[18px]" aria-hidden />
+    <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-[linear-gradient(160deg,#2234b8,#121a5c)] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_1px_2px_rgb(10_16_60/0.25)]">
+      <Icon className="size-[17px]" strokeWidth={2.1} aria-hidden />
     </span>
   );
 }

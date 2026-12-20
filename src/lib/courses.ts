@@ -25,7 +25,7 @@ export type Scene =
 
 export type CourseKind = "language" | "life" | "science" | "mind";
 export type World = "space" | "ocean" | "lab" | "earth" | "business" | "classroom";
-export type CourseEnv = "classroom" | "library" | "space" | "ocean" | "lab" | "business" | "earth" | "studio" | "forest";
+export type CourseEnv = "space" | "ocean";
 
 export type Course = {
   id: string;
@@ -41,9 +41,8 @@ export type Course = {
   /** A whole world instead of a city skyline (space, the deep ocean, a lab...). */
   world?: World;
   /**
-   * The rendered environment behind the whole app while this course is active (unless the learner picks one of
-   * the course's places in Explore, or pins a world in Settings): languages study in the library, coding and
-   * technology in the laboratory, money and business in the business district, and so on.
+   * A realistic rendered world that replaces the painted places behind the whole app while this course is active
+   * (Space and Oceans only; every other course shows its country's painted places).
    */
   env?: CourseEnv;
   country: string;
@@ -61,7 +60,6 @@ export const courses: Course[] = [
     places: ["london", "oxford", "cambridge", "edinburgh"],
     country: "United Kingdom",
     kind: "language",
-    env: "library",
   },
   {
     id: "chess",
@@ -73,7 +71,6 @@ export const courses: Course[] = [
     scene: "castle",
     country: "The Royal Court",
     kind: "mind",
-    env: "library",
   },
   {
     id: "french",
@@ -85,7 +82,6 @@ export const courses: Course[] = [
     scene: "paris",
     country: "France",
     kind: "language",
-    env: "library",
   },
   {
     id: "spanish",
@@ -97,7 +93,6 @@ export const courses: Course[] = [
     scene: "madrid",
     country: "Spain",
     kind: "language",
-    env: "library",
   },
   {
     id: "coding",
@@ -110,18 +105,17 @@ export const courses: Course[] = [
     places: ["tech", "tokyo"],
     country: "Online",
     kind: "life",
-    env: "lab",
   },
   // Real-life courses: each one is taught in the place where it happens.
-  { id: "money", flag: "💰", name: "Money & finance", note: "Budgets, saving, interest and risk", live: true, href: "/subjects/money", scene: "newyork", places: ["newyork"], country: "New York's financial district", kind: "life", env: "business" },
-  { id: "business", flag: "🚀", name: "Business", note: "Start, price and grow an idea", live: true, href: "/subjects/business", scene: "dubai", places: ["dubai", "arabia", "newyork"], country: "Dubai", kind: "life", env: "business" },
-  { id: "technology", flag: "🤖", name: "Technology & AI", note: "How computers and AI really work", live: true, href: "/subjects/technology", scene: "tokyo", places: ["tokyo", "tech"], country: "Tokyo", kind: "life", env: "lab" },
+  { id: "money", flag: "💰", name: "Money & finance", note: "Budgets, saving, interest and risk", live: true, href: "/subjects/money", scene: "newyork", places: ["newyork"], country: "New York's financial district", kind: "life" },
+  { id: "business", flag: "🚀", name: "Business", note: "Start, price and grow an idea", live: true, href: "/subjects/business", scene: "dubai", places: ["dubai", "arabia", "newyork"], country: "Dubai", kind: "life" },
+  { id: "technology", flag: "🤖", name: "Technology & AI", note: "How computers and AI really work", live: true, href: "/subjects/technology", scene: "tokyo", places: ["tokyo", "tech"], country: "Tokyo", kind: "life" },
   { id: "space", flag: "🪐", name: "Space", note: "Planets, light and how we explore", live: true, href: "/subjects/space", scene: "tech", world: "space", country: "Space", kind: "science", env: "space" },
   { id: "oceans", flag: "🌊", name: "Oceans", note: "From the reef to the deepest trench", live: true, href: "/subjects/oceans", scene: "sydney", world: "ocean", country: "The deep ocean", kind: "science", env: "ocean" },
-  { id: "body", flag: "🫀", name: "Human body & health", note: "How your body keeps you alive", live: true, href: "/subjects/body", scene: "london", world: "lab", country: "The lab", kind: "science", env: "lab" },
-  { id: "climate", flag: "🌍", name: "Climate & Earth", note: "Weather, carbon and our planet", live: true, href: "/subjects/climate", scene: "kochi", world: "earth", country: "Planet Earth", kind: "science", env: "forest" },
-  { id: "civics", flag: "🏛️", name: "Life & society", note: "Rights, law and how countries work", live: true, href: "/subjects/civics", scene: "delhi", places: ["delhi", "agra"], country: "India", kind: "life", env: "library" },
-  { id: "thinking", flag: "🧠", name: "Thinking skills", note: "Logic, decisions and spotting fakes", live: true, href: "/subjects/thinking", scene: "rome", places: ["rome", "cairo"], country: "Rome", kind: "mind", env: "classroom" },
+  { id: "body", flag: "🫀", name: "Human body & health", note: "How your body keeps you alive", live: true, href: "/subjects/body", scene: "london", places: ["london", "cambridge", "oxford"], country: "London", kind: "science" },
+  { id: "climate", flag: "🌍", name: "Climate & Earth", note: "Weather, carbon and our planet", live: true, href: "/subjects/climate", scene: "kochi", places: ["kochi", "sydney"], country: "Kochi, Kerala", kind: "science" },
+  { id: "civics", flag: "🏛️", name: "Life & society", note: "Rights, law and how countries work", live: true, href: "/subjects/civics", scene: "delhi", places: ["delhi", "agra"], country: "India", kind: "life" },
+  { id: "thinking", flag: "🧠", name: "Thinking skills", note: "Logic, decisions and spotting fakes", live: true, href: "/subjects/thinking", scene: "rome", places: ["rome", "cairo"], country: "Rome", kind: "mind" },
 ];
 
 /** The place for a course on a given day: its country's places take turns, one a day. */

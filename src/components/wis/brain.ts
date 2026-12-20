@@ -11,7 +11,10 @@ import { learnHref, switchCourse } from "@/lib/active-course";
 import { useTheme } from "@/components/shell/preview";
 import { setAmbient } from "@/components/studio/ambient";
 import { startFocus, stopFocus } from "@/lib/focus";
-import { useLearner } from "@/lib/learner-store";
+import { setSound, useLearner } from "@/lib/learner-store";
+import { MOTION_KEY, TEXT_KEY, setPref } from "@/lib/prefs";
+import { setLife } from "@/lib/scene-pref";
+import { setWorldChoice } from "@/lib/world-choice";
 import { audienceOf } from "@/lib/audience";
 
 export type WisSource = { title: string; url: string };
@@ -21,7 +24,8 @@ export type RecEvent = { resultIndex: number; results: ArrayLike<{ isFinal: bool
 export const RecCtor = () =>
   typeof window === "undefined" ? null : ((window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => Rec }).webkitSpeechRecognition ?? null);
 export const WAKE_KEY = "wisdawn-wis-wake";
-export const WAKE = /\b(hey\s+)?(wis|wiz|whiz|wisdawn)\b/i;
+// Speech engines often hear "Wis" as "wiz", "whis", "wes" or "with"; after "hey" those count too.
+export const WAKE = /\b(?:(?:hey|hi|ok|okay)\s+(?:wis+|wiz+|whiz|whis|wes|wiss|vis|with|wish)|wis+|wiz|whiz|wisdawn)\b/i;
 
 /**
  * What Wis understands and does, shared by the full-screen voice orb and the Wis chat page: it reads a request,
@@ -32,7 +36,7 @@ export function useWisBrain() {
   const router = useRouter();
   const s = useLearner();
   const lang = useAppLanguage();
-  const { setTheme } = useTheme();
+  const { setTheme, setWeather } = useTheme();
   const voice = APP_LANGUAGES.find((l) => l.code === lang)?.voice ?? "en-GB";
   const child = audienceOf(s?.profile) === "child";
 
@@ -42,7 +46,7 @@ export function useWisBrain() {
         const r = await fetch("/api/assistant", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ messages: [...history.slice(-8), { role: "user", content: question }], name: "Wis", search: true, mode, learner: { name: s?.profile?.name, ageGroup: s?.profile?.ageGroup, native: s?.profile?.nativeLanguage, country: s?.profile?.country, course: s?.profile?.courses?.[0], language: lang } }),
+          body: JSON.stringify({ messages: [...history.slice(-8), { role: "user", content: question }], name: "Wis", search: true, mode, screen: readScreen(), learner: { name: s?.profile?.name, ageGroup: s?.profile?.ageGroup, native: s?.profile?.nativeLanguage, country: s?.profile?.country, course: s?.profile?.courses?.[0], language: lang } }),
         });
         if (r.ok && r.body) {
           const reader = r.body.getReader();
@@ -116,14 +120,48 @@ export function useWisBrain() {
           return { text: "Focus timer stopped.", done: true };
         case "help":
           return { text: WIS_HELP };
+        case "hello":
+          return { text: `Hey${s?.profile?.name ? ` ${s.profile.name.split(" ")[0]}` : ""}! What are we doing today? I can open anything, explain anything, or just chat.` };
+        case "founder":
+          return { text: "Wisdawn was founded by Naseem, NN to his friends. He built it so anyone, any age, anywhere, can learn almost anything." };
+        case "setting":
+          if (a.key === "sound") setSound(a.on);
+          else if (a.key === "text") setPref(TEXT_KEY, a.on);
+          else if (a.key === "motion") setPref(MOTION_KEY, a.on);
+          else if (a.key === "life") setLife(a.on);
+          else window.dispatchEvent(new CustomEvent("wisdawn:wis-wake", { detail: { on: a.on } }));
+          if (a.key === "wake") {
+            try {
+              localStorage.setItem(WAKE_KEY, a.on ? "on" : "off");
+            } catch {}
+          }
+          return { text: `${a.label} ${a.on ? "on" : "off"}.`, done: true };
+        case "weather":
+          setWeather(a.to);
+          return { text: a.to === "auto" ? "Back to the real weather." : `Okay, ${a.to === "clear" ? "clear skies" : a.to}. Indoors stays dry; it shows outside.`, done: true };
+        case "world":
+          setWorldChoice(a.to);
+          return { text: a.to === "auto" ? "Back to your course's places." : `Welcome to ${a.to === "space" ? "space" : "the ocean"}.`, done: true };
         case "bye":
           return { text: child ? "See you soon!" : "Okay.", done: true };
         case "ask":
           return ask(a.question, a.topic, history, mode);
       }
     },
-    [ask, child, router, setTheme, voice],
+    [ask, child, router, setTheme, setWeather, voice, s?.profile?.name],
   );
 
   return { run, voice, child, name: s?.profile?.name };
 }
+
+/** The page the learner is looking at: its address, title and the visible text of the main area (capped). */
+function readScreen() {
+  try {
+    const main = document.getElementById("main");
+    const text = (main?.innerText ?? "").replace(/\s+\n/g, "\n").replace(/\n{3,}/g, "\n\n").slice(0, 2000);
+    return { path: location.pathname, title: document.title, text };
+  } catch {
+    return undefined;
+  }
+}
+

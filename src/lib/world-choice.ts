@@ -1,16 +1,16 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { EnvId } from "./environments";
 
-/** The learner can pin one world for the whole app in Settings; "auto" lets each part of Wisdawn choose. */
-export type WorldChoice = "auto" | EnvId;
+/** The learner can pin space or the ocean behind the whole app in Settings; "auto" lets each part of Wisdawn choose. */
+export type WorldChoice = "auto" | "space" | "ocean";
 export const WORLD_KEY = "wisdawn-world";
 const EVENT = "wisdawn:world";
 
 export function readWorldChoice(): WorldChoice {
   try {
-    return (localStorage.getItem(WORLD_KEY) as WorldChoice) || "auto";
+    const v = localStorage.getItem(WORLD_KEY);
+    return v === "space" || v === "ocean" ? v : "auto";
   } catch {
     return "auto";
   }

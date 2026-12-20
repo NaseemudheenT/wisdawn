@@ -46,3 +46,6 @@ next-env.d.ts
 /playwright-report
 __pycache__/
 /visual-shots
+
+# Copied from node_modules before each build (scripts/copy-ocr.mjs)
+/public/ocr

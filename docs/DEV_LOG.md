@@ -299,3 +299,16 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Phones: a one-time notice says Wisdawn is made for tablets and computers, with "Continue on this phone".
 - Forest night is now an original bioluminescent forest (glowing moss, fern tips, fungus on trunks, lantern flowers, a dark stream, fireflies and drifting light seeds in blue mist).
 
+## 20 Dec 2026 (afternoon): back to the painted places, Study Desk, Wis everywhere
+
+- Owner's direction: everything outdoors, in the painted London style. The rendered indoor and city worlds (home, classroom, library, laboratory, studio, business district, Earth, forest) were removed with their plates; only space and the ocean stay realistic renders. Every course shows its country's painted places again (London for English, Paris for French, Dubai for Business...), the Home hero scene is back, and the drawn library room is gone too ("no indoor").
+- The Arabian desert has no river now: layered sand dunes fill the front, gold by day, amber at sunset, blue-violet at night.
+- Explore: places grouped by country (your own country first, then A to Z), a search field, course worlds, and Space and the Ocean under "Beyond the cities"; choosing a place is instant (no arrival animation).
+- Study Desk (`/desk`, in the menu): homework, assignments, essays, projects and slides from any school or university, with a due date, typed writing on lined paper, the pen and shape tools of the smart board for drawing and handwriting, attached files (PDFs, photos, documents, kept on the device), reading a photo of handwriting into typed text on the device (Tesseract, self-hosted in `/ocr`, copied by `scripts/copy-ocr.mjs`), Print and Ask Wis. Its world is a snowy winter evening outdoors.
+- Wis: a living orb in the bottom-right corner of every page and in the top bar; tapping it lets you talk while you keep working (full screen is one tap away). New abilities: switches (sound effects, larger text, calm motion, Hey Wis, live city), weather, space or ocean worlds, greetings, who founded Wisdawn (Naseem, NN). It can read the page you are on when you ask about it. A broader wake phrase, and a "Hey Wis" step in setup that asks for the microphone.
+- Face ID: in setup it is now requested straight from the Start tap (Safari refuses the prompt after other steps have run). Tested end to end with a virtual biometric authenticator: set up in setup, lock screen in a new session, unlock.
+- Library: the + opens the device's file picker directly (a native label, which iPad needs); the extra instruction text was removed. The shelf follows the course: English readers for English, textbooks made from each course's own lessons for the others.
+- Calm music on iPad: plays through an audio element and asks for "playback" audio, so the silent switch no longer mutes it; lock-screen controls. Spotify, Apple Music and YouTube Music open from the music tile.
+- Settings icons all sit on the same midnight-blue tile as Face ID.
+- A Back button on inner pages; the side menu folds to icons while you scroll down and opens again when you scroll up.
+

@@ -30,6 +30,9 @@ import { setActiveCourse } from "@/lib/active-course";
 import { ENVIRONMENTS, envIdFor, lookFor, plateSrc } from "@/lib/environments";
 import { currentLight } from "@/lib/light-phase";
 import { SetupProgress, type SetupStep } from "./setup-progress";
+import { RecCtor } from "@/components/wis/brain";
+import { WisOrb } from "@/components/wis/orb";
+import { setWisWake } from "@/components/wis/wis";
 import { Button } from "@/components/ui/button";
 import { GlowIcon, type GlowTone } from "@/components/art/objects";
 import { AvatarEditor, type AvatarLook } from "@/components/art/avatar";
@@ -300,6 +303,13 @@ function Form({ initial, edit, onStart }: { initial: Profile | null; edit: boole
   const [passkeyOk, setPasskeyOk] = useState(false);
   // When editing, Face ID is set up in Settings, not by surprise on Save.
   const [protect, setProtect] = useState(!edit);
+  const [heyWis, setHeyWis] = useState(!edit);
+  // Whether this browser can listen for "Hey Wis" is known only in the browser (after hydration).
+  const [canHear, setCanHear] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setCanHear(Boolean(RecCtor())), 0);
+    return () => window.clearTimeout(t);
+  }, []);
   useEffect(() => {
     void passkeySupported().then(setPasskeyOk);
   }, []);
@@ -371,15 +381,16 @@ function Form({ initial, edit, onStart }: { initial: Profile | null; edit: boole
   const finish = async () => {
     if (!ready) return;
     const c = courses.find((x) => x.id === course);
-    const envId = envIdFor(c?.env ?? c?.world ?? "home");
+    const envId = c?.env ? envIdFor(c.env) : null;
     const langName = APP_LANGUAGES.find((l) => l.code === appLang)?.english ?? "English";
     const plan: SetupStep[] = [
-      { id: "id", label: "Creating your Wisdawn ID", state: "todo" },
       ...(protect && passkeyOk && !hasPasskey ? [{ id: "face", label: "Securing your account with Face ID", state: "todo" as const }] : []),
+      { id: "id", label: "Creating your Wisdawn ID", state: "todo" },
       { id: "profile", label: `Saving your profile${age !== null ? ` and adjusting Wisdawn for age ${age}` : ""}`, state: "todo" },
       { id: "lang", label: `Configuring Wisdawn in ${langName}`, state: "todo" },
       { id: "course", label: `Organizing your course: ${c?.name ?? "English"}`, state: "todo" },
-      { id: "world", label: `Loading your learning environment: ${ENVIRONMENTS[envId].name}`, state: "todo" },
+      ...(envId ? [{ id: "world", label: `Loading your learning environment: ${ENVIRONMENTS[envId].name}`, state: "todo" as const }] : []),
+      ...(heyWis && canHear ? [{ id: "wis", label: "Waking up Wis for “Hey Wis”", state: "todo" as const }] : []),
       { id: "reminder", label: "Setting up your daily reminder", state: "todo" },
     ];
     const mark = (id: string, state: SetupStep["state"], note?: string) => setSteps((list) => (list ?? plan).map((x) => (x.id === id ? { ...x, state, note: note ?? x.note } : x)));
@@ -404,20 +415,19 @@ function Form({ initial, edit, onStart }: { initial: Profile | null; edit: boole
       setSteps(plan);
     }
     const acct = currentAccountId() || ensureAccounts()[0].id;
+    // Face ID must be asked for straight from the Start tap: Safari (iPad, iPhone, Mac) refuses the Face ID prompt
+    // once anything else has been awaited first. So the request starts here, before every other step.
+    const wantFace = protect && passkeyOk && !hasPasskey;
+    const face = wantFace
+      ? addFaceId(acct).then(
+          () => undefined,
+          // The learner closed the prompt or the device refused: they can turn it on later in Settings.
+          () => "Not set up: turn on Face ID later in Settings",
+        )
+      : null;
+    if (face && !edit) await step("face", () => face);
+    else if (face) await face;
     await step("id", () => fixId(acct, name.trim(), handle || previewId(acct, name.trim())));
-    await step("face", async () => {
-      try {
-        await addFaceId(acct);
-      } catch {
-        // The learner closed the Face ID prompt: they can add a passkey later in Settings.
-        return "You can add it later in Settings";
-      }
-    });
-    if (edit && protect && passkeyOk && !hasPasskey) {
-      try {
-        await addFaceId(acct);
-      } catch {}
-    }
     await step("profile", () =>
       saveProfile({
         name: name.trim(),
@@ -448,11 +458,23 @@ function Form({ initial, edit, onStart }: { initial: Profile | null; edit: boole
       () =>
         new Promise<void>((resolve) => {
           const img = new Image();
+          if (!envId) return resolve();
           const plate = lookFor(ENVIRONMENTS[envId], currentLight()).plate;
           img.onload = img.onerror = () => resolve();
           img.src = plateSrc(envId, plate, window.innerWidth > 1300 ? 2048 : 1600, "avif");
         }),
     );
+    await step("wis", async () => {
+      // The browser asks for the microphone now, so "Hey Wis" can listen from the first page.
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((t) => t.stop());
+        setWisWake(true);
+        return "Say “Hey Wis” any time";
+      } catch {
+        return "Microphone not allowed: tap the orb in the corner, or turn it on later on the Wis AI page";
+      }
+    });
     // Like Duolingo: after setup, offer the daily reminder (Wisdawn explains first; the browser asks on Allow).
     await step("reminder", async () => {
       if (await explainThenAsk("notifications")) {
@@ -549,6 +571,20 @@ function Form({ initial, edit, onStart }: { initial: Profile | null; edit: boole
                   <span className="block text-small text-fg-2">Your face or fingerprint opens Wisdawn on this device. You can add a passkey for other devices in Settings.</span>
                 </span>
                 <input type="checkbox" checked={protect} onChange={(e) => setProtect(e.target.checked)} className="size-6 accent-[#3552f0]" />
+              </label>
+            ) : null}
+            {!edit ? (
+              <label className="flex items-center gap-3 rounded-xl border-2 border-line bg-subtle p-3 sm:col-span-2">
+                <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[#0b0820]" aria-hidden>
+                  <WisOrb state="idle" size={40} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold">Meet Wis: say “Hey Wis” to call it</span>
+                  <span className="block text-small text-fg-2">
+                    {canHear ? "Wis is your assistant in every part of Wisdawn. With this on, the browser asks for the microphone once and Wis wakes when you say “Hey Wis”." : "Wis is your assistant in every part of Wisdawn. This browser can't listen for “Hey Wis”; tap the orb in the corner instead."}
+                  </span>
+                </span>
+                <input type="checkbox" checked={heyWis && canHear} disabled={!canHear} onChange={(e) => setHeyWis(e.target.checked)} className="size-6 accent-[#3552f0]" />
               </label>
             ) : null}
             <label className="grid gap-1.5">

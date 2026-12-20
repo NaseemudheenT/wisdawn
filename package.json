@@ -13,7 +13,9 @@
     "test": "vitest run",
     "icons": "tsx scripts/make-icons.mts",
     "docs:inventory": "node --experimental-strip-types scripts/build-inventory.mts",
-    "check:content": "tsx --tsconfig tsconfig.json scripts/check-content.mts && tsx --tsconfig tsconfig.json scripts/check-chess.mts"
+    "check:content": "tsx --tsconfig tsconfig.json scripts/check-content.mts && tsx --tsconfig tsconfig.json scripts/check-chess.mts",
+    "prebuild": "node scripts/copy-ocr.mjs",
+    "predev": "node scripts/copy-ocr.mjs"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
@@ -26,6 +28,7 @@
     "@react-three/fiber": "^9.8.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "@tesseract.js-data/eng": "^1.0.0",
     "@vladmandic/face-api": "^1.7.15",
     "chess.js": "^1.4.0",
     "clsx": "^2.1.1",
@@ -39,6 +42,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwind-merge": "^3.7.3",
+    "tesseract.js": "^6.0.1",
     "three": "^0.187.0"
   },
   "devDependencies": {

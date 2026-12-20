@@ -9,6 +9,7 @@ import {
   Bell,
   Check,
   ChevronDown,
+  ChevronLeft,
   LayoutGrid,
   MoreHorizontal,
   Search,
@@ -19,6 +20,8 @@ import { cn } from "@/lib/cn";
 import { myCourses, otherCourses } from "@/lib/my-courses";
 import { learnHref, switchCourse, useActiveCourse } from "@/lib/active-course";
 import { isActive, primaryNav, secondaryNav, sidebarNav } from "@/lib/nav";
+import { openWis } from "@/components/wis/wis";
+import { WisOrb } from "@/components/wis/orb";
 import { useIsOwner } from "@/lib/cloud";
 import { useLearner } from "@/lib/learner-store";
 import {
@@ -443,7 +446,9 @@ function bounce(e: { currentTarget: HTMLElement }) {
 function Sidebar({ onMore }: { onMore: () => void }) {
   const pathname = usePathname();
   const open = usePref(MENU_KEY);
-  const full = open;
+  // The full menu (with names) shows while you scroll up or stay still; scrolling down to read folds it to icons.
+  const scrolledDown = useHideOnScroll();
+  const full = open && !scrolledDown;
   const { nav, marker } = useDockIndicator(`${pathname}|${full}`);
   const label = useNavLabel();
   const course = useActiveCourse();
@@ -570,6 +575,35 @@ function Sidebar({ onMore }: { onMore: () => void }) {
   );
 }
 
+/** Pages people reach from the menu: these need no Back button. */
+const TOP_LEVEL = new Set(["/home", ...primaryNav.map((n) => n.href), ...sidebarNav.map((n) => n.href)]);
+let inAppSteps = 0;
+
+/**
+ * Back, on every page below the menu's own pages (a Settings detail, a lesson, a book...): returns to where you came
+ * from inside Wisdawn, or to the page above when the page was opened directly.
+ */
+function BackButton() {
+  const pathname = usePathname();
+  const router = useRouter();
+  useEffect(() => {
+    inAppSteps += 1;
+  }, [pathname]);
+  if (TOP_LEVEL.has(pathname)) return null;
+  const up = pathname.split("/").slice(0, -1).join("/") || "/home";
+  return (
+    <button
+      type="button"
+      onClick={() => (inAppSteps > 1 && window.history.length > 1 ? router.back() : router.push(TOP_LEVEL.has(up) || up.split("/").length > 2 ? up : "/home"))}
+      className="grid size-10 place-items-center rounded-full hover:bg-subtle"
+      aria-label="Back"
+      title="Back"
+    >
+      <ChevronLeft className="size-6" aria-hidden />
+    </button>
+  );
+}
+
 /** The floating top bar slides away while you scroll down to read, and comes back when you scroll up. */
 function useHideOnScroll() {
   const [hidden, setHidden] = useState(false);
@@ -676,6 +710,7 @@ function TopBar({ onMore, dashboard }: { onMore: () => void; dashboard: boolean 
           >
             <Logo size={26} wordmark={false} />
           </Link>
+          <BackButton />
           <SearchPill open={searchOpen} setOpen={setSearchOpen} />
         </div>
         <div className="island-wrap pointer-events-auto flex">
@@ -685,6 +720,12 @@ function TopBar({ onMore, dashboard }: { onMore: () => void; dashboard: boolean 
         <div className="island-side island-right">
           <StatPills className="hidden lg:flex" />
           <ThemeToggle className="hidden sm:block" />
+          {/* Wis in the top bar too: talk while you keep working (the orb settles in the corner). */}
+          <button type="button" onClick={() => openWis(undefined, true)} className="grid size-10 place-items-center rounded-full hover:bg-subtle" aria-label="Talk to Wis" title="Talk to Wis (Alt + W)">
+            <span className="grid size-8 place-items-center overflow-hidden rounded-full bg-[#0b0820]">
+              <WisOrb state="idle" size={30} />
+            </span>
+          </button>
         </div>
         {/* The Control Center keeps its place in the top bar. On feature pages, when the bar folds while
             scrolling, it stays and joins the island as its second bubble; on Home it folds away with the rest. */}

@@ -1,4 +1,5 @@
 import {
+  PenLine,
   Orbit,
   Presentation,
   BarChart3,
@@ -64,6 +65,7 @@ export const sidebarNav: NavItem[] = [
   { href: "/practice", label: "Practice", icon: Dumbbell },
   { href: "/classes", label: "Classes", icon: School },
   { href: "/reels", label: "Reels", icon: Clapperboard },
+  { href: "/desk", label: "Study Desk", icon: PenLine },
   { href: "/books", label: "Library", icon: Library },
   { href: "/wis", label: "Wis AI", icon: AudioLines },
 ];
