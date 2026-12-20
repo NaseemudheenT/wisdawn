@@ -14,11 +14,10 @@
  */
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { feedLinks, noticeLinks, parseFeed } from "@/lib/notice-parse";
 
-type Item = { title: string; link: string; date?: string };
 const UA = "Wisdawn/1.0 (school updates for the learner; https://wisdawn-mu.vercel.app)";
 const MAX = 1_500_000;
-const WORDS = /(notice|circular|announce|news|exam|result|admission|holiday|time\s?table|schedule|event|calendar|update|notification|syllabus|fee|scholarship|placement|convocation|semester|admit card|hall ticket|vacation|meeting)/i;
 
 function privateAddress(ip: string) {
   if (isIP(ip) === 4) {
@@ -56,7 +55,7 @@ async function get(start: URL, accept: string): Promise<{ url: URL; type: string
   let url = start;
   for (let hop = 0; hop < 4; hop++) {
     const ac = new AbortController();
-    const t = setTimeout(() => ac.abort(), 7000);
+    const t = setTimeout(() => ac.abort(), 5000);
     try {
       const r = await fetch(url, { redirect: "manual", signal: ac.signal, headers: { "user-agent": UA, accept }, cache: "no-store" });
       if (r.status >= 300 && r.status < 400) {
@@ -97,73 +96,6 @@ async function get(start: URL, accept: string): Promise<{ url: URL; type: string
   return null;
 }
 
-const decode = (s: string) =>
-  s
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-    .replace(/\s+/g, " ")
-    .trim();
-
-function parseFeed(xml: string, base: URL): Item[] {
-  const out: Item[] = [];
-  const blocks = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) ?? [];
-  for (const b of blocks.slice(0, 20)) {
-    const title = decode(b.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "");
-    let link = b.match(/<link[^>]*href=["']([^"']+)["'][^>]*\/?>/i)?.[1] ?? decode(b.match(/<link[^>]*>([\s\S]*?)<\/link>/i)?.[1] ?? "");
-    const date = decode(b.match(/<(pubDate|published|updated|dc:date)[^>]*>([\s\S]*?)<\/\1>/i)?.[2] ?? "");
-    try {
-      link = new URL(link, base).toString();
-    } catch {
-      continue;
-    }
-    if (title && /^https?:/.test(link)) out.push({ title: title.slice(0, 200), link, date: date && !Number.isNaN(Date.parse(date)) ? new Date(date).toISOString() : undefined });
-  }
-  return out;
-}
-
-function feedLinks(html: string, base: URL): URL[] {
-  const out: URL[] = [];
-  for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
-    const tag = m[0];
-    if (!/rel=["']?alternate/i.test(tag) || !/application\/(rss|atom)\+xml/i.test(tag)) continue;
-    const href = tag.match(/href=["']([^"']+)["']/i)?.[1];
-    if (!href) continue;
-    try {
-      out.push(new URL(href, base));
-    } catch {}
-  }
-  return out;
-}
-
-function noticeLinks(html: string, base: URL): Item[] {
-  const seen = new Set<string>();
-  const out: Item[] = [];
-  for (const m of html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
-    const text = decode(m[2]);
-    if (text.length < 8 || text.length > 200 || !WORDS.test(`${text} ${m[1]}`)) continue;
-    let link: URL;
-    try {
-      link = new URL(m[1], base);
-    } catch {
-      continue;
-    }
-    if (!/^https?:$/.test(link.protocol) || link.hostname.replace(/^www\./, "") !== base.hostname.replace(/^www\./, "")) continue;
-    const key = `${text.toLowerCase()}|${link.pathname}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push({ title: text, link: link.toString() });
-    if (out.length >= 15) break;
-  }
-  return out;
-}
-
 export async function GET(req: Request) {
   const raw = (new URL(req.url).searchParams.get("url") ?? "").slice(0, 300).trim();
   const site = raw ? await safeUrl(raw) : null;
@@ -171,18 +103,18 @@ export async function GET(req: Request) {
   const home = await get(site, "text/html,application/xhtml+xml");
   if (!home) return Response.json({ ok: false, reason: "The website didn't answer. It may be down or block automatic readers." });
 
-  // 1. A news feed the site offers.
-  const tried = new Set<string>();
-  for (const f of [...feedLinks(home.body, home.url), new URL("/feed", home.url), new URL("/rss", home.url)]) {
-    const safe = await safeUrl(f.toString());
-    if (!safe || tried.has(safe.toString())) continue;
-    tried.add(safe.toString());
-    const feed = await get(safe, "application/rss+xml,application/atom+xml,application/xml,text/xml");
-    if (!feed || !/<(rss|feed)\b/i.test(feed.body.slice(0, 2000))) continue;
-    const items = parseFeed(feed.body, feed.url);
-    if (items.length)
-      return Response.json({ ok: true, site: home.url.origin, source: "feed", items }, { headers: { "cache-control": "public, s-maxage=1800, stale-while-revalidate=3600" } });
-  }
+  // 1. A news feed the site offers: the ones its home page names, then the usual addresses, read side by side.
+  const candidates = [...new Set([...feedLinks(home.body, home.url), ...["/feed", "/rss", "/rss.xml", "/feed.xml"].map((p) => new URL(p, home.url))].map((u) => u.toString()))].slice(0, 6);
+  const feeds = await Promise.all(
+    candidates.map(async (c) => {
+      const safe = await safeUrl(c);
+      const feed = safe ? await get(safe, "application/rss+xml,application/atom+xml,application/xml,text/xml") : null;
+      return feed && /<(rss|feed)\b/i.test(feed.body.slice(0, 5000)) ? parseFeed(feed.body, feed.url) : [];
+    }),
+  );
+  const fromFeed = feeds.find((f) => f.length);
+  if (fromFeed)
+    return Response.json({ ok: true, site: home.url.origin, source: "feed", items: fromFeed }, { headers: { "cache-control": "public, s-maxage=1800, stale-while-revalidate=3600" } });
   // 2. Notice-like links on the home page.
   const items = noticeLinks(home.body, home.url);
   return Response.json(
