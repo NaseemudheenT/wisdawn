@@ -967,10 +967,15 @@ export function World() {
     >
       <div className="world-city parallax-near">
         <PlaceSkyline place={place} className="w-skyline block h-full w-full" />
+        {/* air between us and the far city: a low mist that takes the colour of the hour */}
+        <div className="world-haze" />
       </div>
       {place === "arabia" ? (
         <div className="world-river">
+          {/* heat shimmer over the far sand, and fine sand blowing off the crests */}
+          <div className="desert-haze" />
           <DesertSands />
+          <div className="desert-drift" />
         </div>
       ) : (
       <div className="world-river">
@@ -1000,26 +1005,93 @@ export function World() {
  * shadow on the other. Their colours follow the sky (gold by day, amber at sunset, blue-violet at night).
  */
 function DesertSands() {
+  // Each dune: its body, and the shadowed lee face that falls away from the sharp crest.
+  const dunes = [
+    { k: 1, body: "M0 20 C150 4 290 10 420 22 C560 4 700 -6 860 14 C1010 0 1180 4 1290 16 C1360 8 1410 10 1440 14 V200 H0 Z", lee: "M700 -2 C760 8 820 16 860 14 C820 24 760 26 700 -2 Z M1180 4 C1230 10 1270 14 1290 16 C1260 22 1220 20 1180 4 Z" },
+    { k: 2, body: "M0 60 C140 34 320 28 520 56 C640 72 720 38 880 28 C1040 18 1220 44 1440 38 V200 H0 Z", lee: "M880 28 C960 34 1020 52 1060 76 C990 70 930 56 880 28 Z M320 30 C390 38 450 50 490 66 C430 62 370 50 320 30 Z" },
+    { k: 3, body: "M0 110 C200 78 380 68 560 96 C760 126 900 78 1100 72 C1260 68 1360 86 1440 94 V200 H0 Z", lee: "M1100 72 C1180 82 1240 100 1270 124 C1200 116 1140 98 1100 72 Z M380 70 C450 80 500 96 530 116 C470 110 420 94 380 70 Z" },
+    { k: 4, body: "M0 168 C240 134 460 130 700 150 C920 168 1140 126 1440 138 V200 H0 Z", lee: "M460 132 C560 138 640 152 690 176 C600 172 520 158 460 132 Z M1140 128 C1240 136 1320 154 1360 176 C1270 170 1200 154 1140 128 Z" },
+  ];
   return (
     <svg className="desert-sands absolute inset-0 block h-full w-full" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden>
       <defs>
-        {[1, 2, 3, 4].map((k) => (
+        {dunes.map(({ k }) => (
           <linearGradient key={k} id={`dune-${k}`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor={`var(--dune-${k}-lit)`} />
             <stop offset="0.55" stopColor={`var(--dune-${k}-mid)`} />
             <stop offset="1" stopColor={`var(--dune-${k}-shade)`} />
           </linearGradient>
         ))}
+        {/* wind ripples: fine parallel waves pressed into the sand */}
+        <pattern id="dune-ripples" width="64" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-4)">
+          <path d="M0 5 C10 2 22 2 32 5 C42 8 54 8 64 5" fill="none" stroke="var(--dune-ripple)" strokeWidth="1.1" />
+        </pattern>
+        <linearGradient id="dune-fade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0.35" stopColor="#fff" stopOpacity="1" />
+        </linearGradient>
+        <mask id="dune-ripple-mask">
+          <rect width="1440" height="200" fill="url(#dune-fade)" />
+        </mask>
       </defs>
-      <path d="M0 18 C160 0 300 10 430 22 C560 6 700 -4 860 16 C1010 2 1180 4 1290 18 C1360 10 1410 12 1440 16 V200 H0 Z" fill="url(#dune-1)" />
-      <path d="M0 62 C140 34 320 30 520 58 C640 74 720 40 880 30 C1040 20 1220 46 1440 40 V200 H0 Z" fill="url(#dune-2)" />
-      <path d="M0 112 C200 80 380 70 560 98 C760 128 900 80 1100 74 C1260 70 1360 88 1440 96 V200 H0 Z" fill="url(#dune-3)" />
-      <path d="M0 170 C240 136 460 132 700 152 C920 170 1140 128 1440 140 V200 H0 Z" fill="url(#dune-4)" />
+      {dunes.map(({ k, body, lee }) => (
+        <g key={k}>
+          <path d={body} fill={`url(#dune-${k})`} />
+          <path d={lee} className="desert-lee" />
+          {k >= 3 ? <path d={body} fill="url(#dune-ripples)" mask="url(#dune-ripple-mask)" opacity={k === 4 ? 0.55 : 0.35} /> : null}
+        </g>
+      ))}
       {/* the sharp crest lines that make dunes read as dunes */}
       <g fill="none" strokeLinecap="round" className="desert-crests">
-        <path d="M520 58 C640 74 720 40 880 30" />
-        <path d="M560 98 C760 128 900 80 1100 74" />
-        <path d="M240 150 C460 132 600 140 700 152" />
+        <path d="M700 -2 C760 8 820 16 860 14" />
+        <path d="M520 56 C640 72 720 38 880 28" />
+        <path d="M560 96 C760 126 900 78 1100 72" />
+        <path d="M240 148 C460 130 600 138 700 150" />
+        <path d="M1000 140 C1080 130 1120 127 1140 128" />
+      </g>
+      {/* footprints winding down the near dune */}
+      <g className="desert-steps">
+        {Array.from({ length: 14 }, (_, i) => {
+          const t = i / 13;
+          const x = 980 + t * 220 + Math.sin(t * 5) * 18;
+          const y = 142 + t * 52;
+          return <ellipse key={i} cx={x + (i % 2 ? 4 : -4)} cy={y} rx={2.2 + t * 1.6} ry={1 + t * 0.6} />;
+        })}
+      </g>
+      {/* dry desert scrub and a few stones */}
+      <g className="desert-scrub">
+        {[
+          [150, 176, 1],
+          [212, 184, 0.7],
+          [1330, 168, 0.9],
+          [1390, 182, 1.2],
+          [820, 190, 0.8],
+        ].map(([x, y, s]) => (
+          <g key={x} transform={`translate(${x} ${y}) scale(${s})`}>
+            <path d="M0 0 C-2 -8 -8 -12 -12 -14 M0 0 C1 -9 4 -14 8 -18 M0 0 C-1 -6 -1 -12 0 -16 M0 0 C3 -5 9 -8 14 -9 M0 0 C-4 -4 -10 -5 -15 -5" />
+          </g>
+        ))}
+        {[
+          [300, 190, 7],
+          [1250, 186, 5],
+          [640, 194, 4],
+        ].map(([x, y, r]) => (
+          <ellipse key={x} cx={x} cy={y} rx={r} ry={r * 0.55} className="desert-stone" />
+        ))}
+      </g>
+      {/* sand catching the sun */}
+      <g className="desert-spark">
+        {[
+          [260, 120],
+          [610, 164],
+          [890, 110],
+          [1180, 160],
+          [1300, 120],
+          [420, 186],
+          [1040, 184],
+        ].map(([x, y], i) => (
+          <circle key={i} cx={x} cy={y} r="1.2" style={{ animationDelay: `${i * 0.7}s` }} />
+        ))}
       </g>
     </svg>
   );

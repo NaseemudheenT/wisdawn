@@ -36,6 +36,8 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
   const life = useLife();
   const { phase } = useTheme();
   const [q, setQ] = useState("");
+  // Your course's backgrounds come first and alone, so the choice stays simple; the whole world is one tap away.
+  const [wide, setWide] = useState(false);
   const inBrowser = useSyncExternalStore(noop, () => true, () => false);
 
   useEffect(() => {
@@ -58,7 +60,7 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
   const extra: Group = { id: "course-places", flag: "✨", name: "Course worlds", places: (["castle", "tech"] as Scene[]).filter((p) => !own.places.includes(p)) };
   const needle = q.trim().toLowerCase();
   const match = (p: Scene, g: Group) => !needle || SCENE_INFO[p].name.toLowerCase().includes(needle) || g.name.toLowerCase().includes(needle) || SCENE_STORY[p].sights.some((x) => x.toLowerCase().includes(needle));
-  const groups = [own, ...countries, extra].map((g) => ({ ...g, places: g.places.filter((p) => match(p, g)) })).filter((g) => g.places.length > 0);
+  const groups = (wide || needle ? [own, ...countries, extra] : [own]).map((g) => ({ ...g, places: g.places.filter((p) => match(p, g)) })).filter((g) => g.places.length > 0);
 
   // Choosing a place changes the world behind every page at once: no arrival animation, the panel just closes.
   const visit = (place: Scene) => {
@@ -107,7 +109,7 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
                 <MapPin className="size-6" aria-hidden />
               </span>
               <div className="min-w-0 flex-1">
-                <h2 className="font-display text-h2 font-[700] leading-tight">Explore Wisdawn</h2>
+                <h2 className="font-display text-h2 font-[700] leading-tight">{wide ? "Explore the world" : `Backgrounds for ${current.name}`}</h2>
                 <p className="text-small font-semibold text-fg-2">
                   {inWorld ? `${current.name} takes place in ${current.env === "space" ? "space" : "the ocean"}. Pick a real place to learn there instead.` : `You are in ${SCENE_INFO[here].name}. Choose where your lessons take place.`}
                 </p>
@@ -209,7 +211,12 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
                   </div>
                 </section>
               ))}
-              {!needle || "space ocean sea reef".includes(needle) ? (
+              {!wide && !needle ? (
+                <button type="button" onClick={() => setWide(true)} className="glass inline-flex h-12 items-center justify-center gap-2 rounded-full px-5 font-bold">
+                  <MapPin className="size-4" aria-hidden /> Explore places around the world
+                </button>
+              ) : null}
+              {(wide && !needle) || (needle && "space ocean sea reef".includes(needle)) ? (
                 <section>
                   <h3 className="mb-2.5 flex items-center gap-2 font-display text-h3 font-[650]">
                     <span aria-hidden>🌌</span>

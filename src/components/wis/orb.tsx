@@ -136,6 +136,59 @@ export function WisOrb({ state, level, size = 300 }: { state: OrbState; level?: 
         g.arc(cx + Math.cos(a) * ringR, cy + Math.sin(a) * ringR * 0.96, 1.6 + glow * 2.2, 0, Math.PI * 2);
         g.fill();
       }
+      // three tilted orbital rings, like a gyroscope of light, turning at different speeds
+      for (let k = 0; k < 3; k++) {
+        const tilt = [0.32, -0.55, 1.1][k] + Math.sin(t * 0.21 + k) * 0.08;
+        const spin = swirl * [0.6, -0.42, 0.33][k] + k * 2.1;
+        const rx = R * (1.34 + k * 0.1 + lv * 0.06);
+        const ry = rx * (0.26 + k * 0.05);
+        g.save();
+        g.translate(cx, cy);
+        g.rotate(tilt);
+        const grad = g.createLinearGradient(-rx, 0, rx, 0);
+        grad.addColorStop(0, `hsla(${190 + k * 40}, 100%, 70%, 0)`);
+        grad.addColorStop(0.5, `hsla(${200 + k * 45}, 100%, 75%, ${0.28 + lv * 0.3})`);
+        grad.addColorStop(1, `hsla(${290 - k * 20}, 100%, 72%, 0)`);
+        g.strokeStyle = grad;
+        g.lineWidth = 1.1 + lv * 1.2;
+        g.beginPath();
+        g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        g.stroke();
+        // a bright bead travelling along each ring
+        const bx = Math.cos(spin) * rx;
+        const by = Math.sin(spin) * ry;
+        const bead = g.createRadialGradient(bx, by, 0, bx, by, 7 + lv * 6);
+        bead.addColorStop(0, "rgba(235,245,255,0.95)");
+        bead.addColorStop(1, "rgba(140,170,255,0)");
+        g.fillStyle = bead;
+        g.beginPath();
+        g.arc(bx, by, 7 + lv * 6, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
+      // holographic shimmer: faint latitude lines sweeping over the glass
+      g.save();
+      g.beginPath();
+      g.arc(cx, cy, R * 0.985, 0, Math.PI * 2);
+      g.clip();
+      for (let i = -6; i <= 6; i++) {
+        const y = cy + (i / 6) * R + ((t * 18) % (R / 3));
+        g.strokeStyle = `rgba(190,220,255,${0.05 + 0.04 * Math.sin(t * 2 + i)})`;
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(cx - R, y);
+        g.lineTo(cx + R, y);
+        g.stroke();
+      }
+      g.restore();
+      // while thinking, a scanning arc sweeps around the orb
+      if (st.current === "thinking") {
+        g.strokeStyle = "rgba(160,235,255,0.75)";
+        g.lineWidth = 2.4;
+        g.beginPath();
+        g.arc(cx, cy, R * 1.08, t * 3.2, t * 3.2 + 1.1);
+        g.stroke();
+      }
       // drifting sparks
       for (const p of sparks) {
         const a = p.a + swirl * p.s;

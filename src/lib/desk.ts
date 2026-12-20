@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from "react";
 
 export type DeskFile = { id: string; name: string; type: string; size: number; added: string };
+export type DeskStep = { id: string; text: string; done?: boolean };
 export type DeskWork = {
   id: string;
   title: string;
@@ -18,6 +19,20 @@ export type DeskWork = {
   files: DeskFile[];
   done?: boolean;
   created: string;
+  /** the small steps the work is broken into, ticked off one by one */
+  steps?: DeskStep[];
+  /** a word goal for essays and written work */
+  goal?: number;
+};
+
+/** A starting layout for each kind of work, so a blank page is never the first thing you see. */
+export const TEMPLATES: Record<DeskWork["kind"], { notes: string; steps: string[] }> = {
+  homework: { notes: "Question 1\n\nWorking:\n\nAnswer:\n\n\nQuestion 2\n\nWorking:\n\nAnswer:\n", steps: ["Read every question", "Do the easy ones first", "Check my answers"] },
+  assignment: { notes: "The brief (in my own words):\n\n\nWhat I found out:\n\n\nMy draft:\n\n\nReferences:\n", steps: ["Understand the brief", "Research and take notes", "Write the draft", "Add references", "Read it through once more"] },
+  project: { notes: "Aim:\n\n\nWhat I need:\n\n\nMethod:\n\n\nResults:\n\n\nWhat I learned:\n", steps: ["Choose the aim", "Gather what I need", "Do it and record results", "Write it up"] },
+  essay: { notes: "Title:\n\nIntroduction:\n\n\nPoint 1 (with evidence):\n\n\nPoint 2 (with evidence):\n\n\nPoint 3 (with evidence):\n\n\nConclusion:\n", steps: ["Plan the three points", "Write the introduction", "Write the body", "Write the conclusion", "Check spelling and flow"] },
+  slides: { notes: "Slide 1: Title and my name\n\nSlide 2: The big idea\n\nSlide 3:\n\nSlide 4:\n\nSlide 5: Summary and questions\n", steps: ["Decide the story", "Write each slide", "Add pictures", "Practise saying it aloud"] },
+  revision: { notes: "Key ideas:\n\n\nWords to know:\n\n\nQuestions to test myself:\n\n\nMistakes to avoid:\n", steps: ["List the topics", "Make notes on each", "Test myself", "Go over what I got wrong"] },
 };
 
 const KEY = "wisdawn-desk";

@@ -339,4 +339,11 @@ Design and animation (25)
 - [x] Study Desk for homework, assignments and projects
 - [x] Five music moods
 - [ ] ID card checked by the server for groups and calls (needs authenticated realtime channels)
+- [x] Wis as a plain control (top bar, Control Center, menu) that opens the full animated orb; no floating corner orb
+- [x] Drawn indoor library behind the library pages
+- [x] Course accent colours on the Control Center, menu, island and buttons
+- [x] Background picker shows the course's own backgrounds first
+- [x] Space with an original Milky Way and nebulae; vivid turquoise ocean
+- [x] Desert detail (lee shadows, ripples, scrub, glints, heat shimmer); sun shafts and mist on every painted place
+- [x] Study Desk templates, steps, word goal, writing tools, focus timer, Word and text download
 

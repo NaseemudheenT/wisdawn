@@ -318,3 +318,15 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - The Wisdawn curriculum on the Courses page (`data/catalogue.ts`): 191 subjects and languages in 10 divisions, Languages first and grouped by continent (Europe, Asia, Africa, the Americas, Oceania), then Science, Mathematics, Computer Science and Technology, Law and Government, Business and Finance, Humanities, Space and Ocean, Creative and Professional, Practical and Life. Search across all of it. The 14 courses with full lessons are marked ready and open at once; the rest say "in preparation" and offer to learn with Wis now. Nothing is shown as complete when it isn't.
 - More music: Wisdawn's generated piano now has five moods (Calm, Focus, Dawn, Night, Joy), chosen in the Control Center or by asking Wis ("play focus music").
 
+## 20 Dec 2026 (evening): Wis like every other control, the library room back, course colours
+
+- Wis: the floating orb in the bottom-right corner is removed (owner's request). Wis is now a plain icon in the top bar, a plain "Wis" tile in the Control Center and a plain entry in the menu, like every other control; any of them opens the full-screen orb, which now has tilted orbital rings with travelling lights, a holographic shimmer across the sphere and a scanning arc while Wis thinks. "Hey Wis" and Alt+W still open it.
+- The library keeps its drawn indoor room (owner's request): shelves of books, warm lamps that glow at night and drifting dust behind the Books, Stories, Dictionary and Words pages. Everywhere else stays outdoors.
+- Course colours: each course has its own accent (English navy and red, Spanish red and gold, Business gold, Technology violet, Human body rose...) that tints the Control Center, the menu panel, the island and the buttons on its painted places. Space, the ocean, the library and the desk keep their own.
+- The Control Center's "View" tile is now "Background": it opens only the current course's backgrounds, with "Explore places around the world" as a separate step, so the choice stays simple.
+- Space: a new render with an original Milky Way (a blue-white band with dark dust lanes and a warm core), rose and teal nebulae and a denser star field, generated in code. The compositor now keeps the raw render so the sky can be redone without rendering again.
+- Ocean: the water is a vivid, clear lagoon turquoise (original, inspired by tropical reefs).
+- Desert: shadowed lee faces on every dune, wind ripples, footprints, dry scrub and stones, sand that glints in the sun, heat shimmer by day and sand blowing off the crests.
+- Every painted place: soft sun shafts when the sun is low (not in rain, snow, fog or cloud) and a mist at the foot of the city that takes the colour of the hour.
+- Study Desk: a starting layout for each kind of work (essay, homework, assignment, project, slides, revision), suggested steps with a progress bar in the list, a word goal with progress, writing tools (heading, bullet, numbered, tick box, line, date), a 25/5 focus timer, reading time, and Download as a Word document, plain text or PDF (through Print).
+

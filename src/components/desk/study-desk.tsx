@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Camera, Check, FileText, Paperclip, PenLine, Plus, Printer, ScanText, Sparkles, Trash2, X } from "lucide-react";
+import { Camera, Check, Download, FileText, ListChecks, Paperclip, PenLine, Plus, Printer, ScanText, Sparkles, Target, Timer, Trash2, X } from "lucide-react";
 import { SmartBoard, useLocalBoard } from "@/components/board/smart-board";
 import { openWis } from "@/components/wis/wis";
-import { addWork, attachFiles, detachFile, fileBlob, readHandwriting, removeWork, updateWork, useDesk, type DeskWork } from "@/lib/desk";
+import { addWork, attachFiles, detachFile, fileBlob, readHandwriting, removeWork, TEMPLATES, updateWork, useDesk, type DeskWork } from "@/lib/desk";
 import { useActiveCourse } from "@/lib/active-course";
 import { cn } from "@/lib/cn";
 
@@ -57,6 +57,11 @@ export function StudyDesk() {
                     <span>{KINDS.find((k) => k.id === w.kind)?.label}</span>
                     {w.due ? <DueChip due={w.due} done={w.done} /> : null}
                   </span>
+                  {w.steps?.length ? (
+                    <span className="mt-1 h-1 overflow-hidden rounded-full bg-subtle" aria-label={`${w.steps.filter((x) => x.done).length} of ${w.steps.length} steps done`}>
+                      <span className="block h-full rounded-full bg-ink" style={{ width: `${(100 * w.steps.filter((x) => x.done).length) / w.steps.length}%` }} />
+                    </span>
+                  ) : null}
                 </button>
               </li>
             ))}
@@ -160,6 +165,7 @@ function WorkEditor({ work }: { work: DeskWork }) {
   const [tab, setTab] = useState<Tab>("write");
   const [notes, setNotes] = useState(work.notes);
   const board = useLocalBoard(`desk-${work.id}`);
+  const area = useRef<HTMLTextAreaElement>(null);
   // Notes save as you type (after a short pause).
   useEffect(() => {
     if (notes === work.notes) return;
@@ -192,6 +198,7 @@ function WorkEditor({ work }: { work: DeskWork }) {
         <button type="button" onClick={() => window.print()} className="inline-flex h-10 items-center gap-2 rounded-full bg-subtle px-4 text-small font-bold">
           <Printer className="size-4" aria-hidden /> Print
         </button>
+        <DownloadMenu work={work} notes={notes} />
         <button type="button" onClick={() => updateWork(work.id, { done: !work.done })} aria-pressed={Boolean(work.done)} className={cn("inline-flex h-10 items-center gap-2 rounded-full px-4 text-small font-bold", work.done ? "bg-good text-white" : "bg-subtle")}>
           <Check className="size-4" aria-hidden /> {work.done ? "Done" : "Mark done"}
         </button>
@@ -220,16 +227,43 @@ function WorkEditor({ work }: { work: DeskWork }) {
       </div>
 
       {tab === "write" ? (
-        <div className="desk-paper rounded-[24px] p-1 print:hidden">
-          <textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Start writing…"
-            aria-label="Writing"
-            spellCheck
-            className="min-h-[60vh] w-full resize-y rounded-[22px] bg-transparent p-6 font-serif-book text-[18px] leading-[1.75] text-[#1f2340] outline-none placeholder:text-[#1f2340]/40"
-          />
-          <p className="px-6 pb-3 text-right text-caption font-semibold text-[#1f2340]/60">{words} words</p>
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_260px]">
+          <div className="desk-paper rounded-[24px] p-1 print:hidden">
+            <WriteTools area={area} set={setNotes} />
+            {!notes.trim() ? (
+              <button type="button" onClick={() => setNotes(TEMPLATES[work.kind].notes)} className="mx-5 mt-2 inline-flex h-9 items-center gap-2 rounded-full bg-[#1f2340]/8 px-4 text-small font-bold text-[#1f2340]">
+                <FileText className="size-4" aria-hidden /> Start with the {KINDS.find((k) => k.id === work.kind)?.label.toLowerCase()} layout
+              </button>
+            ) : null}
+            <textarea
+              ref={area}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Start writing…"
+              aria-label="Writing"
+              spellCheck
+              className="min-h-[60vh] w-full resize-y rounded-[22px] bg-transparent p-6 font-serif-book text-[18px] leading-[1.75] text-[#1f2340] outline-none placeholder:text-[#1f2340]/40"
+            />
+            <div className="flex items-center justify-end gap-3 px-6 pb-3 text-caption font-semibold text-[#1f2340]/60">
+              {work.goal ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-1.5 w-28 overflow-hidden rounded-full bg-[#1f2340]/10">
+                    <span className="block h-full rounded-full bg-[#3a4fb8]" style={{ width: `${Math.min(100, (100 * words) / work.goal)}%` }} />
+                  </span>
+                  {words} of {work.goal} words
+                </span>
+              ) : (
+                <span>{words} words</span>
+              )}
+              <span aria-hidden>·</span>
+              <span>about {Math.max(1, Math.round(words / 200))} min to read</span>
+            </div>
+          </div>
+          <div className="grid content-start gap-4 print:hidden">
+            <Steps work={work} />
+            <Goal work={work} />
+            <FocusTimer />
+          </div>
         </div>
       ) : null}
       {tab === "draw" ? (
@@ -361,6 +395,203 @@ function Scan({ onText, done }: { onText: (t: string) => void; done: () => void 
               Add to my writing
             </button>
           </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/* Writing helpers: put a heading, a bullet, a tick box, a line or today's date where the cursor is. */
+function WriteTools({ area, set }: { area: React.RefObject<HTMLTextAreaElement | null>; set: (fn: (n: string) => string) => void }) {
+  const put = (text: string, lineStart = false) => {
+    const el = area.current;
+    if (!el) return;
+    const { selectionStart: a, selectionEnd: b, value } = el;
+    const at = lineStart ? value.lastIndexOf("\n", a - 1) + 1 : a;
+    const next = lineStart ? value.slice(0, at) + text + value.slice(at) : value.slice(0, a) + text + value.slice(b);
+    set(() => next);
+    const caret = lineStart ? a + text.length : a + text.length;
+    window.setTimeout(() => {
+      el.focus();
+      el.setSelectionRange(caret, caret);
+    }, 0);
+  };
+  const tools = [
+    { label: "Heading", run: () => put("# ", true) },
+    { label: "• Bullet", run: () => put("• ", true) },
+    { label: "1. Number", run: () => put("1. ", true) },
+    { label: "☐ Tick box", run: () => put("☐ ", true) },
+    { label: "Line", run: () => put("\n────────────\n") },
+    { label: "Date", run: () => put(new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })) },
+  ];
+  return (
+    <div role="toolbar" aria-label="Writing tools" className="flex flex-wrap gap-1 px-5 pt-4">
+      {tools.map((t) => (
+        <button key={t.label} type="button" onClick={t.run} className="h-8 rounded-full px-3 text-[12.5px] font-bold text-[#1f2340]/80 hover:bg-[#1f2340]/8">
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* Steps: the work broken into small pieces, ticked off one by one. */
+function Steps({ work }: { work: DeskWork }) {
+  const [text, setText] = useState("");
+  const steps = work.steps ?? [];
+  const done = steps.filter((x) => x.done).length;
+  const save = (next: NonNullable<DeskWork["steps"]>) => updateWork(work.id, { steps: next });
+  return (
+    <section className="glass grid gap-2 rounded-[24px] p-4" aria-labelledby={`steps-${work.id}`}>
+      <h3 id={`steps-${work.id}`} className="flex items-center gap-2 font-bold">
+        <ListChecks className="size-4 text-ink" aria-hidden /> Steps
+        {steps.length ? <span className="ml-auto text-caption font-semibold text-fg-2">{done} of {steps.length}</span> : null}
+      </h3>
+      {steps.length ? (
+        <ul className="grid gap-1">
+          {steps.map((x) => (
+            <li key={x.id} className="group flex items-center gap-2">
+              <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-1 py-1 hover:bg-subtle">
+                <input type="checkbox" checked={Boolean(x.done)} onChange={() => save(steps.map((y) => (y.id === x.id ? { ...y, done: !y.done } : y)))} className="size-4 accent-[var(--ink)]" />
+                <span className={cn("min-w-0 flex-1 text-small font-semibold", x.done && "text-fg-3 line-through")}>{x.text}</span>
+              </label>
+              <button type="button" onClick={() => save(steps.filter((y) => y.id !== x.id))} aria-label={`Remove step: ${x.text}`} className="grid size-7 place-items-center rounded-full text-fg-3 opacity-0 hover:bg-subtle group-hover:opacity-100 focus:opacity-100">
+                <X className="size-3.5" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <button type="button" onClick={() => save(TEMPLATES[work.kind].steps.map((t, i) => ({ id: `s${i}${t.length}`, text: t })))} className="h-9 rounded-full bg-ink-soft text-small font-bold">
+          Suggest steps for this {KINDS.find((k) => k.id === work.kind)?.label.toLowerCase()}
+        </button>
+      )}
+      <form
+        className="flex gap-1.5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!text.trim()) return;
+          save([...steps, { id: `s${steps.length}-${text.trim().length}-${text.trim().charCodeAt(0)}`, text: text.trim() }]);
+          setText("");
+        }}
+      >
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a step" aria-label="New step" className="h-9 min-w-0 flex-1 rounded-full bg-subtle px-3 text-small font-semibold outline-none focus:ring-2 focus:ring-ink/40" />
+        <button type="submit" aria-label="Add step" className="grid size-9 place-items-center rounded-full bg-subtle">
+          <Plus className="size-4" aria-hidden />
+        </button>
+      </form>
+    </section>
+  );
+}
+
+/* A word goal for essays and written work. */
+function Goal({ work }: { work: DeskWork }) {
+  const presets = [250, 500, 1000, 1500, 2000];
+  return (
+    <section className="glass grid gap-2 rounded-[24px] p-4" aria-labelledby={`goal-${work.id}`}>
+      <h3 id={`goal-${work.id}`} className="flex items-center gap-2 font-bold">
+        <Target className="size-4 text-ink" aria-hidden /> Word goal
+      </h3>
+      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Word goal">
+        {presets.map((n) => (
+          <button key={n} type="button" role="radio" aria-checked={work.goal === n} onClick={() => updateWork(work.id, { goal: work.goal === n ? undefined : n })} className={cn("h-8 rounded-full px-3 text-caption font-bold", work.goal === n ? "bg-brand text-white" : "bg-subtle")}>
+            {n}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* A calm focus timer on the desk: 25 minutes of work, then a 5 minute break. */
+function FocusTimer() {
+  const [mode, setMode] = useState<"work" | "break">("work");
+  const [left, setLeft] = useState(25 * 60);
+  const [running, setRunning] = useState(false);
+  useEffect(() => {
+    if (!running) return;
+    const t = window.setInterval(() => {
+      setLeft((s) => {
+        if (s > 1) return s - 1;
+        const next = mode === "work" ? "break" : "work";
+        setMode(next);
+        setRunning(false);
+        try {
+          new Notification(next === "break" ? "Time for a 5 minute break" : "Break over: back to the desk");
+        } catch {}
+        return next === "break" ? 5 * 60 : 25 * 60;
+      });
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [running, mode]);
+  const mm = String(Math.floor(left / 60)).padStart(2, "0");
+  const ss = String(left % 60).padStart(2, "0");
+  return (
+    <section className="glass grid gap-2 rounded-[24px] p-4" aria-label="Focus timer">
+      <h3 className="flex items-center gap-2 font-bold">
+        <Timer className="size-4 text-ink" aria-hidden /> {mode === "work" ? "Focus" : "Break"}
+      </h3>
+      <p className="font-display text-[34px] font-[700] tabular-nums leading-none" aria-live="polite">
+        {mm}:{ss}
+      </p>
+      <div className="flex gap-1.5">
+        <button type="button" onClick={() => setRunning((r) => !r)} className="h-9 flex-1 rounded-full bg-brand text-small font-bold text-white">
+          {running ? "Pause" : left === (mode === "work" ? 25 : 5) * 60 ? "Start" : "Resume"}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setRunning(false);
+            setLeft((mode === "work" ? 25 : 5) * 60);
+          }}
+          className="h-9 rounded-full bg-subtle px-3 text-small font-bold"
+        >
+          Reset
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/* Download the writing as a Word document or plain text, to hand in or keep. */
+function DownloadMenu({ work, notes }: { work: DeskWork; notes: string }) {
+  const [open, setOpen] = useState(false);
+  const name = (work.title.trim() || "My work").replace(/[^\p{L}\p{N} ._-]+/gu, "").slice(0, 60) || "My work";
+  const save = (blob: Blob, ext: string) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${name}.${ext}`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+    setOpen(false);
+  };
+  const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const word = () => {
+    const meta = `${work.subject} · ${KINDS.find((k) => k.id === work.kind)?.label ?? ""}${work.due ? ` · due ${work.due}` : ""}`;
+    const body = esc(notes)
+      .split(/\n/)
+      .map((l) => (l.startsWith("# ") ? `<h2>${l.slice(2)}</h2>` : l.trim() ? `<p>${l}</p>` : "<p>&nbsp;</p>"))
+      .join("");
+    const html = `<html><head><meta charset="utf-8"><title>${esc(work.title)}</title><style>body{font-family:Georgia,serif;font-size:12pt;line-height:1.6}h1{font-size:20pt}p{margin:0 0 6pt}</style></head><body><h1>${esc(work.title)}</h1><p><i>${esc(meta)}</i></p>${body}</body></html>`;
+    save(new Blob(["\ufeff", html], { type: "application/msword" }), "doc");
+  };
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="inline-flex h-10 items-center gap-2 rounded-full bg-subtle px-4 text-small font-bold">
+        <Download className="size-4" aria-hidden /> Download
+      </button>
+      {open ? (
+        <div className="glass absolute right-0 top-12 z-20 grid w-56 gap-1 rounded-2xl p-1.5" role="menu">
+          <button type="button" role="menuitem" onClick={word} className="rounded-xl px-3 py-2 text-left text-small font-bold hover:bg-subtle">
+            Word document (.doc)
+          </button>
+          <button type="button" role="menuitem" onClick={() => save(new Blob([`${work.title}\n\n${notes}`], { type: "text/plain;charset=utf-8" }), "txt")} className="rounded-xl px-3 py-2 text-left text-small font-bold hover:bg-subtle">
+            Plain text (.txt)
+          </button>
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); window.print(); }} className="rounded-xl px-3 py-2 text-left text-small font-bold hover:bg-subtle">
+            PDF (choose “Save as PDF” when printing)
+          </button>
         </div>
       ) : null}
     </div>

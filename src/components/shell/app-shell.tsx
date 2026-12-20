@@ -9,6 +9,7 @@ import {
   Bell,
   Check,
   ChevronDown,
+  AudioLines,
   ChevronLeft,
   LayoutGrid,
   MoreHorizontal,
@@ -21,7 +22,6 @@ import { myCourses, otherCourses } from "@/lib/my-courses";
 import { learnHref, switchCourse, useActiveCourse } from "@/lib/active-course";
 import { isActive, primaryNav, secondaryNav, sidebarNav } from "@/lib/nav";
 import { openWis } from "@/components/wis/wis";
-import { WisOrb } from "@/components/wis/orb";
 import { useIsOwner } from "@/lib/cloud";
 import { useLearner } from "@/lib/learner-store";
 import {
@@ -720,11 +720,9 @@ function TopBar({ onMore, dashboard }: { onMore: () => void; dashboard: boolean 
         <div className="island-side island-right">
           <StatPills className="hidden lg:flex" />
           <ThemeToggle className="hidden sm:block" />
-          {/* Wis in the top bar too: talk while you keep working (the orb settles in the corner). */}
-          <button type="button" onClick={() => openWis(undefined, true)} className="grid size-10 place-items-center rounded-full hover:bg-subtle" aria-label="Talk to Wis" title="Talk to Wis (Alt + W)">
-            <span className="grid size-8 place-items-center overflow-hidden rounded-full bg-[#0b0820]">
-              <WisOrb state="idle" size={30} />
-            </span>
+          {/* Wis looks like every other control here; the living orb appears when Wis is called. */}
+          <button type="button" onClick={() => openWis()} className="dock-icon" aria-label="Talk to Wis" title="Talk to Wis (Alt + W)">
+            <AudioLines className="size-5" aria-hidden />
           </button>
         </div>
         {/* The Control Center keeps its place in the top bar. On feature pages, when the bar folds while
