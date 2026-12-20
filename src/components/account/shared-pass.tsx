@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useSyncExternalStore } from "react";
-import { WisdawnPass, type PassData } from "./wisdawn-pass";
+import { type PassData } from "./wisdawn-pass";
+import { LanyardPass } from "./lanyard-pass";
 import { AddFromPass } from "./friends";
 
 /** A Wisdawn Pass someone shared (from its QR code or link). Shows only what the link carries. */
@@ -34,8 +35,8 @@ export function SharedPass() {
   };
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center gap-5 py-6 text-center">
-      <WisdawnPass data={data} />
-      <p className="text-fg-2">{name} learns with Wisdawn. Tap the pass to turn it over.</p>
+      <LanyardPass data={data} height="620px" cardWidth={250} />
+      <p className="text-fg-2">{name} learns with Wisdawn. Tap the card to turn it over.</p>
       <div className="flex flex-wrap items-center justify-center gap-2">
         {handle ? <AddFromPass handle={handle} name={name.split(" ")[0]} /> : null}
         <Link href="/home" className="liquid-btn liquid-tint inline-flex h-11 items-center rounded-full px-5 font-bold">
