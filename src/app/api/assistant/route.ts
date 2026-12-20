@@ -1,5 +1,5 @@
 /**
- * Wisdawn AI: a general assistant for every question (any subject, any language), with live web search for
+ * Wis, Wisdawn's one AI: a general assistant for every question (any subject, any language), with live web search for
  * anything current, and knowledge of Wisdawn itself. Streams plain text; a web search is announced with a
  * "\u001eSEARCH" marker and the sources come at the end after "\u001eSOURCES" as JSON.
  *
@@ -37,11 +37,12 @@ export async function POST(req: Request) {
     .slice(-20)
     .map((m) => ({ role: m.role, content: m.content.slice(0, 6000) }));
   if (!messages.length || messages[0].role !== "user") return Response.json({ error: "bad-request" }, { status: 400 });
-  const name = (body.name ?? "").replace(/[^\p{L}\p{N} '.-]/gu, "").trim().slice(0, 24) || "Wisdawn AI";
+  // Wisdawn has one AI, Wis; the name is not chosen by the client.
+  const name = "Wis";
   const l = body.learner ?? {};
   const young = l.ageGroup === "Under 13";
   const system = [
-    `You are ${name}, the AI assistant inside Wisdawn.${name !== "Wisdawn AI" ? ` The person chose the name ${name} for you.` : ""}`,
+    `You are ${name}, the one AI teacher and assistant inside Wisdawn.`,
     `${l.name ? `You are talking with ${l.name.slice(0, 40)}` : "You are talking with a Wisdawn learner"}${l.native ? `, who speaks ${l.native.slice(0, 30)}` : ""}${l.country ? ` and lives in ${l.country.slice(0, 40)}` : ""}.`,
     "Help with anything they ask: any school or university subject, science, maths (show the steps), history, languages, coding, writing, study plans, careers and everyday questions. Be accurate and honest: if you are not sure, say so, and never invent facts, quotes or sources.",
     "Use web search for anything that may have changed recently (news, prices, sports, weather, people in office, software versions) and when the person asks you to look something up; mention where the facts came from.",

@@ -24,19 +24,12 @@ import { APP_LANGUAGES } from "@/lib/languages";
 import { setAppLanguage } from "@/lib/i18n";
 import { explainThenAsk } from "@/lib/permissions";
 import { setReminder } from "@/lib/reminders";
-import { setScene } from "@/lib/scene-pref";
-import type { Scene } from "@/lib/courses";
 
-const COUNTRY_PLACE: [RegExp, Scene][] = [
-  [/india/i, "delhi"],
-  [/emirates|uae/i, "dubai"],
-  [/japan/i, "tokyo"],
-  [/italy/i, "rome"],
-  [/egypt/i, "cairo"],
-  [/united states|usa/i, "newyork"],
-  [/australia/i, "sydney"],
-];
 import { cn } from "@/lib/cn";
+import { setActiveCourse } from "@/lib/active-course";
+import { ENVIRONMENTS, envIdFor, lookFor, plateSrc } from "@/lib/environments";
+import { currentLight } from "@/lib/light-phase";
+import { SetupProgress, type SetupStep } from "./setup-progress";
 import { Button } from "@/components/ui/button";
 import { GlowIcon, type GlowTone } from "@/components/art/objects";
 import { AvatarEditor, type AvatarLook } from "@/components/art/avatar";
@@ -283,7 +276,7 @@ function Section({
   );
 }
 
-function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
+function Form({ initial, edit, onStart }: { initial: Profile | null; edit: boolean; onStart?: () => void }) {
   const router = useRouter();
   const [name, setName] = useState(initial?.name ?? "");
   const [look, setLook] = useState<Look>(initial?.look ?? {});
@@ -373,42 +366,107 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
     );
   };
 
+  // After a new learner presses Start, each step below really runs, in order, and the screen shows it.
+  const [steps, setSteps] = useState<SetupStep[] | null>(null);
   const finish = async () => {
     if (!ready) return;
+    const c = courses.find((x) => x.id === course);
+    const envId = envIdFor(c?.env ?? c?.world ?? "home");
+    const langName = APP_LANGUAGES.find((l) => l.code === appLang)?.english ?? "English";
+    const plan: SetupStep[] = [
+      { id: "id", label: "Creating your Wisdawn ID", state: "todo" },
+      ...(protect && passkeyOk && !hasPasskey ? [{ id: "face", label: "Securing your account with Face ID", state: "todo" as const }] : []),
+      { id: "profile", label: `Saving your profile${age !== null ? ` and adjusting Wisdawn for age ${age}` : ""}`, state: "todo" },
+      { id: "lang", label: `Configuring Wisdawn in ${langName}`, state: "todo" },
+      { id: "course", label: `Organizing your course: ${c?.name ?? "English"}`, state: "todo" },
+      { id: "world", label: `Loading your learning environment: ${ENVIRONMENTS[envId].name}`, state: "todo" },
+      { id: "reminder", label: "Setting up your daily reminder", state: "todo" },
+    ];
+    const mark = (id: string, state: SetupStep["state"], note?: string) => setSteps((list) => (list ?? plan).map((x) => (x.id === id ? { ...x, state, note: note ?? x.note } : x)));
+    const step = async (id: string, work: () => unknown | Promise<unknown>) => {
+      if (!plan.some((x) => x.id === id)) return;
+      mark(id, "doing");
+      const t0 = performance.now();
+      let note: string | undefined;
+      try {
+        const r = await work();
+        if (typeof r === "string") note = r;
+      } catch {
+        note = "Skipped";
+      }
+      // keep each line on screen long enough to read
+      const left = 260 - (performance.now() - t0);
+      if (left > 0) await new Promise((r) => window.setTimeout(r, left));
+      mark(id, "done", note);
+    };
+    if (!edit) {
+      onStart?.();
+      setSteps(plan);
+    }
     const acct = currentAccountId() || ensureAccounts()[0].id;
-    fixId(acct, name.trim(), handle || previewId(acct, name.trim()));
-    if (protect && passkeyOk && !hasPasskey) {
+    await step("id", () => fixId(acct, name.trim(), handle || previewId(acct, name.trim())));
+    await step("face", async () => {
       try {
         await addFaceId(acct);
       } catch {
         // The learner closed the Face ID prompt: they can add a passkey later in Settings.
+        return "You can add it later in Settings";
       }
-    }
-    saveProfile({
-      name: name.trim(),
-      look,
-      ageGroup: age !== null ? ageGroupFor(age) : (initial?.ageGroup ?? ""),
-      birthDate,
-      gender: gender || undefined,
-      nativeLanguage: native,
-      country: country.trim(),
-      level: level as StartLevel,
-      goals: picked,
-      dailyMinutes: minutes,
-      joined: initial?.joined ?? dayKey(),
-      placedUnit: initial?.placedUnit,
-      courses: [course, ...(initial?.courses ?? []).filter((c) => c !== course)],
-      appLanguage: appLang,
     });
-    // English is spoken everywhere: a new learner's English lessons happen in their own country when Wisdawn has it drawn.
-    const home = COUNTRY_PLACE.find(([re]) => re.test(country))?.[1];
-    if (!edit && home && course === "english") setScene("english", home);
+    if (edit && protect && passkeyOk && !hasPasskey) {
+      try {
+        await addFaceId(acct);
+      } catch {}
+    }
+    await step("profile", () =>
+      saveProfile({
+        name: name.trim(),
+        look,
+        ageGroup: age !== null ? ageGroupFor(age) : (initial?.ageGroup ?? ""),
+        birthDate,
+        gender: gender || undefined,
+        nativeLanguage: native,
+        country: country.trim(),
+        level: level as StartLevel,
+        goals: picked,
+        dailyMinutes: minutes,
+        joined: initial?.joined ?? dayKey(),
+        placedUnit: initial?.placedUnit,
+        courses: [course, ...(initial?.courses ?? []).filter((c) => c !== course)],
+        appLanguage: appLang,
+      }),
+    );
+    if (edit) {
+      router.push("/profile");
+      return;
+    }
+    await step("lang", () => setAppLanguage(appLang));
+    await step("course", () => setActiveCourse(course));
+    // Download the course world's picture for the learner's light now, so Home opens with it in place.
+    await step(
+      "world",
+      () =>
+        new Promise<void>((resolve) => {
+          const img = new Image();
+          const plate = lookFor(ENVIRONMENTS[envId], currentLight()).plate;
+          img.onload = img.onerror = () => resolve();
+          img.src = plateSrc(envId, plate, window.innerWidth > 1300 ? 2048 : 1600, "avif");
+        }),
+    );
     // Like Duolingo: after setup, offer the daily reminder (Wisdawn explains first; the browser asks on Allow).
-    if (!edit && (await explainThenAsk("notifications"))) setReminder({ on: true });
-    router.push(edit ? "/profile" : "/home");
+    await step("reminder", async () => {
+      if (await explainThenAsk("notifications")) {
+        setReminder({ on: true });
+        return "On";
+      }
+      return "Not now";
+    });
+    router.push("/home");
   };
 
   return (
+    <>
+    {steps ? <SetupProgress steps={steps} name={name.trim().split(" ")[0]} /> : null}
     <form
       className="grid gap-5"
       onSubmit={(e) => {
@@ -785,6 +843,7 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
         ) : null}
       </div>
     </form>
+    </>
   );
 }
 
@@ -792,7 +851,9 @@ function Form({ initial, edit }: { initial: Profile | null; edit: boolean }) {
 export function SetupForm({ edit = false }: { edit?: boolean }) {
   const state = useLearner();
   const router = useRouter();
-  const done = state !== null && Boolean(state.profile) && !edit;
+  // While a new learner's setup is running, the profile already exists but the remaining steps must finish.
+  const [settingUp, setSettingUp] = useState(false);
+  const done = state !== null && Boolean(state.profile) && !edit && !settingUp;
 
   useEffect(() => {
     if (done) router.replace("/home");
@@ -807,5 +868,5 @@ export function SetupForm({ edit = false }: { edit?: boolean }) {
       </div>
     );
   }
-  return <Form initial={state.profile} edit={edit} />;
+  return <Form initial={state.profile} edit={edit} onStart={() => setSettingUp(true)} />;
 }

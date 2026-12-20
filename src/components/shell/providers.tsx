@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { MotionConfig } from "motion/react";
 import { ToastProvider } from "@/components/ui/overlays";
-import { MotionLayer } from "./motion";
 import { SkyClock } from "./preview";
 import { AudienceSync } from "./audience-sync";
 import { AmbientEngine } from "@/components/studio/ambient";
@@ -14,10 +13,10 @@ import { SpeechBar } from "./speech-bar";
 import { PermissionSheet } from "./permission-sheet";
 import { LanguageSync } from "@/lib/i18n";
 import { CourseSwitch } from "./course-switch";
-import { Transitions } from "./transitions";
 import { AutoCredentials } from "@/components/account/auto-credentials";
 import { UpdateNotice } from "./update-notice";
 import { Wis } from "@/components/wis/wis";
+import { DeviceNotice } from "./device-notice";
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
@@ -25,7 +24,6 @@ export function Providers({ children }: { children: ReactNode }) {
     <MotionConfig reducedMotion="user">
     <ToastProvider>
       {children}
-      <MotionLayer />
       <SkyClock />
       <AudienceSync />
       <AmbientEngine />
@@ -35,11 +33,11 @@ export function Providers({ children }: { children: ReactNode }) {
       <PermissionSheet />
       <LanguageSync />
       <CourseSwitch />
-      <Transitions />
       <AutoCredentials />
       <UpdateNotice />
       <Wis />
       <LockScreen />
+      <DeviceNotice />
     </ToastProvider>
     </MotionConfig>
   );

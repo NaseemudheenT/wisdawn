@@ -63,7 +63,7 @@ export function CoursesHall() {
                       <div className="min-w-0 flex-1">
                         <p className="font-display text-h3 font-[700] leading-tight">{c.name}</p>
                         <p className="text-small font-semibold text-fg-2">{c.note}</p>
-                        <p className="mt-0.5 text-caption font-bold text-fg-3">{c.world ? `World: ${c.country}` : `Taught in ${c.country}`}</p>
+                        <p className="mt-0.5 text-caption font-bold text-fg-3">{c.world ? `World: ${c.country}` : `Places: ${c.country}`}</p>
                       </div>
                     </div>
                     {prog && prog.done ? (

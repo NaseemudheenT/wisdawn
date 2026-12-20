@@ -356,7 +356,7 @@ function ExplainerReel({ reel, active, onDone }: { reel: Reel; active: boolean; 
       </Rail>
       <div className="absolute inset-x-4 bottom-4 z-10 text-white">
         <p className="font-display text-h3 font-[700] leading-tight drop-shadow">{reel.title}</p>
-        <p className="text-caption font-semibold text-white/80">{reel.by === "ai" ? "Made by a Wisdawn AI teacher" : "A Wisdawn explainer"} · narrated</p>
+        <p className="text-caption font-semibold text-white/80">{reel.by === "ai" ? "Made by Wis" : "A Wisdawn explainer"} · narrated</p>
       </div>
       <AnimatePresence>
         {ended ? (

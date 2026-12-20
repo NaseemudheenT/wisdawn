@@ -23,24 +23,24 @@ const readWeather = () => (document.documentElement.dataset.weather as Weather) 
 const readPlaceChoice = () => readChoices().placeChoice;
 const readPlace = () => (document.documentElement.dataset.place as Place) || "london";
 
-/** Re-reads the clock and choices and redraws the sky; with View Transitions a theme change spreads out from the click as a circle. */
-export function refreshSky(origin?: { x: number; y: number }) {
+/**
+ * Re-reads the clock and choices and redraws the sky. A switch between light and dark is instant: every colour
+ * changes in the same frame, with transitions paused for that frame, so nothing fades or sweeps across the screen.
+ */
+export function refreshSky() {
   const { choice, weatherChoice, placeChoice } = readChoices();
   const next = resolveSky(choice, weatherChoice, placeChoice, new Date());
   const root = document.documentElement;
   const d = root.dataset;
   const changed = d.phase !== next.phase || d.weather !== next.weather || d.place !== next.place || d.clouds !== next.clouds || root.classList.contains("dark") !== next.dark;
-  const swap = () => {
-    applySky(next);
-    if (changed) notify();
-  };
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-  if (doc.startViewTransition && !reduce && root.classList.contains("dark") !== next.dark) {
-    root.style.setProperty("--tx", `${origin?.x ?? window.innerWidth - 80}px`);
-    root.style.setProperty("--ty", `${origin?.y ?? 40}px`);
-    doc.startViewTransition(swap);
-  } else swap();
+  const themeFlip = root.classList.contains("dark") !== next.dark;
+  if (themeFlip) root.classList.add("theme-instant");
+  applySky(next);
+  if (changed) notify();
+  if (themeFlip) {
+    void root.offsetHeight; // apply the new colours now, while transitions are off
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-instant")));
+  }
 }
 
 export function useTheme() {
@@ -51,12 +51,12 @@ export function useTheme() {
   const weather = useSyncExternalStore(subscribe, readWeather, () => "clear" as Weather);
   const placeChoice = useSyncExternalStore(subscribe, readPlaceChoice, () => "auto" as PlaceChoice);
   const place = useSyncExternalStore(subscribe, readPlace, () => "london" as Place);
-  const setTheme = useCallback((t: ThemeChoice, origin?: { x: number; y: number }) => {
+  const setTheme = useCallback((t: ThemeChoice) => {
     try {
       localStorage.setItem(THEME_KEY, t);
     } catch {}
     notify();
-    refreshSky(origin);
+    refreshSky();
   }, []);
   const setWeather = useCallback((w: WeatherChoice) => {
     try {
@@ -106,10 +106,7 @@ export function ThemeToggle({ className, size = 46 }: { className?: string; size
         scene={false}
         value={phase}
         label={`Time of day: ${PHASE_NAME[phase]}`}
-        onChange={(v) => {
-          const r = box.current?.getBoundingClientRect();
-          setTheme(v, r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined);
-        }}
+        onChange={(v) => setTheme(v)}
       />
     </div>
   );

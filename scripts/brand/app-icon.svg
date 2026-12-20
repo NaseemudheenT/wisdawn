@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Wisdawn app icon: the owner's W mark, two interlocking Vs, white on a dawn-blue tile. Used only for the
+       installed app, the browser tab and the home-screen icon; the in-app brand mark is separate. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#2d5fd8"/>
+      <stop offset="0.55" stop-color="#1a3a9c"/>
+      <stop offset="1" stop-color="#0d1d5c"/>
+    </linearGradient>
+    <radialGradient id="dawn" cx="0.5" cy="1.05" r="0.7">
+      <stop offset="0" stop-color="#8fd3ff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#8fd3ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#d4e4ff"/>
+    </linearGradient>
+    <mask id="cut">
+      <rect width="64" height="64" fill="#fff"/>
+      <!-- the gap where the second V passes behind the first -->
+      <polygon points="30,15 40,15 21,48" fill="none" stroke="#000" stroke-width="3.2" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <rect x="2.4" y="2.4" width="59.2" height="59.2" rx="14.5" fill="url(#tile)"/>
+  <rect x="2.4" y="2.4" width="59.2" height="59.2" rx="14.5" fill="url(#dawn)"/>
+  <g fill="url(#mark)" transform="translate(32 32.6) scale(0.8) translate(-32 -33.25)">
+    <polygon mask="url(#cut)" points="24.5,16 33,16 42,33.6 51.5,16 60,16 42,50.5"/>
+    <polygon points="4,16 13.5,16 22,31.5 30.5,16 40,16 22,48.5"/>
+  </g>
+</svg>

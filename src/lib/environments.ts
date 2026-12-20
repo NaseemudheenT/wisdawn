@@ -214,3 +214,6 @@ export const ENVIRONMENTS: Record<EnvId, Environment> = {
 };
 
 export const lookFor = (env: Environment, phase: LightPhase): Look => env.looks[phase] ?? env.looks.morning;
+
+/** The environment for a course's or page's world name (the lab is drawn as the laboratory). */
+export const envIdFor = (world: string): EnvId => (world === "lab" ? "laboratory" : world in ENVIRONMENTS ? (world as EnvId) : "home");
