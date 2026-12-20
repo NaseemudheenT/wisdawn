@@ -23,8 +23,8 @@ export function markParts(id: string) {
         <radialGradient id={`${id}halo`} cx="50" cy="14" r="22" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#ffe9b0" stopOpacity="0.6" />
           <stop offset="0.22" stopColor="#ffc070" stopOpacity="0.22" />
-          <stop offset="0.6" stopColor="#c9708f" stopOpacity="0.08" />
-          <stop offset="1" stopColor="#c9708f" stopOpacity="0" />
+          <stop offset="0.6" stopColor="#8fa0ff" stopOpacity="0.08" />
+          <stop offset="1" stopColor="#8fa0ff" stopOpacity="0" />
         </radialGradient>
         <radialGradient id={`${id}bloom`} cx="40" cy="44" r="30" gradientTransform="matrix(1 0 0 0.28 0 31.7)" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#ffd7a0" stopOpacity="0.9" />

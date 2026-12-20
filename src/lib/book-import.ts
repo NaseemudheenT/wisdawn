@@ -23,7 +23,7 @@ const COVERS: Omit<MyBook["cover"], "motif">[] = [
   { from: "#1fa8f0", to: "#3552f0", ink: "#fff4c8" },
   { from: "#6a4bf0", to: "#2a1f86", ink: "#ffd98a" },
   { from: "#14a38b", to: "#0f4c5c", ink: "#fff1c4" },
-  { from: "#ff6fa5", to: "#b0185a", ink: "#fff0f5" },
+  { from: "#4fd1ff", to: "#b8551a", ink: "#fff6ee" },
   { from: "#2c3b86", to: "#070d33", ink: "#ffe08a" },
 ];
 

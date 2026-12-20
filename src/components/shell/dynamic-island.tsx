@@ -217,7 +217,7 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
     };
   }, [open]);
 
-  if (!now) return <span className={cn("island block h-9", embedded ? "w-full" : "w-[124px] min-[360px]:w-[150px] sm:w-[184px]", className)} aria-hidden />;
+  if (!now) return <span className={cn("island block h-9", embedded ? "w-full" : "w-[124px] min-[420px]:w-[150px] sm:w-[184px]", className)} aria-hidden />;
 
   return (
     <div ref={root} className={cn("relative", className)} onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
@@ -225,7 +225,7 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
         <defs>
           <linearGradient id="island-ring" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#ffd36b" />
-            <stop offset="1" stopColor="#ff7eb3" />
+            <stop offset="1" stopColor="#ff9f5a" />
           </linearGradient>
         </defs>
       </svg>
@@ -237,7 +237,7 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
         aria-label={`${shown.label}. Open the live panel`}
         className={cn(
           "island island-rim flex items-center justify-center overflow-hidden rounded-full px-3 text-[14px] font-bold text-white transition-transform active:scale-95",
-          embedded ? "h-[46px] w-full" : "h-[38px] w-[124px] min-[360px]:w-[150px] sm:w-[184px]",
+          embedded ? "h-[46px] w-full" : "h-[38px] w-[124px] min-[420px]:w-[150px] sm:w-[184px]",
           burst && "is-burst",
         )}
       >

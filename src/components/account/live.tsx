@@ -1,5 +1,6 @@
 "use client";
 
+import { fitScale } from "@/lib/fit-text";
 import Link from "next/link";
 import { certificateCode } from "@/lib/certificate";
 import { CreditIcon } from "@/components/art/symbols";
@@ -146,7 +147,7 @@ export function ProfileView() {
           <div className="relative flex flex-col items-start gap-5 sm:flex-row sm:items-center">
             <AvatarFigure name={p.name} look={p.look} height={210} className="-my-4 self-center sm:self-auto" />
             <div className="min-w-0 flex-1">
-              <h1 className="font-display text-display font-[700] leading-none">{p.name}</h1>
+              <h1 className="font-display text-display font-[700] leading-none [overflow-wrap:anywhere]" style={{ fontSize: `calc(var(--text-display, 3rem) * ${fitScale(p.name, 14, 0.5)})` }}>{p.name}</h1>
               <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-small font-semibold text-fg-2">
                 <span className="flex items-center gap-1.5">
                   <CalendarDays className="size-4" aria-hidden />

@@ -125,3 +125,7 @@ Sample or not connected (labelled in the UI):
 | `NEXT_PUBLIC_ONE_TRIAL_DAYS` (optional) | Shows a free-trial line on `/one` |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Notifications when Wisdawn is closed (make with `node scripts/make-vapid-keys.mjs`) |
 | `CREDENTIAL_SIGNING_KEY` (optional) | Signed certificates |
+
+## Languages (21 Dec 2026)
+
+18 languages: English (full path), French and Spanish (four A1 units each), and German, Italian, Portuguese, Arabic, Hindi, Malayalam, Tamil, Japanese, Chinese, Korean, Russian, Turkish, Indonesian, Swahili and Dutch (an A1 starter unit each, from `src/data/world-languages.ts`). Every course uses the same lesson player and appears under Languages in Courses.

@@ -47,9 +47,9 @@ export function NotificationsGroup() {
                 force((n) => n + 1);
               }
             }}
-            className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors ${r.on ? "bg-ok-strong" : "bg-muted"}`}
+            className={`glass-switch relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors ${r.on ? "bg-ok-strong" : "bg-muted"}`}
           >
-            <span className={`absolute left-[2px] top-[2px] size-[27px] rounded-full bg-white shadow-[0_3px_8px_rgb(0_0_0/0.25)] transition-transform duration-300 ${r.on ? "translate-x-5" : ""}`} />
+            <span className={`glass-knob absolute left-[2px] top-[2px] size-[27px] rounded-full bg-white shadow-[0_3px_8px_rgb(0_0_0/0.25)] transition-transform duration-300 ${r.on ? "translate-x-5" : ""}`} />
           </button>
         </div>
         {r.on ? (

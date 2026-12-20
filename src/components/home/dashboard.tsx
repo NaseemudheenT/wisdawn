@@ -1,5 +1,6 @@
 "use client";
 
+import { shortCourseForId } from "@/data/short-courses";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -8,9 +9,6 @@ import { learnHref, useActiveCourse } from "@/lib/active-course";
 import { subjectById, subjectLessonKey } from "@/data/subjects";
 import { useScene } from "@/lib/scene-pref";
 import { courseCurrent } from "@/lib/course-progress";
-import { french } from "@/data/french";
-import { spanish } from "@/data/spanish";
-import { coding } from "@/data/coding";
 import type { LearnerState } from "@/lib/learner-store";
 import { ArrowRight, BookA, Clock, Ear, Mic, RotateCcw, Star, Target, Trophy, Zap } from "lucide-react";
 import { useLearner } from "@/lib/learner-store";
@@ -38,9 +36,11 @@ import { CourseIcon } from "@/components/ui/glyph";
 function greeting(p: Profile) {
   const g = greetingFor(new Date());
   const a = audienceOf(p);
-  if (a === "child") return `Hi, ${p.name}! Let's learn and play`;
-  if (a === "teen") return `Hey ${p.name}, ready to level up?`;
-  return `${g}, ${p.name}`;
+  // The first name only, so a long full name never fills the screen.
+  const name = p.name.trim().split(/\s+/)[0] || p.name;
+  if (a === "child") return `Hi, ${name}! Let's learn and play`;
+  if (a === "teen") return `Hey ${name}, ready to level up?`;
+  return `${g}, ${name}`;
 }
 
 function Stat({ tone, icon, value, label }: { tone: GlowTone; icon: ReactNode; value: ReactNode; label: string }) {
@@ -69,11 +69,11 @@ function otherCourseNext(id: string, s: LearnerState): { href: string; sub: stri
     if (!nx) return { href: `/subjects/${id}`, sub: `Course complete: ${all.length} lessons and a project`, done, total: all.length };
     return { href: `/subjects/${id}/${nx.l.id}`, sub: `${nx.l.title}, ${nx.u.title} · ${done}/${all.length} done`, done, total: all.length };
   }
-  const c = id === "french" ? french : id === "spanish" ? spanish : id === "coding" ? coding : null;
+  const c = shortCourseForId(id);
   if (!c) return null;
   const done = c.list.filter((l) => s.lessons[l.id]).length;
   const l = courseCurrent(c, s);
-  if (!l) return { href: `/${id}`, sub: `Course complete: ${c.list.length} lessons`, done, total: c.list.length };
+  if (!l) return { href: c.home, sub: `Course complete: ${c.list.length} lessons`, done, total: c.list.length };
   return { href: `/lesson/${c.key}/${l.id}`, sub: `${l.title}, Unit ${l.unit}: ${l.unitTitle} · ${done}/${c.list.length} done`, done, total: c.list.length };
 }
 

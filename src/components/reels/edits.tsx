@@ -347,7 +347,7 @@ export function WisdawnEdits() {
   return (
     <section className="glass grid gap-4 rounded-3xl p-5">
       <div className="flex items-start gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[linear-gradient(160deg,#ff7a59,#c2306b)] text-white">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[linear-gradient(160deg,#ff7a59,#c24a1a)] text-white">
           <Wand2 className="size-5" aria-hidden />
         </span>
         <div>

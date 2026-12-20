@@ -1,5 +1,6 @@
 "use client";
 
+import { shortCourseForId } from "@/data/short-courses";
 import Link from "next/link";
 import { useMemo } from "react";
 import { getLessonContent } from "@/data/lessons";
@@ -14,10 +15,6 @@ function readLearnerSafe() {
 import { course } from "@/lib/progress";
 import { shuffle } from "@/data/content/builders";
 import { LessonPlayer } from "./player";
-import { french } from "@/data/french";
-import { spanish } from "@/data/spanish";
-import { coding } from "@/data/coding";
-import type { ShortCourse } from "@/data/content/lang-course";
 import { learnHref, useActiveCourse } from "@/lib/active-course";
 
 const fits: Record<Skill, (e: Exercise) => boolean> = {
@@ -31,20 +28,19 @@ const fits: Record<Skill, (e: Exercise) => boolean> = {
   writing: (e) => e.kind === "write" || e.kind === "arrange",
 };
 
-const SHORT: Record<string, ShortCourse> = { french, spanish, coding };
 
 export const labFits = (skill: Skill, e: Exercise) => fits[skill](e);
 
 /** Every question of a course (finished or not), used to know which labs a course has at all. */
 export function courseQuestions(courseId: string): Exercise[] {
-  const c = SHORT[courseId];
+  const c = shortCourseForId(courseId);
   const all = c ? c.list.flatMap((l) => c.get(l.id)?.exercises ?? []) : course.flatMap((l) => getLessonContent(l.id)?.exercises ?? []);
   return all.filter((e) => !["teach", "rule", "pitfall", "write"].includes(e.kind));
 }
 
 /** Questions you can practise in a course: drawn only from that course's lessons you have finished. */
 export function practicePool(s: LearnerState, skill?: Skill, courseId = "english"): Exercise[] {
-  const c = SHORT[courseId];
+  const c = shortCourseForId(courseId);
   const all = (
     c
       ? c.list.filter((l) => s.lessons[l.id]).flatMap((l) => c.get(l.id)?.exercises ?? [])
@@ -56,7 +52,7 @@ export function practicePool(s: LearnerState, skill?: Skill, courseId = "english
 
 /** The voice, home page and style of a course's practice lesson. */
 function courseExtra(courseId: string) {
-  const c = SHORT[courseId];
+  const c = shortCourseForId(courseId);
   return c ? { lang: c.lang, home: c.home, ...(c.code ? { style: "code" as const } : {}) } : {};
 }
 

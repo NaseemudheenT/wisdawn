@@ -9,6 +9,7 @@
  * Wisdawn crests and shards, and a working QR code on the back.
  */
 
+import { fitScale } from "@/lib/fit-text";
 import { motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from "motion/react";
 import QRCode from "qrcode";
 import { useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
@@ -277,7 +278,7 @@ export function WisdawnPass({ data, className }: { data: PassData; className?: s
                   <PersonAvatar name={data.name} look={data.look} size={76} />
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate font-display text-[clamp(18px,7cqw,28px)] font-[700] leading-tight text-white [text-shadow:0_2px_10px_rgb(10_8_40/0.45)]">{data.name}</span>
+                  <span className="block truncate font-display font-[700] leading-tight text-white [text-shadow:0_2px_10px_rgb(10_8_40/0.45)]" style={{ fontSize: `calc(clamp(18px,7cqw,28px) * ${fitScale(data.name, 14)})` }}>{data.name}</span>
                   <span className="block truncate text-[14px] font-bold text-[#d9ccff]">{data.handle ? `@${data.handle}` : "No Wisdawn ID yet"}</span>
                   <span className="mt-1 block truncate text-[11px] font-semibold text-white/70">
                     {data.country ? `${data.country} · ` : ""}since {data.since}
@@ -308,11 +309,11 @@ export function WisdawnPass({ data, className }: { data: PassData; className?: s
               <span className="flex min-w-0 flex-1 flex-col justify-between self-stretch py-[2%]">
                 <span>
                   <span className="block text-[10px] font-extrabold tracking-[0.2em] text-[#2234b8]">WISDAWN ID</span>
-                  <span className="mt-1 block truncate font-display text-[clamp(16px,6cqw,22px)] font-[700] text-[#121a5c]">{data.handle ? `@${data.handle}` : data.name}</span>
+                  <span className="mt-1 block truncate font-display font-[700] text-[#121a5c]" style={{ fontSize: `calc(clamp(16px,6cqw,22px) * ${fitScale(data.handle ? `@${data.handle}` : data.name, 16)})` }}>{data.handle ? `@${data.handle}` : data.name}</span>
                   <span className="mt-1 block text-[11px] font-semibold leading-snug text-[#121a5c]/70">Scan to add me, chat, call or join my meeting.</span>
                 </span>
                 <span>
-                  <span className="pass-sign block truncate font-serif-book text-[20px] italic text-[#121a5c]/85">{data.name}</span>
+                  <span className="pass-sign block truncate font-serif-book italic text-[#121a5c]/85" style={{ fontSize: 20 * fitScale(data.name, 18) }}>{data.name}</span>
                   <span className="mt-0.5 block font-mono text-[9.5px] tracking-[0.2em] text-[#121a5c]/50">{data.serial}</span>
                 </span>
               </span>

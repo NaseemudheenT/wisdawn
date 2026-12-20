@@ -784,7 +784,7 @@ html.dark .cc-ink { color: #fff; }
 .cc-sky { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 10px 24px -14px rgb(10 14 50 / 0.6); }
 .cc-sky-morning { background: linear-gradient(170deg, #7fb6ff 0%, #ffc7a1 70%, #ffdca8 100%); }
 .cc-sky-day { background: linear-gradient(170deg, #2f8cff 0%, #69b8ff 55%, #bfe4ff 100%); }
-.cc-sky-evening { background: linear-gradient(170deg, #4b3ab8 0%, #c45c8e 55%, #ff9a5a 100%); }
+.cc-sky-evening { background: linear-gradient(170deg, #4b3ab8 0%, #8a5cc0 55%, #ff9a5a 100%); }
 .cc-sky-night { background: linear-gradient(170deg, #070d33 0%, #18245f 60%, #2c3b86 100%); }
 .cc-sky-orb { position: absolute; right: 14px; top: 14px; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #fff8d6, #ffd23f 55%, #ff9f1c); box-shadow: 0 0 30px 8px rgb(255 210 63 / 0.55); }
 .cc-sky-evening .cc-sky-orb { top: auto; bottom: 46px; background: radial-gradient(circle at 40% 40%, #ffe7c2, #ff8a3c 60%, #e8572a); box-shadow: 0 0 34px 10px rgb(255 120 60 / 0.55); }
@@ -875,6 +875,10 @@ html.dark {
 }
 .dock-indicator[data-ready="true"] { transition: transform 0.36s cubic-bezier(0.24, 0.89, 0.26, 1), width 0.36s cubic-bezier(0.24, 0.89, 0.26, 1), height 0.36s cubic-bezier(0.24, 0.89, 0.26, 1), opacity 0.2s; }
 .dock-item { position: relative; z-index: 1; border-radius: 999px; }
+/* With Liquid Glass icons in the menu, the selected place is a clear glass lens around the icon. */
+html.dark .dock-indicator { background: rgb(255 255 255 / 0.14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.42), inset 0 1px 0 rgb(255 255 255 / 0.75), 0 6px 16px -8px rgb(0 0 0 / 0.5); }
+html.dark .dock-item[aria-current="page"] { color: #fff; }
+.dock-bar .dock-item { gap: 3px; }
 .dock-item[aria-current="page"] { color: var(--dk-pick-ink); font-weight: 800; }
 .dock-item:not([aria-current="page"]):hover { background: var(--dk-inner); color: var(--fg); }
 .dock-tip {
@@ -1108,7 +1112,7 @@ html.dark .water[data-gl] .water-reflection { opacity: 0.55; }
 .pass-back { transform: rotateY(180deg); background:
   radial-gradient(100% 80% at 100% 0%, rgb(124 77 255 / 0.45), transparent 60%),
   linear-gradient(160deg, #150e40 0%, #241868 55%, #0f0a2e 100%); }
-.pass-foil { background-image: linear-gradient(115deg, #ff5fa2 0%, #ffd56b 12%, #6ff3c4 24%, #63c1ff 36%, #b38bff 48%, #ff5fa2 60%, #ffd56b 72%, #6ff3c4 84%, #63c1ff 100%); background-size: 260% 260%; mix-blend-mode: color-dodge; -webkit-mask-repeat: repeat; mask-repeat: repeat; }
+.pass-foil { background-image: linear-gradient(115deg, #ffb36b 0%, #ffd56b 12%, #6ff3c4 24%, #63c1ff 36%, #b38bff 48%, #ffb36b 60%, #ffd56b 72%, #6ff3c4 84%, #63c1ff 100%); background-size: 260% 260%; mix-blend-mode: color-dodge; -webkit-mask-repeat: repeat; mask-repeat: repeat; }
 .pass-edge { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18), inset 0 0 0 2px rgb(243 212 139 / 0.12); }
 .pass-avatar { padding: 3px; background: conic-gradient(from 210deg, #f3d48b, #c9b6ff, #6ff3c4, #f3d48b); box-shadow: 0 0 0 2px rgb(18 12 56 / 0.9), 0 0 18px 3px rgb(201 182 255 / 0.55), 0 0 42px 8px rgb(124 77 255 / 0.35); }
 .pass-avatar > * { border-radius: 9999px; display: block; }
@@ -1126,7 +1130,7 @@ html.calm-motion .pass-tilt { transform: none !important; }
 html.calm-motion .dock-hop .mag-icon { animation: none; }
 
 /* Avatars: a living ring of light around every round avatar, and the full-body figure. */
-.avatar-ring { border-radius: 9999px; background: conic-gradient(from var(--ring-a, 0deg), #ffd36b, #ff7eb3, #9a86ff, #62e0ff, #6ff3c4, #ffd36b); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.5), 0 0 14px 2px rgb(154 134 255 / 0.55), 0 0 34px 6px rgb(98 224 255 / 0.25); animation: ring-turn 9s linear infinite; }
+.avatar-ring { border-radius: 9999px; background: conic-gradient(from var(--ring-a, 0deg), #ffd36b, #ff9f5a, #9a86ff, #62e0ff, #6ff3c4, #ffd36b); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.5), 0 0 14px 2px rgb(154 134 255 / 0.55), 0 0 34px 6px rgb(98 224 255 / 0.25); animation: ring-turn 9s linear infinite; }
 @property --ring-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes ring-turn { to { --ring-a: 360deg; } }
 .avatar-ring > svg { box-shadow: 0 0 0 2px var(--elevated); }
@@ -1145,7 +1149,7 @@ html.calm-motion :is(.avatar-ring, .avatar-halo, .avatar-figure) { animation: no
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 6px 18px -6px rgb(20 10 70 / 0.55), 0 0 0 1px rgb(10 8 34 / 0.4);
 }
 .island.is-burst { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 0 0 1px rgb(255 211 107 / 0.6), 0 0 22px 4px rgb(255 190 80 / 0.45), 0 6px 18px -6px rgb(20 10 70 / 0.55); }
-.island-burst-text { background: linear-gradient(90deg, #ffe08a, #ff9ec7, #ffe08a); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: island-shine 1.2s linear infinite; font-weight: 800; }
+.island-burst-text { background: linear-gradient(90deg, #ffe08a, #9fd8ff, #ffe08a); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: island-shine 1.2s linear infinite; font-weight: 800; }
 @keyframes island-shine { to { background-position: -200% 0; } }
 .island-dot { width: 8px; height: 8px; border-radius: 9999px; background: #6ff3c4; box-shadow: 0 0 0 3px rgb(111 243 196 / 0.25), 0 0 10px #6ff3c4; animation: island-pulse 2s ease-in-out infinite; }
 @keyframes island-pulse { 50% { box-shadow: 0 0 0 6px rgb(111 243 196 / 0), 0 0 14px #6ff3c4; } }
@@ -1183,7 +1187,7 @@ html.calm-motion :is(.avatar-ring, .avatar-halo, .avatar-figure) { animation: no
 
 /* The island's colour rim: a thin ring of our colours that turns very slowly. */
 .island-rim { position: relative; isolation: isolate; }
-.island-rim::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; z-index: -1; background: conic-gradient(from var(--ring-a, 0deg), #ffd36b, #ff7eb3, #9a86ff, #62e0ff, #6ff3c4, #ffd36b); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: ring-turn 14s linear infinite; opacity: 0.85; }
+.island-rim::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; z-index: -1; background: conic-gradient(from var(--ring-a, 0deg), #ffd36b, #ff9f5a, #9a86ff, #62e0ff, #6ff3c4, #ffd36b); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: ring-turn 14s linear infinite; opacity: 0.85; }
 .island-rim > * { position: relative; }
 @media (prefers-reduced-motion: reduce) { .island-rim::before { animation: none; } }
 html.calm-motion .island-rim::before { animation: none; }
@@ -1198,7 +1202,7 @@ html[data-audience="child"] .bg-brand:active { transform: scale(0.94); }
 html[data-audience="child"] .kid-friend:hover { animation: kid-wobble 0.6s ease-in-out; }
 @keyframes kid-wobble { 0%,100% { rotate: 0deg; } 25% { rotate: -2.5deg; } 75% { rotate: 2.5deg; } }
 /* Teens: a little extra colour and energy on the main buttons. */
-html[data-audience="teen"] .bg-brand { background-image: linear-gradient(120deg, #6b2cff, #b23bff 60%, #ff4f9a); }
+html[data-audience="teen"] .bg-brand { background-image: linear-gradient(120deg, #6b2cff, #3b82f6 60%, #22c3ee); }
 /* Seniors: larger text, calmer motion, clearer outlines. */
 html[data-audience="senior"] { font-size: 112.5%; }
 html[data-audience="senior"] .animate-float,
@@ -1433,7 +1437,7 @@ html[data-dir="rtl"] #main { direction: rtl; }
 @keyframes course-streaks { from { transform: translateX(30%) skewX(-12deg); opacity: 0; } 30% { opacity: 1; } to { transform: translateX(-40%) skewX(-12deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .course-streaks { animation: none; opacity: 0; } }
 /* Camera face sign-in: a ring of light turns around the live picture while it scans. */
-.cam-ring { background: conic-gradient(from var(--cam-turn, 0deg), #1fa8f0, #6a4bf0, #ff6fa5, #1fa8f0); animation: cam-turn 1.6s linear infinite; }
+.cam-ring { background: conic-gradient(from var(--cam-turn, 0deg), #1fa8f0, #6a4bf0, #4fd1ff, #1fa8f0); animation: cam-turn 1.6s linear infinite; }
 @property --cam-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes cam-turn { to { --cam-turn: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .cam-ring { animation: none; } }
@@ -1446,15 +1450,15 @@ html[data-dir="rtl"] #main { direction: rtl; }
    buttons follow it (city backgrounds only; space, the ocean, the library and the desk keep their own). */
 :root { --cc-on: #2234b8; }
 html.dark, .dark { --cc-on: #3d52e6; }
-html[data-section="city"][data-course="english"] { --ink: #2747b8; --ink-soft: rgb(39 71 184 / 0.14); --island-a: #0e1b52; --island-b: #2747b8; --island-c: #c8384e; --btn: #2747b8; }
+html[data-section="city"][data-course="english"] { --ink: #2747b8; --ink-soft: rgb(39 71 184 / 0.14); --island-a: #0e1b52; --island-b: #2747b8; --island-c: #3fa0ff; --btn: #2747b8; }
 html[data-section="city"][data-course="chess"] { --ink: #6b4f2a; --ink-soft: rgb(107 79 42 / 0.14); --island-a: #1d1712; --island-b: #6b4f2a; --island-c: #d0a85c; --btn: #5c4325; }
-html[data-section="city"][data-course="french"] { --ink: #3156c8; --ink-soft: rgb(49 86 200 / 0.14); --island-a: #142a6e; --island-b: #3156c8; --island-c: #e0607a; --btn: #2c4db4; }
+html[data-section="city"][data-course="french"] { --ink: #3156c8; --ink-soft: rgb(49 86 200 / 0.14); --island-a: #142a6e; --island-b: #3156c8; --island-c: #6cc4ff; --btn: #2c4db4; }
 html[data-section="city"][data-course="spanish"] { --ink: #c0392b; --ink-soft: rgb(192 57 43 / 0.14); --island-a: #5a1410; --island-b: #c0392b; --island-c: #f2b233; --btn: #b03224; }
 html[data-section="city"][data-course="coding"] { --ink: #2f9c8f; --ink-soft: rgb(47 156 143 / 0.14); --island-a: #0d2230; --island-b: #1f7a8c; --island-c: #6ee7c8; --btn: #1d6f80; }
 html[data-section="city"][data-course="money"] { --ink: #1f8a5b; --ink-soft: rgb(31 138 91 / 0.14); --island-a: #0c2a22; --island-b: #1f8a5b; --island-c: #d4b24c; --btn: #1a7a50; }
 html[data-section="city"][data-course="business"] { --ink: #b07a1c; --ink-soft: rgb(176 122 28 / 0.15); --island-a: #2a1a0a; --island-b: #9a6514; --island-c: #f0c060; --btn: #8f5d12; }
-html[data-section="city"][data-course="technology"] { --ink: #6a4cff; --ink-soft: rgb(106 76 255 / 0.14); --island-a: #120c3a; --island-b: #5236e0; --island-c: #ff5ca8; --btn: #5236e0; }
-html[data-section="city"][data-course="body"] { --ink: #d0405a; --ink-soft: rgb(208 64 90 / 0.13); --island-a: #3a0e1c; --island-b: #c23552; --island-c: #ff9aa8; --btn: #b02e48; }
+html[data-section="city"][data-course="technology"] { --ink: #6a4cff; --ink-soft: rgb(106 76 255 / 0.14); --island-a: #120c3a; --island-b: #5236e0; --island-c: #4fd1ff; --btn: #5236e0; }
+html[data-section="city"][data-course="body"] { --ink: #12809a; --ink-soft: rgb(18 128 154 / 0.14); --island-a: #0a2a33; --island-b: #11788f; --island-c: #5fd6e0; --btn: #0f6d82; }
 html[data-section="city"][data-course="climate"] { --ink: #1f8a4c; --ink-soft: rgb(31 138 76 / 0.14); --island-a: #0a2e2a; --island-b: #1a7a52; --island-c: #6fd0a0; --btn: #187046; }
 html[data-section="city"][data-course="civics"] { --ink: #d46a14; --ink-soft: rgb(212 106 20 / 0.14); --island-a: #2c1a3c; --island-b: #c25a12; --island-c: #2f9a5a; --btn: #b45410; }
 html[data-section="city"][data-course="thinking"] { --ink: #8a4fb8; --ink-soft: rgb(138 79 184 / 0.14); --island-a: #24123a; --island-b: #7a42a8; --island-c: #e8a25a; --btn: #6e3a98; }
@@ -1497,7 +1501,7 @@ html:is([data-section="space"], [data-section="ocean"], [data-section="desk"], [
 .env-scrim { background: linear-gradient(180deg, rgb(0 0 0 / calc(var(--scrim) * 1.4)) 0%, rgb(0 0 0 / calc(var(--scrim) * 0.5)) 22%, rgb(0 0 0 / calc(var(--scrim) * 0.6)) 70%, rgb(0 0 0 / calc(var(--scrim) * 1.6)) 100%); }
 .sky-in-window { background: var(--sky-window, linear-gradient(180deg, #4ea8ff, #bfe2ff)); }
 html[data-phase="morning"] .sky-in-window { background: linear-gradient(180deg, #8fbaf2, #f6c9b4 70%, #ffe3bd); }
-html[data-phase="evening"] .sky-in-window { background: linear-gradient(180deg, #30287e, #c9557a 60%, #ff9a5c); }
+html[data-phase="evening"] .sky-in-window { background: linear-gradient(180deg, #30287e, #8a5cc0 60%, #ff9a5c); }
 html[data-phase="night"] .sky-in-window { background: radial-gradient(circle at 70% 30%, #fff 0 3px, transparent 4px), linear-gradient(180deg, #050a2a, #1a2a6c); }
 
 /* Each section tints the accent of the menu, the cards and the island. */
@@ -1508,7 +1512,7 @@ html[data-section="library"] { --ink: #b8742a; --ink-soft: rgb(184 116 42 / 0.16
 html[data-section="lab"] { --ink: #0ab3a3; --ink-soft: rgb(10 179 163 / 0.16); --island-a: #0e4a6b; --island-b: #0ab3a3; --island-c: #7a5cff; }
 html[data-section="business"] { --ink: #c8901f; --ink-soft: rgb(200 144 31 / 0.16); --island-a: #141c3c; --island-b: #5a3f8c; --island-c: #f0b44a; }
 html[data-section="earth"] { --ink: #1f8fe0; --ink-soft: rgb(31 143 224 / 0.16); --island-a: #0a3a7a; --island-b: #1f8fe0; --island-c: #2fbf7a; }
-html[data-section="studio"] { --ink: #ff5a8a; --ink-soft: rgb(255 90 138 / 0.18); --island-a: #2a1236; --island-b: #c2306b; --island-c: #7c6cf0; }
+html[data-section="studio"] { --ink: #5b6cff; --ink-soft: rgb(91 108 255 / 0.18); --island-a: #121a3a; --island-b: #4553e0; --island-c: #2fc4ff; }
 /* Buttons in each world: a deep-to-rich gradient where white text always meets 4.5:1 (checked for every world). */
 html[data-section]:not([data-section="city"]) { --brand-solid: var(--btn, var(--island-b)); --grad-brand: linear-gradient(118deg, var(--island-a) 0%, var(--btn, var(--island-b)) 100%); }
 html[data-section="ocean"] { --btn: #087394; }
@@ -1618,13 +1622,32 @@ html[data-phase="night"] .desert-drift { opacity: 0.3; }
 
 /* Glass icons: light, glossy tiles in soft colours (one hue per icon), with a bright rim and an inner highlight,
    like icons made of tinted glass. Used for Campus, Settings and course icons. */
-.glass-icon { position: relative; display: grid; place-items: center; flex-shrink: 0; isolation: isolate; color: #fff;
-  border-radius: 28%; background: linear-gradient(155deg, hsl(var(--h) 100% 82%) 0%, hsl(var(--h) 88% 64%) 48%, hsl(calc(var(--h) + 18) 80% 54%) 100%);
-  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.85), inset 0 -2px 6px hsl(var(--h) 80% 40% / 0.35), 0 6px 14px -8px hsl(var(--h) 70% 35% / 0.65), 0 0 0 0.5px hsl(var(--h) 60% 40% / 0.35); }
-.glass-icon::before { content: ""; position: absolute; inset: 1px; z-index: -1; border-radius: inherit; background: radial-gradient(120% 70% at 30% 0%, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0) 55%); }
-.glass-icon::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; border: 1px solid rgb(255 255 255 / 0.55); mix-blend-mode: soft-light; }
-.glass-icon svg { filter: drop-shadow(0 1px 1.5px hsl(var(--h) 70% 30% / 0.45)); }
-html.dark .glass-icon { background: linear-gradient(155deg, hsl(var(--h) 90% 70%) 0%, hsl(var(--h) 75% 52%) 50%, hsl(calc(var(--h) + 18) 70% 42%) 100%); }
+/* Liquid Glass app icon (from the owner's reference images): a bright, light-coloured glass body with a soft
+   bloom in the middle, a sharp specular rim along the top and a thinner one along the bottom, and the symbol
+   built as two layers: a thick frosted slab behind a crisp white line, so it reads as glass floating on glass. */
+.glass-icon { position: relative; display: grid; place-items: center; flex-shrink: 0; isolation: isolate; color: #fff; overflow: hidden;
+  border-radius: 27%;
+  background:
+    radial-gradient(75% 65% at 50% 48%, hsl(var(--h) 100% 90% / 0.5), transparent 72%),
+    linear-gradient(172deg, hsl(var(--h) 100% 78%) 0%, hsl(var(--h) 94% 62%) 46%, hsl(calc(var(--h) + 6) 96% 49%) 100%);
+  box-shadow:
+    inset 0 1.5px 0.5px rgb(255 255 255 / 0.95),
+    inset 0 -1px 0.5px rgb(255 255 255 / 0.5),
+    inset 0 0 0 1px rgb(255 255 255 / 0.22),
+    inset 0 -8px 14px -6px hsl(var(--h) 95% 32% / 0.42),
+    0 10px 20px -12px hsl(var(--h) 85% 28% / 0.75),
+    0 1px 2px hsl(var(--h) 60% 25% / 0.25); }
+.glass-icon::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(140% 62% at 22% -4%, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0) 52%); }
+.glass-icon::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(128deg, transparent 52%, rgb(255 255 255 / 0.16) 60%, transparent 70%); }
+.glass-icon > .gi-slab, .glass-icon > .gi-line { grid-area: 1 / 1; }
+.glass-icon > .gi-slab { color: rgb(255 255 255 / 0.36); filter: blur(0.3px) drop-shadow(0 2px 3px hsl(var(--h) 90% 25% / 0.35)); }
+.glass-icon > .gi-line { color: #fff; filter: drop-shadow(0 1px 1.2px hsl(var(--h) 85% 24% / 0.5)); }
+.glass-icon > svg:only-child { filter: drop-shadow(0 1px 1.2px hsl(var(--h) 85% 24% / 0.5)); }
+html.dark .glass-icon { background:
+    radial-gradient(75% 65% at 50% 48%, hsl(var(--h) 100% 85% / 0.35), transparent 72%),
+    linear-gradient(172deg, hsl(var(--h) 92% 70%) 0%, hsl(var(--h) 85% 54%) 48%, hsl(calc(var(--h) + 6) 90% 42%) 100%); }
 
 /* Hologram look, used only where the future belongs: WisMeeting and call tiles. A deep blue projection, a cyan
    rim, a faint scan of light lines and a glow when someone speaks. Still and calm (no moving parts). */
@@ -1632,3 +1655,56 @@ html.dark .glass-icon { background: linear-gradient(155deg, hsl(var(--h) 90% 70%
 .holo-tile::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: repeating-linear-gradient(180deg, rgb(140 235 255 / 0.06) 0 1px, transparent 1px 4px), linear-gradient(180deg, rgb(140 235 255 / 0.12), transparent 18%, transparent 82%, rgb(140 235 255 / 0.14)); mix-blend-mode: screen; }
 .holo-tile.is-speaking { box-shadow: inset 0 0 0 1px rgb(140 240 255 / 0.7), 0 0 0 4px rgb(95 242 255 / 0.22), 0 0 34px -6px rgb(95 242 255 / 0.85); }
 @media print { .holo-tile::after { display: none; } }
+
+/* Liquid Glass switch (owner's reference): the track sits slightly sunk, and while you press it the white knob
+   turns into a clear glass lens that grows a little, with bright rims, so the colour shows through it. */
+.glass-switch { box-shadow: inset 0 1px 2.5px rgb(0 0 0 / 0.2), inset 0 0 0 0.5px rgb(0 0 0 / 0.08); }
+.glass-knob { transition-property: transform, translate, background-color, box-shadow, scale; transition-duration: 300ms, 300ms, 160ms, 160ms, 200ms; }
+.glass-switch:active .glass-knob { background-color: rgb(255 255 255 / 0.14); scale: 1.22 1.12;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.92), inset 0 2px 2px rgb(255 255 255 / 0.7), inset 0 -2px 4px rgb(0 0 0 / 0.14), 0 5px 12px rgb(0 0 0 / 0.2);
+  -webkit-backdrop-filter: saturate(1.8) brightness(1.08); backdrop-filter: saturate(1.8) brightness(1.08); }
+@media (prefers-reduced-motion: reduce) { .glass-knob { transition-duration: 0s; } .glass-switch:active .glass-knob { scale: none; } }
+
+/* Liquid Glass notification banner (owner's reference): a wide glass capsule dropping in under the top bar,
+   app-style glass icon on the left, the title with "now" on the right and two lines of text. */
+.glass-banner { border-radius: 26px; color: var(--fg);
+  background: linear-gradient(165deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.38));
+  -webkit-backdrop-filter: blur(26px) saturate(1.8); backdrop-filter: blur(26px) saturate(1.8);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), inset 0 0 0 1px rgb(255 255 255 / 0.4), inset 0 -1px 0 rgb(255 255 255 / 0.25), 0 18px 40px -16px rgb(10 20 60 / 0.45); }
+html.dark .glass-banner { color: #fff;
+  background: linear-gradient(165deg, rgb(70 110 220 / 0.42), rgb(30 50 130 / 0.38));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 18px 40px -16px rgb(0 0 0 / 0.6); }
+@keyframes banner-drop { from { opacity: 0; transform: translateY(-14px) scale(0.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .glass-banner { animation: none !important; } }
+html.calm-motion .glass-banner { animation-duration: 0.2s !important; }
+
+/* Writing Tools: a Liquid Glass panel. Light glass in light mode, deep blue glass at night. */
+.wt-trigger { background: linear-gradient(165deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.25)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), inset 0 0 0 1px rgb(255 255 255 / 0.4), 0 6px 16px -10px rgb(20 40 110 / 0.5); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); transition: filter 0.2s; }
+.wt-trigger:hover:not(:disabled) { filter: brightness(1.05); }
+html.dark .wt-trigger { background: linear-gradient(165deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.06)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 6px 16px -10px rgb(0 0 0 / 0.6); color: #fff; }
+.wt-panel { border-radius: 28px; color: #10173f;
+  background: linear-gradient(170deg, rgb(255 255 255 / 0.82), rgb(236 243 255 / 0.72));
+  -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(255 255 255 / 0.55), 0 30px 70px -26px rgb(15 30 90 / 0.55), 0 0 0 0.5px rgb(30 50 120 / 0.12); }
+html.dark .wt-panel { color: #fff; background: linear-gradient(170deg, rgb(52 78 170 / 0.62), rgb(18 28 78 / 0.78)); box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 30px 70px -26px rgb(0 0 0 / 0.85); }
+.wt-row-btn { background: rgb(20 40 110 / 0.07); transition: background-color 0.15s; }
+.wt-row-btn:hover { background: rgb(20 40 110 / 0.13); }
+html.dark .wt-row-btn { background: rgb(255 255 255 / 0.1); }
+html.dark .wt-row-btn:hover { background: rgb(255 255 255 / 0.18); }
+.wt-field { background: rgb(255 255 255 / 0.7); box-shadow: inset 0 1px 2px rgb(20 40 110 / 0.12), inset 0 0 0 1px rgb(20 40 110 / 0.08); }
+html.dark .wt-field { background: rgb(0 0 0 / 0.22); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.1); }
+.wt-big, .wt-group { background: rgb(255 255 255 / 0.6); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1px rgb(20 40 110 / 0.06); }
+html.dark .wt-big, html.dark .wt-group { background: rgb(255 255 255 / 0.08); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 0 0 1px rgb(255 255 255 / 0.06); }
+.wt-big { transition: background-color 0.15s, scale 0.15s; }
+.wt-big:hover:not(:disabled) { background: rgb(255 255 255 / 0.85); }
+html.dark .wt-big:hover:not(:disabled) { background: rgb(255 255 255 / 0.14); }
+.wt-big:active:not(:disabled) { scale: 0.97; }
+.wt-row { transition: background-color 0.15s; }
+.wt-row + .wt-row { border-top: 1px solid rgb(20 40 110 / 0.07); }
+html.dark .wt-row + .wt-row { border-top-color: rgb(255 255 255 / 0.07); }
+.wt-row:hover:not(:disabled) { background: rgb(47 107 240 / 0.08); }
+html.dark .wt-row:hover:not(:disabled) { background: rgb(255 255 255 / 0.08); }
+.wt-result { border-radius: 18px; background: rgb(255 255 255 / 0.7); box-shadow: inset 0 0 0 1px rgb(20 40 110 / 0.08); }
+html.dark .wt-result { background: rgb(0 0 0 / 0.22); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }
+.wt-mark { color: inherit; background: rgb(47 107 240 / 0.16); border-radius: 4px; box-shadow: inset 0 -1.5px 0 #2f6bf0; padding: 0 1px; }
+html.dark .wt-mark { background: rgb(120 170 255 / 0.22); box-shadow: inset 0 -1.5px 0 #7fb0ff; }
