@@ -1,5 +1,6 @@
 "use client";
 
+import { publicOrigin } from "@/lib/site";
 import { fitScale } from "@/lib/fit-text";
 import Link from "next/link";
 import { certificateCode } from "@/lib/certificate";
@@ -817,7 +818,7 @@ function CertificateCard({ s, levelId, title }: { s: LearnerState; levelId: "pre
       setBusy(true);
       try {
         const { makeCertificatePdf } = await import("@/lib/certificate-pdf");
-        const verifyUrl = `${window.location.origin}/verify?c=${encodeURIComponent(certCode)}&n=${encodeURIComponent(holder)}`;
+        const verifyUrl = `${publicOrigin()}/verify?c=${encodeURIComponent(certCode)}&n=${encodeURIComponent(holder)}`;
         const bytes = await makeCertificatePdf({ name: holder, levelCode: code, levelName: title, outcomes: level.outcomes, score: result!.best, dateISO: result!.last, lessons: list.length, units: new Set(list.map((l) => l.unit.id)).size, code: certCode, verifyUrl });
         const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
         const a = document.createElement("a");

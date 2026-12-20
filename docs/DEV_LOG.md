@@ -426,3 +426,9 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - **Writing Tools redesign**: a glass panel with "Describe your change" (Wisdawn AI), Proofread and Rewrite as big buttons, tone rows and shape rows with glass icons; the result marks the words that changed, with Replace, Try again and Copy. Proofreading on the device now fixes missing apostrophes (cant, dont, im).
 - **15 new language courses**, each an A1 starter unit (three lessons and a unit review, in the language's own script with a "say it" guide): German, Italian, Portuguese (Brazil), Arabic, Hindi, Malayalam, Tamil, Japanese, Chinese, Korean, Russian, Turkish, Indonesian, Swahili and Dutch. Pages at `/languages/<name>`, lessons at `/lesson/<code>/...`. New drawn flags: Germany, Netherlands, Russia, Indonesia, Türkiye, South Korea, Kenya. Courses without their own painted city yet use the modern city.
 - **Avatars**: exact copies of Apple's Memoji were not made (Apple's own design).
+
+## 21 Dec 2026: the domain is wisdawn.duckdns.org
+
+- `src/lib/site.ts` holds the address (`NEXT_PUBLIC_SITE_URL` overrides it). Page previews (`metadataBase`), shared cards, QR codes on account cards, meeting and class invites, reel links, certificate links and certificate signing (did:web on the live site) all use it.
+- `CANONICAL_HOST=wisdawn.duckdns.org` in Vercel sends every visit to wisdawn-mu.vercel.app to the same page on the new address. It is off until the owner sets it, so the old address keeps working while the domain is being connected.
+- Owner steps: DuckDNS A record to Vercel's IP (no IPv6), add the domain in Vercel, Supabase Auth Site URL and redirect URLs, Supabase passkey relying party, Stripe webhook URL.

@@ -1,5 +1,6 @@
 "use client";
 
+import { publicOrigin } from "@/lib/site";
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,7 +12,7 @@ import { Btn, Empty, field, Pane, Tile } from "./ui";
 
 const noop = () => () => {};
 const todayKey = () => dayKeyOf(new Date());
-const originNow = () => window.location.origin;
+const originNow = () => publicOrigin();
 
 /** Meetings: start one now, join with a code, or schedule one with a reminder and an invite link. */
 export function MeetingsView() {

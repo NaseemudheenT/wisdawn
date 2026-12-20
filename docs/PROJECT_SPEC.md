@@ -129,3 +129,7 @@ Sample or not connected (labelled in the UI):
 ## Languages (21 Dec 2026)
 
 18 languages: English (full path), French and Spanish (four A1 units each), and German, Italian, Portuguese, Arabic, Hindi, Malayalam, Tamil, Japanese, Chinese, Korean, Russian, Turkish, Indonesian, Swahili and Dutch (an A1 starter unit each, from `src/data/world-languages.ts`). Every course uses the same lesson player and appears under Languages in Courses.
+
+## Address (21 Dec 2026)
+
+Live site: https://wisdawn.duckdns.org (Vercel project on NaseemudheenT/wisdawn). The old https://wisdawn-mu.vercel.app moves visitors there once `CANONICAL_HOST=wisdawn.duckdns.org` is set in Vercel.
