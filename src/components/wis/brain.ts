@@ -11,11 +11,12 @@ import { learnHref, switchCourse } from "@/lib/active-course";
 import { useTheme } from "@/components/shell/preview";
 import { setAmbient } from "@/components/studio/ambient";
 import { startFocus, stopFocus } from "@/lib/focus";
-import { setSound, useLearner } from "@/lib/learner-store";
+import { setSound, useLearner, type Profile } from "@/lib/learner-store";
+import { DREAMS, HOBBIES } from "@/components/setup/about-pickers";
 import { MOTION_KEY, TEXT_KEY, setPref } from "@/lib/prefs";
 import { setLife } from "@/lib/scene-pref";
 import { setWorldChoice } from "@/lib/world-choice";
-import { audienceOf } from "@/lib/audience";
+import { ageFrom, audienceOf } from "@/lib/audience";
 
 export type WisSource = { title: string; url: string };
 export type WisReply = { text: string; source?: WisSource; /** the action is done and Wis can step away */ done?: boolean };
@@ -46,7 +47,7 @@ export function useWisBrain() {
         const r = await fetch("/api/assistant", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ messages: [...history.slice(-8), { role: "user", content: question }], name: "Wis", search: true, mode, screen: readScreen(), learner: { name: s?.profile?.name, ageGroup: s?.profile?.ageGroup, native: s?.profile?.nativeLanguage, country: s?.profile?.country, course: s?.profile?.courses?.[0], language: lang } }),
+          body: JSON.stringify({ messages: [...history.slice(-8), { role: "user", content: question }], name: "Wis", search: true, mode, screen: readScreen(), learner: { name: s?.profile?.name, ageGroup: s?.profile?.ageGroup, native: s?.profile?.nativeLanguage, country: s?.profile?.country, course: s?.profile?.courses?.[0], language: lang, about: aboutFor(s?.profile) } }),
         });
         if (r.ok && r.body) {
           const reader = r.body.getReader();
@@ -67,27 +68,27 @@ export function useWisBrain() {
           if (clean) return { text: clean, source };
         }
       } catch {}
-      const q = (topic ?? question).replace(/[?.!]+$/, "").trim();
-      const wikiLang = ["en", "hi", "ml", "ta", "te", "bn", "mr", "gu", "kn", "pa", "ur", "ar", "es", "fr", "de", "pt", "zh", "ja", "ko", "ru", "tr", "id", "vi", "th", "fa", "sw", "it", "nl", "pl", "uk", "ms"].includes(lang) ? lang : "en";
+      // Without the AI service, Wis still knows a lot: a sourced encyclopedia summary, searched by topic.
+      const q = (topic ?? question).trim();
       try {
-        const r = await fetch(`https://${wikiLang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(q)}`);
-        if (r.ok) {
-          const j = (await r.json()) as { extract?: string; title?: string; content_urls?: { desktop?: { page?: string } }; type?: string };
-          if (j.extract && j.type !== "disambiguation") {
-            const short = j.extract.split(/(?<=[.!?।])\s+/).slice(0, 3).join(" ");
-            return { text: short, source: { title: `Wikipedia: ${j.title}`, url: j.content_urls?.desktop?.page ?? `https://${wikiLang}.wikipedia.org` } };
-          }
+        const r = await fetch(`/api/knowledge?q=${encodeURIComponent(q)}&lang=${encodeURIComponent(lang)}`);
+        const j = (await r.json()) as { found?: boolean; title?: string; text?: string; url?: string };
+        if (j.found && j.text) {
+          const short = j.text.split(/(?<=[.!?।])\s+/).slice(0, child ? 2 : 3).join(" ");
+          return { text: short, source: { title: `Wikipedia: ${j.title}`, url: j.url ?? "https://wikipedia.org" } };
         }
       } catch {}
-      return { text: "I can't answer that one yet: questions like this need Wisdawn's AI service, which isn't connected yet. I can still open features, switch courses, change the time of day and tell you the time anywhere." };
+      return { text: "I couldn't find that one. Try asking it another way, or ask me to open a lesson, play music, start a focus timer or explain a word." };
     },
-    [lang, s?.profile],
+    [lang, s?.profile, child],
   );
 
   /** Do what was asked, or find the answer. */
   const run = useCallback(
     async (raw: string, history: { role: "user" | "assistant"; content: string }[] = [], mode?: GuideMode): Promise<WisReply> => {
       const q = raw.trim();
+      const mine = aboutAnswer(q, s?.profile);
+      if (mine) return { text: mine };
       const a: WisAction = understand(q);
       const now = new Date();
       switch (a.kind) {
@@ -148,7 +149,7 @@ export function useWisBrain() {
           return ask(a.question, a.topic, history, mode);
       }
     },
-    [ask, child, router, setTheme, setWeather, voice, s?.profile?.name],
+    [ask, child, router, setTheme, setWeather, voice, s?.profile],
   );
 
   return { run, voice, child, name: s?.profile?.name };
@@ -163,5 +164,35 @@ function readScreen() {
   } catch {
     return undefined;
   }
+}
+
+/** What the learner told Wisdawn about themselves, in words Wis can use (for the AI service). */
+export function aboutFor(p?: Profile | null) {
+  const a = p?.about;
+  if (!a && !p?.birthDate) return undefined;
+  const label = (list: { id: string; label: string }[], id?: string) => (id ? (list.find((x) => x.id === id)?.label ?? id) : undefined);
+  return {
+    age: p?.birthDate ? ageFrom(p.birthDate) : undefined,
+    hobbies: (a?.hobbies ?? []).map((h) => label(HOBBIES, h)).filter(Boolean).slice(0, 10) as string[],
+    dream: [label(DREAMS, a?.dream), a?.dreamWords].filter(Boolean).join(": ") || undefined,
+    study: a?.status ? [a.status, a.institution?.name, a.institution?.city, a.institution?.country, a.year, a.subject].filter(Boolean).join(", ") : undefined,
+    studyTime: a?.studyTime,
+  };
+}
+
+/** Questions about the learner themselves ("what's my dream?", "how old am I?"), answered from their profile. */
+export function aboutAnswer(q: string, p?: Profile | null): string | null {
+  if (!p) return null;
+  const t = q.toLowerCase();
+  if (!/\b(my|me|i|am i)\b/.test(t)) return null;
+  const a = p.about ?? {};
+  const label = (list: { id: string; label: string }[], id?: string) => (id ? (list.find((x) => x.id === id)?.label ?? id) : "");
+  if (/what('?s| is) my name|who am i/.test(t)) return `You're ${p.name}!`;
+  if (/how old am i|my age/.test(t) && p.birthDate) return `You're ${ageFrom(p.birthDate)}.`;
+  if (/my dream/.test(t)) return a.dream || a.dreamWords ? `Your dream: ${[label(DREAMS, a.dream), a.dreamWords].filter(Boolean).join(", ")}. I'm here to help you get there.` : "You haven't told me your dream yet. Add it in your profile and I'll help you work towards it.";
+  if (/my (hobbies|hobby|interests)|what do i (like|love)/.test(t)) return a.hobbies?.length ? `You love ${a.hobbies.map((h) => label(HOBBIES, h).toLowerCase()).join(", ")}.` : "You haven't added hobbies yet. You can add them in your profile.";
+  if (/my (school|college|university|uni|class|grade)|where do i study/.test(t))
+    return a.institution ? `You study at ${a.institution.name}${a.institution.city ? ` in ${a.institution.city}` : ""}${a.year ? `, ${a.year}` : ""}${a.subject ? `, ${a.subject}` : ""}.` : "You haven't added where you study yet. Add it in your profile.";
+  return null;
 }
 

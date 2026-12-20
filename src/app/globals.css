@@ -1416,6 +1416,8 @@ html[data-dir="rtl"] #main { direction: rtl; }
 .island-right-b { padding-left: 0.25rem; }
 .top-island[data-compact="true"] .cc-slot-fold { max-width: 0; opacity: 0; overflow: hidden; pointer-events: none; }
 .cc-slot-merged { margin-left: 6px; }
+/* The menu panel slides out to the left while you scroll down to read, and comes straight back on scroll up. */
+.side-menu[data-away="true"] { translate: calc(-100% - 24px) 0; opacity: 0; pointer-events: none; }
 .cc-merged { position: relative; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 14px 30px -10px rgb(10 6 40 / 0.6), 0 0 0 1px rgb(10 8 34 / 0.35); animation: cc-merge 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 @keyframes cc-merge { from { transform: translateX(-26px) scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .cc-merged { animation: none; } .cc-slot { transition: none; } }
@@ -1545,6 +1547,34 @@ html[data-phase="morning"] .desert-sands { --dune-1-lit: #f6d9a8; --dune-1-mid: 
 html[data-phase="evening"] .desert-sands { --dune-1-lit: #f2a86b; --dune-1-mid: #d47a4c; --dune-1-shade: #8f4a3a; --dune-2-lit: #f6b170; --dune-2-mid: #d8804c; --dune-2-shade: #8a4434; --dune-3-lit: #f9bb78; --dune-3-mid: #dc874e; --dune-3-shade: #803e30; --dune-4-lit: #fcc582; --dune-4-mid: #e08e52; --dune-4-shade: #76372b; }
 html[data-phase="night"] .desert-sands { --dune-1-lit: #5a5f9a; --dune-1-mid: #3d4078; --dune-1-shade: #23244f; --dune-2-lit: #62679f; --dune-2-mid: #42457c; --dune-2-shade: #212249; --dune-3-lit: #6b70a6; --dune-3-mid: #474a80; --dune-3-shade: #1e1f44; --dune-4-lit: #757aad; --dune-4-mid: #4c4f85; --dune-4-shade: #1b1c3f; }
 html[data-phase="night"] .desert-crests path { stroke: rgb(220 225 255 / 0.35); }
+/* Live worlds: a comet and a satellite in space; light shafts, caustics and a school of fish under the sea. */
+.live-space, .live-sea { pointer-events: none; overflow: hidden; }
+.live-comet { position: absolute; left: 0; top: 0; width: 34vmax; height: 2px; border-radius: 2px; transform-origin: 100% 50%; background: linear-gradient(90deg, transparent, rgb(140 190 255 / 0.15) 40%, rgb(200 225 255 / 0.75) 88%, #fff); filter: drop-shadow(0 0 6px rgb(160 200 255 / 0.9)); opacity: 0; animation: live-comet 26s cubic-bezier(0.3, 0.1, 0.4, 1) infinite 4s; }
+.live-comet::after { content: ""; position: absolute; right: -4px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: radial-gradient(circle, #fff 0 30%, rgb(255 230 190 / 0.9) 45%, transparent 70%); box-shadow: 0 0 18px 6px rgb(190 215 255 / 0.65); }
+.live-comet-2 { width: 22vmax; animation-duration: 41s; animation-delay: 17s; }
+@keyframes live-comet {
+  0% { transform: translate(-40vw, 6vh) rotate(18deg); opacity: 0; }
+  3% { opacity: 1; }
+  9% { transform: translate(70vw, 44vh) rotate(18deg); opacity: 0; }
+  100% { transform: translate(70vw, 44vh) rotate(18deg); opacity: 0; }
+}
+.live-comet-2 { animation-name: live-comet-b; }
+@keyframes live-comet-b {
+  0% { transform: translate(110vw, 4vh) rotate(160deg); opacity: 0; }
+  3% { opacity: 0.9; }
+  8% { transform: translate(40vw, 30vh) rotate(160deg); opacity: 0; }
+  100% { transform: translate(40vw, 30vh) rotate(160deg); opacity: 0; }
+}
+.live-sat { position: absolute; left: -2vw; top: 52%; width: 3px; height: 3px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 2px rgb(200 230 255 / 0.8); animation: live-sat 75s linear infinite 8s; opacity: 0; }
+@keyframes live-sat { 0% { transform: translate(0, 0); opacity: 0; } 4% { opacity: 0.9; } 46% { transform: translate(104vw, -14vh); opacity: 0.9; } 50%, 100% { transform: translate(104vw, -14vh); opacity: 0; } }
+.live-rays { position: absolute; inset: -20% -10% 0 -10%; background: repeating-linear-gradient(104deg, transparent 0 6%, rgb(190 250 255 / 0.10) 7% 9%, transparent 10% 15%, rgb(190 250 255 / 0.07) 16% 17%, transparent 18% 24%); -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 78%); mask-image: linear-gradient(180deg, #000 0%, transparent 78%); mix-blend-mode: screen; transform-origin: 60% 0%; animation: live-rays 11s ease-in-out infinite alternate; }
+@keyframes live-rays { from { transform: rotate(-2.5deg) translateX(-1.5%); opacity: 0.75; } to { transform: rotate(2.5deg) translateX(1.5%); opacity: 1; } }
+.live-caustic { position: absolute; inset: -10%; background-image: radial-gradient(closest-side, rgb(200 255 255 / 0.13), transparent), radial-gradient(closest-side, rgb(200 255 255 / 0.10), transparent); background-size: 220px 160px, 300px 210px; background-position: 0 0, 90px 60px; mix-blend-mode: screen; filter: blur(2px); animation: live-caustic 18s linear infinite; }
+@keyframes live-caustic { to { background-position: 220px 160px, -210px 270px; } }
+.live-fish { position: absolute; left: 0; top: 30%; width: min(32vw, 420px); fill: rgb(10 40 70 / 0.55); animation: live-fish 46s linear infinite 3s; opacity: 0; }
+@keyframes live-fish { 0% { transform: translate(-40vw, 0) scaleX(-1); opacity: 0; } 4% { opacity: 1; } 50% { transform: translate(120vw, -6vh) scaleX(-1); opacity: 1; } 52%, 100% { transform: translate(120vw, -6vh) scaleX(-1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .live-space, .live-sea { display: none; } }
+
 /* Light and air: sun shafts when the sun is low, and a soft mist at the foot of the city that takes the hour's colour. */
 .sun-rays { opacity: 0; transition: opacity 4s; background: repeating-conic-gradient(from 0deg at var(--sun-x, 70%) var(--sun-y, 20vh), rgb(255 230 180 / 0.16) 0deg 3deg, transparent 3deg 11deg); -webkit-mask-image: radial-gradient(55% 60% at var(--sun-x, 70%) var(--sun-y, 20vh), #000 0%, transparent 72%); mask-image: radial-gradient(55% 60% at var(--sun-x, 70%) var(--sun-y, 20vh), #000 0%, transparent 72%); }
 html[data-phase="morning"] .sun-rays { opacity: 0.55; }
@@ -1576,4 +1606,5 @@ html[data-phase="night"] .desert-haze, html[data-phase="evening"] .desert-haze {
 html[data-phase="night"] .desert-drift { opacity: 0.3; }
 @media (prefers-reduced-motion: reduce) { .desert-haze, .desert-drift, .desert-spark circle { animation: none; } .desert-spark circle { opacity: 0.6; } }
 
-
+/* The intro film's story-style progress bars. */
+@keyframes intro-bar { from { width: 0%; } to { width: 100%; } }

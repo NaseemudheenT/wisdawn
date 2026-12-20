@@ -30,6 +30,8 @@ import { setActiveCourse } from "@/lib/active-course";
 import { ENVIRONMENTS, envIdFor, lookFor, plateSrc } from "@/lib/environments";
 import { currentLight } from "@/lib/light-phase";
 import { SetupProgress, type SetupStep } from "./setup-progress";
+import { WelcomeFlow } from "./welcome-flow";
+import { Chips, DREAMS, HobbyPicker, StudyPicker } from "./about-pickers";
 import { RecCtor } from "@/components/wis/brain";
 import { WisOrb } from "@/components/wis/orb";
 import { setWisWake } from "@/components/wis/wis";
@@ -43,6 +45,7 @@ import {
   dayKey,
   saveProfile,
   useLearner,
+  type AboutMe,
   type Look,
   type Profile,
   type StartLevel,
@@ -50,7 +53,7 @@ import {
 import { dailyGoals } from "@/lib/progress";
 
 /** Starting levels, worded for the chosen course. */
-function levelsFor(course: string): { id: StartLevel; title: string; body: string }[] {
+export function levelsFor(course: string): { id: StartLevel; title: string; body: string }[] {
   if (course === "chess")
     return [
       { id: "zero", title: "I'm new to chess", body: "Start with the board and the pieces" },
@@ -74,7 +77,7 @@ function levelsFor(course: string): { id: StartLevel; title: string; body: strin
   ];
 }
 
-const goals: {
+export const goals: {
   id: string;
   label: string;
   icon: typeof Briefcase;
@@ -126,7 +129,7 @@ export const languages = [
   "Other",
 ];
 
-const countries = [
+export const countries = [
   "Afghanistan",
   "Algeria",
   "Argentina",
@@ -195,7 +198,7 @@ const countries = [
   "Yemen",
 ];
 
-const MONTHS = [
+export const MONTHS = [
   "January",
   "February",
   "March",
@@ -209,8 +212,8 @@ const MONTHS = [
   "November",
   "December",
 ];
-type Gender = NonNullable<Profile["gender"]>;
-const genders: { id: Gender; label: string }[] = [
+export type Gender = NonNullable<Profile["gender"]>;
+export const genders: { id: Gender; label: string }[] = [
   { id: "female", label: "Female" },
   { id: "male", label: "Male" },
   { id: "nonbinary", label: "Non-binary" },
@@ -218,7 +221,7 @@ const genders: { id: Gender; label: string }[] = [
 ];
 
 /** A first avatar that fits the learner's gender and age; they can change every part. */
-function autoLook(gender: Gender | "", age: number, seed: string): AvatarLook {
+export function autoLook(gender: Gender | "", age: number, seed: string): AvatarLook {
   let h = 7;
   for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const styles =
@@ -245,7 +248,7 @@ function autoLook(gender: Gender | "", age: number, seed: string): AvatarLook {
 }
 
 /** A real calendar date (no 31 February) that is not in the future. */
-function validDate(y: string, m: string, d: string) {
+export function validDate(y: string, m: string, d: string) {
   if (!y || !m || !d) return null;
   const date = new Date(Number(y), Number(m) - 1, Number(d));
   if (date.getMonth() !== Number(m) - 1)
@@ -322,6 +325,7 @@ function Form({ initial, edit, onStart }: { initial: Profile | null; edit: boole
   const [appLang, setAppLang] = useState<string>(initial?.appLanguage ?? "en");
   const chosen = courses.find((c) => c.id === course);
   const [minutes, setMinutes] = useState(initial?.dailyMinutes ?? 10);
+  const [about, setAbout] = useState<AboutMe>(initial?.about ?? {});
   const dateError = validDate(year, month, day);
   const birthDate =
     dateError === ""
@@ -444,6 +448,7 @@ function Form({ initial, edit, onStart }: { initial: Profile | null; edit: boole
         placedUnit: initial?.placedUnit,
         courses: [course, ...(initial?.courses ?? []).filter((c) => c !== course)],
         appLanguage: appLang,
+        about,
       }),
     );
     if (edit) {
@@ -522,6 +527,22 @@ function Form({ initial, edit, onStart }: { initial: Profile | null; edit: boole
         </div>
         <p className="mt-3 text-small text-fg-3">Only the courses you choose appear in Wisdawn. You can add another course at any time.</p>
       </Section>
+      {edit ? (
+        <Section title="Where you learn, what you love, your dream" delay="0.08s">
+          <div className="grid gap-6">
+            <StudyPicker value={about} onChange={setAbout} country={country} lang={appLang} young={age !== null && age < 13} />
+            <div className="grid gap-2">
+              <span className="text-small font-bold">Hobbies</span>
+              <HobbyPicker value={about.hobbies ?? []} onChange={(hobbies) => setAbout((a) => ({ ...a, hobbies }))} />
+            </div>
+            <div className="grid gap-2">
+              <span className="text-small font-bold">Your dream</span>
+              <Chips items={DREAMS} value={about.dream ? [about.dream] : []} onChange={(v) => setAbout((a) => ({ ...a, dream: v[v.length - 1] }))} max={1} />
+              <input className={field} value={about.dreamWords ?? ""} onChange={(e) => setAbout((a) => ({ ...a, dreamWords: e.target.value.slice(0, 140) }))} placeholder="In your own words (optional)" aria-label="Your dream in your own words" />
+            </div>
+          </div>
+        </Section>
+      ) : null}
       <Section title="Your avatar" delay="0.1s">
         <AvatarEditor
           name={name || "You"}
@@ -904,5 +925,7 @@ export function SetupForm({ edit = false }: { edit?: boolean }) {
       </div>
     );
   }
+  // New learners get the guided setup with Wis; the profile editor keeps the full form.
+  if (!edit) return <WelcomeFlow onStart={() => setSettingUp(true)} />;
   return <Form initial={state.profile} edit={edit} onStart={() => setSettingUp(true)} />;
 }

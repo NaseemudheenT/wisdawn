@@ -1,0 +1,784 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Building2, Check, Fingerprint, KeyRound, Loader2, Lock, MapPin, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { ageFrom, ageGroupFor } from "@/lib/audience";
+import { courses } from "@/lib/courses";
+import { APP_LANGUAGES } from "@/lib/languages";
+import { setAppLanguage } from "@/lib/i18n";
+import { explainThenAsk } from "@/lib/permissions";
+import { setReminder } from "@/lib/reminders";
+import { cn } from "@/lib/cn";
+import { setActiveCourse } from "@/lib/active-course";
+import { ENVIRONMENTS, envIdFor, lookFor, plateSrc } from "@/lib/environments";
+import { currentLight } from "@/lib/light-phase";
+import { SetupProgress, type SetupStep } from "./setup-progress";
+import { RecCtor } from "@/components/wis/brain";
+import { WisOrb } from "@/components/wis/orb";
+import { setWisWake } from "@/components/wis/wis";
+import { AvatarEditor } from "@/components/art/avatar";
+import { currentAccountId, ensureAccounts, fixId, previewId, setReservedId, useAccounts } from "@/lib/accounts";
+import { idNamePart } from "@/lib/wisdawn-id";
+import { assignWisdawnId } from "@/lib/cloud";
+import { create, deviceKeyReady, prepare, type Created, type KeyKind } from "@/lib/passkey-account";
+import { dayKey, saveProfile, type AboutMe, type Institution, type Look, type StartLevel } from "@/lib/learner-store";
+import { autoLook, countries, genders, goals, languages, levelsFor, MONTHS, validDate, type Gender } from "./setup-form";
+import { courseFor, DREAMS, HOBBIES } from "./about-pickers";
+import type { Institution as Found } from "@/app/api/institution/route";
+
+/**
+ * Setup as a conversation with Wis: one question at a time, so it is quick, calm and clear. Wisdawn learns who the
+ * learner is (name, age, where they study, what they love, their dream) and fits everything to them. The account
+ * is made with Face ID or a passkey only: no email, no password. Anything personal can be skipped, and the
+ * learner is told plainly why each question is asked and who sees the answer.
+ */
+
+/** Which course fits a dream or a hobby best (the learner always chooses). */
+const FIT: [RegExp, string][] = [
+  [/astronaut|space|pilot/i, "space"],
+  [/marine|ocean|swim/i, "oceans"],
+  [/doctor|nurse|fitness|yoga|athlete|football|basket|cricket/i, "body"],
+  [/software|coding|robot|gaming|engineer/i, "coding"],
+  [/scientist|science/i, "technology"],
+  [/entrepreneur|business|fashion/i, "business"],
+  [/lawyer|leader|journalist/i, "civics"],
+  [/planet|nature|animal/i, "climate"],
+  [/chess|puzzle/i, "chess"],
+  [/travel|language/i, "english"],
+];
+
+const STUDY = [
+  { id: "school", label: "At school", icon: "🏫" },
+  { id: "college", label: "At college", icon: "🎓" },
+  { id: "university", label: "At university", icon: "🏛️" },
+  { id: "working", label: "Working", icon: "💼" },
+  { id: "self", label: "Learning on my own", icon: "🌱" },
+] as const;
+
+const TIMES = [
+  { id: "morning", label: "Morning", icon: "🌅", time: "08:00" },
+  { id: "afternoon", label: "Afternoon", icon: "☀️", time: "14:00" },
+  { id: "evening", label: "Evening", icon: "🌇", time: "18:30" },
+  { id: "night", label: "Night", icon: "🌙", time: "21:00" },
+] as const;
+
+type StepId = "hello" | "name" | "birthday" | "you" | "study" | "place" | "hobbies" | "dream" | "course" | "level" | "rhythm" | "look" | "account";
+
+const field = "h-14 w-full rounded-2xl border-2 border-line bg-elevated/80 px-5 text-lead font-semibold text-fg outline-none transition-colors placeholder:font-medium placeholder:text-fg-3 focus:border-ink";
+const chip = (on: boolean) =>
+  cn(
+    "inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 py-2 text-small font-bold transition-[background,border-color,transform] active:scale-95",
+    on ? "border-ink bg-ink-soft text-fg shadow-[0_0_0_4px_rgb(124_104_255/0.14)]" : "border-line bg-elevated/70 text-fg-2 hover:border-line-strong hover:text-fg",
+  );
+
+/** Guess the learner's country from the device's time zone (they can change it). */
+function guessCountry(): string {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const map: Record<string, string> = {
+      "Asia/Kolkata": "India", "Asia/Calcutta": "India", "Europe/London": "United Kingdom", "America/New_York": "United States", "America/Chicago": "United States", "America/Los_Angeles": "United States", "America/Denver": "United States",
+      "Asia/Dubai": "United Arab Emirates", "Asia/Riyadh": "Saudi Arabia", "Asia/Qatar": "Qatar", "Asia/Kuwait": "Kuwait", "Asia/Muscat": "Oman", "Asia/Bahrain": "Bahrain", "Australia/Sydney": "Australia", "Australia/Melbourne": "Australia",
+      "America/Toronto": "Canada", "America/Vancouver": "Canada", "Europe/Paris": "France", "Europe/Madrid": "Spain", "Europe/Berlin": "Germany", "Europe/Rome": "Italy", "Asia/Tokyo": "Japan", "Asia/Singapore": "Singapore",
+      "Asia/Karachi": "Pakistan", "Asia/Dhaka": "Bangladesh", "Asia/Colombo": "Sri Lanka", "Asia/Kathmandu": "Nepal", "Africa/Cairo": "Egypt", "Africa/Lagos": "Nigeria", "Africa/Nairobi": "Kenya", "Asia/Jakarta": "Indonesia", "Asia/Kuala_Lumpur": "Malaysia", "Asia/Manila": "Philippines",
+    };
+    return map[tz] ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
+  const router = useRouter();
+  const accounts = useAccounts();
+  const me = accounts.list.find((a) => a.id === accounts.current);
+
+  const [appLang, setAppLang] = useState("en");
+  const [name, setName] = useState("");
+  const [year, setYear] = useState("");
+  const [month, setMonth] = useState("");
+  const [day, setDay] = useState("");
+  const [gender, setGender] = useState<Gender | "">("");
+  const [country, setCountry] = useState("");
+  const [native, setNative] = useState("");
+  const [status, setStatus] = useState<NonNullable<AboutMe["status"]> | "">("");
+  const [place, setPlace] = useState<Institution | null>(null);
+  const [studyYear, setStudyYear] = useState("");
+  const [subject, setSubject] = useState("");
+  const [hobbies, setHobbies] = useState<string[]>([]);
+  const [dream, setDream] = useState("");
+  const [dreamNote, setDreamNote] = useState("");
+  const [course, setCourse] = useState("");
+  const [level, setLevel] = useState<StartLevel | "">("");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [minutes, setMinutes] = useState(10);
+  const [studyTime, setStudyTime] = useState<NonNullable<AboutMe["studyTime"]>>("evening");
+  const [look, setLook] = useState<Look>({});
+  const [lookTouched, setLookTouched] = useState(false);
+  const [heyWis, setHeyWis] = useState(true);
+  const [canHear, setCanHear] = useState(false);
+  const [keys, setKeys] = useState({ face: false, passkey: false });
+  const [account, setAccount] = useState<Created | null>(null);
+  const [keyBusy, setKeyBusy] = useState<KeyKind | null>(null);
+  const [keyError, setKeyError] = useState("");
+  const [cloudReady, setCloudReady] = useState<boolean | null>(null);
+  const [steps, setSteps] = useState<SetupStep[] | null>(null);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setCanHear(Boolean(RecCtor()));
+      setCountry((c) => c || guessCountry());
+    }, 0);
+    void deviceKeyReady().then(setKeys);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  const dateError = validDate(year, month, day);
+  const birthDate = dateError === "" ? `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}` : "";
+  const age = birthDate ? ageFrom(birthDate) : null;
+  const ageError = age !== null && age < 4 ? "Wisdawn is for learners aged 4 and over." : age !== null && age > 110 ? "Please check the year of birth." : "";
+  const child = age !== null && age < 13;
+  const first = name.trim().split(/\s+/)[0] ?? "";
+  const handle = useMemo(() => (me ? previewId(me.id, idNamePart(first)) : ""), [me, first]);
+
+  const order: StepId[] = useMemo(() => {
+    const list: StepId[] = ["hello", "name", "birthday", "you", "study"];
+    if (status && status !== "working" && status !== "self") list.push("place");
+    list.push("hobbies", "dream", "course");
+    if (["english", "french", "spanish", "coding", "chess"].includes(course)) list.push("level");
+    list.push("rhythm", "look", "account");
+    return list;
+  }, [status, course]);
+  const [at, setAt] = useState<StepId>("hello");
+  const index = Math.max(0, order.indexOf(at));
+  const [dir, setDir] = useState(1);
+  const go = (delta: number) => {
+    const next = order[Math.min(order.length - 1, Math.max(0, index + delta))];
+    setDir(delta);
+    setAt(next);
+  };
+
+  // The account step fetches the cloud challenge as soon as it opens, so the tap goes straight to Face ID.
+  useEffect(() => {
+    if (at !== "account" || account) return;
+    let alive = true;
+    void prepare().then((p) => alive && setCloudReady(Boolean(p)));
+    return () => {
+      alive = false;
+    };
+  }, [at, account]);
+
+  // Fit the avatar to the age and gender until the learner changes it themselves.
+  const fitLook = (g: Gender | "", a: number | null) => {
+    if (a === null || lookTouched) return;
+    setLook(autoLook(g, a, first || "learner"));
+  };
+
+  const label = (list: { id: string; label: string }[], id: string) => list.find((x) => x.id === id)?.label ?? id;
+  const recommended = useMemo(() => {
+    const hits = new Map<string, number>();
+    const best = courseFor({ dream, hobbies });
+    if (dream || hobbies.length) hits.set(best, 3);
+    for (const text of [label(DREAMS, dream), dreamNote, ...hobbies.map((h) => label(HOBBIES, h))]) for (const [re, id] of FIT) if (text && re.test(text)) hits.set(id, (hits.get(id) ?? 0) + 1);
+    return [...hits.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id).slice(0, 3);
+  }, [dream, dreamNote, hobbies]);
+
+  const can: Record<StepId, boolean> = {
+    hello: true,
+    name: first.length > 0,
+    birthday: Boolean(birthDate) && !ageError,
+    you: Boolean(country),
+    study: Boolean(status),
+    place: true,
+    hobbies: true,
+    dream: true,
+    course: Boolean(course),
+    level: Boolean(level),
+    rhythm: true,
+    look: true,
+    account: Boolean(account),
+  };
+
+  const wisLine: Record<StepId, string> = {
+    hello: "Hi, I'm Wis. Let's make Wisdawn yours. It takes about two minutes, one question at a time.",
+    name: "First things first: what should I call you?",
+    birthday: first ? `Nice to meet you, ${first}! When is your birthday? It lets me fit lessons to your age.` : "When is your birthday?",
+    you: age !== null ? `${age} years young. Tell me a little more about you.` : "Tell me a little more about you.",
+    study: "Where are you learning right now?",
+    place: status === "university" ? "Which university? I'll find it so Wisdawn matches your studies." : status === "college" ? "Which college? I'll look it up." : "Which school? I'll look it up.",
+    hobbies: "What do you love doing? Pick as many as you like.",
+    dream: hobbies.length ? `${hobbies.slice(0, 2).map((h) => label(HOBBIES, h).toLowerCase()).join(" and ")}, great taste! Now the big one: what's your dream?` : "Now the big one: what's your dream?",
+    course: dream && dream !== "unsure" ? `${label(DREAMS, dream)}, what a dream! Here's where I'd start, but you choose.` : "What would you like to learn first?",
+    level: "How much do you know already?",
+    rhythm: "How do you like to learn?",
+    look: "Make your avatar. It's how friends will see you.",
+    account: "Last step: lock your account with Face ID or a passkey. No email, no password.",
+  };
+
+  const finish = async (made: Created) => {
+    const c = courses.find((x) => x.id === course) ?? courses[0];
+    const envId = c.env ? envIdFor(c.env) : null;
+    const langName = APP_LANGUAGES.find((l) => l.code === appLang)?.english ?? "English";
+    const acct = currentAccountId() || ensureAccounts()[0].id;
+    const plan: SetupStep[] = [
+      { id: "id", label: made.where === "cloud" ? "Reserving your Wisdawn ID worldwide" : "Creating your Wisdawn ID", state: "todo" },
+      { id: "profile", label: `Saving your profile${age !== null ? ` and fitting Wisdawn to age ${age}` : ""}`, state: "todo" },
+      ...(place ? [{ id: "place", label: place.verified ? `Confirming ${place.name}` : `Adding ${place.name}`, state: "todo" as const }] : []),
+      { id: "wis", label: "Telling Wis about you", state: "todo" },
+      { id: "lang", label: `Configuring Wisdawn in ${langName}`, state: "todo" },
+      { id: "course", label: `Preparing your course: ${c.name}`, state: "todo" },
+      ...(envId ? [{ id: "world", label: `Loading your world: ${ENVIRONMENTS[envId].name}`, state: "todo" as const }] : []),
+      ...(heyWis && canHear ? [{ id: "hey", label: "Waking up Wis for “Hey Wis”", state: "todo" as const }] : []),
+      { id: "reminder", label: `Your daily reminder (${TIMES.find((t) => t.id === studyTime)?.label.toLowerCase()})`, state: "todo" },
+    ];
+    const mark = (id: string, state: SetupStep["state"], note?: string) => setSteps((list) => (list ?? plan).map((x) => (x.id === id ? { ...x, state, note: note ?? x.note } : x)));
+    const step = async (id: string, work: () => unknown | Promise<unknown>) => {
+      if (!plan.some((x) => x.id === id)) return;
+      mark(id, "doing");
+      const t0 = performance.now();
+      let note: string | undefined;
+      try {
+        const r = await work();
+        if (typeof r === "string") note = r;
+      } catch {
+        note = "Skipped";
+      }
+      const left = 300 - (performance.now() - t0);
+      if (left > 0) await new Promise((r) => window.setTimeout(r, left));
+      mark(id, "done", note);
+    };
+    onStart?.();
+    setSteps(plan);
+    await step("id", async () => {
+      if (made.where === "cloud") {
+        try {
+          const id = await assignWisdawnId(first);
+          setReservedId(acct, id);
+          return `@${id}, yours on every device`;
+        } catch {
+          fixId(acct, first, handle || previewId(acct, first));
+          return `@${handle}`;
+        }
+      }
+      fixId(acct, first, handle || previewId(acct, first));
+      return `@${handle}`;
+    });
+    const about: AboutMe = {
+      status: status || undefined,
+      institution: place ?? undefined,
+      year: studyYear.trim() || undefined,
+      subject: subject.trim() || undefined,
+      hobbies,
+      dream: dream || undefined,
+      dreamWords: dreamNote.trim() || undefined,
+      studyTime,
+    };
+    await step("profile", () =>
+      saveProfile({
+        name: name.trim(),
+        look,
+        ageGroup: age !== null ? ageGroupFor(age) : "",
+        birthDate,
+        gender: gender || undefined,
+        nativeLanguage: native,
+        country,
+        level: (level || "zero") as StartLevel,
+        goals: picked,
+        dailyMinutes: minutes,
+        joined: dayKey(),
+        courses: [c.id],
+        appLanguage: appLang,
+        about,
+      }),
+    );
+    await step("place", () => (place?.verified ? `Found on ${place.source}` : "Saved as you typed it"));
+    await step("wis", () => "Wis knows your name, your interests and your goals");
+    await step("lang", () => setAppLanguage(appLang));
+    await step("course", () => setActiveCourse(c.id));
+    await step(
+      "world",
+      () =>
+        new Promise<void>((resolve) => {
+          if (!envId) return resolve();
+          const img = new Image();
+          img.onload = img.onerror = () => resolve();
+          img.src = plateSrc(envId, lookFor(ENVIRONMENTS[envId], currentLight()).plate, window.innerWidth > 1300 ? 2048 : 1600, "avif");
+        }),
+    );
+    await step("hey", async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((t) => t.stop());
+        setWisWake(true);
+        return "Say “Hey Wis” any time";
+      } catch {
+        return "Microphone not allowed: tap Wis in the top bar instead";
+      }
+    });
+    await step("reminder", async () => {
+      if (await explainThenAsk("notifications")) {
+        setReminder({ on: true, time: TIMES.find((t) => t.id === studyTime)?.time ?? "19:00" });
+        return "On";
+      }
+      return "Not now";
+    });
+    // New learners see the Wisdawn intro film once, then Home.
+    router.push("/welcome");
+  };
+
+  const makeKey = async (kind: KeyKind) => {
+    setKeyError("");
+    setKeyBusy(kind);
+    try {
+      const made = await create(kind);
+      setAccount(made);
+      void finish(made);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "";
+      setKeyError(/NotAllowed|cancel|abort|timed out/i.test(`${(e as { name?: string })?.name ?? ""} ${msg}`) ? "The prompt was closed. Tap again when you're ready." : msg || "That didn't work. Try again.");
+    } finally {
+      setKeyBusy(null);
+    }
+  };
+
+  const body: Record<StepId, ReactNode> = {
+    hello: (
+      <div className="grid gap-5">
+        <p className="text-lead text-fg-2">Wisdawn will fit your age, your school, your interests and your dream. Only you and Wis see what you tell us, and you can skip anything personal.</p>
+        <label className="grid gap-2">
+          <span className="text-small font-bold">Wisdawn&apos;s language</span>
+          <select
+            className={field}
+            value={appLang}
+            onChange={(e) => {
+              setAppLang(e.target.value);
+              setAppLanguage(e.target.value);
+            }}
+          >
+            {APP_LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.native} {l.native !== l.english ? `(${l.english})` : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+        <ul className="grid gap-2 text-small font-semibold text-fg-2">
+          <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-good" aria-hidden /> No email and no password: your face, fingerprint or device PIN is your key.</li>
+          <li className="flex items-center gap-2"><Lock className="size-4 text-good" aria-hidden /> Your details stay private. Wisdawn never sells or shows them.</li>
+        </ul>
+      </div>
+    ),
+    name: (
+      <div className="grid gap-4">
+        <input autoFocus className={field} value={name} onChange={(e) => setName(e.target.value.slice(0, 40))} onKeyDown={(e) => e.key === "Enter" && can.name && go(1)} autoComplete="given-name" placeholder="Your first name" aria-label="Your first name" />
+        <div className="flex items-center gap-2 rounded-2xl border-2 border-line bg-subtle px-4 py-3" aria-live="polite">
+          <span className="font-bold text-ink">@</span>
+          <span className="min-w-0 flex-1 truncate font-bold">{first ? handle : "your Wisdawn ID appears here"}</span>
+          <span className="text-caption font-semibold text-fg-3">Your Wisdawn ID</span>
+        </div>
+        <p className="text-small text-fg-3">Made from your first name and two words, so nobody else has the same one. Friends find you by it.</p>
+      </div>
+    ),
+    birthday: (
+      <div className="grid gap-4">
+        <div className="grid grid-cols-[1fr_1.6fr_1.2fr] gap-3">
+          <select className={field} aria-label="Day" value={day} onChange={(e) => { setDay(e.target.value); const d = validDate(year, month, e.target.value) === "" ? ageFrom(`${year}-${month.padStart(2, "0")}-${e.target.value.padStart(2, "0")}`) : null; fitLook(gender, d); }}>
+            <option value="">Day</option>
+            {Array.from({ length: 31 }, (_, i) => <option key={i} value={String(i + 1)}>{i + 1}</option>)}
+          </select>
+          <select className={field} aria-label="Month" value={month} onChange={(e) => setMonth(e.target.value)}>
+            <option value="">Month</option>
+            {MONTHS.map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}
+          </select>
+          <select className={field} aria-label="Year" value={year} onChange={(e) => { setYear(e.target.value); const d = validDate(e.target.value, month, day) === "" ? ageFrom(`${e.target.value}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`) : null; fitLook(gender, d); }}>
+            <option value="">Year</option>
+            {Array.from({ length: 100 }, (_, i) => String(2026 - 3 - i)).map((y) => <option key={y}>{y}</option>)}
+          </select>
+        </div>
+        {dateError || ageError ? <p className="text-small font-bold text-bad">{dateError || ageError}</p> : null}
+        {age !== null && !ageError ? (
+          <p className="rounded-2xl bg-ink-soft px-4 py-3 text-small font-semibold">
+            {child ? "Wisdawn will be extra friendly and safe for you. Ask a parent or guardian to sit with you for the rest of setup." : age < 18 ? "Wisdawn will fit lessons and friends to teens." : "Wisdawn will fit everything to you."}
+          </p>
+        ) : null}
+      </div>
+    ),
+    you: (
+      <div className="grid gap-5">
+        <div className="grid gap-2">
+          <span className="text-small font-bold">I am <span className="font-semibold text-fg-3">(optional, helps your first avatar)</span></span>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Gender">
+            {genders.map((g) => (
+              <button key={g.id} type="button" role="radio" aria-checked={gender === g.id} onClick={() => { setGender(g.id); fitLook(g.id, age); }} className={chip(gender === g.id)}>
+                {g.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="grid gap-2">
+            <span className="text-small font-bold">Country</span>
+            <select className={field} value={country} onChange={(e) => setCountry(e.target.value)}>
+              <option value="">Choose…</option>
+              {countries.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-2">
+            <span className="text-small font-bold">First language</span>
+            <select className={field} value={native} onChange={(e) => setNative(e.target.value)}>
+              <option value="">Choose…</option>
+              {languages.map((l) => <option key={l}>{l}</option>)}
+            </select>
+          </label>
+        </div>
+      </div>
+    ),
+    study: (
+      <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Where you learn">
+        {STUDY.filter((x) => !(child && (x.id === "working" || x.id === "university"))).map((x) => (
+          <button key={x.id} type="button" role="radio" aria-checked={status === x.id} onClick={() => { setStatus(x.id); if (x.id !== status) setPlace(null); }} className={cn("flex items-center gap-3 rounded-2xl border-2 p-4 text-left font-bold transition-colors", status === x.id ? "border-ink bg-ink-soft" : "border-line bg-elevated/70 hover:border-line-strong")}>
+            <span className="text-[30px] leading-none" aria-hidden>{x.icon}</span>
+            {x.label}
+          </button>
+        ))}
+      </div>
+    ),
+    place: (
+      <div className="grid gap-4">
+        <PlaceSearch kind={status === "school" ? "school" : "university"} country={country} lang={appLang} value={place} onChange={setPlace} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="grid gap-2">
+            <span className="text-small font-bold">{status === "school" ? "Class or grade" : "Year"} <span className="font-semibold text-fg-3">(optional)</span></span>
+            <input className={field} value={studyYear} onChange={(e) => setStudyYear(e.target.value.slice(0, 30))} placeholder={status === "school" ? "e.g. Class 12, Year 10" : "e.g. 2nd year"} />
+          </label>
+          <label className="grid gap-2">
+            <span className="text-small font-bold">{status === "school" ? "Stream or favourite subject" : "Course or major"} <span className="font-semibold text-fg-3">(optional)</span></span>
+            <input className={field} value={subject} onChange={(e) => setSubject(e.target.value.slice(0, 60))} placeholder={status === "school" ? "e.g. Science (PCM)" : "e.g. Computer Science"} />
+          </label>
+        </div>
+        <p className="flex items-center gap-2 text-caption font-semibold text-fg-3"><Lock className="size-3.5" aria-hidden /> Only you see where you study. It helps Wis match your syllabus and level.</p>
+      </div>
+    ),
+    hobbies: (
+      <div className="grid gap-4">
+        <div className="flex flex-wrap gap-2">
+          {HOBBIES.map(({ id: h, icon: e, label: t }) => (
+            <button key={h} type="button" aria-pressed={hobbies.includes(h)} onClick={() => setHobbies((l) => (l.includes(h) ? l.filter((x) => x !== h) : l.length < 10 ? [...l, h] : l))} className={chip(hobbies.includes(h))}>
+              <span aria-hidden>{e}</span> {t}
+            </button>
+          ))}
+        </div>
+        <AddOwn placeholder="Something else? Type it and press Enter" onAdd={(t) => setHobbies((l) => (l.includes(t) || l.length >= 10 ? l : [...l, t]))} />
+        {hobbies.filter((h) => !HOBBIES.some((x) => x.id === h)).length ? (
+          <div className="flex flex-wrap gap-2">
+            {hobbies.filter((h) => !HOBBIES.some((x) => x.id === h)).map((h) => (
+              <button key={h} type="button" onClick={() => setHobbies((l) => l.filter((x) => x !== h))} className={chip(true)}>{h} ×</button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    ),
+    dream: (
+      <div className="grid gap-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {DREAMS.map(({ id: d, icon: e, label: t }) => (
+            <button key={d} type="button" role="radio" aria-checked={dream === d} onClick={() => setDream(dream === d ? "" : d)} className={cn("flex items-center gap-2 rounded-2xl border-2 px-3 py-3 text-left text-small font-bold transition-colors", dream === d ? "border-ink bg-ink-soft" : "border-line bg-elevated/70 hover:border-line-strong")}>
+              <span className="text-[22px] leading-none" aria-hidden>{e}</span> {t}
+            </button>
+          ))}
+        </div>
+        <label className="grid gap-2">
+          <span className="text-small font-bold">In your own words <span className="font-semibold text-fg-3">(optional)</span></span>
+          <input className={field} value={dreamNote} onChange={(e) => setDreamNote(e.target.value.slice(0, 140))} placeholder="e.g. Build robots that help people" />
+        </label>
+      </div>
+    ),
+    course: (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {[...courses.filter((c) => c.live)].sort((a, b) => Number(recommended.includes(b.id)) - Number(recommended.includes(a.id))).map((c) => (
+          <button key={c.id} type="button" role="radio" aria-checked={course === c.id} onClick={() => setCourse(c.id)} className={cn("relative flex flex-col items-start gap-1 rounded-2xl border-2 p-4 text-left transition-colors", course === c.id ? "border-ink bg-ink-soft" : "border-line bg-elevated/70 hover:border-line-strong")}>
+            {recommended.includes(c.id) ? <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-[10.5px] font-bold text-white"><Sparkles className="size-3" aria-hidden /> For you</span> : null}
+            <span className="text-[34px] leading-none" aria-hidden>{c.flag}</span>
+            <span className="font-display text-lead font-[650] leading-tight">{c.name}</span>
+            <span className="text-caption font-semibold text-fg-2">{c.note}</span>
+          </button>
+        ))}
+      </div>
+    ),
+    level: (
+      <div className="grid gap-3" role="radiogroup" aria-label="Your level">
+        {levelsFor(course).map((l) => (
+          <button key={l.id} type="button" role="radio" aria-checked={level === l.id} onClick={() => setLevel(l.id)} className={cn("rounded-2xl border-2 p-4 text-left transition-colors", level === l.id ? "border-ink bg-ink-soft" : "border-line bg-elevated/70 hover:border-line-strong")}>
+            <span className="block font-bold">{l.title}</span>
+            <span className="block text-small text-fg-2">{l.body}</span>
+          </button>
+        ))}
+      </div>
+    ),
+    rhythm: (
+      <div className="grid gap-5">
+        <div className="grid gap-2">
+          <span className="text-small font-bold">Why are you learning?</span>
+          <div className="flex flex-wrap gap-2">
+            {goals.map((g) => (
+              <button key={g.id} type="button" aria-pressed={picked.includes(g.id)} onClick={() => setPicked((l) => (l.includes(g.id) ? l.filter((x) => x !== g.id) : [...l, g.id]))} className={chip(picked.includes(g.id))}>
+                <g.icon className="size-4" aria-hidden /> {g.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="grid gap-2">
+          <span className="text-small font-bold">Minutes a day</span>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Minutes a day">
+            {[5, 10, 15, 20, 30, 45].map((m) => (
+              <button key={m} type="button" role="radio" aria-checked={minutes === m} onClick={() => setMinutes(m)} className={chip(minutes === m)}>{m} min</button>
+            ))}
+          </div>
+        </div>
+        <div className="grid gap-2">
+          <span className="text-small font-bold">Best time for you</span>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Best time">
+            {TIMES.map((t) => (
+              <button key={t.id} type="button" role="radio" aria-checked={studyTime === t.id} onClick={() => setStudyTime(t.id)} className={cn("rounded-2xl border-2 px-3 py-3 text-center text-small font-bold", studyTime === t.id ? "border-ink bg-ink-soft" : "border-line bg-elevated/70")}>
+                <span className="block text-[24px]" aria-hidden>{t.icon}</span>
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    ),
+    look: (
+      <AvatarEditor
+        name={first || "You"}
+        value={look}
+        gender={gender}
+        onChange={(l) => {
+          setLook(l);
+          setLookTouched(true);
+        }}
+      />
+    ),
+    account: (
+      <div className="grid gap-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <KeyCard
+            icon={<Fingerprint className="size-7" aria-hidden />}
+            title="Face ID"
+            body={keys.face ? "Your face or fingerprint on this device is the key." : "This device has no face or fingerprint sensor here. Use a passkey instead."}
+            busy={keyBusy === "face"}
+            disabled={!keys.face || Boolean(keyBusy) || Boolean(account)}
+            onClick={() => void makeKey("face")}
+          />
+          <KeyCard
+            icon={<KeyRound className="size-7" aria-hidden />}
+            title="Passkey"
+            body="Saved in your password manager, so you can sign in on your other devices too."
+            busy={keyBusy === "passkey"}
+            disabled={!keys.passkey || Boolean(keyBusy) || Boolean(account)}
+            onClick={() => void makeKey("passkey")}
+          />
+        </div>
+        {keyError ? <p className="text-small font-bold text-bad" role="alert">{keyError}</p> : null}
+        <p className="flex items-start gap-2 rounded-2xl bg-subtle px-4 py-3 text-small font-semibold text-fg-2">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />
+          {cloudReady === null
+            ? "Getting your account ready…"
+            : cloudReady
+              ? "Your account is permanent: it lives in the Wisdawn cloud and opens on any device with your passkey. Your key never leaves your device."
+              : "Your account is made on this device and locked with your key. It becomes permanent on every device when the Wisdawn cloud's passkeys are switched on."}
+        </p>
+        {canHear ? (
+          <label className="flex items-center gap-3 rounded-2xl border-2 border-line bg-elevated/70 p-3">
+            <span className="min-w-0 flex-1 text-small"><span className="block font-bold">Say “Hey Wis” to call Wis</span><span className="block text-fg-2">The browser asks for the microphone once.</span></span>
+            <input type="checkbox" checked={heyWis} onChange={(e) => setHeyWis(e.target.checked)} className="size-6 accent-[#3552f0]" />
+          </label>
+        ) : null}
+      </div>
+    ),
+  };
+
+  const titles: Record<StepId, string> = {
+    hello: "Welcome to Wisdawn",
+    name: "Your name",
+    birthday: "Your birthday",
+    you: "About you",
+    study: "Where you learn",
+    place: status === "university" ? "Your university" : status === "college" ? "Your college" : "Your school",
+    hobbies: "What you love",
+    dream: "Your dream",
+    course: "Your first course",
+    level: "Your level",
+    rhythm: "Your rhythm",
+    look: "Your avatar",
+    account: "Your Wisdawn account",
+  };
+  const optional: StepId[] = ["place", "hobbies", "dream"];
+
+  return (
+    <>
+      {steps ? <SetupProgress steps={steps} name={first} /> : null}
+      <div className="welcome-flow mx-auto grid w-full max-w-2xl gap-5">
+        {/* progress */}
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={() => go(-1)} disabled={index === 0} aria-label="Back" className="glass grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-0">
+            <ArrowLeft className="size-5" aria-hidden />
+          </button>
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/10 dark:bg-white/10" role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={order.length} aria-valuenow={index + 1}>
+            <div className="h-full rounded-full bg-brand transition-[width] duration-500 ease-out" style={{ width: `${((index + 1) / order.length) * 100}%` }} />
+          </div>
+          <span className="w-14 text-right text-caption font-bold tabular-nums text-fg-2">{index + 1} / {order.length}</span>
+        </div>
+
+        <AnimatePresence mode="wait" initial={false} custom={dir}>
+          <motion.section
+            key={at}
+            custom={dir}
+            initial={{ opacity: 0, x: dir * 40 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: dir * -40 }}
+            transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
+            aria-labelledby="flow-title"
+            className="glass grid gap-5 rounded-[32px] p-6 sm:p-8"
+          >
+            <div className="flex items-start gap-4">
+              <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-[#0b0820] shadow-[0_10px_30px_-8px_rgb(80_60_255/0.7)]" aria-hidden>
+                <WisOrb state={at === "account" && keyBusy ? "thinking" : "idle"} size={56} />
+              </span>
+              <div className="min-w-0">
+                <h1 id="flow-title" className="font-display text-h2 font-[700] leading-tight">{titles[at]}</h1>
+                <p className="mt-1 text-body font-semibold text-fg-2" aria-live="polite">{wisLine[at]}</p>
+              </div>
+            </div>
+            {body[at]}
+          </motion.section>
+        </AnimatePresence>
+
+        {at !== "account" ? (
+          <div className="flex items-center justify-end gap-3">
+            {optional.includes(at) ? (
+              <button type="button" onClick={() => go(1)} className="h-12 rounded-full px-5 font-bold text-fg-2 hover:text-fg">
+                Skip
+              </button>
+            ) : null}
+            <button type="button" onClick={() => go(1)} disabled={!can[at]} className="inline-flex h-12 items-center gap-2 rounded-full bg-brand px-7 font-bold text-white shadow-[0_14px_30px_-12px_var(--brand-solid)] transition-transform active:scale-95 disabled:opacity-40">
+              {at === "hello" ? "Let's go" : "Continue"} <ArrowRight className="size-5" aria-hidden />
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+function KeyCard({ icon, title, body, busy, disabled, onClick }: { icon: ReactNode; title: string; body: string; busy: boolean; disabled: boolean; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} className="group grid gap-2 rounded-[24px] border-2 border-line bg-elevated/80 p-5 text-left transition-[border-color,transform] hover:border-ink active:scale-[0.98] disabled:opacity-50">
+      <span className="grid size-12 place-items-center rounded-2xl bg-[linear-gradient(160deg,#2234b8,#121a5c)] text-white">{busy ? <Loader2 className="size-6 animate-spin" aria-hidden /> : icon}</span>
+      <span className="font-display text-h3 font-[700]">Create with {title}</span>
+      <span className="text-small font-semibold text-fg-2">{body}</span>
+    </button>
+  );
+}
+
+function AddOwn({ placeholder, onAdd }: { placeholder: string; onAdd: (t: string) => void }) {
+  const [v, setV] = useState("");
+  return (
+    <input
+      value={v}
+      onChange={(e) => setV(e.target.value.slice(0, 40))}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && v.trim()) {
+          e.preventDefault();
+          onAdd(v.trim());
+          setV("");
+        }
+      }}
+      placeholder={placeholder}
+      aria-label="Add your own"
+      className={field}
+    />
+  );
+}
+
+/** Finds the learner's school, college or university online (Wikidata, OpenStreetMap, the Universities list). */
+export function PlaceSearch({ kind, country, lang, value, onChange }: { kind: "school" | "university"; country: string; lang: string; value: Institution | null; onChange: (p: Institution | null) => void }) {
+  const [q, setQ] = useState(value?.name ?? "");
+  const [results, setResults] = useState<Found[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const seq = useRef(0);
+  useEffect(() => {
+    if (value && value.name === q) return;
+    const term = q.trim();
+    if (term.length < 3) return;
+    const n = ++seq.current;
+    const t = window.setTimeout(async () => {
+      setBusy(true);
+      setFailed(false);
+      try {
+        const r = await fetch(`/api/institution?q=${encodeURIComponent(term)}&kind=${kind}&country=${encodeURIComponent(country)}&lang=${encodeURIComponent(lang)}`);
+        const data = (await r.json()) as { results?: Found[] };
+        if (n === seq.current) setResults(data.results ?? []);
+      } catch {
+        if (n === seq.current) {
+          setResults([]);
+          setFailed(true);
+        }
+      } finally {
+        if (n === seq.current) setBusy(false);
+      }
+    }, 450);
+    return () => window.clearTimeout(t);
+  }, [q, kind, country, lang, value]);
+
+  if (value) {
+    return (
+      <div className="flex items-start gap-3 rounded-2xl border-2 border-good/60 bg-good/10 p-4">
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-good text-white">{value.verified ? <BadgeCheck className="size-6" aria-hidden /> : <Building2 className="size-6" aria-hidden />}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold">{value.name}</span>
+          <span className="block text-small font-semibold text-fg-2">{[value.city, value.region, value.country].filter(Boolean).join(", ") || "Location not listed"}{value.founded ? ` · founded ${value.founded}` : ""}</span>
+          <span className="mt-1 block text-caption font-bold text-good">{value.verified ? `Verified on ${value.source}` : "Added as you typed it"}</span>
+          {value.website ? <span className="block truncate text-caption text-fg-3">{value.website.replace(/^https?:\/\//, "")}</span> : null}
+        </span>
+        <button type="button" onClick={() => onChange(null)} className="rounded-full px-3 py-1.5 text-small font-bold text-fg-2 hover:bg-subtle">Change</button>
+      </div>
+    );
+  }
+  return (
+    <div className="grid gap-3">
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-5 top-1/2 size-5 -translate-y-1/2 text-fg-3" aria-hidden />
+        <input autoFocus className={cn(field, "pl-13")} value={q} onChange={(e) => setQ(e.target.value.slice(0, 120))} placeholder={kind === "school" ? "Type your school's name" : "Type your university or college's name"} aria-label={kind === "school" ? "School name" : "University or college name"} />
+        {busy ? <Loader2 className="absolute right-5 top-1/2 size-5 -translate-y-1/2 animate-spin text-ink" aria-hidden /> : null}
+      </div>
+      {q.trim().length >= 3 && results ? (
+        <ul className="grid max-h-[320px] gap-1.5 overflow-y-auto" aria-label="Places found">
+          {results.map((r) => (
+            <li key={r.id}>
+              <button
+                type="button"
+                onClick={() => onChange({ name: r.name, kind: r.kind, city: r.city, region: r.region, country: r.country, website: r.website, founded: r.founded, source: r.source, sourceUrl: r.sourceUrl, verified: true })}
+                className="flex w-full items-start gap-3 rounded-2xl bg-elevated/80 p-3 text-left ring-1 ring-line hover:ring-2 hover:ring-ink/50"
+              >
+                <MapPin className="mt-0.5 size-5 shrink-0 text-ink" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold">{r.name}</span>
+                  <span className="block truncate text-caption font-semibold text-fg-2">{[r.city, r.region, r.country].filter(Boolean).join(", ") || r.description}</span>
+                </span>
+                <span className="shrink-0 rounded-full bg-subtle px-2 py-0.5 text-[10.5px] font-bold capitalize text-fg-2">{r.kind}</span>
+              </button>
+            </li>
+          ))}
+          <li>
+            <button type="button" onClick={() => onChange({ name: q.trim(), verified: false, country })} className="flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-line p-3 text-left text-small font-bold text-fg-2 hover:border-ink">
+              <Check className="size-5" aria-hidden /> {results.length ? "Not in the list? " : failed ? "Couldn't search right now. " : "Not found online. "}Use “{q.trim()}” as I typed it
+            </button>
+          </li>
+        </ul>
+      ) : null}
+    </div>
+  );
+}

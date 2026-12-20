@@ -17,6 +17,7 @@ import {
   Gauge,
   Headphones,
   HelpCircle,
+  PlayCircle,
   Info,
   Keyboard,
   LifeBuoy,
@@ -647,6 +648,14 @@ export function SettingsView() {
             window.dispatchEvent(new KeyboardEvent("keydown", { key: "?" }))
           }
         />
+        <a
+          href="/welcome"
+          className="ios-cell ios-row flex min-h-[52px] items-center gap-3 px-4 py-2 font-semibold hover:bg-subtle"
+        >
+          <IconTile color="#3d5cff" icon={PlayCircle} />
+          <span className="flex-1">Watch the Wisdawn intro</span>
+          <ChevronRight className="size-4 text-fg-3" aria-hidden />
+        </a>
         <a
           href="mailto:support@wisdawn.app"
           className="ios-cell ios-row flex min-h-[52px] items-center gap-3 px-4 py-2 font-semibold hover:bg-subtle"

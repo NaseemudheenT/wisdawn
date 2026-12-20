@@ -172,7 +172,7 @@ function CourseSwitcher({ mini = false, below = false, onPick }: { mini?: boolea
         <div
           role="menu"
           className={cn(
-            "absolute z-50 animate-rise overflow-hidden rounded-xl border border-line-strong bg-elevated p-1.5 shadow-float",
+            "absolute z-50 animate-rise max-h-[min(72dvh,600px)] overflow-y-auto overscroll-contain rounded-xl border border-line-strong bg-elevated p-1.5 shadow-float [scrollbar-width:thin]",
             mini ? "left-[calc(100%+10px)] top-0 w-64" : below ? "inset-x-0 top-[calc(100%+6px)]" : "inset-x-0 top-[calc(100%+6px)]",
           )}
         >
@@ -446,9 +446,9 @@ function bounce(e: { currentTarget: HTMLElement }) {
 function Sidebar({ onMore }: { onMore: () => void }) {
   const pathname = usePathname();
   const open = usePref(MENU_KEY);
-  // The full menu (with names) shows while you scroll up or stay still; scrolling down to read folds it to icons.
+  // Scrolling down to read moves the whole menu panel out of the way; scrolling up brings it straight back.
   const scrolledDown = useHideOnScroll();
-  const full = open && !scrolledDown;
+  const full = open;
   const { nav, marker } = useDockIndicator(`${pathname}|${full}`);
   const label = useNavLabel();
   const course = useActiveCourse();
@@ -464,8 +464,10 @@ function Sidebar({ onMore }: { onMore: () => void }) {
     >
       <aside
         data-full={full}
+        data-away={scrolledDown}
+        aria-hidden={scrolledDown || undefined}
         className={cn(
-          "side-glass fixed left-3 top-1/2 z-50 flex max-h-[calc(100dvh-24px)] -translate-y-1/2 flex-col rounded-[28px] py-3.5 transition-[width,padding,box-shadow] duration-300 ease-[cubic-bezier(0.24,0.89,0.26,1)]",
+          "side-glass side-menu fixed left-3 top-1/2 z-50 flex max-h-[calc(100dvh-24px)] -translate-y-1/2 flex-col rounded-[28px] py-3.5 transition-[width,padding,box-shadow,translate,opacity] duration-300 ease-[cubic-bezier(0.24,0.89,0.26,1)]",
           full ? "w-[208px] overflow-x-clip px-3" : "w-[68px] px-2",
         )}
       >
@@ -673,7 +675,7 @@ function SearchPill({ open, setOpen }: { open: boolean; setOpen: (v: boolean) =>
  * folds back into the island while you scroll down to read, and opens again when you scroll up, point at it or
  * use the keyboard.
  */
-function TopBar({ onMore, dashboard }: { onMore: () => void; dashboard: boolean }) {
+function TopBar({ onMore }: { onMore: () => void }) {
   const scrolledDown = useHideOnScroll();
   const [hover, setHover] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -720,15 +722,22 @@ function TopBar({ onMore, dashboard }: { onMore: () => void; dashboard: boolean 
         <div className="island-side island-right">
           <StatPills className="hidden lg:flex" />
           <ThemeToggle className="hidden sm:block" />
-          {/* Wis looks like every other control here; the living orb appears when Wis is called. */}
-          <button type="button" onClick={() => openWis()} className="dock-icon" aria-label="Talk to Wis" title="Talk to Wis (Alt + W)">
-            <AudioLines className="size-5" aria-hidden />
+        </div>
+        {/* Wis and the Control Center keep their places. When the bar folds while scrolling (on every page), they
+            stay and join the island as round bubbles; Wis looks like every other control. */}
+        <div className={cn("cc-slot", compact && "cc-slot-merged")}>
+          <button
+            type="button"
+            onClick={() => openWis()}
+            className={compact ? "cc-merged island island-rim grid size-[38px] place-items-center rounded-full text-white transition-transform active:scale-90" : "dock-icon"}
+            aria-label="Talk to Wis"
+            title="Talk to Wis (Alt + W)"
+          >
+            <AudioLines className={compact ? "size-[18px]" : "size-5"} aria-hidden />
           </button>
         </div>
-        {/* The Control Center keeps its place in the top bar. On feature pages, when the bar folds while
-            scrolling, it stays and joins the island as its second bubble; on Home it folds away with the rest. */}
-        <div className={cn("cc-slot", dashboard ? "cc-slot-fold" : compact && "cc-slot-merged")}>
-          <ControlCenter merged={!dashboard && compact} />
+        <div className={cn("cc-slot", compact && "cc-slot-merged")}>
+          <ControlCenter merged={compact} />
         </div>
         <div className="island-side island-right island-right-b">
           {/* On phones the bell lives in More (with a dot here when something's waiting), so the bar fits. */}
@@ -829,7 +838,6 @@ export function AppShell({
   const s = useLearner();
   const router = useRouter();
   const needsSetup = s !== null && !s.profile;
-  const dashboard = usePathname() === "/home";
   useEffect(() => {
     if (needsSetup) router.replace("/setup");
   }, [needsSetup, router]);
@@ -837,7 +845,7 @@ export function AppShell({
     <div className="flex min-h-dvh">
       <Sidebar onMore={() => setMore(true)} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar onMore={() => setMore(true)} dashboard={dashboard} />
+        <TopBar onMore={() => setMore(true)} />
         <main
           id="main"
           className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-14 lg:pt-8"

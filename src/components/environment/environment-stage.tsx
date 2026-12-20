@@ -44,6 +44,7 @@ export function EnvironmentStage({ id, className }: { id: EnvId; className?: str
       />
       {look.brightness && look.brightness < 1 ? <div className="absolute inset-0 bg-black transition-opacity duration-[1600ms]" style={{ opacity: 1 - look.brightness }} /> : null}
       {!reduced && env.particles !== "none" ? <ParticleLayer kind={env.particles} phase={phase} density={lite ? 0.4 : quality === "balanced" ? 0.7 : 1} /> : null}
+      {!reduced && !lite ? <LiveLayer id={id} /> : null}
       <div className="env-scrim absolute inset-0" style={{ ["--scrim" as string]: String(env.scrim) }} />
     </div>
   );
@@ -215,3 +216,40 @@ function ParticleLayer({ kind, phase, density }: { kind: Particles; phase: Light
   }, [mode, density]);
   return <canvas ref={ref} className="absolute inset-0 size-full" />;
 }
+
+/**
+ * The world, alive: in space a comet now and then streaks across the stars and a satellite drifts over the
+ * planet; under the sea light shafts sway, caustics ripple over everything and a school of fish passes by.
+ * CSS only (no per-frame script), off with Reduce motion and in the efficient quality mode.
+ */
+function LiveLayer({ id }: { id: EnvId }) {
+  if (id === "space")
+    return (
+      <div className="live-space absolute inset-0">
+        <span className="live-comet" />
+        <span className="live-comet live-comet-2" />
+        <span className="live-sat" />
+      </div>
+    );
+  return (
+    <div className="live-sea absolute inset-0">
+      <span className="live-rays" />
+      <span className="live-caustic" />
+      <svg className="live-fish" viewBox="0 0 240 90" aria-hidden>
+        {[
+          [10, 40, 1],
+          [42, 22, 0.8],
+          [60, 52, 0.9],
+          [92, 34, 0.7],
+          [120, 58, 0.85],
+          [140, 18, 0.65],
+          [170, 44, 0.75],
+          [200, 30, 0.6],
+        ].map(([x, y, k], i) => (
+          <path key={i} transform={`translate(${x} ${y}) scale(${k})`} d="M0 0 C6 -6 18 -6 24 0 C18 6 6 6 0 0 Z M24 0 L32 -6 L31 0 L32 6 Z" />
+        ))}
+      </svg>
+    </div>
+  );
+}
+

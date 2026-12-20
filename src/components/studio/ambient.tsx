@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Headphones } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Switch } from "@/components/ui/fields";
@@ -86,15 +86,13 @@ class Engine {
   natureKey = "";
   observer: MutationObserver | null = null;
   chord = 0;
-  element: HTMLAudioElement | null = null;
+  meter: AnalyserNode | null = null;
 
   ensure() {
     if (this.ctx) return this.ctx;
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return null;
-    // On iPad and iPhone the silent switch mutes Web Audio. Asking for "playback" audio (Safari 16.4+) and
-    // playing the mix through an <audio> element keeps the music audible, lets it continue in the background and
-    // gives it lock-screen controls.
+    // On iPad the silent switch mutes Web Audio unless the page asks for "playback" audio (Safari 16.4+).
     try {
       const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
       if (session) session.type = "playback";
@@ -102,16 +100,11 @@ class Engine {
     const ctx = new Ctx();
     this.ctx = ctx;
     const master = ctx.createDynamicsCompressor();
-    const isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && "ontouchend" in document;
-    if (isApple && typeof ctx.createMediaStreamDestination === "function") {
-      const out = ctx.createMediaStreamDestination();
-      master.connect(out);
-      const el = new Audio();
-      el.setAttribute("playsinline", "");
-      el.srcObject = out.stream;
-      void el.play().catch(() => master.connect(ctx.destination));
-      this.element = el;
-    } else master.connect(ctx.destination);
+    // A meter on the output: the Control Center's bars move with the real sound, so "playing" is never a guess.
+    this.meter = ctx.createAnalyser();
+    this.meter.fftSize = 512;
+    master.connect(this.meter);
+    master.connect(ctx.destination);
     try {
       if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: "Calm music", artist: "Wisdawn" });
     } catch {}
@@ -178,15 +171,51 @@ class Engine {
       for (let k = 0; k < notes; k += 1) {
         step = Math.max(0, Math.min(scale.length * 2 - 1, step + (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 2))));
         const note = root + m.octave + scale[step % scale.length] + (step >= scale.length ? 12 : 0);
-        this.piano(midi(note), when, 0.05 - k * 0.006);
+        this.piano(midi(note), when, 0.16 - k * 0.015);
         when += m.step[0] + Math.random() * m.step[1];
       }
-      if (Math.random() < 0.55) this.piano(midi(root - 12), t, 0.035);
-      timer = window.setTimeout(phrase, m.gap[0] + Math.random() * m.gap[1]);
+      if (Math.random() < 0.7) this.piano(midi(root - 12), t, 0.09);
+      // a warm pad holds the chord until the next phrase, so the music never drops to silence
+      const hold = (m.gap[0] + m.gap[1] * 0.5) / 1000 + 1.5;
+      [0, scale[2] ?? 4, 7].forEach((iv) => this.pad(midi(root + iv), t, hold));
+      timer = window.setTimeout(phrase, (m.gap[0] + Math.random() * m.gap[1]) * 0.55);
       this.timers = [timer];
     };
-    timer = window.setTimeout(phrase, 600);
+    timer = window.setTimeout(phrase, 60);
     this.timers = [timer];
+  }
+
+  /** A soft, slow pad note: two detuned voices through a dark filter, fading in and out. */
+  pad(freq: number, when: number, hold: number) {
+    const ctx = this.ctx!;
+    const f = ctx.createBiquadFilter();
+    f.type = "lowpass";
+    f.frequency.value = 900;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(0.022, when + 1.6);
+    g.gain.setValueAtTime(0.022, when + Math.max(1.7, hold - 1.4));
+    g.gain.linearRampToValueAtTime(0, when + hold + 1.2);
+    f.connect(g).connect(this.musicBus!);
+    [-4, 4].forEach((d) => {
+      const o = ctx.createOscillator();
+      o.type = "triangle";
+      o.frequency.value = freq;
+      o.detune.value = d;
+      o.connect(f);
+      o.start(when);
+      o.stop(when + hold + 1.4);
+    });
+  }
+
+  /** The output level right now, 0..1 (for the moving bars). */
+  level() {
+    if (!this.meter || !this.ctx || this.ctx.state !== "running") return 0;
+    const buf = new Float32Array(this.meter.fftSize);
+    this.meter.getFloatTimeDomainData(buf);
+    let sum = 0;
+    for (const v of buf) sum += v * v;
+    return Math.min(1, Math.sqrt(sum / buf.length) * 8);
   }
 
   /** A warm piano-like note: a soft hammer, partials that fade high to low, a long gentle tail. */
@@ -358,7 +387,6 @@ class Engine {
         window.setTimeout(() => {
           if (!ambientSetting().on) {
             void this.ctx?.suspend();
-            this.element?.pause();
           }
         }, 2500);
       }
@@ -367,7 +395,6 @@ class Engine {
     const ctx = this.ensure();
     if (!ctx) return;
     void ctx.resume();
-    if (this.element?.paused) void this.element.play().catch(() => {});
     if (!this.timers.length) this.startMusic();
     const t = ctx.currentTime;
     this.musicBus!.gain.setTargetAtTime(s.music * 0.9, t, 0.8);
@@ -388,6 +415,9 @@ class Engine {
 
 const engine = new Engine();
 
+/** How loud Wisdawn's music is right now, 0..1 (0 when nothing plays). */
+export const ambientLevel = () => engine.level();
+
 /** Mounted once: browsers only allow sound after a tap, so a saved "on" starts at the first one. */
 export function AmbientEngine() {
   useEffect(() => {
@@ -401,6 +431,32 @@ export function AmbientEngine() {
     };
   }, []);
   return null;
+}
+
+/** Bars that move with the music actually coming out of the speakers. */
+export function LevelBars({ className, color = "var(--cc-on)" }: { className?: string; color?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    let raf = 0;
+    const bars = Array.from(ref.current?.children ?? []) as HTMLElement[];
+    const tick = () => {
+      const l = engine.level();
+      bars.forEach((b, i) => {
+        const wob = 0.55 + 0.45 * Math.sin(performance.now() / (180 + i * 70) + i);
+        b.style.transform = `scaleY(${Math.max(0.12, Math.min(1, l * wob * 1.6))})`;
+      });
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return (
+    <span ref={ref} className={cn("flex h-4 items-end gap-0.5", className)} aria-hidden>
+      {[0, 1, 2, 3].map((k) => (
+        <span key={k} className="h-full w-[3px] origin-bottom rounded-full transition-transform duration-75" style={{ background: color, transform: "scaleY(0.12)" }} />
+      ))}
+    </span>
+  );
 }
 
 export function AmbientSwitch() {

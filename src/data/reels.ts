@@ -1,4 +1,7 @@
 import { subjects, type Subject } from "./subjects";
+import { units as englishUnits } from "./curriculum";
+import { courseBooks } from "./course-books";
+import { courses } from "@/lib/courses";
 
 /**
  * Wisdawn's own explainer reels, made from the real subject lessons: each lesson becomes a short narrated reel
@@ -62,3 +65,51 @@ export function mixedFeed(first?: string): Reel[] {
 export function beatSpeech(b: ReelBeat) {
   return b.kind === "title" ? `${b.text}.` : b.kind === "think" ? `Think about it. ${b.text}` : b.text;
 }
+
+/**
+ * Reels for one course only: the subject's lesson reels, the English units, or the chapters of the course's own
+ * lessons (French, Spanish, coding, chess), so the feed always matches what the learner is studying.
+ */
+export function courseReels(courseId: string): Reel[] {
+  const fromSubject = explainerReels.filter((r) => r.subject === courseId);
+  if (fromSubject.length) return fromSubject;
+  const c = courses.find((x) => x.id === courseId);
+  const icon = c?.flag ?? "📘";
+  const name = c?.name ?? "Your course";
+  const colours: [string, string][] = [["#2747b8", "#0e1b52"], ["#7a42a8", "#24123a"], ["#1f7a8c", "#0d2230"], ["#c0392b", "#5a1410"], ["#b07a1c", "#2a1a0a"]];
+  if (courseId === "english") {
+    return englishUnits.map((u, i) => ({
+      id: `english-${u.id}`,
+      subject: "english",
+      subjectName: name,
+      icon,
+      colour: colours[i % colours.length],
+      title: u.title,
+      beats: [
+        { kind: "title" as const, text: u.title, sub: `English · ${u.levelId === "pre-a1" ? "Pre-A1" : u.levelId.toUpperCase()}` },
+        { kind: "idea" as const, text: trim(u.summary) },
+        ...u.covers.slice(0, 3).map((t) => ({ kind: "idea" as const, text: trim(t) })),
+        { kind: "world" as const, text: trim(u.milestone) },
+      ],
+      href: `/learn`,
+      by: "wisdawn" as const,
+    }));
+  }
+  return courseBooks(courseId).flatMap((b, bi) =>
+    b.chapters.slice(0, 12).map((ch, ci) => ({
+      id: `${courseId}-${b.id}-${ci}`,
+      subject: courseId,
+      subjectName: name,
+      icon,
+      colour: colours[(bi + ci) % colours.length],
+      title: ch.title,
+      beats: [
+        { kind: "title" as const, text: ch.title, sub: b.title },
+        ...ch.paragraphs.filter((p) => p.trim().length > 20).slice(0, 4).map((t) => ({ kind: "idea" as const, text: trim(t) })),
+      ],
+      href: c?.href ?? "/learn",
+      by: "wisdawn" as const,
+    })),
+  ).filter((r) => r.beats.length > 1);
+}
+

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Bookmark, BookOpen, Check, Flag, Heart, Pause, Play, Share2, Sparkles, Trash2, Upload, Volume2, VolumeX, X } from "lucide-react";
-import { beatSpeech, explainerReels, mixedFeed, type Reel, type ReelBeat } from "@/data/reels";
+import { beatSpeech, courseReels, type Reel, type ReelBeat } from "@/data/reels";
 import { subjects } from "@/data/subjects";
 import { canSpeak, speak, stopSpeech } from "@/lib/speech";
 import { useCloud } from "@/lib/cloud";
@@ -25,7 +25,7 @@ const field = "h-11 w-full rounded-xl border-2 border-line bg-elevated px-3 font
 /** Reels: short knowledge videos. Wisdawn's narrated explainers, the community's own videos, and AI teachers. */
 export function ReelsHub() {
   const [tab, setTab] = useState<Tab>("foryou");
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState("course");
   const [first, setFirst] = useState("");
   const local = useReelsLocal();
   const active = useActiveCourse();
@@ -37,8 +37,9 @@ export function ReelsHub() {
     }
   }, []);
   const feed = useMemo(() => {
-    const subjectFirst = subjects.some((s) => s.id === active.id) ? active.id : undefined;
-    let list = filter === "saved" ? [...local.ai, ...explainerReels].filter((r) => local.saved.includes(r.id)) : filter === "ai" ? local.ai : filter === "all" ? mixedFeed(subjectFirst) : explainerReels.filter((r) => r.subject === filter);
+    // Only the learner's own course: its reels, what they saved from it, and reels Wis made for them.
+    const mine = courseReels(active.id);
+    let list = filter === "saved" ? [...local.ai, ...mine].filter((r) => local.saved.includes(r.id)) : filter === "ai" ? local.ai : mine;
     const i = list.findIndex((r) => r.id === first);
     if (i > 0) list = [list[i], ...list.slice(0, i), ...list.slice(i + 1)];
     return list;
@@ -63,7 +64,7 @@ export function ReelsHub() {
         </div>
         {tab === "foryou" ? (
           <div className="flex min-w-0 max-w-full flex-1 basis-[260px] gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
-            {[["all", "All"], ...subjects.map((s) => [s.id, `${s.icon} ${s.name.split(" ")[0]}`]), ["saved", "Saved"], ...(local.ai.length ? [["ai", "✨ AI made"]] : [])].map(([k, label]) => (
+            {[["course", `${active.flag} ${active.name}`], ["saved", "Saved"], ...(local.ai.length ? [["ai", "✨ Made by Wis"]] : [])].map(([k, label]) => (
               <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={cn("h-9 shrink-0 rounded-full px-3 text-small font-bold", filter === k ? "bg-ink-soft text-ink" : "glass")}>
                 {label}
               </button>

@@ -1,0 +1,135 @@
+"use client";
+
+/**
+ * Wisdawn accounts are made with a passkey or Face ID only: no email, no password.
+ *
+ * With the Wisdawn cloud (Supabase Auth passkeys, beta since May 2026):
+ *   1. an account is opened for the learner (Supabase anonymous sign-in: a permanent user with no email),
+ *   2. the device makes a passkey for it (Face ID = this device's own sensor; Passkey = the password manager,
+ *      phone or security key, synced to the learner's other devices),
+ *   3. Supabase verifies it and keeps the public key. Signing in later, on any device, is one passkey prompt.
+ * The private key never leaves the learner's device.
+ *
+ * The cloud needs two switches in the Supabase dashboard (Authentication → Sign In / Providers): "Allow anonymous
+ * sign-ins" and "Passkeys" with this site as the relying party. Until they are on, the account is made on this
+ * device (accounts.ts), locked with the same Face ID or passkey, and says so.
+ *
+ * Safari only shows the Face ID prompt straight from a tap, so `prepare()` does the network work first (when the
+ * account step opens) and `create()` goes straight to the prompt.
+ */
+import { cloud, cloudConfigured } from "./cloud";
+import { addFaceId, addPasskey, currentAccountId, ensureAccounts } from "./accounts";
+
+export type KeyKind = "face" | "passkey";
+type Prepared = { challengeId: string; options: Record<string, unknown>; expires: number };
+
+const b64u = (buf: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const fromB64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+
+let prepared: Prepared | null = null;
+let preparing: Promise<Prepared | null> | null = null;
+
+/** Opens the cloud account and fetches a passkey challenge, so the tap can go straight to Face ID. */
+export function prepare(): Promise<Prepared | null> {
+  if (prepared && prepared.expires * 1000 > Date.now() + 20000) return Promise.resolve(prepared);
+  if (preparing) return preparing;
+  preparing = (async () => {
+    const c = cloudConfigured ? cloud() : null;
+    if (!c) return null;
+    try {
+      const { data: s } = await c.auth.getSession();
+      if (!s.session) {
+        const { error } = await c.auth.signInAnonymously();
+        if (error) return null;
+      }
+      const { data, error } = await c.auth.passkey.startRegistration();
+      if (error || !data) return null;
+      prepared = { challengeId: data.challenge_id, options: data.options as unknown as Record<string, unknown>, expires: data.expires_at };
+      return prepared;
+    } catch {
+      return null;
+    } finally {
+      preparing = null;
+    }
+  })();
+  return preparing;
+}
+
+/** Turns the server's JSON options into what navigator.credentials.create() expects. */
+function creationOptions(o: Record<string, unknown>, kind: KeyKind): PublicKeyCredentialCreationOptions {
+  const opts = structuredClone(o) as Record<string, unknown> & {
+    challenge: string;
+    user: { id: string; name: string; displayName: string };
+    excludeCredentials?: { id: string; type: "public-key"; transports?: AuthenticatorTransport[] }[];
+    authenticatorSelection?: AuthenticatorSelectionCriteria;
+  };
+  const sel: AuthenticatorSelectionCriteria = { ...(opts.authenticatorSelection ?? {}), residentKey: "required", requireResidentKey: true, userVerification: "required" };
+  if (kind === "face") sel.authenticatorAttachment = "platform";
+  else delete sel.authenticatorAttachment;
+  return {
+    ...(opts as unknown as PublicKeyCredentialCreationOptions),
+    challenge: fromB64u(opts.challenge),
+    user: { ...opts.user, id: fromB64u(opts.user.id) },
+    excludeCredentials: (opts.excludeCredentials ?? []).map((c) => ({ ...c, id: fromB64u(c.id) })),
+    authenticatorSelection: sel,
+    ...(kind === "passkey" ? { hints: ["client-device", "hybrid", "security-key"] } : { hints: ["client-device"] }),
+  } as PublicKeyCredentialCreationOptions;
+}
+
+function toJSON(cred: PublicKeyCredential) {
+  const r = cred.response as AuthenticatorAttestationResponse;
+  return {
+    id: cred.id,
+    rawId: b64u(cred.rawId),
+    type: "public-key" as const,
+    response: {
+      clientDataJSON: b64u(r.clientDataJSON),
+      attestationObject: b64u(r.attestationObject),
+      transports: typeof r.getTransports === "function" ? (r.getTransports() as AuthenticatorTransport[]) : [],
+    },
+    clientExtensionResults: cred.getClientExtensionResults(),
+    authenticatorAttachment: (cred.authenticatorAttachment ?? undefined) as AuthenticatorAttachment | undefined,
+  };
+}
+
+export type Created = { where: "cloud" | "device"; note?: string };
+
+/**
+ * Makes the account's key. Call straight from the learner's tap. Uses the cloud when it was prepared; otherwise
+ * locks the account on this device.
+ */
+export async function create(kind: KeyKind): Promise<Created> {
+  const p = prepared && prepared.expires * 1000 > Date.now() ? prepared : null;
+  const local = currentAccountId() || ensureAccounts()[0].id;
+  if (p) {
+    const cred = (await navigator.credentials.create({ publicKey: creationOptions(p.options, kind) })) as PublicKeyCredential | null;
+    if (!cred) throw new Error("No key was made");
+    const c = cloud()!;
+    const { error } = await c.auth.passkey.verifyRegistration({ challengeId: p.challengeId, credential: toJSON(cred) as never });
+    prepared = null;
+    if (!error) return { where: "cloud" };
+    // The key exists on the device but the cloud refused it: keep the account on this device.
+    await (kind === "face" ? addFaceId(local) : addPasskey(local));
+    return { where: "device", note: "Saved on this device. The Wisdawn cloud did not accept the key yet." };
+  }
+  await (kind === "face" ? addFaceId(local) : addPasskey(local));
+  return { where: "device", note: "Saved on this device. Your account becomes permanent on every device when the Wisdawn cloud's passkeys are switched on." };
+}
+
+/** Sign in to a Wisdawn account on any device with its passkey (cloud), one prompt. */
+export async function signInEverywhere(): Promise<boolean> {
+  const c = cloudConfigured ? cloud() : null;
+  if (!c) return false;
+  const { data, error } = await c.auth.signInWithPasskey();
+  return !error && Boolean(data?.session);
+}
+
+/** Can this browser make passkeys with the device's own sensor (Face ID, Touch ID, Windows Hello)? */
+export async function deviceKeyReady() {
+  if (typeof window === "undefined" || !window.PublicKeyCredential) return { face: false, passkey: false };
+  let face = false;
+  try {
+    face = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+  } catch {}
+  return { face, passkey: true };
+}

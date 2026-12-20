@@ -29,6 +29,41 @@ export interface Profile {
   courses?: string[];
   /** The language Wisdawn's own screens use (a code from the language registry). */
   appLanguage?: string;
+  /** What the learner told Wisdawn about themselves in setup, so every part of Wisdawn (and Wis) fits them. */
+  about?: AboutMe;
+}
+
+/** A school, college or university, as found online (verified) or as the learner typed it. */
+export interface Institution {
+  name: string;
+  kind?: "school" | "college" | "university" | "institute";
+  city?: string;
+  region?: string;
+  country?: string;
+  website?: string;
+  founded?: string;
+  /** Found in a public source (Wikidata, OpenStreetMap or the open universities list). */
+  verified: boolean;
+  source?: string;
+  sourceUrl?: string;
+}
+
+export interface AboutMe {
+  /** What they do now. */
+  status?: "school" | "college" | "university" | "working" | "self";
+  institution?: Institution;
+  /** Class, grade or year, e.g. "Class 10", "Year 2". */
+  year?: string;
+  /** Main subject, stream or degree, e.g. "Science (PCM)", "Computer Science". */
+  subject?: string;
+  hobbies?: string[];
+  /** Their dream, in a word ("Doctor") and in their own words. */
+  dream?: string;
+  dreamWords?: string;
+  /** When they like to study: morning, afternoon, evening or night. */
+  studyTime?: "morning" | "afternoon" | "evening" | "night";
+  /** How they like to learn. */
+  style?: string[];
 }
 
 export interface DayLog {

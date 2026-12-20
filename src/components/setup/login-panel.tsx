@@ -1,5 +1,6 @@
 "use client";
 
+import { signInEverywhere } from "@/lib/passkey-account";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -110,6 +111,11 @@ export function LoginPanel() {
     setBusy(true);
     setMsg("");
     try {
+      // A Wisdawn cloud account opens on any device with its passkey; a device account is checked here.
+      if (await signInEverywhere().catch(() => false)) {
+        window.location.assign(readLearner()?.profile ? "/home" : "/settings?restore=1");
+        return;
+      }
       const ok = await signInWithPasskey();
       if (!ok) setMsg("No passkey was chosen.");
     } catch (e) {
