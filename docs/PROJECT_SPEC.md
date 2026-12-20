@@ -72,6 +72,8 @@ Everything is a course: languages, chess, coding, money, business, technology, s
 
 The worlds behind Wisdawn are now 3D renders made for Wisdawn instead of drawings, with six light phases from the learner's clock (dawn to night), a choice of world and a quality setting in Settings. Wis is a full-screen voice orb; text chat lives on the Wis AI page. Sources and licences: `docs/ASSET_REGISTER.md`. Audit and ledger: `docs/audit/WISDAWN_VISUAL_AUDIT.md`, `docs/audit/WISDAWN_VISUAL_IMPLEMENTATION.md`. Course places (cities, Dubai, desert) are still illustrations.
 
+Update, 20 December 2026 (evening): the backgrounds are the painted places of each course's country, outdoors, with only space and the ocean as realistic renders and the library keeping its drawn room. Each course has its own accent colour on the Control Center, menu and island. Wis is a plain control in the top bar, the Control Center and the menu, and opens the full-screen animated orb; there is no floating corner orb. The Study Desk (`/desk`) holds homework, assignments and projects with templates, steps, a word goal, a focus timer, handwriting scan, print and Word download.
+
 ## What is real in Phase 01, and what is sample (historical)
 
 Real now:

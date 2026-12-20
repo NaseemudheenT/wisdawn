@@ -421,6 +421,8 @@ export function Sky() {
       <div className="sky-grad sky-dusk absolute inset-0" />
       <div className="sky-grad sky-night absolute inset-0" />
       <div className="sun-glow absolute inset-0" />
+      {/* soft shafts of light fanning out from a low sun, morning and evening */}
+      <div className="sun-rays absolute inset-0" />
 
       <StarLayer
         stars={STARS.far}

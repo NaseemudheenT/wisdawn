@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { sectionOf, type Section } from "@/lib/sections";
@@ -12,8 +12,8 @@ import { useScene } from "@/lib/scene-pref";
 /**
  * The world behind each part of Wisdawn. The painted places of the active course's country (London and its
  * river for English, Paris for French, Dubai for Business...) are the default everywhere, drawn by World under the
- * live sky. Everything in Wisdawn is outdoors: only space and the ocean (realistic renders) and the Study Desk's
- * snowy winter evening replace the city. A world pinned in Settings applies everywhere; <html data-section> retints the menu, the
+ * live sky. Only these replace the city: space and the ocean (realistic renders), the Study Desk's snowy winter
+ * evening, and the library's own drawn shelves behind the books. A world pinned in Settings applies everywhere; <html data-section> retints the menu, the
  * cards and the Dynamic Island to match.
  */
 export function SectionWorld() {
@@ -28,13 +28,15 @@ export function SectionWorld() {
   const section: Section = chosen === "auto" ? auto : chosen;
   useEffect(() => {
     document.documentElement.dataset.section = section;
+    // The course tints the Control Center, the menu and the island, so each course feels like its own place.
+    document.documentElement.dataset.course = course.id;
     // Dark worlds switch the page itself to dark glass so every word stays readable.
     const main = document.getElementById("main");
     const dark = DARK.includes(section);
     main?.classList.toggle("dark", dark);
     main?.classList.toggle("world-dark", dark);
-  }, [section, pathname]);
-  const drawn = section === "space" || section === "ocean" || section === "desk";
+  }, [section, pathname, course.id]);
+  const drawn = section === "space" || section === "ocean" || section === "desk" || section === "library";
   return (
     <AnimatePresence initial={false}>
       {drawn ? (
@@ -47,14 +49,14 @@ export function SectionWorld() {
           transition={{ duration: 0.5, ease: "easeOut" }}
           aria-hidden
         >
-          {section === "desk" ? <Desk /> : <EnvironmentStage id={section === "space" ? "space" : "ocean"} />}
+          {section === "desk" ? <Desk /> : section === "library" ? <Library /> : <EnvironmentStage id={section === "space" ? "space" : "ocean"} />}
         </motion.div>
       ) : null}
     </AnimatePresence>
   );
 }
 
-const DARK: Section[] = ["space", "ocean", "desk"];
+const DARK: Section[] = ["space", "ocean", "desk", "library"];
 
 /*
  * The Study Desk: a calm winter evening outdoors. Snow falls over soft white hills and pine woods, an old stone
@@ -120,6 +122,51 @@ function Desk() {
       </svg>
       <div className="desk-snow absolute inset-0" />
       <div className="desk-snow desk-snow-far absolute inset-0" />
+    </div>
+  );
+}
+
+function rng(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+/* Library: tall shelves of coloured books, warm lamps that glow brighter at night, and drifting dust. */
+function Library() {
+  const shelves = useMemo(() => {
+    const r = rng(23);
+    const colours = ["#8c2f39", "#2f5d8c", "#3f7d4a", "#b8862a", "#5b3f8c", "#a4512b", "#2b6b6b", "#7a6a2b"];
+    return Array.from({ length: 7 }, (_, row) => {
+      const books: { x: number; w: number; h: number; c: string }[] = [];
+      let x = 0;
+      while (x < 1440) {
+        const w = 14 + r() * 16;
+        books.push({ x, w, h: 60 + r() * 26, c: colours[Math.floor(r() * colours.length)] });
+        x += w + 2;
+      }
+      return { y: 40 + row * 130, books };
+    });
+  }, []);
+  return (
+    <div className="absolute inset-0 bg-[linear-gradient(180deg,#3a2416,#26170d)]">
+      <svg className="absolute inset-0 size-full" viewBox="0 0 1440 960" preserveAspectRatio="xMidYMid slice">
+        {shelves.map((sh, i) => (
+          <g key={i}>
+            {sh.books.map((b, k) => (
+              <rect key={k} x={b.x} y={sh.y + 96 - b.h} width={b.w} height={b.h} fill={b.c} opacity="0.85" rx="2" />
+            ))}
+            <rect x="0" y={sh.y + 96} width="1440" height="14" fill="#5a3a22" />
+          </g>
+        ))}
+      </svg>
+      <div className="absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_40%,transparent,rgb(20_10_4/0.75))]" />
+      {[20, 50, 80].map((x, i) => (
+        <span key={x} className="sw-lamp" style={{ left: `${x}%`, animationDelay: `${i * 0.7}s` }} />
+      ))}
+      <div className="sw-dust absolute inset-0" />
     </div>
   );
 }

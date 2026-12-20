@@ -296,4 +296,4 @@ name = "space-orbit" if not a.preview else "space-orbit-preview"
 render(sc, a.out, name)
 from stars import composite_stars  # noqa: E402
 
-composite_stars(os.path.join(a.out, name + ".png"), os.path.join(SRC, "nasa-tycho-star-map.jpg"), count=int(1800 * (a.w / 2400) ** 2), glow=0.9, seed=11)
+composite_stars(os.path.join(a.out, name + ".png"), os.path.join(SRC, "nasa-tycho-star-map.jpg"), count=int(2200 * (a.w / 2400) ** 2), glow=0.9, seed=11, galaxy=0.6)

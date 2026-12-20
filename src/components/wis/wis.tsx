@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Maximize2, Minimize2, X } from "lucide-react";
@@ -25,9 +24,8 @@ export function setWisWake(on: boolean) {
 }
 
 /**
- * Wis, the voice assistant. A small living orb waits in the bottom-right corner of every page: tap it and Wis
- * listens right there while you keep working (the page stays usable). "Hey Wis" (when switched on), Alt+W or the
- * menu bring the full-screen orb. Wis listens, acts or answers out loud, listens once more for a follow-up, and
+ * Wis, the voice assistant. The Wis button in the top bar or the Control Center, "Hey Wis" (when switched on) or
+ * Alt+W bring the full-screen orb; one tap shrinks it to a small panel so you can keep working while you talk. Wis listens, acts or answers out loud, listens once more for a follow-up, and
  * steps back. Typing and the conversation history live on the Wis AI page in the menu.
  * A screen reader still hears every reply through a hidden live region.
  */
@@ -39,7 +37,6 @@ export function Wis() {
   const [problem, setProblem] = useState("");
   const [spoken, setSpoken] = useState("");
   const [corner, setCorner] = useState(false);
-  const pathname = usePathname();
   const level = useRef(0);
   const rec = useRef<Rec | null>(null);
   const wakeRec = useRef<Rec | null>(null);
@@ -336,17 +333,6 @@ export function Wis() {
 
   return (
     <>
-      {!open && pathname !== "/" ? (
-        <button
-          type="button"
-          onClick={() => begin(undefined, true)}
-          title={wake ? "Wis is listening for “Hey Wis”. Tap to talk" : "Talk to Wis"}
-          aria-label={wake ? "Talk to Wis. Wis is listening for Hey Wis" : "Talk to Wis"}
-          className={"fixed bottom-[max(16px,env(safe-area-inset-bottom))] right-[max(16px,env(safe-area-inset-right))] z-[60] grid size-14 place-items-center rounded-full bg-[#0b0820]/40 shadow-[0_8px_24px_rgb(20_10_60/0.35)] backdrop-blur-md transition-transform hover:scale-105 active:scale-95 print:hidden " + (wake ? "ring-2 ring-[#a991ff]/70" : "")}
-        >
-          <WisOrb state="idle" level={level} size={52} />
-        </button>
-      ) : null}
       <AnimatePresence>
         {open && corner ? (
           <motion.div

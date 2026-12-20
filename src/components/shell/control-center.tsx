@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
+  AudioLines,
   Headphones,
   Speaker,
   Music,
@@ -39,6 +40,7 @@ import { usePathname } from "next/navigation";
 import { useTheme } from "./preview";
 import { useT } from "@/lib/i18n";
 import { PlaceExplorer } from "./place-explorer";
+import { openWis } from "@/components/wis/wis";
 import { phaseNames, weatherNames, type WeatherChoice } from "@/lib/theme";
 import { MOODS, setAmbient, useAmbient, type Mood } from "@/components/studio/ambient";
 import { MOTION_KEY, TEXT_KEY, setPref, usePref } from "@/lib/prefs";
@@ -61,7 +63,7 @@ function OutputTile() {
   return (
     <Tile className="grid gap-2.5">
       <div className="flex items-center gap-3">
-        <span className={cn("grid size-11 shrink-0 place-items-center rounded-2xl text-white", head ? "bg-[#0a84ff]" : "bg-[#5e5ce6]")}>
+        <span className={cn("grid size-11 shrink-0 place-items-center rounded-2xl text-white", head ? "bg-[var(--cc-on)]" : "bg-[#5e5ce6]")}>
           <Icon className="size-5" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
@@ -122,17 +124,18 @@ function OutputTile() {
 }
 
 /* The tiles, and the learner's own arrangement of them (Edit: move, remove, add back). */
-type ModId = "connect" | "focus" | "text" | "motion" | "weather" | "sound" | "output" | "nowplaying" | "view" | "today" | "shortcuts" | "lock";
+type ModId = "connect" | "focus" | "text" | "motion" | "wis" | "weather" | "sound" | "output" | "nowplaying" | "view" | "today" | "shortcuts" | "lock";
 const MODULES: { id: ModId; name: string; span: string }[] = [
   { id: "connect", name: "Sound, music and live city", span: "col-span-2 row-span-2" },
   { id: "focus", name: "Focus", span: "col-span-2" },
   { id: "text", name: "Larger text", span: "col-span-1" },
   { id: "motion", name: "Calm motion", span: "col-span-1" },
+  { id: "wis", name: "Wis", span: "col-span-4" },
   { id: "weather", name: "Sky and weather", span: "col-span-4" },
   { id: "sound", name: "Volume", span: "col-span-4" },
   { id: "output", name: "Headphones and speakers", span: "col-span-4" },
   { id: "nowplaying", name: "Now playing", span: "col-span-4" },
-  { id: "view", name: "View and city", span: "col-span-4" },
+  { id: "view", name: "Background", span: "col-span-4" },
   { id: "today", name: "Today", span: "col-span-4" },
   { id: "shortcuts", name: "Shortcuts", span: "col-span-4" },
   { id: "lock", name: "Lock Wisdawn", span: "col-span-4" },
@@ -285,7 +288,7 @@ function WeatherPicker({
 function MacRow({ on, onClick, icon: Icon, label, status }: { on: boolean; onClick: () => void; icon: typeof Sun; label: string; status: string }) {
   return (
     <button type="button" role="switch" aria-checked={on} onClick={onClick} className="flex w-full items-center gap-2.5 rounded-xl px-1 py-1 text-left">
-      <span className={cn("grid size-8 shrink-0 place-items-center rounded-full transition-colors", on ? "bg-[#0a84ff] text-white" : "cc-round text-fg")}>
+      <span className={cn("grid size-8 shrink-0 place-items-center rounded-full transition-colors", on ? "bg-[var(--cc-on)] text-white" : "cc-round text-fg")}>
         <Icon className="size-[17px]" strokeWidth={2.2} aria-hidden />
       </span>
       <span className="min-w-0">
@@ -300,7 +303,7 @@ function MacRow({ on, onClick, icon: Icon, label, status }: { on: boolean; onCli
 function MacSquare({ on, onClick, icon: Icon, label }: { on: boolean; onClick: () => void; icon: typeof Sun; label: string }) {
   return (
     <button type="button" role="switch" aria-checked={on} onClick={onClick} title={label} className="cc-tile flex h-full w-full flex-col items-center justify-center gap-1 rounded-[18px] p-2">
-      <span className={cn("grid size-8 place-items-center rounded-full transition-colors", on ? "bg-[#0a84ff] text-white" : "cc-round text-fg")}>
+      <span className={cn("grid size-8 place-items-center rounded-full transition-colors", on ? "bg-[var(--cc-on)] text-white" : "cc-round text-fg")}>
         <Icon className="size-[17px]" strokeWidth={2.2} aria-hidden />
       </span>
       <span className="max-w-full truncate text-[11px] font-bold leading-tight">{label}</span>
@@ -495,7 +498,7 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
             <span className="px-0.5 text-[12.5px] font-bold">Music</span>
             <div role="radiogroup" aria-label="Music mood" className="flex flex-wrap gap-1">
               {(Object.keys(MOODS) as Mood[]).map((k) => (
-                <button key={k} type="button" role="radio" aria-checked={(amb.mood ?? "calm") === k} title={MOODS[k].line} onClick={() => setAmbient({ mood: k, on: true })} className={cn("h-7 rounded-full px-2.5 text-[11.5px] font-bold", (amb.mood ?? "calm") === k ? "bg-[#0a84ff] text-white" : "bg-black/5 dark:bg-white/10")}>
+                <button key={k} type="button" role="radio" aria-checked={(amb.mood ?? "calm") === k} title={MOODS[k].line} onClick={() => setAmbient({ mood: k, on: true })} className={cn("h-7 rounded-full px-2.5 text-[11.5px] font-bold", (amb.mood ?? "calm") === k ? "bg-[var(--cc-on)] text-white" : "bg-black/5 dark:bg-white/10")}>
                   {MOODS[k].name}
                 </button>
               ))}
@@ -520,7 +523,7 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
             {amb.on ? (
               <span className="flex h-4 items-end gap-0.5" aria-hidden>
                 {[0, 1, 2, 3].map((k) => (
-                  <span key={k} className="animate-eq h-full w-[3px] rounded-full bg-[#0a84ff]" style={{ animationDelay: `${k * 0.15}s` }} />
+                  <span key={k} className="animate-eq h-full w-[3px] rounded-full bg-[var(--cc-on)]" style={{ animationDelay: `${k * 0.15}s` }} />
                 ))}
               </span>
             ) : null}
@@ -551,18 +554,18 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
               setOpen(false);
             }}
             className="cc-tile flex h-full w-full items-center gap-3 rounded-[18px] p-3 text-left"
-            aria-label={`View: ${SCENE_INFO[place].name}. Explore more places`}
+            aria-label={`Background: ${SCENE_INFO[place].name}. Choose your course's background`}
           >
             <span className={cn("grid size-11 shrink-0 place-items-center rounded-2xl text-[22px] text-white shadow-sm", `cc-sky-${phase}`)} aria-hidden>
               {SCENE_INFO[place].icon}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">View</span>
+              <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">Background</span>
               <span className="block truncate text-[14px] font-bold">{SCENE_INFO[place].name}</span>
             </span>
             <span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-brand px-3 text-[12px] font-bold text-white">
               <Compass className="size-3.5" aria-hidden />
-              Explore
+              Change
             </span>
           </button>
         );
@@ -627,6 +630,19 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
               </Link>
             ))}
           </Tile>
+        );
+      case "wis":
+        return (
+          <button type="button" onClick={() => { setOpen(false); openWis(); }} className="cc-tile flex h-full w-full items-center gap-3 rounded-[18px] p-3 text-left" aria-label="Talk to Wis">
+            <span className="cc-round grid size-10 shrink-0 place-items-center rounded-full">
+              <AudioLines className="size-4" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">Wis</span>
+              <span className="block truncate text-small font-bold">Talk to Wis: ask, open, turn on or off</span>
+            </span>
+            <span className="cc-round inline-flex h-9 shrink-0 items-center rounded-full px-3.5 text-small font-bold">Talk</span>
+          </button>
         );
       case "lock":
         return (

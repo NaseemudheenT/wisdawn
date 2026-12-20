@@ -17,7 +17,7 @@ from mathutils import Quaternion, Vector
 
 a = args(["reef"])
 sc = reset(seed=88)
-setup(sc, a.w, a.h, a.samples, exposure=0.0, look="AgX - Medium High Contrast", clamp=12)
+setup(sc, a.w, a.h, a.samples, exposure=0.1, look="AgX - Medium High Contrast", clamp=12)
 rnd = random.Random(88)
 SURF = 9.0
 
@@ -40,10 +40,10 @@ nt.links.new(grad.outputs["Fac"], ramp.inputs[0])
 nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
 bg.inputs["Strength"].default_value = 1.2
 
-sun(62, 170, strength=9.0, color=(0.95, 1.0, 1.0), angle_deg=2.0)
+sun(64, 170, strength=11.0, color=(0.97, 1.0, 0.98), angle_deg=2.0)
 
 # ---------------------------------------------------------------- sand with ripples
-sand = pbr("Sand", (0.55, 0.5, 0.4), rough=0.9)
+sand = pbr("Sand", (0.66, 0.62, 0.5), rough=0.9)
 snt = sand.node_tree
 sb = snt.nodes["Principled BSDF"]
 stc = snt.nodes.new("ShaderNodeTexCoord")
@@ -289,10 +289,10 @@ wn = wm.node_tree
 wn.nodes.clear()
 wo = wn.nodes.new("ShaderNodeOutputMaterial")
 pv = wn.nodes.new("ShaderNodeVolumePrincipled")
-pv.inputs["Color"].default_value = (0.12, 0.5, 0.72, 1)
-pv.inputs["Density"].default_value = 0.035
+pv.inputs["Color"].default_value = (0.05, 0.62, 0.8, 1)  # vivid lagoon turquoise
+pv.inputs["Density"].default_value = 0.03  # clear tropical water that still deepens to blue
 pv.inputs["Anisotropy"].default_value = 0.65
-pv.inputs["Absorption Color"].default_value = (0.02, 0.3, 0.45, 1)
+pv.inputs["Absorption Color"].default_value = (0.0, 0.36, 0.52, 1)
 wn.links.new(pv.outputs[0], wo.inputs["Volume"])
 water.data.materials.append(wm)
 water.visible_shadow = False
