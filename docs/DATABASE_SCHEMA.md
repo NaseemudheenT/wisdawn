@@ -95,3 +95,9 @@ End-to-end encrypted: the server stores only ciphertext.
 Functions: `can_talk(a, b)` (accepted friends, and both adults or both under 18), `is_chat_member(g)`, `in_chat_room(room)`. `chat_messages` is added to the `supabase_realtime` publication so new messages and calls arrive live (Realtime applies the same row rules).
 
 Campus planner, syllabus tracker and school-updates state live on the device (localStorage keys `wisdawn-planner`, `wisdawn-syllabus`, `wisdawn-school-updates`); the chat private key is `wisdawn-chat-key` and travels only inside the password-locked progress backup.
+
+## Wisdawn numbers (migration `20261221000000_wis_number.sql`)
+`profiles.wis_number` bigint unique, 10 digits, given by the `profiles_wis_number` trigger and never changed. `find_people(q)` now matches only the exact Wisdawn ID name or the exact number (and returns `wis_number`).
+
+## Campus files and reports (in `20261220000000_campus_chat.sql`)
+Private storage bucket `campus-files` (25 MB limit): read and upload only inside rooms the user is in (`in_chat_room` on the first path segment), delete own. Files are encrypted on the device before upload. `chat_reports` (reporter, message_id, room, reason, shown_text): insert by people in the room, read by owners only. `chat_messages.kind` also allows `file`.

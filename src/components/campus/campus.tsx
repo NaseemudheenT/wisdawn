@@ -2,7 +2,8 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CalendarDays, ListChecks, PenLine, Sun, Users, Video } from "lucide-react";
+import { CalendarDays, ListChecks, MessageCircle, NotebookPen, PenLine, Sun, Video } from "lucide-react";
+import { NotesView } from "./notes-view";
 import { useLearner } from "@/lib/learner-store";
 import { PersonAvatar } from "@/components/art/avatar";
 import { cn } from "@/lib/cn";
@@ -13,11 +14,12 @@ import { SyllabusView } from "./syllabus-view";
 import { PlannerView } from "./planner-view";
 import { StudyDesk } from "@/components/desk/study-desk";
 
-export type CampusTab = "today" | "people" | "meetings" | "desk" | "syllabus" | "planner";
+export type CampusTab = "today" | "people" | "meetings" | "notes" | "desk" | "syllabus" | "planner";
 const TABS: { id: CampusTab; label: string; icon: typeof Sun }[] = [
   { id: "today", label: "Today", icon: Sun },
-  { id: "people", label: "People", icon: Users },
-  { id: "meetings", label: "Meetings", icon: Video },
+  { id: "people", label: "WisMessage", icon: MessageCircle },
+  { id: "meetings", label: "WisMeeting", icon: Video },
+  { id: "notes", label: "Notes", icon: NotebookPen },
   { id: "desk", label: "Desk", icon: PenLine },
   { id: "syllabus", label: "Syllabus", icon: ListChecks },
   { id: "planner", label: "Planner", icon: CalendarDays },
@@ -82,6 +84,7 @@ export function Campus() {
       {tab === "today" ? <TodayView go={pick} /> : null}
       {tab === "people" ? <PeopleView /> : null}
       {tab === "meetings" ? <MeetingsView /> : null}
+      {tab === "notes" ? <NotesView /> : null}
       {tab === "desk" ? <StudyDesk /> : null}
       {tab === "syllabus" ? <SyllabusView /> : null}
       {tab === "planner" ? <PlannerView /> : null}

@@ -46,6 +46,7 @@ import { phaseNames, weatherNames, type WeatherChoice } from "@/lib/theme";
 import { LevelBars, MOODS, setAmbient, useAmbient, type Mood } from "@/components/studio/ambient";
 import { MOTION_KEY, TEXT_KEY, setPref, usePref } from "@/lib/prefs";
 import { FocusWatcher, startFocus, stopFocus, useFocus } from "@/lib/focus";
+import { FocusSheet, FocusTile } from "./focus-modes";
 import { useLearner, setSound } from "@/lib/learner-store";
 import { useToast } from "@/components/ui/overlays";
 import { chooseOutput, rescanOutputs, useAudioOutputs } from "@/lib/audio-devices";
@@ -125,18 +126,41 @@ function OutputTile() {
   );
 }
 
+/*
+ * Rain that looks like rain: drops of different lengths, speeds and depths, falling at a slight wind angle and
+ * starting at different moments, with near drops longer and brighter than far ones. Made once from a fixed seed.
+ */
+const DROPS = (() => {
+  let seed = 7;
+  const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  return Array.from({ length: 46 }, () => {
+    const depth = r();
+    return { left: r() * 110 - 5, delay: -r() * 1.2, dur: 0.45 + (1 - depth) * 0.5 + r() * 0.15, len: 7 + depth * 13, op: 0.25 + depth * 0.5, w: depth > 0.7 ? 1.5 : 1 };
+  });
+})();
+function RainDrops({ heavy }: { heavy: boolean }) {
+  return (
+    <span className="cc-rain-drops" aria-hidden>
+      {DROPS.slice(0, heavy ? 46 : 30).map((d, i) => (
+        <i key={i} style={{ left: `${d.left}%`, height: d.len, width: d.w, opacity: d.op, animationDelay: `${d.delay}s`, animationDuration: `${d.dur}s` }} />
+      ))}
+    </span>
+  );
+}
+
 /* The tiles, and the learner's own arrangement of them (Edit: move, remove, add back). */
-type ModId = "connect" | "focus" | "text" | "motion" | "wis" | "weather" | "sound" | "output" | "nowplaying" | "view" | "today" | "shortcuts" | "lock";
+type ModId = "connect" | "modes" | "focus" | "text" | "motion" | "wis" | "weather" | "sound" | "output" | "nowplaying" | "view" | "today" | "shortcuts" | "lock";
 const MODULES: { id: ModId; name: string; span: string }[] = [
   { id: "connect", name: "Sound, music and live city", span: "col-span-2 row-span-2" },
-  { id: "focus", name: "Focus", span: "col-span-2" },
+  { id: "modes", name: "Focus", span: "col-span-2" },
+  { id: "focus", name: "Focus timer", span: "col-span-2" },
   { id: "text", name: "Larger text", span: "col-span-1" },
   { id: "motion", name: "Calm motion", span: "col-span-1" },
   { id: "wis", name: "Wis", span: "col-span-4" },
   { id: "weather", name: "Sky and weather", span: "col-span-4" },
   { id: "sound", name: "Volume", span: "col-span-4" },
   { id: "output", name: "Headphones and speakers", span: "col-span-4" },
-  { id: "nowplaying", name: "Now playing", span: "col-span-4" },
+  { id: "nowplaying", name: "WisMusic", span: "col-span-4" },
   { id: "view", name: "Place", span: "col-span-4" },
   { id: "today", name: "Today", span: "col-span-4" },
   { id: "shortcuts", name: "Shortcuts", span: "col-span-4" },
@@ -157,6 +181,8 @@ function readLayout(): Layout {
       const known = new Set(MODULES.map((m) => m.id));
       const order = (v.order ?? []).filter((id) => known.has(id));
       // New tiles added in an update appear at the end.
+      // Focus modes sit next to the timer, as on a phone, even in layouts saved before they existed.
+      if (!order.includes("modes")) order.splice(Math.max(0, order.indexOf("focus")), 0, "modes");
       for (const m of MODULES) if (!order.includes(m.id)) order.push(m.id);
       ccSnap = { order, hidden: (v.hidden ?? []).filter((id) => known.has(id)) };
     } catch {
@@ -370,6 +396,7 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
   const calm = usePref(MOTION_KEY);
   const large = usePref(TEXT_KEY);
   const focus = useFocus();
+  const [focusOpen, setFocusOpen] = useState(false);
   const s = useLearner();
   const { toast } = useToast();
   const [wxOpen, setWxOpen] = useState(false);
@@ -460,6 +487,7 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
             <span className="cc-sky-cloud c2" aria-hidden />
             <span className="cc-sky-cloud c3" aria-hidden />
             <span className="cc-sky-fall" aria-hidden />
+            {weather === "rain" || weather === "storm" ? <RainDrops heavy={weather === "storm"} /> : null}
             <span className="relative z-[1] text-[11px] font-bold uppercase tracking-wide text-white/85 [text-shadow:0_1px_6px_rgb(0_0_0/0.35)]">
               Sky · {lw?.place ?? SCENE_INFO[place].name}
             </span>
@@ -481,7 +509,7 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
         return (
           <Tile className="grid h-full content-center gap-1.5 py-2.5">
             <MacRow on={s?.sound !== false} onClick={() => setSound(!(s?.sound !== false))} icon={Volume2} label="Sound effects" status={s?.sound !== false ? "On" : "Off"} />
-            <MacRow on={amb.on} onClick={() => setAmbient({ on: !amb.on })} icon={Music} label="Calm music" status={amb.on ? "Playing" : "Off"} />
+            <MacRow on={amb.on} onClick={() => setAmbient({ on: !amb.on })} icon={Music} label="WisMusic" status={amb.on ? "Playing" : "Off"} />
             <MacRow on={life} onClick={() => setLife(!life)} icon={Sparkles} label="Live details" status={life ? SCENE_INFO[place].name : "Still"} />
           </Tile>
         );
@@ -540,7 +568,7 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
             aria-label={`Place: ${SCENE_INFO[place].name}. Choose your course's place`}
           >
             <span className={cn("grid size-11 shrink-0 place-items-center rounded-2xl text-[22px] text-white shadow-sm", `cc-sky-${phase}`)} aria-hidden>
-              {SCENE_INFO[place].icon}
+              <Glyph e={SCENE_INFO[place].icon} size={22} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">Place</span>
@@ -552,6 +580,8 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
             </span>
           </button>
         );
+      case "modes":
+        return <FocusTile onOpen={() => setFocusOpen(true)} />;
       case "focus":
         return (
           <button
@@ -565,7 +595,7 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
               {focus.mode === "idle" ? <Timer className="size-[17px]" aria-hidden /> : <X className="size-4" aria-hidden />}
             </span>
             <span className="min-w-0">
-              <span className="block text-[13px] font-bold leading-tight">{focus.mode === "break" ? "Break" : "Focus"}</span>
+              <span className="block text-[13px] font-bold leading-tight">{focus.mode === "break" ? "Break" : "Focus timer"}</span>
               <span className="block text-[11.5px] font-semibold leading-tight text-fg-3 tabular">{focus.mode === "idle" ? "25 minutes" : `${mm}:${ss} left`}</span>
             </span>
           </button>
@@ -662,6 +692,7 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
         type="button"
         onClick={() => {
           setOpen((v) => !v);
+          setFocusOpen(false);
         }}
         aria-expanded={open}
         aria-label="Control Center"
@@ -682,6 +713,7 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
               aria-label="Control Center"
               className="cc-panel fixed right-3 top-[68px] z-[60] max-h-[calc(100dvh-80px)] w-[min(390px,calc(100vw-24px))] origin-top-right animate-cc overflow-y-auto rounded-[28px] p-3 scrollbar-none"
             >
+              <FocusSheet open={focusOpen} onClose={() => setFocusOpen(false)} />
               <div className="mb-2.5 flex items-center justify-between px-1">
                 <p className="text-small font-bold text-fg-2">{editing ? "Move, remove or add tiles" : t("cc.title")}</p>
                 <button type="button" onClick={() => setEditing((e) => !e)} aria-pressed={editing} className={cn("inline-flex h-8 items-center gap-1 rounded-full px-3 text-small font-bold", editing ? "bg-brand text-white" : "cc-round")}>

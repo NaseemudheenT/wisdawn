@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Bell, Building2, CalendarDays, ExternalLink, ListChecks, MessageCircle, PenLine, Plus, RefreshCw, Video } from "lucide-react";
 import { useLearner } from "@/lib/learner-store";
-import { planner, upcoming, KIND_LABEL, daysUntil, fromKey } from "@/lib/planner";
+import { planner, upcoming, KIND_LABEL, daysUntil, fromKey, itemsOn, dayKeyOf } from "@/lib/planner";
 import { syllabus, progressOf } from "@/lib/syllabus";
 import { school, checkSchool, isNew, markSchoolSeen, setSchoolSite } from "@/lib/school-updates";
 import { useDesk } from "@/lib/desk";
@@ -95,6 +95,7 @@ export function TodayView({ go }: { go: (t: CampusTab) => void }) {
             <p className="text-small font-semibold text-fg-2">Add your school or university syllabus and tick off every topic as you study and revise it.</p>
           )}
         </Pane>
+        <WeekReport now={now} ready={Boolean(ms)} />
         <Pane title="Study Desk">
           <p className="text-small font-semibold text-fg-2">{desk.filter((w) => !w.done).length} pieces of work open{dueSoon ? `, ${dueSoon} due this week` : ""}.</p>
           <Btn kind="quiet" className="mt-3" onClick={() => go("desk")}>Open the desk</Btn>
@@ -176,6 +177,42 @@ function SchoolUpdates() {
       ) : (
         <p className="text-small font-semibold text-fg-2">{busy ? "Reading the website…" : "No notices found on the website's home page yet. Campus keeps checking."}</p>
       )}
+    </Pane>
+  );
+}
+
+/** This week at a glance: what was planned and done, the syllabus covered and revised, and exams ahead. */
+function WeekReport({ now, ready }: { now: Date; ready: boolean }) {
+  const plans = planner.use();
+  const syl = syllabus.use();
+  if (!ready) return null;
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const days = Array.from({ length: 7 }, (_, i) => dayKeyOf(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)));
+  const week = days.flatMap((k) => itemsOn(plans, k).filter((x) => !x.weekly && !x.id.startsWith("desk-")));
+  const done = week.filter((x) => x.done).length;
+  const topics = (syl?.subjects ?? []).flatMap((x) => x.topics);
+  const revised = topics.filter((t) => t.state === "revised").length;
+  const studied = topics.filter((t) => t.state === "studied").length;
+  const exams = (syl?.subjects ?? []).filter((x) => x.exam && daysUntil(x.exam, now) >= 0 && daysUntil(x.exam, now) <= 30).length + plans.filter((x) => x.kind === "exam" && daysUntil(x.date, now) >= 0 && daysUntil(x.date, now) <= 30).length;
+  const stats = [
+    { n: `${done}/${week.length}`, l: "plans done" },
+    { n: String(studied + revised), l: "topics studied" },
+    { n: String(revised), l: "revised" },
+    { n: String(exams), l: "exams in 30 days" },
+  ];
+  return (
+    <Pane title="This week">
+      <div className="grid grid-cols-2 gap-2">
+        {stats.map((x) => (
+          <div key={x.l} className="rounded-2xl bg-subtle/70 p-3">
+            <span className="block font-display text-h2 font-[700] leading-none tabular-nums">{x.n}</span>
+            <span className="text-caption font-bold text-fg-2">{x.l}</span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-caption font-semibold text-fg-3">
+        {topics.length ? (revised * 2 + studied >= topics.length ? "Strong week. Keep revising a little every day." : "Tip: tick topics in Syllabus as you study them, then make a revision plan before each exam.") : "Add your syllabus to see your progress here."}
+      </p>
     </Pane>
   );
 }

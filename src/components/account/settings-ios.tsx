@@ -35,11 +35,13 @@ import {
   Mountain,
   SunDim,
   Gauge as GaugeIcon,
+  Bell, ChevronLeft, IdCard, Search, Shield, Sun, Volume2,
 } from "lucide-react";
 import { LIGHT_NAMES, setLightChoice, useLightChoice, useLightPhase, type LightChoice } from "@/lib/light-phase";
 import { setWorldChoice, useWorldChoice, type WorldChoice } from "@/lib/world-choice";
 import { setQuality, useQuality, type Quality } from "@/lib/quality";
 import { cn } from "@/lib/cn";
+import { GlassIcon } from "@/components/ui/glyph";
 import { ageFrom } from "@/lib/audience";
 import { useAccounts } from "@/lib/accounts";
 import { NotificationsGroup, PrivacyGroup } from "./settings-extra";
@@ -97,12 +99,8 @@ function Group({
  * Every Settings icon sits on the same midnight-blue tile as Face ID: one calm, consistent set. (`color` is kept
  * on the rows so a future accent can come back without touching each row.)
  */
-function IconTile({ icon: Icon }: { color?: string; icon: typeof Info }) {
-  return (
-    <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-[linear-gradient(160deg,#2234b8,#121a5c)] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_1px_2px_rgb(10_16_60/0.25)]">
-      <Icon className="size-[17px]" strokeWidth={2.1} aria-hidden />
-    </span>
-  );
+function IconTile({ icon }: { color?: string; icon: typeof Info }) {
+  return <GlassIcon icon={icon} size={30} />;
 }
 
 function Toggle({
@@ -322,6 +320,18 @@ const weatherUntil = () =>
     month: "long",
   });
 
+type PaneId = "account" | "learning" | "appearance" | "sound" | "notifications" | "privacy" | "library" | "about";
+const PANES: { id: PaneId; label: string; icon: typeof Info; keys: string }[] = [
+  { id: "account", label: "Wisdawn Account", icon: IdCard, keys: "face id passkey sign in security cloud sync devices card" },
+  { id: "learning", label: "Learning", icon: Target, keys: "daily goal level reminders languages courses" },
+  { id: "appearance", label: "Appearance", icon: Sun, keys: "theme dark light weather sky text size motion place" },
+  { id: "sound", label: "Sound", icon: Volume2, keys: "voice music wismusic speech effects" },
+  { id: "notifications", label: "Notifications", icon: Bell, keys: "reminders alerts focus" },
+  { id: "privacy", label: "Privacy and data", icon: Shield, keys: "privacy download reset delete data" },
+  { id: "library", label: "Library", icon: BookOpen, keys: "books certificates verify" },
+  { id: "about", label: "About", icon: Info, keys: "version help feedback shortcuts intro" },
+];
+
 export function SettingsView() {
   const s = useLearner();
   const accounts = useAccounts();
@@ -333,6 +343,10 @@ export function SettingsView() {
   const large = usePref(TEXT_KEY);
   const calm = usePref(MOTION_KEY);
   const [open, setOpen] = useState<string | null>(null);
+  const [pane, setPane] = useState<PaneId | null>(null);
+  const [find, setFind] = useState("");
+  // On a wide screen a pane is always showing (the account first); on a phone the list comes first.
+  const show: PaneId = pane ?? "account";
   const [resetOpen, setResetOpen] = useState(false);
   const [wipeOpen, setWipeOpen] = useState(false);
   const [confirm, setConfirm] = useState("");
@@ -363,8 +377,40 @@ export function SettingsView() {
 
   const myHandle = accounts.list.find((a) => a.id === accounts.current)?.handle;
   return (
-    <div className="mx-auto grid max-w-2xl gap-7 pb-10">
-      {/* Profile card, like an Apple ID card */}
+    <div className="mx-auto grid max-w-6xl gap-6 pb-10 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
+      {/* Sidebar, as in System Settings on a Mac: search, the Wisdawn Account, then each settings pane. */}
+      <aside className={cn("grid gap-3 lg:sticky lg:top-24", pane && "hidden lg:grid")} aria-label="Settings">
+        <label className="relative block">
+          <span className="sr-only">Search settings</span>
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden />
+          <input value={find} onChange={(e) => setFind(e.target.value.slice(0, 40))} placeholder="Search" className="h-9 w-full rounded-[10px] bg-subtle pl-9 pr-3 text-small font-semibold outline-none focus:ring-2 focus:ring-ink/40" />
+        </label>
+        <button type="button" onClick={() => setPane("account")} aria-current={show === "account" ? "page" : undefined} className={cn("flex items-center gap-3 rounded-[12px] p-2.5 text-left transition-colors", show === "account" ? "bg-[#1f2fa8] text-white" : "hover:bg-subtle")}>
+          <PersonAvatar name={p.name} look={p.look} size={44} />
+          <span className="min-w-0">
+            <span className="block truncate font-bold leading-tight">{p.name}</span>
+            <span className={cn("block truncate text-caption font-semibold", show === "account" ? "text-white/75" : "text-fg-3")}>Wisdawn Account</span>
+          </span>
+        </button>
+        <nav className="ios-group grid gap-0.5 rounded-2xl p-1.5">
+          {PANES.filter((x) => x.id !== "account" && (!find.trim() || `${x.label} ${x.keys}`.toLowerCase().includes(find.trim().toLowerCase()))).map((x) => (
+            <button key={x.id} type="button" onClick={() => setPane(x.id)} aria-current={show === x.id ? "page" : undefined} className={cn("flex items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-left text-small font-semibold transition-colors", show === x.id ? "bg-[#1f2fa8] text-white" : "hover:bg-subtle")}>
+              <IconTile icon={x.icon} />
+              <span className="flex-1">{x.label}</span>
+              <ChevronRight className={cn("size-4 lg:hidden", show === x.id ? "text-white/70" : "text-fg-3")} aria-hidden />
+            </button>
+          ))}
+        </nav>
+      </aside>
+      <main className={cn("grid min-w-0 gap-7", !pane && "hidden lg:grid")}>
+        <header className="flex items-center gap-2">
+          <button type="button" onClick={() => setPane(null)} className="grid size-9 place-items-center rounded-full hover:bg-subtle lg:hidden" aria-label="All settings">
+            <ChevronLeft className="size-5" aria-hidden />
+          </button>
+          <h1 className="font-display text-h2 font-[700]">{PANES.find((x) => x.id === show)?.label}</h1>
+        </header>
+          {show === "account" ? (
+            <>
       <Link
         href="/profile/edit"
         className="ios-group flex items-center gap-4 rounded-2xl p-4 transition-colors hover:bg-subtle"
@@ -391,6 +437,12 @@ export function SettingsView() {
       </Link>
 
       <AccountsGroup />
+      <CloudGroup />
+            <Row icon={IdCard} color="#1f2fa8" label="Wisdawn account card" href="/card" />
+            </>
+          ) : null}
+          {show === "learning" ? (
+            <>
       <Group title="Learning">
         <Row
           icon={Target}
@@ -462,6 +514,10 @@ export function SettingsView() {
         />
       </Group>
 
+            </>
+          ) : null}
+          {show === "appearance" ? (
+            <>
       <Group
         title="Appearance"
         footer={
@@ -553,6 +609,10 @@ export function SettingsView() {
         />
       </Group>
 
+            </>
+          ) : null}
+          {show === "sound" ? (
+            <>
       <Group title="Sound">
         <Row
           icon={Sparkles}
@@ -592,23 +652,15 @@ export function SettingsView() {
         />
       </Group>
 
-      <Group title="Library">
-        <Row
-          icon={BookOpen}
-          color="#b8862a"
-          label="Books and My books"
-          href="/books"
-        />
-        <Row
-          icon={BadgeCheck}
-          color="#14a38b"
-          label="Verify a certificate"
-          href="/verify"
-        />
-      </Group>
-
-      <CloudGroup />
+            </>
+          ) : null}
+          {show === "notifications" ? (
+            <>
       <NotificationsGroup />
+            </>
+          ) : null}
+          {show === "privacy" ? (
+            <>
       <PrivacyGroup />
 
       <Group
@@ -640,6 +692,29 @@ export function SettingsView() {
         />
       </Group>
 
+            </>
+          ) : null}
+          {show === "library" ? (
+            <>
+      <Group title="Library">
+        <Row
+          icon={BookOpen}
+          color="#b8862a"
+          label="Books and My books"
+          href="/books"
+        />
+        <Row
+          icon={BadgeCheck}
+          color="#14a38b"
+          label="Verify a certificate"
+          href="/verify"
+        />
+      </Group>
+
+            </>
+          ) : null}
+          {show === "about" ? (
+            <>
       <Group title="About">
         <Row
           icon={Keyboard}
@@ -675,6 +750,9 @@ export function SettingsView() {
         </div>
       </Group>
 
+            </>
+          ) : null}
+      </main>
       <Dialog
         open={resetOpen}
         onClose={() => setResetOpen(false)}

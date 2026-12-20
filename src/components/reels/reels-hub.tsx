@@ -94,7 +94,7 @@ export function ReelsHub() {
   return (
     <div className="grid grid-cols-1 gap-3">
       <div className="flex items-center gap-2">
-        <h1 className="mr-auto font-display text-h2 font-[700]">Reels</h1>
+        <h1 className="mr-auto font-display text-h2 font-[700]">WisWatch</h1>
         <button type="button" aria-pressed={view === "saved"} onClick={() => setView((x) => (x === "saved" ? "feed" : "saved"))} className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-small font-bold", view === "saved" ? "bg-brand text-white" : "glass")}>
           <Bookmark className="size-4" aria-hidden /> Saved
         </button>

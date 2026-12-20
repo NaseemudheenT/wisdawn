@@ -6,6 +6,7 @@ import { useLearner } from "@/lib/learner-store";
 import { addSubject, addTopic, applyTemplate, fromText, progressOf, removeSubject, removeTopic, setExamDate, setTopic, suggestTemplate, syllabus, TEMPLATES, type TopicState } from "@/lib/syllabus";
 import { openWis } from "@/components/wis/wis";
 import { cn } from "@/lib/cn";
+import { makeRevisionPlan } from "@/lib/revision-plan";
 import { Bar, Btn, field, Pane, Tile } from "./ui";
 
 const NEXT: Record<TopicState, TopicState> = { todo: "studied", studied: "revised", revised: "todo" };
@@ -66,6 +67,18 @@ function SubjectCard({ id }: { id: string }) {
         Exam date
         <input type="date" className="h-9 rounded-xl border border-line bg-elevated/80 px-2 text-small font-semibold" value={sub.exam ?? ""} onChange={(e) => setExamDate(sub.id, e.target.value)} />
       </label>
+      {sub.exam ? (
+        <button
+          type="button"
+          onClick={() => {
+            const n = makeRevisionPlan(sub.id);
+            window.alert(n ? `Added ${n} revision sessions to your planner, one topic a day until the exam, with reminders at 6 pm.` : "Every topic is already revised, or the exam is today.");
+          }}
+          className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1f2fa8] px-3.5 text-small font-bold text-white"
+        >
+          <Sparkles className="size-4" aria-hidden /> Make my revision plan
+        </button>
+      ) : null}
       <ul className="mt-3 grid gap-1">
         {shown.map((t) => (
           <li key={t.id} className="group flex items-center gap-2">

@@ -1,7 +1,8 @@
 "use client";
 
 import { Check, RotateCcw, Share2, Users } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { myWisNumber, useCloud } from "@/lib/cloud";
 import { Dialog } from "@/components/ui/overlays";
 import { useAccounts } from "@/lib/accounts";
 import { useLearner } from "@/lib/learner-store";
@@ -16,24 +17,41 @@ const originNow = () => window.location.origin;
 /** Just the learner's Wisdawn account card on its lanyard (the end of setup shows it). */
 export function AccountCardOnly({ height = "520px", cardWidth = 210 }: { height?: string; cardWidth?: number }) {
   const s = useLearner();
+  const number = useWisNumber();
   const { list, current } = useAccounts();
   const origin = useSyncExternalStore(noop, originNow, () => "https://wisdawn.app");
   if (!s?.profile) return <div className="aspect-[0.7] w-[210px] animate-pulse rounded-[22px] bg-white/10" aria-busy="true" />;
   const acct = list.find((a) => a.id === current);
-  const data = { ...passFor(s, { handle: acct?.handle, accountId: current || s.profile.name, origin }), score: wisdawnScore(s).total };
+  const data = { ...passFor(s, { handle: acct?.handle, accountId: current || s.profile.name, origin, number }), score: wisdawnScore(s).total };
   return <LanyardPass data={data} height={height} cardWidth={cardWidth} />;
 }
 
 /** The signed-in learner's own Wisdawn account card: share it, or find friends. Tap the card to turn it over. */
+/** The account's Wisdawn number from the cloud, once it has one. */
+function useWisNumber() {
+  const c = useCloud();
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => {
+    if (!c.id) return;
+    let alive = true;
+    void myWisNumber().then((v) => alive && setN(v));
+    return () => {
+      alive = false;
+    };
+  }, [c.id]);
+  return c.id ? n : null;
+}
+
 export function MyPass() {
   const s = useLearner();
+  const number = useWisNumber();
   const { list, current } = useAccounts();
   const origin = useSyncExternalStore(noop, originNow, () => "https://wisdawn.app");
   const [shared, setShared] = useState(false);
   const [friends, setFriends] = useState(false);
   if (!s?.profile) return <div className="aspect-[1.586] w-full animate-pulse rounded-[22px] bg-subtle" aria-busy="true" />;
   const acct = list.find((a) => a.id === current);
-  const data = { ...passFor(s, { handle: acct?.handle, accountId: current || s.profile.name, origin }), score: wisdawnScore(s).total };
+  const data = { ...passFor(s, { handle: acct?.handle, accountId: current || s.profile.name, origin, number }), score: wisdawnScore(s).total };
   const share = async () => {
     try {
       if (navigator.share) await navigator.share({ title: `${data.name} on Wisdawn`, text: "Add me on Wisdawn", url: data.link });

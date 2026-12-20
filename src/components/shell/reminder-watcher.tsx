@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { reminderDue } from "@/lib/reminders";
+import { focusAllows } from "@/lib/focus-modes";
 import { readLearner } from "@/lib/learner-store";
 import { dailyXpGoal, today } from "@/lib/progress";
 import { useToast } from "@/components/ui/overlays";
@@ -14,7 +15,7 @@ export function ReminderWatcher() {
       const s = readLearner();
       if (!s?.profile) return;
       const met = today(s).xp >= dailyXpGoal(s.profile);
-      if (!reminderDue(new Date(), met)) return;
+      if (!reminderDue(new Date(), met) || !focusAllows("reminders")) return;
       const title = `Time for English, ${s.profile.name}`;
       const body = "A five-minute lesson keeps your streak alive.";
       if (typeof Notification !== "undefined" && Notification.permission === "granted") {

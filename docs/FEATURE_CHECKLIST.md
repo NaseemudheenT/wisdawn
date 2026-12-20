@@ -391,3 +391,18 @@ Design and animation (25)
 - [x] Wis conversation without the AI service; arithmetic; relevant encyclopedia answers only
 - [ ] Notifications to a closed app (needs Web Push with a server key)
 - [ ] Wis speaking like ChatGPT everywhere (needs ANTHROPIC_API_KEY on Vercel)
+
+## 21 Dec 2026 (round 3)
+- [x] WisMessage, WisMeeting, WisWatch, WisMusic names
+- [x] 10-digit Wisdawn number; find friends by exact ID name or number (needs the Wisdawn numbers database update)
+- [x] Focus modes in the Control Center, on the Dynamic Island and in every alert
+- [x] Island: next class or exam, Focus, incoming call with Answer and Decline
+- [x] Encrypted photos, videos, files and folders in chats; Campus rules; reports (needs the Campus database update)
+- [x] Campus Notes (write, dictate, upload, read in app)
+- [x] Timetable and test schedule import (paste, speak, text file); revision plan; weekly report
+- [x] Mac-style Settings; Face ID check; camera face sign-in removed
+- [x] Pen tray (pen, fineliner, marker, eraser, pencil, colours, shapes)
+- [x] Challenge round in every subject lesson
+- [x] Course categories and search; Biology, Economics, Geography, Art and design
+- [ ] Reading a photo of a timetable (needs an image-reading service or the AI key)
+- [ ] Automatic detection of adult images (needs a moderation service); rules and reports are in place

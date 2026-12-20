@@ -3,7 +3,7 @@
  * through small operations so a board can be shared live (each op is sent to the class) and undone.
  * Coordinates are 0..1 of a 16:9 page, so every screen draws the same board.
  */
-export type Stroke = { k: "stroke"; id: string; tool: "pen" | "highlighter"; color: string; w: number; pts: number[] }; // x,y,pressure triples
+export type Stroke = { k: "stroke"; id: string; tool: "pen" | "mono" | "pencil" | "highlighter"; color: string; w: number; pts: number[] }; // x,y,pressure triples
 export type Shape = { k: "shape"; id: string; shape: "line" | "arrow" | "rect" | "ellipse"; color: string; w: number; x1: number; y1: number; x2: number; y2: number };
 export type Text = { k: "text"; id: string; x: number; y: number; text: string; color: string; size: number };
 export type Note = { k: "note"; id: string; x: number; y: number; text: string; color: string };

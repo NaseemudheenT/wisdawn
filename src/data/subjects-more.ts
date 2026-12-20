@@ -2,7 +2,7 @@ import type { Subject } from "./subjects";
 
 /**
  * More Wisdawn courses, taught the same way as the others (Learn → Check → Real world, and a project at the end
- * of each unit): Mathematics, Physics, Chemistry, History, Study skills and Public speaking. Facts are standard
+ * of each unit): Mathematics, Physics, Chemistry, Biology, History, Geography, Economics, Art and design, Study skills and Public speaking. Facts are standard
  * school-level content; dates and figures are widely published values.
  */
 export const moreSubjects: Subject[] = [
@@ -454,5 +454,303 @@ export const moreSubjects: Subject[] = [
       },
     ],
     next: ["Persuasive speaking", "Interviews", "Debating"],
+  },
+  {
+    id: "biology",
+    name: "Biology",
+    icon: "🌱",
+    tagline: "Life, from cells to ecosystems.",
+    colour: ["#3fb950", "#1a6b2c"],
+    feeds: ["wikipedia", "research"],
+    research: "q-bio.PE",
+    units: [
+      {
+        id: "biology-1",
+        title: "How life works",
+        why: "Every living thing is built and run in the same few ways. Knowing them explains your body, food, medicine and nature.",
+        lessons: [
+          {
+            id: "biology-cells",
+            title: "Cells: the units of life",
+            minutes: 8,
+            learn: [
+              "All living things are made of cells. Some are a single cell, like bacteria; your body has tens of trillions.",
+              "Plant and animal cells both have a cell membrane, cytoplasm and a nucleus that holds DNA. Plant cells also have a cell wall, chloroplasts and usually a large vacuole.",
+              "Mitochondria release energy from food in respiration; chloroplasts capture light energy in photosynthesis.",
+            ],
+            examples: ["Onion skin under a microscope shows rows of box-shaped cells with cell walls.", "Red blood cells have no nucleus, which leaves more room to carry oxygen."],
+            check: [
+              { q: "Which part is found in plant cells but not in animal cells?", options: ["Nucleus", "Cell wall", "Cell membrane"], answer: 1, why: "Plant cells have a cell wall (and chloroplasts)." },
+              { q: "Where is a cell's DNA mainly kept?", options: ["Nucleus", "Cell wall", "Vacuole"], answer: 0, why: "The nucleus holds the chromosomes." },
+              { q: "Which part releases energy from food?", options: ["Mitochondria", "Chloroplasts", "Cell wall"], answer: 0, why: "Respiration happens in the mitochondria." },
+            ],
+            realWorld: "Blood tests count cells, cancer is cells dividing out of control, and vaccines train immune cells.",
+          },
+          {
+            id: "biology-photosynthesis",
+            title: "Photosynthesis and respiration",
+            minutes: 8,
+            learn: [
+              "Photosynthesis: plants use light energy, carbon dioxide and water to make glucose, giving out oxygen: 6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂, with light and chlorophyll.",
+              "Respiration: every living cell releases energy from glucose using oxygen, giving out carbon dioxide and water. It goes on day and night.",
+              "Together, the two processes cycle carbon and oxygen between living things and the air.",
+            ],
+            examples: ["A pond plant gives off bubbles of oxygen in bright light.", "Your breath carries carbon dioxide made by respiration in your cells."],
+            check: [
+              { q: "Which gas do plants take in for photosynthesis?", options: ["Oxygen", "Carbon dioxide", "Nitrogen"], answer: 1, why: "Carbon dioxide and water are the raw materials." },
+              { q: "Respiration happens…", options: ["Only in plants", "Only in daylight", "In all living cells, day and night"], answer: 2, why: "Every cell needs energy all the time." },
+              { q: "What does photosynthesis make that a plant uses as food?", options: ["Glucose", "Salt", "Only protein"], answer: 0, why: "Glucose stores the captured energy." },
+            ],
+            realWorld: "Farming, the forests that store carbon and the oxygen we breathe all depend on photosynthesis.",
+          },
+          {
+            id: "biology-genes",
+            title: "DNA, genes and inheritance",
+            minutes: 9,
+            learn: [
+              "DNA carries the instructions for building and running a living thing. A gene is a section of DNA that codes for a protein.",
+              "Humans have 23 pairs of chromosomes, 46 in all; one of each pair comes from each parent.",
+              "Different versions of a gene are called alleles. A dominant allele shows its effect with one copy; a recessive allele only with two.",
+            ],
+            examples: ["If both parents carry one recessive allele for a trait, each child has a 1 in 4 chance of having two copies.", "Identical twins share the same DNA."],
+            check: [
+              { q: "How many chromosomes are in most human body cells?", options: ["23", "46", "92"], answer: 1, why: "23 pairs = 46." },
+              { q: "A gene is…", options: ["A section of DNA", "A type of cell", "A whole chromosome pair"], answer: 0, why: "It is a stretch of DNA that codes for a protein." },
+              { q: "A recessive trait shows when a person has…", options: ["One copy of the allele", "Two copies", "No copies"], answer: 1, why: "With one copy, the dominant allele hides it." },
+            ],
+            realWorld: "Genetic tests, crop breeding and forensic DNA all use these ideas.",
+          },
+        ],
+        project: {
+          title: "A living-things field guide",
+          brief: "Find ten living things near your home or school (plants, insects, birds). Photograph or draw each one, and note where it lives and how it gets its food.",
+          makes: "A ten-entry field guide.",
+          rubric: ["Ten different living things", "Each has a picture and its habitat", "How each gets food is explained", "Sources for the names are given"],
+        },
+      },
+    ],
+    next: ["The human body's systems", "Ecology and food webs", "Evolution"],
+  },
+  {
+    id: "economics",
+    name: "Economics",
+    icon: "📈",
+    tagline: "How people, businesses and countries decide what to make and buy.",
+    colour: ["#e0a020", "#8a5a00"],
+    feeds: ["wikipedia", "research"],
+    research: "econ.GN",
+    units: [
+      {
+        id: "economics-1",
+        title: "How markets work",
+        why: "Prices, jobs and the news all follow a few economic ideas. Knowing them helps you make better choices.",
+        lessons: [
+          {
+            id: "economics-scarcity",
+            title: "Scarcity and choice",
+            minutes: 7,
+            learn: [
+              "Resources (time, money, land and workers) are limited, but wants are not. This is scarcity, the central problem of economics.",
+              "Every choice has an opportunity cost: the value of the next best thing you give up.",
+              "People, firms and governments respond to incentives: rewards and costs change what they do.",
+            ],
+            examples: ["An evening of gaming has an opportunity cost, perhaps two hours of revision.", "A tax on sugary drinks is an incentive to buy fewer of them."],
+            check: [
+              { q: "Opportunity cost is…", options: ["The price on the label", "The next best thing you give up", "A tax"], answer: 1, why: "It is what the choice really costs you." },
+              { q: "Why does economics exist as a subject?", options: ["Resources are limited but wants are not", "Money grows on trees", "Everything is free"], answer: 0, why: "Scarcity forces choices." },
+            ],
+            realWorld: "Every budget, business plan and government policy is a choice under scarcity.",
+          },
+          {
+            id: "economics-supply",
+            title: "Supply and demand",
+            minutes: 9,
+            learn: [
+              "Demand: when a price rises, people usually buy less. Supply: when a price rises, sellers usually offer more.",
+              "The market price settles where the amount people want to buy equals the amount sellers offer. This is the equilibrium.",
+              "If demand rises (umbrellas in the monsoon), the price tends to rise; if supply falls (a poor harvest), the price also tends to rise.",
+            ],
+            examples: ["Onion prices jump after heavy rain damages crops: supply falls.", "Flight prices rise in holiday seasons: demand rises."],
+            check: [
+              { q: "A poor tomato harvest usually makes tomato prices…", options: ["Fall", "Rise", "Stay exactly the same"], answer: 1, why: "Less supply for the same demand." },
+              { q: "At the equilibrium price…", options: ["Buyers want exactly what sellers offer", "Nobody buys anything", "Sellers give goods away"], answer: 0, why: "Quantity demanded equals quantity supplied." },
+              { q: "When a price rises, the quantity people demand usually…", options: ["Rises", "Falls", "Doubles"], answer: 1, why: "The law of demand." },
+            ],
+            realWorld: "Petrol, vegetables, concert tickets and rents all move with supply and demand.",
+          },
+          {
+            id: "economics-gdp",
+            title: "GDP, growth and inflation",
+            minutes: 8,
+            learn: [
+              "Gross domestic product (GDP) is the total value of the goods and services a country produces in a year. Growth is the rise in real GDP.",
+              "GDP per person (GDP divided by the population) gives a rough idea of average income, but not of how fairly it is shared.",
+              "Inflation is a general rise in prices. Central banks adjust interest rates to keep it near a target; the Reserve Bank of India aims for 4%, within a band of 2% to 6%.",
+            ],
+            examples: ["If real GDP rises from 100 to 107 units, the economy grew by 7%.", "Higher interest rates make loans dearer, which cools spending and inflation."],
+            check: [
+              { q: "GDP measures…", options: ["The total value of goods and services produced", "Only exports", "Government debt"], answer: 0, why: "It adds up a year's production." },
+              { q: "GDP per person is GDP divided by…", options: ["The number of businesses", "The population", "The inflation rate"], answer: 1, why: "It spreads the total across everyone." },
+              { q: "Who usually changes interest rates to control inflation?", options: ["The central bank", "Supermarkets", "Schools"], answer: 0, why: "In India, the Reserve Bank of India." },
+            ],
+            realWorld: "News about growth, jobs, prices and interest rates is all about these numbers.",
+          },
+        ],
+        project: {
+          title: "Track five prices",
+          brief: "Pick five everyday items (rice, milk, petrol, a bus ticket, a phone recharge). Record their prices now and find their prices from a year ago.",
+          makes: "A table with each item's percentage change and your explanation of why.",
+          rubric: ["Five real items with sources", "Percentage changes are correct", "A supply or demand reason for each", "A short conclusion about inflation"],
+        },
+      },
+    ],
+    next: ["Money and banks", "Trade and globalisation", "Taxes and public spending"],
+  },
+  {
+    id: "geography",
+    name: "Geography",
+    icon: "🧭",
+    tagline: "Our planet's places, people and patterns.",
+    colour: ["#2f9edb", "#155f8a"],
+    feeds: ["wikipedia"],
+    units: [
+      {
+        id: "geography-1",
+        title: "Reading the Earth",
+        why: "Maps, weather and population shape where we live, what we eat and how we travel.",
+        lessons: [
+          {
+            id: "geography-maps",
+            title: "Maps, latitude and longitude",
+            minutes: 8,
+            learn: [
+              "Every place has an address on the globe: latitude (north or south of the Equator, 0° to 90°) and longitude (east or west of the Prime Meridian at Greenwich, 0° to 180°).",
+              "The Earth turns 360° in 24 hours, so every 15° of longitude is about one hour of time. India uses one time zone, UTC+5:30.",
+              "A map's scale, legend and north arrow tell you how far, what and which way.",
+            ],
+            examples: ["New Delhi is at about 28.6° N, 77.2° E.", "When it is noon UTC, it is 5:30 pm in India."],
+            check: [
+              { q: "Latitude measures how far a place is…", options: ["North or south of the Equator", "East or west of Greenwich", "Above sea level"], answer: 0, why: "Longitude measures east and west." },
+              { q: "About how many degrees of longitude make one hour of time?", options: ["1°", "15°", "90°"], answer: 1, why: "360° ÷ 24 hours = 15° per hour." },
+              { q: "India's standard time is…", options: ["UTC+5:30", "UTC−5:30", "UTC+8"], answer: 0, why: "Indian Standard Time is five and a half hours ahead of UTC." },
+            ],
+            realWorld: "GPS, flight paths, weather maps and delivery apps all use latitude and longitude.",
+          },
+          {
+            id: "geography-climate",
+            title: "Weather, climate and the monsoon",
+            minutes: 8,
+            learn: [
+              "Weather is the day-to-day state of the air; climate is the average pattern over about 30 years.",
+              "Land heats up and cools down faster than the sea. In summer, hot land over South Asia draws in moist air from the Indian Ocean: the south-west monsoon, usually from June to September.",
+              "Height, distance from the sea, mountains and latitude all shape a place's climate.",
+            ],
+            examples: ["The monsoon usually reaches Kerala around the start of June.", "Places high in the Himalayas are cold even though they are not far from the tropics."],
+            check: [
+              { q: "Climate is…", options: ["Today's weather", "The average pattern over decades", "A single storm"], answer: 1, why: "About 30 years of weather, averaged." },
+              { q: "Why does the south-west monsoon happen?", options: ["Land heats faster than the sea and draws in moist ocean air", "The Moon pulls the clouds", "Mountains make rain from nothing"], answer: 0, why: "The land-sea temperature difference drives the winds." },
+              { q: "Which usually makes a place colder?", options: ["Greater height above sea level", "Being near the Equator", "Being on a warm coast"], answer: 0, why: "Air gets colder with height." },
+            ],
+            realWorld: "Farmers, airlines, cities and insurers all plan around climate.",
+          },
+          {
+            id: "geography-people",
+            title: "Population and cities",
+            minutes: 8,
+            learn: [
+              "The world's population passed 8 billion in 2022, and by UN estimates India became the most populous country in 2023.",
+              "More than half of the world's people now live in towns and cities, and the share keeps rising. This is urbanisation.",
+              "People move for work, study, safety or family: the push and pull factors of migration.",
+            ],
+            examples: ["A shortage of jobs in a village is a push factor; a city's colleges and jobs are pull factors.", "Megacities, with over 10 million people, include Tokyo, Delhi and Shanghai."],
+            check: [
+              { q: "Urbanisation means…", options: ["More people living in towns and cities", "Fewer roads", "Only farming"], answer: 0, why: "The share of people in urban areas grows." },
+              { q: "A city's jobs attracting people are a…", options: ["Push factor", "Pull factor", "Climate factor"], answer: 1, why: "They pull people towards the city." },
+              { q: "About how many people live on Earth?", options: ["About 800 million", "About 8 billion", "About 80 billion"], answer: 1, why: "It passed 8 billion in 2022." },
+            ],
+            realWorld: "City planners use population data to plan schools, transport and hospitals.",
+          },
+        ],
+        project: {
+          title: "Map your neighbourhood",
+          brief: "Draw a map of the area around your home or school with a scale, a legend and a north arrow, and mark five important places with their latitude and longitude from a map app.",
+          makes: "A hand-drawn or digital map with five labelled places.",
+          rubric: ["Scale, legend and north arrow", "Five places marked", "Coordinates are correct", "Neat and readable"],
+        },
+      },
+    ],
+    next: ["Rivers and landforms", "Natural resources", "Disasters and how we prepare"],
+  },
+  {
+    id: "art",
+    name: "Art and design",
+    icon: "🎨",
+    tagline: "See, draw and design like a creator.",
+    colour: ["#ff6fa3", "#9b2d63"],
+    feeds: ["wikipedia"],
+    units: [
+      {
+        id: "art-1",
+        title: "The designer's eye",
+        why: "Posters, apps, rooms and videos look good for reasons you can learn and use.",
+        lessons: [
+          {
+            id: "art-colour",
+            title: "Colour that works",
+            minutes: 7,
+            learn: [
+              "The colour wheel puts related colours side by side. Complementary colours sit opposite each other (blue and orange) and make each other stand out.",
+              "Warm colours (red, orange, yellow) feel energetic and come forward; cool colours (blue, green, violet) feel calm and recede.",
+              "Most good designs use one main colour, one or two supporting colours and one accent, used sparingly.",
+            ],
+            examples: ["Sports brands often use bold complementary pairs for energy.", "A calm study app might use cool blues, with one warm accent for its buttons."],
+            check: [
+              { q: "Complementary colours sit…", options: ["Next to each other", "Opposite each other on the wheel", "Only in black and white"], answer: 1, why: "Opposites make each other look stronger." },
+              { q: "Which colours usually feel calm?", options: ["Cool colours", "Warm colours", "Neon colours"], answer: 0, why: "Blues and greens feel restful." },
+            ],
+            realWorld: "Brands, films, apps and interiors all choose their palettes on purpose.",
+          },
+          {
+            id: "art-composition",
+            title: "Composition and layout",
+            minutes: 8,
+            learn: [
+              "The rule of thirds: divide a frame into a 3 × 3 grid and place key things on the lines or where they cross.",
+              "Leave space (white space) around important things so they can breathe; crowded layouts are hard to read.",
+              "Make a clear order: one thing is biggest or brightest (the focal point), then the next, then the details.",
+            ],
+            examples: ["Photographers put the horizon on a third line, not in the middle.", "On a poster the title is the largest text; the date and place come next."],
+            check: [
+              { q: "In the rule of thirds, key things go…", options: ["On the grid lines or where they cross", "Always in the exact centre", "Only in the corners"], answer: 0, why: "Off-centre placement feels more alive." },
+              { q: "Why leave white space?", options: ["So important things stand out and are easy to read", "Only to save ink", "It is a mistake"], answer: 0, why: "Space directs the eye." },
+            ],
+            realWorld: "Every website, magazine cover and film frame uses these rules.",
+          },
+          {
+            id: "art-drawing",
+            title: "Drawing what you see",
+            minutes: 8,
+            learn: [
+              "Start with simple shapes (circles, boxes, cylinders) and build the object on them.",
+              "Perspective: parallel lines going away from you seem to meet at a vanishing point on the horizon line.",
+              "Shading shows form: decide where the light comes from, then darken the sides that face away from it.",
+            ],
+            examples: ["A cup is a cylinder with an ellipse on top.", "In one-point perspective, railway tracks meet at a single point on the horizon."],
+            check: [
+              { q: "In one-point perspective, lines going away from you meet at…", options: ["The vanishing point", "The edge of the paper", "The light source"], answer: 0, why: "That point sits on the horizon line." },
+              { q: "Which side of an object should be darker?", options: ["The side facing away from the light", "The side facing the light", "Every side equally"], answer: 0, why: "Shadow falls away from the light." },
+            ],
+            realWorld: "Architects, game artists, animators and product designers all sketch this way.",
+          },
+        ],
+        project: {
+          title: "Design a poster",
+          brief: "Design a poster for a real event at your school or in your area, using a planned colour palette, the rule of thirds and a clear order of information.",
+          makes: "A finished poster, on paper or on screen, with a note on your colour and layout choices.",
+          rubric: ["A planned palette with one accent", "A clear focal point", "A readable order of information", "White space used well"],
+        },
+      },
+    ],
+    next: ["Typography", "Photography basics", "Digital illustration"],
   },
 ];
