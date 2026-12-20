@@ -1,0 +1,72 @@
+# Wisdawn asset register
+
+Every image, map and model used by the worlds behind Wisdawn, where it came from, its licence and what credit it needs.
+Nothing here is hot-linked: every file is in this repository and served from `public/`.
+
+Last updated: 20 December 2026.
+
+## How the world plates are made
+
+The world backgrounds (classroom, library, laboratory, studio, home, forest, ocean, business district, Earth, space) are
+**3D renders made for Wisdawn**. Each is a Blender scene built in code (`scripts/worlds/<world>.py`), rendered with
+Cycles (path tracing, physical sky, volumetric light, OIDN denoiser, AgX colour), then published by
+`scripts/worlds/publish.mjs` as AVIF and WebP at 1024, 1600 and 2048 px wide into `public/worlds/<world>/`.
+
+Because they are rendered from our own scenes, Wisdawn owns them outright. They contain no copyrighted game, film or
+brand material. To change a world, edit its script and render again:
+
+```
+python scripts/worlds/classroom.py --variant day --samples 32 --w 2048 --h 1152 --out renders
+node scripts/worlds/publish.mjs renders classroom-day
+```
+
+(`python` is Blender 4.5 installed as the `bpy` module.)
+
+## Third-party sources
+
+| File (worlds-src/) | What it is | Source | Licence and credit | Used in |
+|---|---|---|---|---|
+| `nasa-tycho-star-map.jpg` | All-sky star map | NASA 3D Resources, github.com/nasa/NASA-3D-Resources ("Tycho Star Map") | NASA media: free to use, no copyright, credit NASA; may not imply NASA endorsement or use NASA logos | Space and Earth plates (sky) |
+| `nasa-moon.jpg` | Full-Moon photograph | NASA 3D Resources ("Moon") | As above | Space plate (Moon) |
+| `nasa-iss.glb` | International Space Station model | NASA 3D Resources ("International Space Station") | As above | Space plate |
+| `nasa-mars.jpg`, `nasa-jupiter.jpg`, `nasa-saturn.jpg`, `nasa-neptune.jpg` | Planet surface maps | NASA 3D Resources ("Mars", "Jupiter", "Saturn", "Neptune") | As above | 3D Solar System (`public/worlds/space/maps/`) |
+| `nasa-blue-marble.jpg` | Earth, day | NASA Visible Earth "Blue Marble", as copied in the MIT-licensed `vasturiano/three-globe` examples | NASA imagery, credit NASA. The three-globe repo does not state the original file, so the exact Blue Marble edition is unconfirmed | Space and Earth plates, classroom globe, 3D Solar System Earth |
+| `nasa-earth-night.jpg` | Earth at night (city lights) | NASA "Earth at Night" (Black Marble), via `vasturiano/three-globe` examples | As above, same caveat | Space and Earth plates |
+| `nasa-earth-water.png` | Ocean mask for sea glint | Derived from NASA land/ocean data, via `vasturiano/three-globe` examples | As above, same caveat | Space and Earth plates |
+
+Credit line shown in the app and docs: **"Earth, Moon, planet and star imagery: NASA."** Wisdawn does not use the NASA
+insignia, the NASA logotype or any wording that suggests NASA endorses Wisdawn.
+
+Files evaluated and **not** used (kept out of the repository): NASA Apollo Earth photo, NASA Hubble model, NASA Venus
+radar map (it shows the surface in false colour, while Venus seen from space is cloud; the 3D Solar System paints the
+cloud tops instead), a blurred Milky Way glow derived from the Tycho map.
+
+## Made for Wisdawn (original, owned by Wisdawn)
+
+| File (worlds-src/generated/) | What it is | Made with | Used in |
+|---|---|---|---|
+| `lesson-photosynthesis.svg/.png` | Slide on the classroom screen | Drawn in SVG | Classroom |
+| `periodic-table.svg/.png` | Periodic table poster, all 118 elements | Generated in code from element data | Laboratory |
+| `lab-chart.svg/.png` | Experiment chart on the lab whiteboard | SVG | Laboratory |
+| `studio-timeline.svg/.png` | Edit timeline on the studio monitor | SVG | Studio |
+| `leaves-broadleaf.png`, `leaves-autumn.png`, `twigs-green.png`, `twigs-palm.png`, `pine-needles.png`, `fern-frond.png`, `palm-fronds.png`, `sea-fan.png` | Leaf, twig, frond and sea-fan cut-outs for tree and coral cards | Drawn in code (Pillow) | Forest, home, business, ocean, classroom (trees outside) |
+
+Fonts inside renders: the font built into Blender (free to use in renders) and DejaVu Sans Oblique on the classroom
+whiteboard (Bitstream Vera licence, free to embed).
+
+## Rendered plates (public/worlds/)
+
+Status of each plate is kept in `docs/audit/WISDAWN_VISUAL_IMPLEMENTATION.md`. Each plate is one file per width and
+format: `<plate>-1024|1600|2048.avif|webp`.
+
+## Missing assets, and why
+
+- **Poly Haven, ambientCG and Pexels files.** This build environment can only reach package registries and GitHub,
+  so their HDRIs, textures and photos could not be downloaded. The worlds use procedural materials and our own
+  renders instead. Adding Poly Haven HDRIs (CC0) and ambientCG materials (CC0) to the Blender scenes is the next
+  quality step; the scripts already load images from `worlds-src/`, so a downloaded file can be dropped in.
+- **Stock video.** No licensed video footage was available, so no world uses live video yet. Reels keep their own
+  videos.
+- **AI-generated images.** No image-generation tool was available.
+- **Language-city plates** (`public/worlds/language-cities/`). Not rendered this round; city courses still use the
+  existing illustrated places.

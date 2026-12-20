@@ -1,228 +1,243 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Ear, EarOff, Mic, Send, X } from "lucide-react";
-import { formatDate, formatTime, understand, WIS_HELP, type WisAction } from "@/lib/wis-intents";
+import { X } from "lucide-react";
 import { canSpeak, speak, stopSpeech } from "@/lib/speech";
-import { setAppLanguage, useAppLanguage } from "@/lib/i18n";
-import { APP_LANGUAGES } from "@/lib/languages";
-import { courses } from "@/lib/courses";
-import { learnHref, switchCourse } from "@/lib/active-course";
-import { useTheme } from "@/components/shell/preview";
-import { setAmbient } from "@/components/studio/ambient";
-import { startFocus, stopFocus } from "@/lib/focus";
-import { useLearner } from "@/lib/learner-store";
-import { audienceOf } from "@/lib/audience";
-import { cn } from "@/lib/cn";
+import { RecCtor, WAKE, WAKE_KEY, useWisBrain, type Rec } from "./brain";
+import { WisOrb, type OrbState } from "./orb";
 
-type Line = { who: "you" | "wis"; text: string; source?: { title: string; url: string } };
-type Rec = { start: () => void; stop: () => void; abort: () => void; continuous: boolean; interimResults: boolean; lang: string; onresult: ((e: RecEvent) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
-type RecEvent = { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> };
-const RecCtor = () => (typeof window === "undefined" ? null : ((window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => Rec }).webkitSpeechRecognition ?? null));
-const WAKE_KEY = "wisdawn-wis-wake";
-const WAKE = /\b(hey\s+)?(wis|wiz|whiz|wisdawn)\b/i;
-
-/** Open Wis from anywhere (menu, Control Center, a shortcut). */
+/** Call Wis from anywhere (a menu item, the Control Center, a shortcut). */
 export function openWis(prompt?: string) {
   window.dispatchEvent(new CustomEvent("wisdawn:wis-open", { detail: { prompt } }));
 }
+/** Turn "Hey Wis" on or off (the Wis page has the switch). */
+export function setWisWake(on: boolean) {
+  try {
+    localStorage.setItem(WAKE_KEY, on ? "on" : "off");
+  } catch {}
+  window.dispatchEvent(new CustomEvent("wisdawn:wis-wake", { detail: { on } }));
+}
 
 /**
- * Wis: Wisdawn's personal assistant. Invisible until called: say "Hey Wis" (when wake word is on), press Alt+W,
- * or pick Wis in the menu. A living orb rises, you talk or type, Wis acts (opens features, switches course,
- * changes the time of day, tells the time anywhere) or answers, then gets out of the way.
+ * Wis, the voice assistant: invisible until called with "Hey Wis" (when switched on), Alt+W or the menu. Then the
+ * whole screen dims and the living orb rises. It is voice only: Wis listens, acts or answers out loud, listens once
+ * more for a follow-up, and disappears. Typing and the conversation history live on the Wis page in the menu.
+ * A screen reader still hears every reply through a hidden live region.
  */
 export function Wis() {
-  const router = useRouter();
-  const s = useLearner();
-  const lang = useAppLanguage();
-  const { setTheme } = useTheme();
-  const voice = APP_LANGUAGES.find((l) => l.code === lang)?.voice ?? "en-GB";
+  const { run, voice, child, name } = useWisBrain();
   const [open, setOpen] = useState(false);
-  const [lines, setLines] = useState<Line[]>([]);
-  const [text, setText] = useState("");
-  const [state, setState] = useState<"idle" | "listening" | "thinking" | "speaking">("idle");
-  const [heard, setHeard] = useState("");
+  const [state, setState] = useState<OrbState>("idle");
   const [wake, setWake] = useState(false);
-  const [wakeNote, setWakeNote] = useState("");
+  const [problem, setProblem] = useState("");
+  const [spoken, setSpoken] = useState("");
+  const level = useRef(0);
   const rec = useRef<Rec | null>(null);
   const wakeRec = useRef<Rec | null>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const mic = useRef<{ stream: MediaStream; ctx: AudioContext; raf: number } | null>(null);
+  const timer = useRef(0);
   const opener = useRef<HTMLElement | null>(null);
-  const supported = Boolean(RecCtor());
-  const child = audienceOf(s?.profile) === "child";
+  const openRef = useRef(false);
+  const history = useRef<{ role: "user" | "assistant"; content: string }[]>([]);
 
-  const say = useCallback(
-    (reply: string, source?: Line["source"]) => {
-      setLines((l) => [...l.slice(-11), { who: "wis", text: reply, source }]);
-      if (canSpeak()) {
-        setState("speaking");
-        speak(reply.slice(0, 600), { accent: voice, rate: child ? 0.92 : 1, label: "Wis", onEnd: () => setState("idle") });
-        window.setTimeout(() => setState((x) => (x === "speaking" ? "idle" : x)), Math.min(30000, 1500 + reply.length * 70));
-      } else setState("idle");
+  const stopMic = useCallback(() => {
+    const m = mic.current;
+    mic.current = null;
+    if (!m) return;
+    cancelAnimationFrame(m.raf);
+    m.stream.getTracks().forEach((t) => t.stop());
+    void m.ctx.close();
+  }, []);
+  // Live microphone level, so the orb moves with your voice.
+  const startMic = useCallback(async () => {
+    if (mic.current || !navigator.mediaDevices?.getUserMedia) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      if (!openRef.current) return stream.getTracks().forEach((t) => t.stop());
+      const ctx = new AudioContext();
+      const an = ctx.createAnalyser();
+      an.fftSize = 512;
+      ctx.createMediaStreamSource(stream).connect(an);
+      const buf = new Uint8Array(an.fftSize);
+      const tick = () => {
+        an.getByteTimeDomainData(buf);
+        let sum = 0;
+        for (const v of buf) sum += ((v - 128) / 128) ** 2;
+        level.current = Math.min(1, Math.sqrt(sum / buf.length) * 5);
+        if (mic.current) mic.current.raf = requestAnimationFrame(tick);
+      };
+      mic.current = { stream, ctx, raf: requestAnimationFrame(tick) };
+    } catch {}
+  }, []);
+
+  const close = useCallback(() => {
+    openRef.current = false;
+    window.clearTimeout(timer.current);
+    rec.current?.abort();
+    rec.current = null;
+    stopSpeech();
+    stopMic();
+    setOpen(false);
+    setState("idle");
+    window.setTimeout(() => opener.current?.focus?.(), 0);
+  }, [stopMic]);
+
+  const chime = useCallback((up = true) => {
+    try {
+      const ctx = new AudioContext();
+      const now = ctx.currentTime;
+      [up ? 660 : 880, up ? 990 : 660].forEach((f, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0, now + i * 0.09);
+        g.gain.linearRampToValueAtTime(0.07, now + i * 0.09 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 0.35);
+        o.connect(g).connect(ctx.destination);
+        o.start(now + i * 0.09);
+        o.stop(now + i * 0.09 + 0.4);
+      });
+      window.setTimeout(() => void ctx.close(), 700);
+    } catch {}
+  }, []);
+
+  // Say something out loud with the orb pulsing to the words.
+  const sayAloud = useCallback(
+    (text: string, then: () => void) => {
+      setSpoken(text);
+      if (!canSpeak()) {
+        setProblem("This browser can't speak. You can read and type to Wis on the Wis page.");
+        return then();
+      }
+      setState("speaking");
+      let ended = false;
+      const end = () => {
+        if (ended) return;
+        ended = true;
+        level.current = 0;
+        then();
+      };
+      speak(text.slice(0, 700), {
+        accent: voice,
+        rate: child ? 0.92 : 1,
+        label: "Wis",
+        onBoundary: () => (level.current = 0.95),
+        onEnd: end,
+      });
+      window.setTimeout(end, Math.min(45000, 2500 + text.length * 75));
     },
     [voice, child],
   );
 
-  const close = useCallback(() => {
-    setOpen(false);
-    rec.current?.abort();
-    stopSpeech();
-    setState("idle");
-    window.setTimeout(() => opener.current?.focus?.(), 0);
-  }, []);
-
-  const ask = useCallback(
-    async (question: string, topic?: string) => {
+  const listenRef = useRef<(followUp: boolean) => void>(() => {});
+  const handle = useCallback(
+    async (said: string) => {
       setState("thinking");
-      try {
-        const r = await fetch("/api/assistant", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ messages: [{ role: "user", content: question }], name: "Wis", search: true, learner: { name: s?.profile?.name, ageGroup: s?.profile?.ageGroup, language: lang } }),
-        });
-        if (r.ok && r.body) {
-          const reader = r.body.getReader();
-          const dec = new TextDecoder();
-          let out = "";
-          for (;;) {
-            const { value, done } = await reader.read();
-            if (done) break;
-            out += dec.decode(value, { stream: true });
-          }
-          const [body, src] = out.split("\u001eSOURCES");
-          const clean = body.replace(/\u001eSEARCH/g, "").replace(/[*#`]/g, "").trim();
-          let source: Line["source"];
-          try {
-            const list = JSON.parse(src ?? "[]") as { url: string; title: string }[];
-            if (list[0]) source = { title: list[0].title, url: list[0].url };
-          } catch {}
-          if (clean) return say(clean, source);
-        }
-      } catch {}
-      // No AI switched on: a short encyclopedia summary, with its source.
-      const q = (topic ?? question).replace(/[?.!]+$/, "").trim();
-      const wikiLang = ["en", "hi", "ml", "ta", "te", "bn", "mr", "gu", "kn", "pa", "ur", "ar", "es", "fr", "de", "pt", "zh", "ja", "ko", "ru", "tr", "id", "vi", "th", "fa", "sw", "it", "nl", "pl", "uk", "ms"].includes(lang) ? lang : "en";
-      try {
-        const r = await fetch(`https://${wikiLang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(q)}`);
-        if (r.ok) {
-          const j = (await r.json()) as { extract?: string; title?: string; content_urls?: { desktop?: { page?: string } }; type?: string };
-          if (j.extract && j.type !== "disambiguation") {
-            const short = j.extract.split(/(?<=[.!?।])\s+/).slice(0, 3).join(" ");
-            return say(short, { title: `Wikipedia: ${j.title}`, url: j.content_urls?.desktop?.page ?? `https://${wikiLang}.wikipedia.org` });
-          }
-        }
-      } catch {}
-      say("I can't answer that one yet. Questions like this need Wisdawn AI, which the owner switches on. I can still open features, switch courses, change the time of day and tell you the time anywhere.");
+      history.current.push({ role: "user", content: said });
+      const reply = await run(said, history.current);
+      if (!openRef.current) return;
+      history.current.push({ role: "assistant", content: reply.text });
+      history.current = history.current.slice(-12);
+      sayAloud(reply.text, () => {
+        if (!openRef.current) return;
+        if (reply.done) timer.current = window.setTimeout(close, 450);
+        else listenRef.current(true);
+      });
     },
-    [lang, s?.profile?.name, s?.profile?.ageGroup, say],
+    [run, sayAloud, close],
   );
 
-  const act = useCallback(
-    (raw: string) => {
-      const q = raw.trim();
-      if (!q) return;
-      setLines((l) => [...l.slice(-11), { who: "you", text: q }]);
-      const a: WisAction = understand(q);
-      const now = new Date();
-      const locale = APP_LANGUAGES.find((l) => l.code === lang)?.voice ?? "en-GB";
-      switch (a.kind) {
-        case "time":
-          return say(a.zone ? `It's ${formatTime(now, a.zone, locale)} in ${a.city ? a.city.replace(/\b\w/g, (c) => c.toUpperCase()) : "that city"}.` : `It's ${formatTime(now, undefined, locale)}.`);
-        case "date":
-          return say(`Today is ${formatDate(now, locale)}.`);
-        case "go":
-          router.push(a.href);
-          say(`Opening ${a.label}.`);
-          return void window.setTimeout(close, 1400);
-        case "phase":
-          setTheme(a.to);
-          say(a.to === "auto" ? "Following the real time of day again." : a.to === "dark" || a.to === "light" ? `${a.to === "dark" ? "Dark" : "Light"} look on.` : `Here comes the ${a.to}.`);
-          return void window.setTimeout(close, 1800);
-        case "course": {
-          const c = courses.find((x) => x.id === a.id);
-          if (c) switchCourse(c.id, learnHref(c));
-          say(`Switching to ${a.name}.`);
-          return void window.setTimeout(close, 1200);
-        }
-        case "language":
-          setAppLanguage(a.code);
-          return say(`Wisdawn is now in ${a.name}.`);
-        case "music":
-          setAmbient({ on: a.on });
-          return say(a.on ? "Playing calm music." : "Music off.");
-        case "focus":
-          startFocus(a.minutes);
-          say(`Focus timer: ${a.minutes} minutes. You'll see it on the Dynamic Island.`);
-          return void window.setTimeout(close, 1600);
-        case "stop-focus":
-          stopFocus();
-          return say("Focus timer stopped.");
-        case "help":
-          return say(WIS_HELP);
-        case "bye":
-          say(child ? "See you soon!" : "Okay.");
-          return void window.setTimeout(close, 700);
-        case "ask":
-          return void ask(a.question, a.topic);
+  const listen = useCallback(
+    (followUp: boolean) => {
+      const C = RecCtor();
+      if (!C) {
+        setProblem("Voice isn't available in this browser. You can type to Wis on the Wis page.");
+        sayAloud("Voice isn't available in this browser. You can type to me on the Wis page.", () => undefined);
+        return;
       }
+      wakeRec.current?.abort();
+      stopSpeech();
+      rec.current?.abort();
+      const r = new C();
+      r.lang = voice;
+      r.continuous = false;
+      r.interimResults = true;
+      let final = "";
+      let heardAny = false;
+      r.onresult = (e) => {
+        heardAny = true;
+        window.clearTimeout(timer.current);
+        for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) final += e.results[i][0].transcript;
+      };
+      let failed = false;
+      r.onerror = (e) => {
+        // Say what went wrong and stay open, so the person isn't left wondering why Wis vanished.
+        const why =
+          e.error === "not-allowed" || e.error === "service-not-allowed"
+            ? "Wis needs the microphone. Allow it for this site in your browser, or type to Wis on the Wis page."
+            : e.error === "network"
+              ? "Wis couldn't reach the speech service, so it can't hear you right now. Check your connection, or type to Wis on the Wis page."
+              : e.error === "audio-capture"
+                ? "No microphone was found. Plug one in, or type to Wis on the Wis page."
+                : "";
+        if (!why) return;
+        failed = true;
+        setProblem(why);
+        setState("idle");
+      };
+      r.onend = () => {
+        rec.current = null;
+        if (!openRef.current || failed) return;
+        if (final.trim()) return void handle(final.trim());
+        setState("idle");
+        // Nothing said: step away quietly (a follow-up that never came) or after a short wait.
+        if (!heardAny) timer.current = window.setTimeout(close, followUp ? 300 : 1800);
+      };
+      rec.current = r;
+      setState("listening");
+      void startMic();
+      try {
+        r.start();
+      } catch {
+        setState("idle");
+      }
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => !heardAny && r.stop(), followUp ? 6000 : 8000);
     },
-    [ask, child, close, lang, router, say, setTheme],
+    [voice, handle, startMic, close, sayAloud],
   );
-
-  const listen = useCallback(() => {
-    const C = RecCtor();
-    if (!C) return say("Voice isn't available in this browser. You can type to me instead.");
-    wakeRec.current?.abort();
-    stopSpeech();
-    const r = new C();
-    r.lang = voice;
-    r.continuous = false;
-    r.interimResults = true;
-    let final = "";
-    r.onresult = (e) => {
-      let interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const res = e.results[i];
-        if (res.isFinal) final += res[0].transcript;
-        else interim += res[0].transcript;
-      }
-      setHeard((final + interim).trim());
-    };
-    r.onerror = (e) => {
-      if (e.error === "not-allowed") say("I need your permission to use the microphone. You can allow it in your browser's site settings.");
-      setState("idle");
-    };
-    r.onend = () => {
-      setHeard("");
-      if (final.trim()) act(final);
-      else setState((x) => (x === "listening" ? "idle" : x));
-    };
-    rec.current = r;
-    setState("listening");
-    try {
-      r.start();
-    } catch {
-      setState("idle");
-    }
-  }, [act, say, voice]);
-
-  // Open from anywhere: menu items, the Control Center, Alt+W.
   useEffect(() => {
-    const onOpen = (e: Event) => {
+    listenRef.current = listen;
+  }, [listen]);
+
+  const begin = useCallback(
+    (prompt?: string) => {
       opener.current = document.activeElement as HTMLElement | null;
+      openRef.current = true;
+      history.current = [];
+      setProblem("");
+      setSpoken("");
       setOpen(true);
-      const p = (e as CustomEvent<{ prompt?: string }>).detail?.prompt;
-      if (p) window.setTimeout(() => act(p), 250);
-    };
+      chime(true);
+      if (prompt && prompt.length > 1) window.setTimeout(() => void handle(prompt), 300);
+      else window.setTimeout(() => listenRef.current(false), 380);
+    },
+    [chime, handle],
+  );
+
+  // Called from anywhere, or with Alt+W.
+  useEffect(() => {
+    const onOpen = (e: Event) => begin((e as CustomEvent<{ prompt?: string }>).detail?.prompt);
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey && (e.key === "w" || e.key === "W" || e.code === "KeyW")) {
         e.preventDefault();
-        opener.current = document.activeElement as HTMLElement | null;
-        setOpen((o) => !o);
+        if (openRef.current) close();
+        else begin();
       }
+      if (e.key === "Escape" && openRef.current) close();
     };
     window.addEventListener("wisdawn:wis-open", onOpen);
     window.addEventListener("keydown", onKey);
@@ -230,26 +245,22 @@ export function Wis() {
       window.removeEventListener("wisdawn:wis-open", onOpen);
       window.removeEventListener("keydown", onKey);
     };
-  }, [act]);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
-    window.addEventListener("keydown", onKey);
-    if (!lines.length) {
-      const hour = new Date().getHours();
-      const hi = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-      window.setTimeout(() => setLines([{ who: "wis", text: `${hi}${s?.profile?.name ? `, ${s.profile.name.split(" ")[0]}` : ""}. What can I do for you?` }]), 0);
-    }
-    window.setTimeout(() => input.current?.focus(), 60);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, close, lines.length, s?.profile?.name]);
+  }, [begin, close]);
 
-  // "Hey Wis": an opt-in background listener (shown by a small dot), restarted when the browser stops it.
+  // "Hey Wis": an opt-in background listener, restarted when the browser stops it.
   useEffect(() => {
-    try {
-      const on = localStorage.getItem(WAKE_KEY) === "on";
-      if (on) window.setTimeout(() => setWake(true), 0);
-    } catch {}
+    const read = () => {
+      try {
+        setWake(localStorage.getItem(WAKE_KEY) === "on");
+      } catch {}
+    };
+    const t = window.setTimeout(read, 0);
+    const onWake = (e: Event) => setWake(Boolean((e as CustomEvent<{ on: boolean }>).detail?.on));
+    window.addEventListener("wisdawn:wis-wake", onWake);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("wisdawn:wis-wake", onWake);
+    };
   }, []);
   useEffect(() => {
     if (!wake || open) {
@@ -260,7 +271,7 @@ export function Wis() {
     const C = RecCtor();
     if (!C) return;
     let stopped = false;
-    const run = () => {
+    const runWake = () => {
       if (stopped || document.hidden) return;
       const r = new C();
       r.lang = voice;
@@ -271,31 +282,29 @@ export function Wis() {
           const said = e.results[i][0].transcript;
           const m = WAKE.exec(said);
           if (m) {
-            const rest = said.slice((m.index ?? 0) + m[0].length).trim();
-            opener.current = document.activeElement as HTMLElement | null;
-            setOpen(true);
-            if (rest.length > 2) window.setTimeout(() => act(rest), 250);
-            else window.setTimeout(() => listen(), 450);
+            stopped = true;
+            r.abort();
+            begin(said.slice((m.index ?? 0) + m[0].length).trim());
+            return;
           }
         }
       };
       r.onerror = (e) => {
         if (e.error === "not-allowed" || e.error === "service-not-allowed") {
           stopped = true;
-          setWake(false);
-          setWakeNote("The microphone is blocked for Wisdawn, so 'Hey Wis' is off.");
+          setWisWake(false);
         }
       };
       r.onend = () => {
-        if (!stopped) window.setTimeout(run, 400);
+        if (!stopped) window.setTimeout(runWake, 400);
       };
       wakeRec.current = r;
       try {
         r.start();
       } catch {}
     };
-    run();
-    const vis = () => !document.hidden && !wakeRec.current && run();
+    runWake();
+    const vis = () => !document.hidden && !wakeRec.current && runWake();
     document.addEventListener("visibilitychange", vis);
     return () => {
       stopped = true;
@@ -303,178 +312,65 @@ export function Wis() {
       wakeRec.current = null;
       document.removeEventListener("visibilitychange", vis);
     };
-  }, [wake, open, voice, act, listen]);
-  const toggleWake = () => {
-    const next = !wake;
-    setWake(next);
-    setWakeNote(next ? "Listening for \"Hey Wis\". Your browser turns speech into text; Chrome does this on Google's servers." : "");
-    try {
-      localStorage.setItem(WAKE_KEY, next ? "on" : "off");
-    } catch {}
-  };
+  }, [wake, open, voice, begin]);
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    act(text);
-    setText("");
+  const tapOrb = () => {
+    window.clearTimeout(timer.current);
+    if (state === "listening") rec.current?.stop();
+    else {
+      stopSpeech();
+      listen(false);
+    }
   };
 
   return (
     <>
       {wake && !open ? (
-        <button type="button" onClick={() => setOpen(true)} title="Wis is listening for &quot;Hey Wis&quot;. Click to open." aria-label="Wis is listening for Hey Wis. Open Wis" className="fixed bottom-[calc(86px+env(safe-area-inset-bottom))] left-3 z-[60] size-3 rounded-full bg-[radial-gradient(circle,#b9a6ff,#6d4dff)] shadow-[0_0_10px_3px_rgba(140,110,255,0.6)] lg:bottom-4" />
+        <button type="button" onClick={() => begin()} title="Wis is listening for “Hey Wis”" aria-label="Wis is listening for Hey Wis. Call Wis" className="fixed bottom-[calc(86px+env(safe-area-inset-bottom))] left-3 z-[60] size-3 rounded-full bg-[radial-gradient(circle,#b9a6ff,#6d4dff)] shadow-[0_0_10px_3px_rgba(140,110,255,0.6)] lg:bottom-4" />
       ) : null}
       <AnimatePresence>
         {open ? (
-          <motion.div key="wis" className="fixed inset-0 z-[90] flex flex-col items-center justify-end p-3 pb-[calc(12px+env(safe-area-inset-bottom))]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <button type="button" aria-label="Close Wis" onClick={close} className="absolute inset-0 bg-[radial-gradient(80%_60%_at_50%_100%,rgba(30,10,80,0.55),rgba(5,5,20,0.25))] backdrop-blur-[2px]" />
-            <motion.div initial={{ y: 60, scale: 0.6, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: 40, scale: 0.7, opacity: 0 }} transition={{ type: "spring", stiffness: 260, damping: 24 }} className="relative mb-3">
-              <Orb state={state} />
-            </motion.div>
-            <motion.section
-              role="dialog"
-              aria-label="Wis, your assistant"
-              initial={{ y: 30, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 30, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 300, damping: 30, delay: 0.04 }}
-              className="relative w-full max-w-[600px] rounded-[30px] border border-white/12 bg-[#0d0a24]/82 p-4 text-white shadow-[0_30px_80px_-20px_rgba(60,30,180,0.6)] backdrop-blur-2xl"
+          <motion.div
+            key="wis"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Wis is listening"
+            className="fixed inset-0 z-[95] grid place-items-center"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.35 }}
+          >
+            <button type="button" aria-label="Close Wis" onClick={close} className="absolute inset-0 cursor-default bg-[radial-gradient(60%_55%_at_50%_52%,rgba(40,18,110,0.55),rgba(3,3,14,0.86))] backdrop-blur-xl" />
+            <motion.button
+              type="button"
+              onClick={tapOrb}
+              aria-label={state === "listening" ? "Wis is listening. Tap to finish" : state === "speaking" ? "Wis is speaking. Tap to talk" : state === "thinking" ? "Wis is thinking" : "Tap to talk to Wis"}
+              initial={{ scale: 0.2, opacity: 0, filter: "blur(18px)" }}
+              animate={{ scale: 1, opacity: 1, filter: "blur(0px)" }}
+              exit={{ scale: 0.4, opacity: 0, filter: "blur(14px)" }}
+              transition={{ type: "spring", stiffness: 170, damping: 18 }}
+              className="relative rounded-full outline-none focus-visible:ring-4 focus-visible:ring-white/40"
             >
-              <div className="mb-2 flex items-center gap-2">
-                <p className="font-display text-h3 font-[750] tracking-tight">Wis</p>
-                <span className="text-caption font-semibold text-white/55">{state === "listening" ? "Listening…" : state === "thinking" ? "Thinking…" : state === "speaking" ? "Speaking" : "Ask or tell me anything"}</span>
-                <button
-                  type="button"
-                  onClick={toggleWake}
-                  disabled={!supported}
-                  aria-pressed={wake}
-                  title={supported ? "Say “Hey Wis” to call me" : "Voice isn't available in this browser"}
-                  className={cn("ml-auto inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-caption font-bold disabled:opacity-40", wake ? "bg-white text-[#2a1a6e]" : "bg-white/10")}
-                >
-                  {wake ? <Ear className="size-4" aria-hidden /> : <EarOff className="size-4" aria-hidden />} Hey Wis
-                </button>
-                <button type="button" aria-label="Close" onClick={close} className="grid size-9 place-items-center rounded-full bg-white/10">
-                  <X className="size-4" aria-hidden />
-                </button>
+              <WisOrb state={state} level={level} size={320} />
+            </motion.button>
+            <button type="button" aria-label="Close Wis" onClick={close} className="absolute right-[max(16px,env(safe-area-inset-right))] top-[max(16px,env(safe-area-inset-top))] grid size-11 place-items-center rounded-full bg-white/10 text-white/80 backdrop-blur hover:bg-white/20">
+              <X className="size-5" aria-hidden />
+            </button>
+            {problem ? (
+              <div className="absolute inset-x-4 bottom-[max(28px,env(safe-area-inset-bottom))] mx-auto grid max-w-md gap-2 rounded-3xl bg-white/10 p-4 text-center text-white backdrop-blur">
+                <p className="text-small font-semibold">{problem}</p>
+                <Link href="/wis" onClick={close} className="justify-self-center rounded-full bg-white px-4 py-2 text-small font-bold text-[#1d1146]">
+                  Open the Wis page
+                </Link>
               </div>
-              {wakeNote ? <p className="mb-2 rounded-xl bg-white/8 px-3 py-2 text-caption text-white/75">{wakeNote}</p> : null}
-              <div className="grid max-h-[36vh] gap-2 overflow-y-auto pr-1" aria-live="polite">
-                {lines.map((l, i) => (
-                  <div key={i} className={cn("max-w-[88%] rounded-2xl px-3.5 py-2.5 text-small leading-relaxed", l.who === "you" ? "ml-auto bg-[linear-gradient(135deg,#7b5cff,#4a35d8)]" : "bg-white/8")}>
-                    {l.text}
-                    {l.source ? (
-                      <a href={l.source.url} target="_blank" rel="noreferrer" className="mt-1 block text-caption font-bold text-[#b9a6ff] underline">
-                        {l.source.title}
-                      </a>
-                    ) : null}
-                  </div>
-                ))}
-                {heard ? <div className="ml-auto max-w-[88%] rounded-2xl bg-white/12 px-3.5 py-2.5 text-small italic text-white/80">{heard}</div> : null}
-              </div>
-              {lines.length <= 1 ? (
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {["What time is it in Dubai?", "Turn into evening", "Go to reels", "Take me to the ocean", "What is a black hole?"].map((c) => (
-                    <button key={c} type="button" onClick={() => act(c)} className="h-8 rounded-full bg-white/10 px-3 text-caption font-bold hover:bg-white/16">
-                      {c}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-              <form onSubmit={submit} className="mt-3 flex items-center gap-2">
-                <input ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder="Type to Wis" aria-label="Message to Wis" className="h-12 min-w-0 flex-1 rounded-full border border-white/12 bg-white/8 px-4 font-semibold text-white outline-none placeholder:text-white/40 focus:border-white/40" />
-                <button type="button" onClick={listen} aria-label={state === "listening" ? "Listening" : "Talk to Wis"} disabled={!supported} className={cn("grid size-12 place-items-center rounded-full disabled:opacity-40", state === "listening" ? "bg-[#ff4d6d]" : "bg-white/12")}>
-                  <Mic className="size-5" aria-hidden />
-                </button>
-                <button aria-label="Send" className="grid size-12 place-items-center rounded-full bg-white text-[#2a1a6e]">
-                  <Send className="size-5" aria-hidden />
-                </button>
-              </form>
-              <p className="mt-2 text-center text-[11px] text-white/40">Alt + W opens Wis anywhere</p>
-            </motion.section>
+            ) : null}
+            <p className="sr-only" aria-live="polite">
+              {state === "listening" ? `Listening${name ? `, ${name.split(" ")[0]}` : ""}.` : state === "thinking" ? "Thinking." : spoken}
+            </p>
           </motion.div>
         ) : null}
       </AnimatePresence>
     </>
   );
-}
-
-/** The living orb: glowing plasma that breathes when idle, swells while listening and ripples while speaking. */
-function Orb({ state }: { state: "idle" | "listening" | "thinking" | "speaking" }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const st = useRef(state);
-  useEffect(() => {
-    st.current = state;
-  }, [state]);
-  useEffect(() => {
-    const c = ref.current;
-    if (!c) return;
-    const g = c.getContext("2d");
-    if (!g) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const S = 132;
-    c.width = S * dpr;
-    c.height = S * dpr;
-    g.scale(dpr, dpr);
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const blobs = [
-      { c: "rgba(123,92,255,0.9)", r: 34, sx: 0.9, sy: 1.3, p: 0 },
-      { c: "rgba(0,200,255,0.75)", r: 30, sx: 1.4, sy: 0.8, p: 2 },
-      { c: "rgba(255,90,170,0.7)", r: 28, sx: 1.1, sy: 1.6, p: 4 },
-      { c: "rgba(140,255,220,0.55)", r: 22, sx: 1.8, sy: 1.1, p: 1 },
-    ];
-    let raf = 0;
-    let level = 0;
-    const t0 = performance.now();
-    const draw = (now: number) => {
-      const t = (now - t0) / 1000;
-      const want = st.current === "listening" ? 0.75 + 0.25 * Math.sin(t * 9) : st.current === "speaking" ? 0.55 + 0.45 * Math.abs(Math.sin(t * 7.3) * Math.sin(t * 3.1)) : st.current === "thinking" ? 0.4 : 0.15;
-      level += (want - level) * 0.12;
-      g.clearRect(0, 0, S, S);
-      const cx = S / 2;
-      const cy = S / 2;
-      const R = 40 + level * 10;
-      const halo = g.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * 1.6);
-      halo.addColorStop(0, "rgba(120,90,255,0.35)");
-      halo.addColorStop(1, "rgba(120,90,255,0)");
-      g.fillStyle = halo;
-      g.fillRect(0, 0, S, S);
-      g.save();
-      g.beginPath();
-      g.arc(cx, cy, R, 0, Math.PI * 2);
-      g.clip();
-      g.fillStyle = "#120a3a";
-      g.fillRect(0, 0, S, S);
-      g.globalCompositeOperation = "lighter";
-      const speed = st.current === "thinking" ? 2.2 : 1;
-      for (const b of blobs) {
-        const x = cx + Math.sin(t * 0.7 * b.sx * speed + b.p) * R * 0.45;
-        const y = cy + Math.cos(t * 0.6 * b.sy * speed + b.p) * R * 0.45;
-        const rr = b.r * (1 + level * 0.35);
-        const gr = g.createRadialGradient(x, y, 0, x, y, rr);
-        gr.addColorStop(0, b.c);
-        gr.addColorStop(1, "rgba(0,0,0,0)");
-        g.fillStyle = gr;
-        g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
-      }
-      g.restore();
-      // glass rim and highlight
-      g.globalCompositeOperation = "source-over";
-      g.lineWidth = 1.5;
-      g.strokeStyle = "rgba(255,255,255,0.35)";
-      g.beginPath();
-      g.arc(cx, cy, R, 0, Math.PI * 2);
-      g.stroke();
-      const hl = g.createRadialGradient(cx - R * 0.35, cy - R * 0.45, 0, cx - R * 0.35, cy - R * 0.45, R * 0.6);
-      hl.addColorStop(0, "rgba(255,255,255,0.45)");
-      hl.addColorStop(1, "rgba(255,255,255,0)");
-      g.fillStyle = hl;
-      g.beginPath();
-      g.arc(cx, cy, R, 0, Math.PI * 2);
-      g.fill();
-      if (!reduced) raf = requestAnimationFrame(draw);
-    };
-    raf = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-  return <canvas ref={ref} style={{ width: 132, height: 132 }} aria-hidden />;
 }

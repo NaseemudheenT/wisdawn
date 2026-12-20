@@ -272,3 +272,18 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Automatic updates: `/api/version` and `UpdateNotice` (island notice and reload offer when a new version is live); `.github/dependabot.yml` and `.github/workflows/ci.yml` (check, unit tests, build).
 - Tests: Vitest unit tests in `tests/unit` (Wis, expression parser, board, orbits, reader notes: 22 tests).
 - Checked: `npm run check`, `npm test`, build, crawl of 384 pages (0 problems), axe WCAG 2 A/AA on board, space, ocean, Wis, courses, reader, live, reels and settings in light and dark (0 violations), browser tests of the board, a two-person live class (board permission, poll, notes, lock, attendance), the space world, the reader and the desert scenes.
+
+## 20 Dec 2026: visual realism overhaul (rendered worlds, light phases, Wis orb)
+
+- Rendered worlds: every section world is now a path-traced 3D render made for Wisdawn (Blender Cycles, physical sky, volumetric light, OIDN, AgX), built in code in `scripts/worlds/` and published as AVIF and WebP at 1024, 1600 and 2048 px by `scripts/worlds/publish.mjs` into `public/worlds/`. Worlds: home (lake, hills, mountains), classroom, library, laboratory, studio, space (Earth, Moon and the ISS from orbit with NASA maps and model), Earth from orbit, coral reef, forest and the business district, with day and night (and golden hour outdoors).
+- Environment engine (`lib/environments.ts`, `environment/environment-stage.tsx`): typed registry; plate per light phase with a 1.4 s cross-fade; tint per phase; pointer parallax and slow drift; dust, bubbles, leaves, fireflies, stars and a rare shooting star; pauses when hidden; quality and data saver choose sizes; nothing moves under Reduce motion; a plate that fails to load is hidden, never replaced silently. The plate is picked only in the browser, so the learner's clock decides and no wrong plate is downloaded first.
+- Light phases (`lib/light-phase.ts`): dawn, morning, afternoon, sunset, evening, night from the device clock; Settings › Appearance › "Light in the worlds" overrides without a reload. Also "World behind Wisdawn" (pin any world) and "Visual quality".
+- Removed and replaced: the cartoon CSS/SVG section scenes in `section-world.tsx` and their 43 `.sw-*` rules. Weather now only shows outdoors (it fogged rooms, space and the reef). The first paint of a world no longer waits for an entrance animation; switching worlds cross-fades without a full-screen blur.
+- Home world behind the start screen, sign-in and setup.
+- 3D Solar System: Earth, Mars, Jupiter, Saturn and Neptune wear NASA maps (`public/worlds/space/maps/`). 3D ocean: sea fans are branching cut-outs instead of solid cards, and the water has natural visibility.
+- Wis: a full-screen, voice-only orb (`wis/wis.tsx`, `wis/orb.tsx`, `wis/brain.ts`) opened by opt-in "Hey Wis", Alt + W or the Talk button; it listens, answers aloud, waits for a follow-up and steps away; when the microphone or speech service fails it says why and stays open. Chat is on the Wis AI page only (`wis/wis-home.tsx`), menu label "Wis AI".
+- Motion follows Reduce motion app-wide (`MotionConfig reducedMotion="user"`).
+- Docs: `docs/ASSET_REGISTER.md`, `docs/audit/WISDAWN_VISUAL_AUDIT.md`, `docs/audit/WISDAWN_VISUAL_IMPLEMENTATION.md`.
+- Tests: Playwright visual tests (`playwright.config.ts`, `tests/visual/environments.spec.ts`).
+- Not possible here: Poly Haven, ambientCG and Pexels downloads (network allowlist), stock or live video, image generation. Not done yet: language-city plates, hotspots on plates, separate depth layers.
+

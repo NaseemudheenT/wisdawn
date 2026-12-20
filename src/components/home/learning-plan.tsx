@@ -200,7 +200,7 @@ export function LearningPlan({ s, courseId }: { s: LearnerState; courseId?: stri
           <p className="text-caption font-bold uppercase tracking-wide text-fg-3">
             {plan.doneCount} of {plan.total} lessons done · how your foundation is built
           </p>
-          <ol className="mt-2 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+          <ol tabIndex={0} aria-label="Units of your foundation, scroll sideways for more" className="mt-2 flex gap-2 overflow-x-auto rounded-lg pb-1 scrollbar-none">
             {plan.units.map((u) => (
               <li
                 key={u.key}

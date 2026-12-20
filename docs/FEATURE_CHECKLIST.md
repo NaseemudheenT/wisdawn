@@ -310,3 +310,20 @@ Design and animation (25)
 - [~] Premium: the Royal page exists; taking payments needs the owner's payment provider account
 - [ ] TURN relay for live classes behind strict networks; more than 6 people needs a media server
 - [ ] English A2-C2, chess.com-style chess, guide characters
+
+## Visual realism (20 Dec 2026)
+
+- [x] Rendered 3D worlds for every section, AVIF and WebP at three sizes, with sources in the asset register
+- [x] Environment engine: light per phase, cross-fade, parallax, drift, ambient particles, quality, data saver, reduced motion, failed-image handling
+- [x] Six light phases from the device clock, with an override in Settings that applies without a reload
+- [x] World and visual-quality choices in Settings
+- [x] Weather only outdoors
+- [x] Home world behind start, sign-in and setup
+- [x] NASA planet maps in the 3D Solar System; sea-fan cut-outs in the 3D ocean
+- [x] Wis as a full-screen voice-only orb; chat on the Wis AI page
+- [x] Playwright visual tests at seven widths, day and night, no-WebGL fallback
+- [ ] Language-city plates (cities, Dubai, Arabian desert) as renders or photos
+- [ ] Poly Haven HDRIs and ambientCG materials in the renders (needs network access to those sites)
+- [ ] Clickable objects on the world plates; separate depth layers
+- [ ] Live video backgrounds (needs licensed footage)
+

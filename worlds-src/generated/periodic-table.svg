@@ -1,0 +1,357 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1100"><rect width="1800" height="1100" fill="#fbfaf6"/>
+<text x="900.0" y="95" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="56" fill="#1f2a37">Periodic Table of the Elements</text>
+<rect x="110" y="170" width="84" height="84" rx="6" fill="#9fd18b" stroke="#ffffff" stroke-width="2"/>
+<text x="118" y="192" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">1</text>
+<text x="152.0" y="232" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">H</text>
+<rect x="1606" y="170" width="84" height="84" rx="6" fill="#b9a3e3" stroke="#ffffff" stroke-width="2"/>
+<text x="1614" y="192" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">2</text>
+<text x="1648.0" y="232" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">He</text>
+<rect x="110" y="258" width="84" height="84" rx="6" fill="#f2a65a" stroke="#ffffff" stroke-width="2"/>
+<text x="118" y="280" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">3</text>
+<text x="152.0" y="320" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Li</text>
+<rect x="198" y="258" width="84" height="84" rx="6" fill="#f5d76e" stroke="#ffffff" stroke-width="2"/>
+<text x="206" y="280" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">4</text>
+<text x="240.0" y="320" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Be</text>
+<rect x="1166" y="258" width="84" height="84" rx="6" fill="#c9c48a" stroke="#ffffff" stroke-width="2"/>
+<text x="1174" y="280" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">5</text>
+<text x="1208.0" y="320" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">B</text>
+<rect x="1254" y="258" width="84" height="84" rx="6" fill="#9fd18b" stroke="#ffffff" stroke-width="2"/>
+<text x="1262" y="280" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">6</text>
+<text x="1296.0" y="320" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">C</text>
+<rect x="1342" y="258" width="84" height="84" rx="6" fill="#9fd18b" stroke="#ffffff" stroke-width="2"/>
+<text x="1350" y="280" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">7</text>
+<text x="1384.0" y="320" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">N</text>
+<rect x="1430" y="258" width="84" height="84" rx="6" fill="#9fd18b" stroke="#ffffff" stroke-width="2"/>
+<text x="1438" y="280" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">8</text>
+<text x="1472.0" y="320" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">O</text>
+<rect x="1518" y="258" width="84" height="84" rx="6" fill="#8fd3c8" stroke="#ffffff" stroke-width="2"/>
+<text x="1526" y="280" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">9</text>
+<text x="1560.0" y="320" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">F</text>
+<rect x="1606" y="258" width="84" height="84" rx="6" fill="#b9a3e3" stroke="#ffffff" stroke-width="2"/>
+<text x="1614" y="280" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">10</text>
+<text x="1648.0" y="320" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Ne</text>
+<rect x="110" y="346" width="84" height="84" rx="6" fill="#f2a65a" stroke="#ffffff" stroke-width="2"/>
+<text x="118" y="368" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">11</text>
+<text x="152.0" y="408" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Na</text>
+<rect x="198" y="346" width="84" height="84" rx="6" fill="#f5d76e" stroke="#ffffff" stroke-width="2"/>
+<text x="206" y="368" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">12</text>
+<text x="240.0" y="408" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Mg</text>
+<rect x="1166" y="346" width="84" height="84" rx="6" fill="#b8c4ce" stroke="#ffffff" stroke-width="2"/>
+<text x="1174" y="368" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">13</text>
+<text x="1208.0" y="408" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Al</text>
+<rect x="1254" y="346" width="84" height="84" rx="6" fill="#c9c48a" stroke="#ffffff" stroke-width="2"/>
+<text x="1262" y="368" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">14</text>
+<text x="1296.0" y="408" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Si</text>
+<rect x="1342" y="346" width="84" height="84" rx="6" fill="#9fd18b" stroke="#ffffff" stroke-width="2"/>
+<text x="1350" y="368" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">15</text>
+<text x="1384.0" y="408" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">P</text>
+<rect x="1430" y="346" width="84" height="84" rx="6" fill="#9fd18b" stroke="#ffffff" stroke-width="2"/>
+<text x="1438" y="368" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">16</text>
+<text x="1472.0" y="408" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">S</text>
+<rect x="1518" y="346" width="84" height="84" rx="6" fill="#8fd3c8" stroke="#ffffff" stroke-width="2"/>
+<text x="1526" y="368" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">17</text>
+<text x="1560.0" y="408" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Cl</text>
+<rect x="1606" y="346" width="84" height="84" rx="6" fill="#b9a3e3" stroke="#ffffff" stroke-width="2"/>
+<text x="1614" y="368" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">18</text>
+<text x="1648.0" y="408" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Ar</text>
+<rect x="110" y="434" width="84" height="84" rx="6" fill="#f2a65a" stroke="#ffffff" stroke-width="2"/>
+<text x="118" y="456" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">19</text>
+<text x="152.0" y="496" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">K</text>
+<rect x="198" y="434" width="84" height="84" rx="6" fill="#f5d76e" stroke="#ffffff" stroke-width="2"/>
+<text x="206" y="456" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">20</text>
+<text x="240.0" y="496" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Ca</text>
+<rect x="286" y="434" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="294" y="456" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">21</text>
+<text x="328.0" y="496" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Sc</text>
+<rect x="374" y="434" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="382" y="456" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">22</text>
+<text x="416.0" y="496" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Ti</text>
+<rect x="462" y="434" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="470" y="456" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">23</text>
+<text x="504.0" y="496" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">V</text>
+<rect x="550" y="434" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="558" y="456" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">24</text>
+<text x="592.0" y="496" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Cr</text>
+<rect x="638" y="434" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="646" y="456" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">25</text>
+<text x="680.0" y="496" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Mn</text>
+<rect x="726" y="434" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="734" y="456" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">26</text>
+<text x="768.0" y="496" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Fe</text>
+<rect x="814" y="434" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="822" y="456" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">27</text>
+<text x="856.0" y="496" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Co</text>
+<rect x="902" y="434" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="910" y="456" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">28</text>
+<text x="944.0" y="496" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Ni</text>
+<rect x="990" y="434" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="998" y="456" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">29</text>
+<text x="1032.0" y="496" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Cu</text>
+<rect x="1078" y="434" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="1086" y="456" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">30</text>
+<text x="1120.0" y="496" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Zn</text>
+<rect x="1166" y="434" width="84" height="84" rx="6" fill="#b8c4ce" stroke="#ffffff" stroke-width="2"/>
+<text x="1174" y="456" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">31</text>
+<text x="1208.0" y="496" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Ga</text>
+<rect x="1254" y="434" width="84" height="84" rx="6" fill="#c9c48a" stroke="#ffffff" stroke-width="2"/>
+<text x="1262" y="456" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">32</text>
+<text x="1296.0" y="496" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Ge</text>
+<rect x="1342" y="434" width="84" height="84" rx="6" fill="#c9c48a" stroke="#ffffff" stroke-width="2"/>
+<text x="1350" y="456" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">33</text>
+<text x="1384.0" y="496" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">As</text>
+<rect x="1430" y="434" width="84" height="84" rx="6" fill="#9fd18b" stroke="#ffffff" stroke-width="2"/>
+<text x="1438" y="456" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">34</text>
+<text x="1472.0" y="496" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Se</text>
+<rect x="1518" y="434" width="84" height="84" rx="6" fill="#8fd3c8" stroke="#ffffff" stroke-width="2"/>
+<text x="1526" y="456" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">35</text>
+<text x="1560.0" y="496" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Br</text>
+<rect x="1606" y="434" width="84" height="84" rx="6" fill="#b9a3e3" stroke="#ffffff" stroke-width="2"/>
+<text x="1614" y="456" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">36</text>
+<text x="1648.0" y="496" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Kr</text>
+<rect x="110" y="522" width="84" height="84" rx="6" fill="#f2a65a" stroke="#ffffff" stroke-width="2"/>
+<text x="118" y="544" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">37</text>
+<text x="152.0" y="584" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Rb</text>
+<rect x="198" y="522" width="84" height="84" rx="6" fill="#f5d76e" stroke="#ffffff" stroke-width="2"/>
+<text x="206" y="544" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">38</text>
+<text x="240.0" y="584" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Sr</text>
+<rect x="286" y="522" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="294" y="544" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">39</text>
+<text x="328.0" y="584" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Y</text>
+<rect x="374" y="522" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="382" y="544" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">40</text>
+<text x="416.0" y="584" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Zr</text>
+<rect x="462" y="522" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="470" y="544" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">41</text>
+<text x="504.0" y="584" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Nb</text>
+<rect x="550" y="522" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="558" y="544" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">42</text>
+<text x="592.0" y="584" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Mo</text>
+<rect x="638" y="522" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="646" y="544" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">43</text>
+<text x="680.0" y="584" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Tc</text>
+<rect x="726" y="522" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="734" y="544" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">44</text>
+<text x="768.0" y="584" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Ru</text>
+<rect x="814" y="522" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="822" y="544" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">45</text>
+<text x="856.0" y="584" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Rh</text>
+<rect x="902" y="522" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="910" y="544" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">46</text>
+<text x="944.0" y="584" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Pd</text>
+<rect x="990" y="522" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="998" y="544" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">47</text>
+<text x="1032.0" y="584" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Ag</text>
+<rect x="1078" y="522" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="1086" y="544" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">48</text>
+<text x="1120.0" y="584" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Cd</text>
+<rect x="1166" y="522" width="84" height="84" rx="6" fill="#b8c4ce" stroke="#ffffff" stroke-width="2"/>
+<text x="1174" y="544" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">49</text>
+<text x="1208.0" y="584" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">In</text>
+<rect x="1254" y="522" width="84" height="84" rx="6" fill="#b8c4ce" stroke="#ffffff" stroke-width="2"/>
+<text x="1262" y="544" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">50</text>
+<text x="1296.0" y="584" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Sn</text>
+<rect x="1342" y="522" width="84" height="84" rx="6" fill="#c9c48a" stroke="#ffffff" stroke-width="2"/>
+<text x="1350" y="544" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">51</text>
+<text x="1384.0" y="584" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Sb</text>
+<rect x="1430" y="522" width="84" height="84" rx="6" fill="#c9c48a" stroke="#ffffff" stroke-width="2"/>
+<text x="1438" y="544" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">52</text>
+<text x="1472.0" y="584" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Te</text>
+<rect x="1518" y="522" width="84" height="84" rx="6" fill="#8fd3c8" stroke="#ffffff" stroke-width="2"/>
+<text x="1526" y="544" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">53</text>
+<text x="1560.0" y="584" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">I</text>
+<rect x="1606" y="522" width="84" height="84" rx="6" fill="#b9a3e3" stroke="#ffffff" stroke-width="2"/>
+<text x="1614" y="544" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">54</text>
+<text x="1648.0" y="584" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Xe</text>
+<rect x="110" y="610" width="84" height="84" rx="6" fill="#f2a65a" stroke="#ffffff" stroke-width="2"/>
+<text x="118" y="632" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">55</text>
+<text x="152.0" y="672" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Cs</text>
+<rect x="198" y="610" width="84" height="84" rx="6" fill="#f5d76e" stroke="#ffffff" stroke-width="2"/>
+<text x="206" y="632" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">56</text>
+<text x="240.0" y="672" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Ba</text>
+<rect x="286" y="904" width="84" height="84" rx="6" fill="#f4b6c2" stroke="#ffffff" stroke-width="2"/>
+<text x="294" y="926" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">57</text>
+<text x="328.0" y="966" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">La</text>
+<rect x="374" y="904" width="84" height="84" rx="6" fill="#f4b6c2" stroke="#ffffff" stroke-width="2"/>
+<text x="382" y="926" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">58</text>
+<text x="416.0" y="966" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Ce</text>
+<rect x="462" y="904" width="84" height="84" rx="6" fill="#f4b6c2" stroke="#ffffff" stroke-width="2"/>
+<text x="470" y="926" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">59</text>
+<text x="504.0" y="966" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Pr</text>
+<rect x="550" y="904" width="84" height="84" rx="6" fill="#f4b6c2" stroke="#ffffff" stroke-width="2"/>
+<text x="558" y="926" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">60</text>
+<text x="592.0" y="966" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Nd</text>
+<rect x="638" y="904" width="84" height="84" rx="6" fill="#f4b6c2" stroke="#ffffff" stroke-width="2"/>
+<text x="646" y="926" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">61</text>
+<text x="680.0" y="966" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Pm</text>
+<rect x="726" y="904" width="84" height="84" rx="6" fill="#f4b6c2" stroke="#ffffff" stroke-width="2"/>
+<text x="734" y="926" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">62</text>
+<text x="768.0" y="966" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Sm</text>
+<rect x="814" y="904" width="84" height="84" rx="6" fill="#f4b6c2" stroke="#ffffff" stroke-width="2"/>
+<text x="822" y="926" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">63</text>
+<text x="856.0" y="966" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Eu</text>
+<rect x="902" y="904" width="84" height="84" rx="6" fill="#f4b6c2" stroke="#ffffff" stroke-width="2"/>
+<text x="910" y="926" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">64</text>
+<text x="944.0" y="966" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Gd</text>
+<rect x="990" y="904" width="84" height="84" rx="6" fill="#f4b6c2" stroke="#ffffff" stroke-width="2"/>
+<text x="998" y="926" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">65</text>
+<text x="1032.0" y="966" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Tb</text>
+<rect x="1078" y="904" width="84" height="84" rx="6" fill="#f4b6c2" stroke="#ffffff" stroke-width="2"/>
+<text x="1086" y="926" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">66</text>
+<text x="1120.0" y="966" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Dy</text>
+<rect x="1166" y="904" width="84" height="84" rx="6" fill="#f4b6c2" stroke="#ffffff" stroke-width="2"/>
+<text x="1174" y="926" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">67</text>
+<text x="1208.0" y="966" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Ho</text>
+<rect x="1254" y="904" width="84" height="84" rx="6" fill="#f4b6c2" stroke="#ffffff" stroke-width="2"/>
+<text x="1262" y="926" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">68</text>
+<text x="1296.0" y="966" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Er</text>
+<rect x="1342" y="904" width="84" height="84" rx="6" fill="#f4b6c2" stroke="#ffffff" stroke-width="2"/>
+<text x="1350" y="926" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">69</text>
+<text x="1384.0" y="966" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Tm</text>
+<rect x="1430" y="904" width="84" height="84" rx="6" fill="#f4b6c2" stroke="#ffffff" stroke-width="2"/>
+<text x="1438" y="926" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">70</text>
+<text x="1472.0" y="966" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Yb</text>
+<rect x="1518" y="904" width="84" height="84" rx="6" fill="#f4b6c2" stroke="#ffffff" stroke-width="2"/>
+<text x="1526" y="926" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">71</text>
+<text x="1560.0" y="966" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Lu</text>
+<rect x="374" y="610" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="382" y="632" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">72</text>
+<text x="416.0" y="672" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Hf</text>
+<rect x="462" y="610" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="470" y="632" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">73</text>
+<text x="504.0" y="672" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Ta</text>
+<rect x="550" y="610" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="558" y="632" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">74</text>
+<text x="592.0" y="672" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">W</text>
+<rect x="638" y="610" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="646" y="632" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">75</text>
+<text x="680.0" y="672" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Re</text>
+<rect x="726" y="610" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="734" y="632" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">76</text>
+<text x="768.0" y="672" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Os</text>
+<rect x="814" y="610" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="822" y="632" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">77</text>
+<text x="856.0" y="672" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Ir</text>
+<rect x="902" y="610" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="910" y="632" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">78</text>
+<text x="944.0" y="672" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Pt</text>
+<rect x="990" y="610" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="998" y="632" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">79</text>
+<text x="1032.0" y="672" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Au</text>
+<rect x="1078" y="610" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="1086" y="632" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">80</text>
+<text x="1120.0" y="672" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Hg</text>
+<rect x="1166" y="610" width="84" height="84" rx="6" fill="#b8c4ce" stroke="#ffffff" stroke-width="2"/>
+<text x="1174" y="632" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">81</text>
+<text x="1208.0" y="672" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Tl</text>
+<rect x="1254" y="610" width="84" height="84" rx="6" fill="#b8c4ce" stroke="#ffffff" stroke-width="2"/>
+<text x="1262" y="632" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">82</text>
+<text x="1296.0" y="672" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Pb</text>
+<rect x="1342" y="610" width="84" height="84" rx="6" fill="#b8c4ce" stroke="#ffffff" stroke-width="2"/>
+<text x="1350" y="632" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">83</text>
+<text x="1384.0" y="672" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Bi</text>
+<rect x="1430" y="610" width="84" height="84" rx="6" fill="#b8c4ce" stroke="#ffffff" stroke-width="2"/>
+<text x="1438" y="632" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">84</text>
+<text x="1472.0" y="672" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Po</text>
+<rect x="1518" y="610" width="84" height="84" rx="6" fill="#8fd3c8" stroke="#ffffff" stroke-width="2"/>
+<text x="1526" y="632" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">85</text>
+<text x="1560.0" y="672" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">At</text>
+<rect x="1606" y="610" width="84" height="84" rx="6" fill="#b9a3e3" stroke="#ffffff" stroke-width="2"/>
+<text x="1614" y="632" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">86</text>
+<text x="1648.0" y="672" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Rn</text>
+<rect x="110" y="698" width="84" height="84" rx="6" fill="#f2a65a" stroke="#ffffff" stroke-width="2"/>
+<text x="118" y="720" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">87</text>
+<text x="152.0" y="760" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Fr</text>
+<rect x="198" y="698" width="84" height="84" rx="6" fill="#f5d76e" stroke="#ffffff" stroke-width="2"/>
+<text x="206" y="720" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">88</text>
+<text x="240.0" y="760" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Ra</text>
+<rect x="286" y="992" width="84" height="84" rx="6" fill="#e9a0b5" stroke="#ffffff" stroke-width="2"/>
+<text x="294" y="1014" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">89</text>
+<text x="328.0" y="1054" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Ac</text>
+<rect x="374" y="992" width="84" height="84" rx="6" fill="#e9a0b5" stroke="#ffffff" stroke-width="2"/>
+<text x="382" y="1014" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">90</text>
+<text x="416.0" y="1054" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Th</text>
+<rect x="462" y="992" width="84" height="84" rx="6" fill="#e9a0b5" stroke="#ffffff" stroke-width="2"/>
+<text x="470" y="1014" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">91</text>
+<text x="504.0" y="1054" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Pa</text>
+<rect x="550" y="992" width="84" height="84" rx="6" fill="#e9a0b5" stroke="#ffffff" stroke-width="2"/>
+<text x="558" y="1014" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">92</text>
+<text x="592.0" y="1054" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">U</text>
+<rect x="638" y="992" width="84" height="84" rx="6" fill="#e9a0b5" stroke="#ffffff" stroke-width="2"/>
+<text x="646" y="1014" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">93</text>
+<text x="680.0" y="1054" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Np</text>
+<rect x="726" y="992" width="84" height="84" rx="6" fill="#e9a0b5" stroke="#ffffff" stroke-width="2"/>
+<text x="734" y="1014" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">94</text>
+<text x="768.0" y="1054" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Pu</text>
+<rect x="814" y="992" width="84" height="84" rx="6" fill="#e9a0b5" stroke="#ffffff" stroke-width="2"/>
+<text x="822" y="1014" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">95</text>
+<text x="856.0" y="1054" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Am</text>
+<rect x="902" y="992" width="84" height="84" rx="6" fill="#e9a0b5" stroke="#ffffff" stroke-width="2"/>
+<text x="910" y="1014" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">96</text>
+<text x="944.0" y="1054" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Cm</text>
+<rect x="990" y="992" width="84" height="84" rx="6" fill="#e9a0b5" stroke="#ffffff" stroke-width="2"/>
+<text x="998" y="1014" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">97</text>
+<text x="1032.0" y="1054" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Bk</text>
+<rect x="1078" y="992" width="84" height="84" rx="6" fill="#e9a0b5" stroke="#ffffff" stroke-width="2"/>
+<text x="1086" y="1014" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">98</text>
+<text x="1120.0" y="1054" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Cf</text>
+<rect x="1166" y="992" width="84" height="84" rx="6" fill="#e9a0b5" stroke="#ffffff" stroke-width="2"/>
+<text x="1174" y="1014" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">99</text>
+<text x="1208.0" y="1054" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Es</text>
+<rect x="1254" y="992" width="84" height="84" rx="6" fill="#e9a0b5" stroke="#ffffff" stroke-width="2"/>
+<text x="1262" y="1014" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">100</text>
+<text x="1296.0" y="1054" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Fm</text>
+<rect x="1342" y="992" width="84" height="84" rx="6" fill="#e9a0b5" stroke="#ffffff" stroke-width="2"/>
+<text x="1350" y="1014" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">101</text>
+<text x="1384.0" y="1054" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Md</text>
+<rect x="1430" y="992" width="84" height="84" rx="6" fill="#e9a0b5" stroke="#ffffff" stroke-width="2"/>
+<text x="1438" y="1014" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">102</text>
+<text x="1472.0" y="1054" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">No</text>
+<rect x="1518" y="992" width="84" height="84" rx="6" fill="#e9a0b5" stroke="#ffffff" stroke-width="2"/>
+<text x="1526" y="1014" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">103</text>
+<text x="1560.0" y="1054" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Lr</text>
+<rect x="374" y="698" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="382" y="720" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">104</text>
+<text x="416.0" y="760" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Rf</text>
+<rect x="462" y="698" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="470" y="720" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">105</text>
+<text x="504.0" y="760" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Db</text>
+<rect x="550" y="698" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="558" y="720" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">106</text>
+<text x="592.0" y="760" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Sg</text>
+<rect x="638" y="698" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="646" y="720" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">107</text>
+<text x="680.0" y="760" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Bh</text>
+<rect x="726" y="698" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="734" y="720" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">108</text>
+<text x="768.0" y="760" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Hs</text>
+<rect x="814" y="698" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="822" y="720" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">109</text>
+<text x="856.0" y="760" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Mt</text>
+<rect x="902" y="698" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="910" y="720" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">110</text>
+<text x="944.0" y="760" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Ds</text>
+<rect x="990" y="698" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="998" y="720" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">111</text>
+<text x="1032.0" y="760" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Rg</text>
+<rect x="1078" y="698" width="84" height="84" rx="6" fill="#9cc3e6" stroke="#ffffff" stroke-width="2"/>
+<text x="1086" y="720" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">112</text>
+<text x="1120.0" y="760" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Cn</text>
+<rect x="1166" y="698" width="84" height="84" rx="6" fill="#b8c4ce" stroke="#ffffff" stroke-width="2"/>
+<text x="1174" y="720" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">113</text>
+<text x="1208.0" y="760" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Nh</text>
+<rect x="1254" y="698" width="84" height="84" rx="6" fill="#b8c4ce" stroke="#ffffff" stroke-width="2"/>
+<text x="1262" y="720" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">114</text>
+<text x="1296.0" y="760" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Fl</text>
+<rect x="1342" y="698" width="84" height="84" rx="6" fill="#b8c4ce" stroke="#ffffff" stroke-width="2"/>
+<text x="1350" y="720" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">115</text>
+<text x="1384.0" y="760" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Mc</text>
+<rect x="1430" y="698" width="84" height="84" rx="6" fill="#b8c4ce" stroke="#ffffff" stroke-width="2"/>
+<text x="1438" y="720" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">116</text>
+<text x="1472.0" y="760" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Lv</text>
+<rect x="1518" y="698" width="84" height="84" rx="6" fill="#8fd3c8" stroke="#ffffff" stroke-width="2"/>
+<text x="1526" y="720" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">117</text>
+<text x="1560.0" y="760" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Ts</text>
+<rect x="1606" y="698" width="84" height="84" rx="6" fill="#b9a3e3" stroke="#ffffff" stroke-width="2"/>
+<text x="1614" y="720" font-family="DejaVu Sans" font-size="16" fill="#1f2a37">118</text>
+<text x="1648.0" y="760" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#1f2a37">Og</text>
+</svg>

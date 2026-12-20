@@ -343,6 +343,14 @@ function atmosphere(color: string, power: number, strength: number) {
     side: THREE.FrontSide,
   });
 }
+/** NASA surface maps (NASA 3D Resources and NASA Visible Earth), published in public/worlds/space/maps. */
+const NASA_MAP: Partial<Record<string, string>> = {
+  earth: "/worlds/space/maps/earth.webp",
+  mars: "/worlds/space/maps/mars.webp",
+  jupiter: "/worlds/space/maps/jupiter.webp",
+  saturn: "/worlds/space/maps/saturn.webp",
+  neptune: "/worlds/space/maps/neptune.webp",
+};
 const AIR: Record<string, [string, number, number]> = { earth: ["#6fb4ff", 2.6, 1.1], venus: ["#ffe3a8", 2.2, 0.8], uranus: ["#bff3ff", 3, 0.6], neptune: ["#7fa6ff", 3, 0.6], mars: ["#ffb08a", 4, 0.35] };
 
 function PlanetBody({ pl, ctl, p, onClick, reg }: { pl: Planet; ctl: Ctl; p: Preset; onClick: (e: ThreeEvent<MouseEvent>) => void; reg: (o: THREE.Object3D | null) => void }) {
@@ -352,8 +360,28 @@ function PlanetBody({ pl, ctl, p, onClick, reg }: { pl: Planet; ctl: Ctl; p: Pre
   const cloud = useRef<THREE.Mesh>(null);
   const moon = useRef<THREE.Group>(null);
   const tw = Math.round(512 * p.detail);
-  const map = useMemo(() => paint(pl, tw, tw / 2), [pl, tw]);
+  // Planets NASA has mapped use the real NASA surface map; the painted map is only the stand-in until it loads
+  // (and the whole surface for Mercury, Venus's cloud tops and Uranus, which have no map in NASA's 3D kit here).
+  const nasa = NASA_MAP[pl.id];
+  const map = useMemo(() => paint(pl, nasa ? 64 : tw, nasa ? 32 : tw / 2), [pl, tw, nasa]);
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ map, roughness: pl.kind === "rocky" ? 0.95 : 0.7, metalness: 0 }), [map, pl.kind]);
+  useEffect(() => {
+    if (!nasa) return;
+    let alive = true;
+    let real: THREE.Texture | null = null;
+    new THREE.TextureLoader().load(nasa, (t) => {
+      if (!alive) return t.dispose();
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      real = t;
+      mat.map = t;
+      mat.needsUpdate = true;
+    });
+    return () => {
+      alive = false;
+      real?.dispose();
+    };
+  }, [nasa, mat]);
   const cloudMap = useMemo(() => (pl.id === "earth" ? paint(pl, tw, tw / 2, true) : null), [pl, tw]);
   const cloudMat = useMemo(() => (cloudMap ? new THREE.MeshStandardMaterial({ map: cloudMap, transparent: true, depthWrite: false, roughness: 1 }) : null), [cloudMap]);
   const air = useMemo(() => (AIR[pl.id] ? atmosphere(...AIR[pl.id]) : null), [pl.id]);

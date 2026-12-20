@@ -45,3 +45,16 @@ Updated 19 Dec 2026.
 - Frame rates were measured only with software graphics in the test machine (about 10 fps for space on Balanced); real graphics chips are many times faster.
 - "Hey Wis" uses the browser's speech recognition; in Chrome the audio is processed by Google. It is off until the learner turns it on.
 - Wisdawn certificates are learning records, not accredited degrees.
+
+## 20 Dec 2026: visual realism overhaul
+
+| Area | Built | Where | Checked |
+|---|---|---|---|
+| Rendered worlds | Blender Cycles renders of home, classroom, library, lab, studio, space, Earth, reef, forest, business district; day, night, golden hour | `scripts/worlds/`, `public/worlds/` | Each plate looked at before publishing |
+| Environment engine | Registry, light phases, cross-fade, parallax, particles, quality, data saver, reduced motion | `lib/environments.ts`, `environment/environment-stage.tsx`, `lib/light-phase.ts` | Playwright: 9 worlds × 7 widths × day and night |
+| Settings | Light in the worlds, World behind Wisdawn, Visual quality | `account/settings-ios.tsx` | Light change without reload test |
+| Wis | Full-screen voice orb; chat on Wis AI page | `wis/*` | Browser: Alt + W, Esc, error messages |
+| 3D worlds | NASA planet maps; reef sea fans | `worlds/space/space-scene.tsx`, `worlds/ocean/ocean-scene.tsx` | Screenshots, no-WebGL test |
+
+Owner dependencies: none new. Poly Haven and ambientCG files (CC0) can be added later by downloading them into `worlds-src/` and pointing the scene scripts at them; the machine used for this round could not reach those sites.
+

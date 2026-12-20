@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d1b3d"/><stop offset="1" stop-color="#132a5c"/></linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fd36a"/><stop offset="1" stop-color="#2e8b3a"/></linearGradient>
+    <radialGradient id="sun"><stop offset="0" stop-color="#fff6c8"/><stop offset="0.6" stop-color="#ffcf4a"/><stop offset="1" stop-color="#f59b1c"/></radialGradient>
+    <marker id="ar" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 Z" fill="#cfe3ff"/></marker>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <text x="110" y="150" font-family="DejaVu Sans" font-weight="bold" font-size="78" fill="#ffffff">Photosynthesis</text>
+  <text x="112" y="215" font-family="DejaVu Sans" font-size="38" fill="#a9c2ee">How a leaf turns sunlight into food</text>
+  <rect x="110" y="270" width="1000" height="120" rx="22" fill="#ffffff" fill-opacity="0.08"/>
+  <text x="150" y="350" font-family="DejaVu Sans" font-size="50" fill="#ffe27a">6CO₂ + 6H₂O  →  C₆H₁₂O₆ + 6O₂</text>
+  <g font-family="DejaVu Sans" font-size="40" fill="#e6efff">
+    <circle cx="150" cy="490" r="12" fill="#6fd36a"/><text x="185" y="503">Light energy is captured by chlorophyll</text>
+    <circle cx="150" cy="580" r="12" fill="#6fd36a"/><text x="185" y="593">Carbon dioxide enters through stomata</text>
+    <circle cx="150" cy="670" r="12" fill="#6fd36a"/><text x="185" y="683">Water rises from the roots</text>
+    <circle cx="150" cy="760" r="12" fill="#6fd36a"/><text x="185" y="773">Glucose is made; oxygen is released</text>
+  </g>
+  <circle cx="1560" cy="230" r="95" fill="url(#sun)"/>
+  <g stroke="#ffd66b" stroke-width="7" stroke-linecap="round" opacity="0.85">
+    <line x1="1500" y1="330" x2="1440" y2="440"/><line x1="1560" y1="345" x2="1545" y2="460"/><line x1="1620" y1="330" x2="1650" y2="440"/>
+  </g>
+  <path d="M1250 760 C1290 560 1520 470 1760 520 C1730 720 1520 860 1250 760 Z" fill="url(#leaf)"/>
+  <path d="M1260 755 C1420 690 1600 600 1750 525" stroke="#d9f7c9" stroke-width="6" fill="none"/>
+  <g stroke="#cfe3ff" stroke-width="5" fill="none" marker-end="url(#ar)">
+    <path d="M1180 560 C1230 590 1270 620 1320 650"/>
+    <path d="M1600 780 C1660 840 1720 880 1790 900"/>
+    <path d="M1330 980 C1350 900 1370 850 1400 800"/>
+  </g>
+  <g font-family="DejaVu Sans" font-size="32" fill="#cfe3ff">
+    <text x="1040" y="540">CO₂ in</text><text x="1690" y="950">O₂ out</text><text x="1200" y="1030">H₂O from roots</text>
+  </g>
+  <text x="1700" y="1050" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#ffffff" fill-opacity="0.55">Wisdawn</text>
+</svg>
