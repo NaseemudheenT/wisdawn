@@ -66,7 +66,7 @@ export const sidebarNav: NavItem[] = [
   { href: "/classes", label: "Classes", icon: School },
   { href: "/reels", label: "Reels", icon: Clapperboard },
   { href: "/books", label: "Library", icon: Library },
-  { href: "/wis", label: "Wis", icon: AudioLines },
+  { href: "/wis", label: "Wis AI", icon: AudioLines },
   { href: "/assistant", label: "Wisdawn AI", icon: Sparkles },
 ];
 
@@ -118,7 +118,7 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
   {
     group: "Discover",
     items: [
-      { href: "/wis", label: "Wis", icon: AudioLines, description: "Your assistant: say “Hey Wis”" },
+      { href: "/wis", label: "Wis AI", icon: AudioLines, description: "Chat with Wis, or say “Hey Wis” anywhere" },
       { href: "/explore/space", label: "Solar System", icon: Orbit, description: "The planets where they are today, in 3D" },
       { href: "/explore/ocean", label: "Ocean dive", icon: Waves, description: "Explore the deep in 3D" },
       { href: "/board", label: "Smart board", icon: Presentation, description: "Write, draw and graph with a pen" },

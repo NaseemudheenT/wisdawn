@@ -99,7 +99,7 @@ function World({ ctl, p, onPick, onHover }: { ctl: Ctl; p: Preset } & PickFns) {
     camera.rotation.set(c.pitch, c.yaw, 0, "YXZ");
     waterColor(d, bg);
     fog.color.copy(bg);
-    fog.density = 0.016 + Math.min(1, d / 1200) * 0.016;
+    fog.density = 0.026 + Math.min(1, d / 1200) * 0.012;
     const lp = Math.pow(lightPercent(d) / 100, 0.25);
     if (sun.current) sun.current.intensity = 2.2 * lp;
     if (hemi.current) hemi.current.intensity = 0.9 * lp + 0.02;
@@ -430,9 +430,10 @@ function branch(parts: THREE.BufferGeometry[], from: THREE.Vector3, dir: THREE.V
 }
 
 function Reef({ p, caustic }: { p: Preset; caustic: { value: number } }) {
-  const geo = useMemo(() => {
+  const { geo, fanGeo } = useMemo(() => {
     const r = rng(33);
     const parts: THREE.BufferGeometry[] = [];
+    const fans: THREE.BufferGeometry[] = [];
     const y0 = depthToY(28);
     const colours = ["#e8735a", "#d9577a", "#f0a64a", "#9a6ad6", "#e6d2b0", "#53b7a8"];
     for (let k = 0; k < 16; k++) {
@@ -446,21 +447,50 @@ function Reef({ p, caustic }: { p: Preset; caustic: { value: number } }) {
         const brain = displace(new THREE.SphereGeometry(0.6 + r() * 0.5, Math.round(28 * p.detail), Math.round(18 * p.detail)), 0.08, 3.5, k).scale(1, 0.62, 1).translate(x, y0 + 0.1, z);
         parts.push(tint(brain.toNonIndexed(), k % 8 === 2 ? "#c9a76b" : "#8fb56a"));
       } else {
-        const fan = new THREE.PlaneGeometry(1.6, 1.3, 10, 8);
+        // Sea fans: a gently bent card carrying a branching sea-fan cut-out (worlds-src/generated/sea-fan.png).
+        const fan = new THREE.PlaneGeometry(1.8, 1.8, 8, 8);
         const pos = fan.attributes.position as THREE.BufferAttribute;
         for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(pos.getX(i) * 2.1) * 0.12);
-        fan.rotateY(r() * Math.PI).translate(x, y0 + 0.75, z);
-        parts.push(tint(fan.toNonIndexed(), "#b54a7a"));
+        fan.rotateY(r() * Math.PI).translate(x, y0 + 0.9, z);
+        fans.push(fan);
       }
     }
     const merged = mergeGeometries(parts);
+    const fanMerged = mergeGeometries(fans);
     parts.forEach((g) => g.dispose());
+    fans.forEach((g) => g.dispose());
     merged.computeVertexNormals();
-    return merged;
+    return { geo: merged, fanGeo: fanMerged };
   }, [p.detail]);
   const mat = useMemo(() => withCaustics(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }), caustic), [caustic]);
-  useDispose(geo, mat);
-  return <mesh geometry={geo} material={mat} />;
+  const fanMat = useMemo(() => {
+    const m = withCaustics(new THREE.MeshStandardMaterial({ alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.85 }), caustic);
+    m.visible = false; // shown once its texture arrives, never as a solid card
+    return m;
+  }, [caustic]);
+  useEffect(() => {
+    let alive = true;
+    let tex: THREE.Texture | null = null;
+    new THREE.TextureLoader().load("/worlds/ocean/sea-fan.webp", (t) => {
+      if (!alive) return t.dispose();
+      t.colorSpace = THREE.SRGBColorSpace;
+      tex = t;
+      fanMat.map = t;
+      fanMat.visible = true;
+      fanMat.needsUpdate = true;
+    });
+    return () => {
+      alive = false;
+      tex?.dispose();
+    };
+  }, [fanMat]);
+  useDispose(geo, mat, fanGeo, fanMat);
+  return (
+    <>
+      <mesh geometry={geo} material={mat} />
+      <mesh geometry={fanGeo} material={fanMat} />
+    </>
+  );
 }
 
 function fishGeometry(len = 1) {

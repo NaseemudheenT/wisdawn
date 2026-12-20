@@ -1,57 +1,171 @@
 "use client";
 
-import { useEffect } from "react";
-import { Keyboard, Mic, Sparkles } from "lucide-react";
-import { openWis } from "./wis";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AudioLines, Ear, EarOff, Mic, Send, Trash2 } from "lucide-react";
+import { RecCtor, WAKE_KEY, useWisBrain, type Rec, type WisSource } from "./brain";
+import { WisOrb, type OrbState } from "./orb";
+import { openWis, setWisWake } from "./wis";
+import { cn } from "@/lib/cn";
 
-const EXAMPLES = [
-  ["Go anywhere", "“Wis, go to reels” · “open my classes” · “take me to the ocean”"],
-  ["Switch your course", "“Switch to French” · “start the space course” · “learn Python”"],
-  ["Change the world", "“Turn into evening” · “make it night” · “dark mode”"],
-  ["Time and date, anywhere", "“What time is it in Tokyo?” · “What's the date?”"],
-  ["Focus and calm", "“Start a focus timer for 25” · “play calm music”"],
-  ["Ask anything", "“What is a black hole?” · “Explain inflation simply”"],
-];
+type Line = { who: "you" | "wis"; text: string; source?: WisSource };
+const CHAT_KEY = "wisdawn-wis-chat";
+const EXAMPLES = ["What time is it in Tokyo?", "Turn into evening", "Take me to the ocean", "Switch to French", "Start a focus timer for 25", "Explain inflation simply"];
 
-/** Wis's page in the menu: what Wis can do and how to call it. Opening the page calls Wis straight away. */
+/**
+ * Wis AI in the menu: the place to chat with Wis by text or voice, with the conversation kept on this device.
+ * Calling Wis anywhere else ("Hey Wis", Alt+W) brings up the full-screen voice orb instead.
+ */
 export function WisHome() {
+  const { run, voice, name } = useWisBrain();
+  const [lines, setLines] = useState<Line[]>([]);
+  const [text, setText] = useState("");
+  const [state, setState] = useState<OrbState>("idle");
+  const [wake, setWake] = useState(false);
+  const rec = useRef<Rec | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const [supported, setSupported] = useState(false);
+
   useEffect(() => {
-    const t = window.setTimeout(() => openWis(), 350);
+    const t = window.setTimeout(() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CHAT_KEY) ?? "[]") as Line[];
+        setSupported(Boolean(RecCtor()));
+        if (Array.isArray(saved)) setLines(saved.slice(-60));
+        setWake(localStorage.getItem(WAKE_KEY) === "on");
+      } catch {}
+    }, 0);
     return () => window.clearTimeout(t);
   }, []);
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHAT_KEY, JSON.stringify(lines.slice(-60)));
+    } catch {}
+    // Newer browsers return a promise here, so never return it from the effect.
+    void end.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+  }, [lines]);
+
+  const send = async (q: string) => {
+    const said = q.trim();
+    if (!said || state === "thinking") return;
+    const next = [...lines, { who: "you" as const, text: said }];
+    setLines(next);
+    setText("");
+    setState("thinking");
+    const history = next.slice(-10).map((l) => ({ role: l.who === "you" ? ("user" as const) : ("assistant" as const), content: l.text }));
+    const reply = await run(said, history.slice(0, -1));
+    setLines((l) => [...l, { who: "wis", text: reply.text, source: reply.source }]);
+    setState("idle");
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void send(text);
+  };
+  const dictate = () => {
+    const C = RecCtor();
+    if (!C) return;
+    if (rec.current) {
+      rec.current.stop();
+      return;
+    }
+    const r = new C();
+    r.lang = voice;
+    r.continuous = false;
+    r.interimResults = true;
+    let final = "";
+    r.onresult = (e) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) final += e.results[i][0].transcript;
+        else interim += e.results[i][0].transcript;
+      }
+      setText((final + interim).trim());
+    };
+    r.onend = () => {
+      rec.current = null;
+      setState("idle");
+      if (final.trim()) void send(final);
+    };
+    r.onerror = () => setState("idle");
+    rec.current = r;
+    setState("listening");
+    try {
+      r.start();
+    } catch {
+      setState("idle");
+    }
+  };
+  const toggleWake = () => {
+    setWisWake(!wake);
+    setWake(!wake);
+  };
+
   return (
-    <div className="grid gap-5">
-      <section className="glass rounded-3xl p-6 sm:p-8">
-        <p className="text-small font-bold text-ink">Your assistant</p>
-        <h1 className="font-display text-display font-[750] leading-none">Wis</h1>
-        <p className="mt-2 max-w-[60ch] text-lead font-semibold text-fg-2">
-          Wis stays out of sight until you need it. Call it, say what you want, and it does it or answers, then disappears again.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" onClick={() => openWis()} className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-5 font-bold text-white">
-            <Sparkles className="size-5" aria-hidden /> Talk to Wis
-          </button>
-          <span className="inline-flex h-12 items-center gap-2 rounded-xl bg-subtle px-4 text-small font-bold">
-            <Keyboard className="size-4" aria-hidden /> Alt + W, anywhere
-          </span>
-          <span className="inline-flex h-12 items-center gap-2 rounded-xl bg-subtle px-4 text-small font-bold">
-            <Mic className="size-4" aria-hidden /> Say “Hey Wis” (turn it on in Wis)
-          </span>
+    <div className="mx-auto grid w-full max-w-3xl gap-4">
+      <section className="glass relative overflow-hidden rounded-[32px] p-5 sm:p-7">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="-my-6 -ml-4 shrink-0">
+            <WisOrb state={state} size={92} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-h1 font-[750] leading-none">Wis AI</h1>
+            <p className="mt-1 text-small font-semibold text-fg-2">Chat by text or voice here. Anywhere else, say “Hey Wis” or press Alt + W and Wis answers out loud.</p>
+          </div>
         </div>
-      </section>
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {EXAMPLES.map(([t, d]) => (
-          <li key={t}>
-            <button type="button" onClick={() => openWis(d.split("·")[0].replace(/[“”]/g, "").trim())} className="glass w-full rounded-3xl p-5 text-left">
-              <span className="block font-display text-h3 font-[700]">{t}</span>
-              <span className="mt-1 block text-small font-semibold text-fg-2">{d}</span>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" onClick={() => openWis()} className="inline-flex h-11 items-center gap-2 rounded-full bg-brand px-4 text-small font-bold text-white">
+            <AudioLines className="size-4" aria-hidden /> Talk to Wis (voice)
+          </button>
+          <button type="button" onClick={toggleWake} disabled={!supported} aria-pressed={wake} className={cn("inline-flex h-11 items-center gap-2 rounded-full px-4 text-small font-bold disabled:opacity-40", wake ? "bg-ink text-white" : "bg-subtle")}>
+            {wake ? <Ear className="size-4" aria-hidden /> : <EarOff className="size-4" aria-hidden />} “Hey Wis” {wake ? "on" : "off"}
+          </button>
+          {lines.length ? (
+            <button type="button" onClick={() => setLines([])} className="ml-auto inline-flex h-11 items-center gap-2 rounded-full bg-subtle px-4 text-small font-bold">
+              <Trash2 className="size-4" aria-hidden /> Clear chat
             </button>
-          </li>
-        ))}
-      </ul>
-      <p className="text-small text-fg-3">
-        “Hey Wis” listens only while it&apos;s switched on, shown by a small glowing dot. Speech is turned into text by your browser (Chrome does this on Google&apos;s servers). Questions are answered by Wisdawn AI when the owner has switched it on; otherwise Wis gives a short encyclopedia summary with its source.
-      </p>
+          ) : null}
+        </div>
+        {wake ? <p className="mt-2 text-caption text-fg-3">Wis listens for its name while this is on (a small glowing dot shows it). Your browser turns speech into text; Chrome does this on Google&apos;s servers.</p> : null}
+      </section>
+
+      <section className="glass flex min-h-[52dvh] flex-col rounded-[32px]" aria-label="Chat with Wis">
+        <div className="flex-1 space-y-2 overflow-y-auto p-4 sm:p-5" aria-live="polite">
+          {!lines.length ? (
+            <div className="grid gap-3 py-6 text-center">
+              <p className="font-display text-h3 font-[700]">{name ? `Hi ${name.split(" ")[0]}, what can I do?` : "What can I do for you?"}</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {EXAMPLES.map((c) => (
+                  <button key={c} type="button" onClick={() => void send(c)} className="h-9 rounded-full bg-ink-soft px-3 text-small font-bold text-ink">
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            lines.map((l, i) => (
+              <div key={i} className={cn("max-w-[86%] rounded-3xl px-4 py-2.5 text-body leading-relaxed", l.who === "you" ? "ml-auto bg-brand text-white" : "bg-subtle")}>
+                {l.text}
+                {l.source ? (
+                  <a href={l.source.url} target="_blank" rel="noreferrer" className="mt-1 block text-caption font-bold text-ink underline">
+                    {l.source.title}
+                  </a>
+                ) : null}
+              </div>
+            ))
+          )}
+          {state === "thinking" ? <div className="w-16 rounded-3xl bg-subtle px-4 py-3 text-center text-small font-bold tracking-widest text-fg-3">•••</div> : null}
+          <div ref={end} />
+        </div>
+        <form onSubmit={submit} className="flex items-center gap-2 border-t border-line p-3">
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Message Wis" aria-label="Message Wis" className="h-12 min-w-0 flex-1 rounded-full border-2 border-line bg-elevated px-4 font-semibold outline-none focus:border-ink" />
+          <button type="button" onClick={dictate} disabled={!supported} aria-label={state === "listening" ? "Stop dictation" : "Speak your message"} className={cn("grid size-12 place-items-center rounded-full disabled:opacity-40", state === "listening" ? "bg-bad text-white" : "bg-subtle")}>
+            <Mic className="size-5" aria-hidden />
+          </button>
+          <button aria-label="Send" disabled={!text.trim() || state === "thinking"} className="grid size-12 place-items-center rounded-full bg-brand text-white disabled:opacity-50">
+            <Send className="size-5" aria-hidden />
+          </button>
+        </form>
+      </section>
+      <p className="text-caption text-fg-3">Questions are answered by Wisdawn AI when the owner has switched it on; otherwise Wis gives a short encyclopedia summary with its source. The chat stays on this device.</p>
     </div>
   );
 }

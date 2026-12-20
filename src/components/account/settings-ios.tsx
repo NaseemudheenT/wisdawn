@@ -29,7 +29,14 @@ import {
   Trash2,
   Type,
   Languages,
+  Mountain,
+  SunDim,
+  Gauge as GaugeIcon,
 } from "lucide-react";
+import { LIGHT_NAMES, setLightChoice, useLightChoice, useLightPhase, type LightChoice } from "@/lib/light-phase";
+import { setWorldChoice, useWorldChoice, type WorldChoice } from "@/lib/world-choice";
+import { ENVIRONMENTS, type EnvId } from "@/lib/environments";
+import { setQuality, useQuality, type Quality } from "@/lib/quality";
 import { cn } from "@/lib/cn";
 import { ageFrom } from "@/lib/audience";
 import { useAccounts } from "@/lib/accounts";
@@ -243,6 +250,56 @@ function Choices<T extends string>({
   );
 }
 
+/* Worlds: the light in the rendered environments, the world behind the app, and visual quality. */
+function WorldRows({ open, toggle }: { open: string | null; toggle: (k: string) => void }) {
+  const light = useLightChoice();
+  const now = useLightPhase();
+  const world = useWorldChoice();
+  const q = useQuality();
+  return (
+    <>
+      <Row icon={SunDim} color="#ff9f0a" label="Light in the worlds" value={light === "auto" ? `Auto · ${LIGHT_NAMES[now]}` : LIGHT_NAMES[light]} onClick={() => toggle("light")} open={open === "light"}>
+        <div className="grid gap-2">
+          <Choices
+            label="Light in the worlds"
+            value={light}
+            options={[{ value: "auto" as LightChoice, label: "Auto" }, ...(Object.keys(LIGHT_NAMES) as (keyof typeof LIGHT_NAMES)[]).map((k) => ({ value: k as LightChoice, label: LIGHT_NAMES[k] }))]}
+            onChange={(c) => setLightChoice(c)}
+          />
+          <p className="text-caption font-semibold text-fg-3">Auto follows your own clock: dawn, morning, afternoon, sunset, evening and night. The worlds change light without reloading.</p>
+        </div>
+      </Row>
+      <Row icon={Mountain} color="#30b0c7" label="World behind Wisdawn" value={world === "auto" ? "Auto" : ENVIRONMENTS[world as EnvId]?.name} onClick={() => toggle("world")} open={open === "world"}>
+        <div className="grid gap-2">
+          <Choices
+            label="World behind Wisdawn"
+            value={world}
+            options={[{ value: "auto" as WorldChoice, label: "Auto" }, ...(Object.keys(ENVIRONMENTS) as EnvId[]).filter((k) => k !== "home").map((k) => ({ value: k as WorldChoice, label: ENVIRONMENTS[k].name.replace("Science laboratory", "Laboratory").replace("Earth and climate", "Earth").replace("Creator studio", "Studio").replace("Business district", "Business") }))]}
+            onChange={(c) => setWorldChoice(c)}
+          />
+          <p className="text-caption font-semibold text-fg-3">Auto lets each part of Wisdawn choose: your course&apos;s places at home, the classroom in classes, the library in books, and so on.</p>
+        </div>
+      </Row>
+      <Row icon={GaugeIcon} color="#8e8e93" label="Visual quality" value={q.auto ? `Auto · ${q.quality}` : q.quality} onClick={() => toggle("quality")} open={open === "quality"}>
+        <div className="grid gap-2">
+          <Choices
+            label="Visual quality"
+            value={(q.auto ? "auto" : q.quality) as "auto" | Quality}
+            options={[
+              { value: "auto", label: "Auto" },
+              { value: "high", label: "High" },
+              { value: "balanced", label: "Balanced" },
+              { value: "efficient", label: "Efficient" },
+            ]}
+            onChange={(c) => setQuality(c === "auto" ? null : c)}
+          />
+          <p className="text-caption font-semibold text-fg-3">Efficient uses smaller images, fewer particles and simpler 3D, which helps on older phones and slow connections.</p>
+        </div>
+      </Row>
+    </>
+  );
+}
+
 /* The page --------------------------------------------------------------------------- */
 
 const noop = () => () => {};
@@ -434,6 +491,7 @@ export function SettingsView() {
             onChange={(t) => setTheme(t)}
           />
         </Row>
+        <WorldRows open={open} toggle={toggle} />
         <Row
           icon={CloudSun}
           color="#2fa8ff"

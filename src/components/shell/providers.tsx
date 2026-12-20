@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { MotionConfig } from "motion/react";
 import { ToastProvider } from "@/components/ui/overlays";
 import { MotionLayer } from "./motion";
 import { SkyClock } from "./preview";
@@ -20,6 +21,8 @@ import { Wis } from "@/components/wis/wis";
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
+    // Motion follows the system's Reduce motion: transitions become instant fades for people who ask for less movement.
+    <MotionConfig reducedMotion="user">
     <ToastProvider>
       {children}
       <MotionLayer />
@@ -38,5 +41,6 @@ export function Providers({ children }: { children: ReactNode }) {
       <Wis />
       <LockScreen />
     </ToastProvider>
+    </MotionConfig>
   );
 }

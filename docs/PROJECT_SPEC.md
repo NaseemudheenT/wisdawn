@@ -68,6 +68,10 @@ Wisdawn is now a school as well as a language app: nine real-life subjects, Clas
 
 Everything is a course: languages, chess, coding, money, business, technology, space, oceans, the body, climate, civics and thinking skills. The active course decides Home, Practice, the Dynamic Island and the background, which visits that course's country (Business goes to Dubai and the Arabian desert). New: 3D ocean and Solar System worlds with quality modes, the Wis assistant, Wisdawn Edits for fact reels, a smart board, Zoom-style live classes (shared board, polls, captions, breakout rooms, consented recording), an e-reader with highlights and notes, automatic certificates, a new app icon with an install manifest, an update notice, Dependabot and CI. See `docs/PHASE_LEDGER.md` for the implementation matrix and what still needs the owner's accounts. Owner switches unchanged: `supabase/RUN_ME.sql`, `ANTHROPIC_API_KEY`, optional `CREDENTIAL_SIGNING_KEY`, Supabase redirect URLs, Vercel deployment protection.
 
+## Status, 20 Dec 2026 (visual realism)
+
+The worlds behind Wisdawn are now 3D renders made for Wisdawn instead of drawings, with six light phases from the learner's clock (dawn to night), a choice of world and a quality setting in Settings. Wis is a full-screen voice orb; text chat lives on the Wis AI page. Sources and licences: `docs/ASSET_REGISTER.md`. Audit and ledger: `docs/audit/WISDAWN_VISUAL_AUDIT.md`, `docs/audit/WISDAWN_VISUAL_IMPLEMENTATION.md`. Course places (cities, Dubai, desert) are still illustrations.
+
 ## What is real in Phase 01, and what is sample (historical)
 
 Real now:
