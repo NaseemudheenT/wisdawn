@@ -19,7 +19,7 @@ import { RecCtor } from "@/components/wis/brain";
 import { WisOrb } from "@/components/wis/orb";
 import { setWisWake } from "@/components/wis/wis";
 import { AvatarEditor } from "@/components/art/avatar";
-import { currentAccountId, ensureAccounts, fixId, previewId, setReservedId, useAccounts } from "@/lib/accounts";
+import { currentAccountId, ensureAccounts, fixId, keyErrorMessage, previewId, setReservedId, useAccounts } from "@/lib/accounts";
 import { idNamePart } from "@/lib/wisdawn-id";
 import { assignWisdawnId } from "@/lib/cloud";
 import { create, deviceKeyReady, prepare, type Created, type KeyKind } from "@/lib/passkey-account";
@@ -27,6 +27,7 @@ import { dayKey, saveProfile, type AboutMe, type Institution, type Look, type St
 import { autoLook, countries, genders, goals, languages, levelsFor, MONTHS, validDate, type Gender } from "./setup-form";
 import { courseFor, DREAMS, HOBBIES } from "./about-pickers";
 import type { Institution as Found } from "@/app/api/institution/route";
+import { CourseIcon, Glyph } from "@/components/ui/glyph";
 
 /**
  * Setup as a conversation with Wis: one question at a time, so it is quick, calm and clear. Wisdawn learns who the
@@ -338,8 +339,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
       setAccount(made);
       void finish(made);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "";
-      setKeyError(/NotAllowed|cancel|abort|timed out/i.test(`${(e as { name?: string })?.name ?? ""} ${msg}`) ? "The prompt was closed. Tap again when you're ready." : msg || "That didn't work. Try again.");
+      setKeyError(keyErrorMessage(e));
     } finally {
       setKeyBusy(null);
     }
@@ -441,7 +441,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
       <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Where you learn">
         {STUDY.filter((x) => !(child && (x.id === "working" || x.id === "university"))).map((x) => (
           <button key={x.id} type="button" role="radio" aria-checked={status === x.id} onClick={() => { setStatus(x.id); if (x.id !== status) setPlace(null); }} className={cn("flex items-center gap-3 rounded-2xl border-2 p-4 text-left font-bold transition-colors", status === x.id ? "border-ink bg-ink-soft" : "border-line bg-elevated/70 hover:border-line-strong")}>
-            <span className="text-[30px] leading-none" aria-hidden>{x.icon}</span>
+            <Glyph e={x.icon} size={26} className="text-ink" />
             {x.label}
           </button>
         ))}
@@ -468,7 +468,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
         <div className="flex flex-wrap gap-2">
           {HOBBIES.map(({ id: h, icon: e, label: t }) => (
             <button key={h} type="button" aria-pressed={hobbies.includes(h)} onClick={() => setHobbies((l) => (l.includes(h) ? l.filter((x) => x !== h) : l.length < 10 ? [...l, h] : l))} className={chip(hobbies.includes(h))}>
-              <span aria-hidden>{e}</span> {t}
+              <Glyph e={e} size={17} className="text-ink" /> {t}
             </button>
           ))}
         </div>
@@ -487,7 +487,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {DREAMS.map(({ id: d, icon: e, label: t }) => (
             <button key={d} type="button" role="radio" aria-checked={dream === d} onClick={() => setDream(dream === d ? "" : d)} className={cn("flex items-center gap-2 rounded-2xl border-2 px-3 py-3 text-left text-small font-bold transition-colors", dream === d ? "border-ink bg-ink-soft" : "border-line bg-elevated/70 hover:border-line-strong")}>
-              <span className="text-[22px] leading-none" aria-hidden>{e}</span> {t}
+              <Glyph e={e} size={20} className="text-ink" /> {t}
             </button>
           ))}
         </div>
@@ -508,7 +508,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
             const on = c.courses.every((x) => picks.includes(x)) && picks.length === c.courses.length;
             return (
               <button key={c.id} type="button" aria-pressed={on} onClick={() => setPicks(on ? [] : c.courses.slice(0, FREE_COURSE_LIMIT))} className={cn("flex items-center gap-3 rounded-2xl border-2 p-3 text-left transition-colors", on ? "border-ink bg-ink-soft" : "border-line bg-elevated/70 hover:border-line-strong")}>
-                <span className="text-[28px] leading-none" aria-hidden>{c.icon}</span>
+                <Glyph e={c.icon} size={24} className="text-ink" />
                 <span className="min-w-0"><span className="block font-bold leading-tight">{c.name}</span><span className="block text-caption font-semibold text-fg-2">{c.note}</span></span>
               </button>
             );
@@ -521,7 +521,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
               const full = at < 0 && picks.length >= FREE_COURSE_LIMIT;
               return (
                 <button key={c.id} type="button" aria-pressed={at >= 0} disabled={full} onClick={() => togglePick(c.id)} className={cn("relative flex items-center gap-3 rounded-2xl border-2 p-3 text-left transition-colors disabled:opacity-45", at >= 0 ? "border-ink bg-ink-soft" : "border-line bg-elevated/70 hover:border-line-strong")}>
-                  <span className="text-[30px] leading-none" aria-hidden>{c.flag}</span>
+                  <CourseIcon id={c.id} size={26} />
                   <span className="min-w-0 flex-1">
                     <span className="block font-bold leading-tight">{c.name}</span>
                     <span className="block text-caption font-semibold text-fg-2">{c.note}</span>
@@ -536,7 +536,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
             })}
           </CourseGroup>
         ))}
-        <p className="text-caption font-semibold text-fg-3">Wisdawn Royal will let you take up to {ROYAL_COURSE_LIMIT} courses at once. You can change your courses any time.</p>
+        <p className="text-caption font-semibold text-fg-3">Wisdawn One will let you take up to {ROYAL_COURSE_LIMIT} courses at once. You can change your courses any time.</p>
       </div>
     ),
     level: (
@@ -574,7 +574,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Best time">
             {TIMES.map((t) => (
               <button key={t.id} type="button" role="radio" aria-checked={studyTime === t.id} onClick={() => setStudyTime(t.id)} className={cn("rounded-2xl border-2 px-3 py-3 text-center text-small font-bold", studyTime === t.id ? "border-ink bg-ink-soft" : "border-line bg-elevated/70")}>
-                <span className="block text-[24px]" aria-hidden>{t.icon}</span>
+                <span className="mb-1 grid place-items-center"><Glyph e={t.icon} size={22} className="text-ink" /></span>
                 {t.label}
               </button>
             ))}

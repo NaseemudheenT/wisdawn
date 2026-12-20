@@ -116,6 +116,23 @@ export async function create(kind: KeyKind): Promise<Created> {
   return { where: "device", note: "Saved on this device. Your account becomes permanent on every device when the Wisdawn cloud's passkeys are switched on." };
 }
 
+/**
+ * Adds Face ID or a passkey to the Wisdawn cloud account that is signed in now (Settings). Unlike create(),
+ * it never falls back to this device: if the cloud can't take the key, it says why.
+ */
+export async function addCloudKey(kind: KeyKind) {
+  const p = prepared && prepared.expires * 1000 > Date.now() ? prepared : null;
+  if (!p) {
+    void prepare();
+    throw new Error("Wisdawn is still getting ready. Tap again in a moment.");
+  }
+  const cred = (await navigator.credentials.create({ publicKey: creationOptions(p.options, kind) })) as PublicKeyCredential | null;
+  if (!cred) throw new Error("No key was made. Tap again.");
+  const { error } = await cloud()!.auth.passkey.verifyRegistration({ challengeId: p.challengeId, credential: toJSON(cred) as never });
+  prepared = null;
+  if (error) throw new Error("The Wisdawn cloud didn't accept that key. Ask the owner to switch on passkeys in the cloud's sign-in settings.");
+}
+
 /** Sign in to a Wisdawn account on any device with its passkey (cloud), one prompt. */
 export async function signInEverywhere(): Promise<boolean> {
   const c = cloudConfigured ? cloud() : null;

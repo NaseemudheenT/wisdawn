@@ -51,6 +51,7 @@ import { useToast } from "@/components/ui/overlays";
 import { chooseOutput, rescanOutputs, useAudioOutputs } from "@/lib/audio-devices";
 import { explainThenAsk } from "@/lib/permissions";
 import { playSfx } from "@/lib/sfx";
+import { Glyph } from "@/components/ui/glyph";
 
 /**
  * Headphones and speakers: what sound is playing through, whether headphones are connected, the other outputs,
@@ -136,7 +137,7 @@ const MODULES: { id: ModId; name: string; span: string }[] = [
   { id: "sound", name: "Volume", span: "col-span-4" },
   { id: "output", name: "Headphones and speakers", span: "col-span-4" },
   { id: "nowplaying", name: "Now playing", span: "col-span-4" },
-  { id: "view", name: "Background", span: "col-span-4" },
+  { id: "view", name: "Place", span: "col-span-4" },
   { id: "today", name: "Today", span: "col-span-4" },
   { id: "shortcuts", name: "Shortcuts", span: "col-span-4" },
   { id: "lock", name: "Lock Wisdawn", span: "col-span-4" },
@@ -275,7 +276,7 @@ function WeatherPicker({
             )}
           >
             <span className="text-lg" aria-hidden>
-              {WX_ICON[w]}
+              <Glyph e={WX_ICON[w]} size={18} />
             </span>
             {w === "auto" ? (live ? "Live" : "Auto") : weatherNames[w].replace("Thunderstorm", "Storm").replace("Clear skies", "Clear")}
           </button>
@@ -481,7 +482,7 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
           <Tile className="grid h-full content-center gap-1.5 py-2.5">
             <MacRow on={s?.sound !== false} onClick={() => setSound(!(s?.sound !== false))} icon={Volume2} label="Sound effects" status={s?.sound !== false ? "On" : "Off"} />
             <MacRow on={amb.on} onClick={() => setAmbient({ on: !amb.on })} icon={Music} label="Calm music" status={amb.on ? "Playing" : "Off"} />
-            <MacRow on={life} onClick={() => setLife(!life)} icon={Sparkles} label="Live city" status={life ? SCENE_INFO[place].name : "Still"} />
+            <MacRow on={life} onClick={() => setLife(!life)} icon={Sparkles} label="Live details" status={life ? SCENE_INFO[place].name : "Still"} />
           </Tile>
         );
       case "text":
@@ -536,13 +537,13 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
               setOpen(false);
             }}
             className="cc-tile flex h-full w-full items-center gap-3 rounded-[18px] p-3 text-left"
-            aria-label={`Background: ${SCENE_INFO[place].name}. Choose your course's background`}
+            aria-label={`Place: ${SCENE_INFO[place].name}. Choose your course's place`}
           >
             <span className={cn("grid size-11 shrink-0 place-items-center rounded-2xl text-[22px] text-white shadow-sm", `cc-sky-${phase}`)} aria-hidden>
               {SCENE_INFO[place].icon}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">Background</span>
+              <span className="block text-[11px] font-bold uppercase tracking-wide text-fg-3">Place</span>
               <span className="block truncate text-[14px] font-bold">{SCENE_INFO[place].name}</span>
             </span>
             <span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-brand px-3 text-[12px] font-bold text-white">

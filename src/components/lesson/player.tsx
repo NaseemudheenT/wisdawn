@@ -52,6 +52,7 @@ import { Dialog } from "@/components/ui/overlays";
 import { MarkedWord, ProgressRing } from "@/components/ui/primitives";
 import { Trophy, TutorBot } from "@/components/art/objects";
 import { Input, Textarea } from "@/components/ui/fields";
+import { RichText } from "@/components/ui/glyph";
 
 /* ------------------------------------------------------------------------- */
 /* Types                                                                      */
@@ -325,7 +326,7 @@ function TeachView({ ex }: { ex: Extract<Exercise, { kind: "teach" }> }) {
               <MarkedWord text={e.text} mark={e.mark} />
             </span>
             {e.note ? (
-              <span className="text-lead text-fg-2">{e.note}</span>
+              <span className="text-lead text-fg-2"><RichText text={e.note ?? ""} /></span>
             ) : null}
             {e.ipa ? (
               <span className="ipa ml-auto text-lead text-fg-2">{e.ipa}</span>
@@ -413,7 +414,7 @@ function DialogueView({ ex }: { ex: Extract<Exercise, { kind: "dialogue" }> }) {
                 )}
               >
                 <p className="text-caption font-bold text-fg-3">{l.speaker}</p>
-                <p className="text-lead font-semibold">{l.text}</p>
+                <p className="text-lead font-semibold"><RichText text={l.text} /></p>
               </div>
               <button
                 type="button"
@@ -505,7 +506,7 @@ function RuleView({ ex }: { ex: Extract<Exercise, { kind: "rule" }> }) {
                 <MarkedWord text={e.text} mark={e.mark} />
               </span>
               {e.note ? (
-                <span className="ml-auto text-small text-fg-2">{e.note}</span>
+                <span className="ml-auto text-small text-fg-2"><RichText text={e.note ?? ""} /></span>
               ) : null}
             </li>
           ))}
@@ -1810,7 +1811,7 @@ function LessonPlayerInner({ lesson }: { lesson: LessonContent }) {
               </p>
               {"prompt" in ex ? (
                 <h1 className="mt-3 font-display text-h1 font-[700]">
-                  {ex.prompt}
+                  <RichText text={ex.prompt} />
                 </h1>
               ) : null}
             </div>

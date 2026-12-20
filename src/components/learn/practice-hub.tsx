@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import Link from "next/link";
-import { Dumbbell, Lock } from "lucide-react";
+import { ChessKnight, Dumbbell, Lock } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { labs } from "@/data/library";
 import { useLearner } from "@/lib/learner-store";
@@ -14,6 +14,7 @@ import { subjectById } from "@/data/subjects";
 import { Lab } from "@/components/subjects/labs";
 import { learnHref, useActiveCourse } from "@/lib/active-course";
 import { Crown, Puzzle, Swords } from "lucide-react";
+import { CourseIcon } from "@/components/ui/glyph";
 
 /** Chess practice: puzzles, games and lessons on the royal board. */
 function ChessPractice() {
@@ -25,8 +26,8 @@ function ChessPractice() {
   return (
     <>
       <section className="mb-8 flex flex-col gap-5 overflow-hidden rounded-xl bg-[linear-gradient(120deg,#3a2a6e,#120c2e)] p-6 text-white sm:flex-row sm:items-center">
-        <span className="text-[56px] leading-none" aria-hidden>
-          ♟️
+        <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-white/10" aria-hidden>
+          <ChessKnight className="size-9" />
         </span>
         <div className="flex-1">
           <h2 className="font-display text-h2 font-[700]">Chess practice</h2>
@@ -109,7 +110,7 @@ export function PracticeHub() {
         </GlowIcon>
         <div className="flex-1">
           <h2 className="font-display text-h2 font-[700]">
-            <span aria-hidden>{active.flag} </span>
+            <CourseIcon id={active.id} size={18} className="mr-1.5" />
             {active.name} practice
           </h2>
           <p className="font-semibold text-white/90">

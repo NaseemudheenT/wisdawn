@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { useTheme } from "./preview";
 import { weatherNames } from "@/lib/theme";
+import { Glyph } from "@/components/ui/glyph";
 
 export const WEATHER_ICON: Record<string, string> = { clear: "☀️", cloudy: "⛅", rain: "🌦️", snow: "❄️", fog: "🌫️", storm: "⛈️" };
 
@@ -34,7 +35,7 @@ export function SkyChip() {
   return (
     <span className="hidden h-9 items-center gap-2 rounded-full border border-line bg-subtle pl-2.5 pr-3.5 text-small font-bold text-fg-2 lg:inline-flex" title={`${weatherNames[weather]} in London`} role="timer" aria-label={`${time}, ${date}`}>
       <span aria-hidden className="text-[15px] leading-none">
-        {icon}
+        <Glyph e={icon} size={16} />
       </span>
       <span className="tabular text-fg">
         {clock}

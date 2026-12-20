@@ -10,6 +10,7 @@ import { FOUNDATIONS } from "@/data/course-foundations";
 import { ProgressBar } from "@/components/ui/primitives";
 import { myCourseIds } from "@/lib/my-courses";
 import { subjectById, subjectLessonKey } from "@/data/subjects";
+import { CourseIcon } from "@/components/ui/glyph";
 
 const ORDER: PlanCourseId[] = ["english", "fr", "es", "chess", "code"];
 /** Course ids in the plan use short keys; the learner's chosen courses use full ids. */
@@ -75,7 +76,7 @@ export function LearningPlan({ s, courseId }: { s: LearnerState; courseId?: stri
                 id === c ? "bg-brand text-white glow" : "bg-subtle text-fg-2 hover:text-fg",
               )}
             >
-              <span aria-hidden>{FOUNDATIONS[c].flag}</span>
+              <CourseIcon id={c} size={16} />
               {FOUNDATIONS[c].name}
             </button>
           ))}

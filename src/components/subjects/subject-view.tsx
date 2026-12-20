@@ -6,6 +6,7 @@ import { subjectById, subjectLessonKey } from "@/data/subjects";
 import { useLearner } from "@/lib/learner-store";
 import { LiveKnowledge } from "./live-knowledge";
 import { cn } from "@/lib/cn";
+import { Glyph } from "@/components/ui/glyph";
 
 /** One subject: its units and lessons, the unit project, what's next, and live news from the world. */
 export function SubjectView({ id }: { id: string }) {
@@ -17,7 +18,7 @@ export function SubjectView({ id }: { id: string }) {
       <div className="grid min-w-0 gap-6">
         <section className="relative overflow-hidden rounded-xl p-6 text-white sm:p-8" style={{ background: `linear-gradient(135deg, ${sub.colour[0]}, ${sub.colour[1]})` }}>
           <span className="absolute -right-2 -top-4 text-[120px] leading-none opacity-90" aria-hidden>
-            {sub.icon}
+            <Glyph e={sub.icon} size={30} />
           </span>
           <Link href="/courses" className="text-small font-bold text-white/85 hover:text-white">
             ← All courses

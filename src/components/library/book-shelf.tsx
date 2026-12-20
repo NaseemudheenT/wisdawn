@@ -78,7 +78,7 @@ export function BookShelf() {
         <div className="library-crest">
           <CrownMark />
           <p className="font-serif-book text-h2 font-[700] tracking-wide text-[#f6e3b4]">The Wisdawn Library</p>
-          <p className="text-small font-bold text-[#e7cf98]/80">{english ? "Classics for every level" : `${course.flag} ${course.name}: books from your course`}</p>
+          <p className="text-small font-bold text-[#e7cf98]/80">{english ? "Classics for every level" : `${course.name}: books from your course`}</p>
         </div>
         {(english ? (["A1", "A2", "B1"] as const) : (["A1", "A2"] as const)).filter((level) => books.some((b) => b.level === level)).map((level) => (
           <section key={level} aria-label={english ? `Level ${level}` : course.name} className="library-shelf">

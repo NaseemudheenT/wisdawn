@@ -8,6 +8,7 @@ import { learnHref, switchCourse } from "@/lib/active-course";
 import { addCourse } from "@/lib/my-courses";
 import { openWis } from "@/components/wis/wis";
 import { cn } from "@/lib/cn";
+import { Glyph } from "@/components/ui/glyph";
 
 /**
  * The whole Wisdawn curriculum, division by division, with Languages first and grouped by continent. Ready courses
@@ -46,7 +47,7 @@ export function Catalogue() {
         <div role="tablist" aria-label="Divisions" className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
           {DIVISIONS.map((d) => (
             <button key={d.id} role="tab" aria-selected={div === d.id} type="button" onClick={() => setDiv(d.id)} className={cn("inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-small font-bold", div === d.id ? "bg-brand text-white" : "glass text-fg-2 hover:text-fg")}>
-              <span aria-hidden>{d.icon}</span>
+              <Glyph e={d.icon} size={16} />
               {d.name}
             </button>
           ))}
@@ -59,7 +60,7 @@ export function Catalogue() {
           <div key={d.id} className="glass grid gap-4 rounded-[28px] p-5">
             <div>
               <h3 className="font-display text-h3 font-[700]">
-                <span aria-hidden>{d.icon}</span> {d.name}
+                <Glyph e={d.icon} size={18} /> {d.name}
               </h3>
               <p className="text-small font-semibold text-fg-2">{d.line}</p>
             </div>

@@ -12,6 +12,7 @@ import { addCourse, myCourseIds } from "@/lib/my-courses";
 import { useLearner } from "@/lib/learner-store";
 import { useTheme } from "./preview";
 import { cn } from "@/lib/cn";
+import { Glyph } from "@/components/ui/glyph";
 
 /**
  * The Place Explorer, opened from the View tile: every place in Wisdawn as a journey. The background changes
@@ -109,7 +110,7 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
                 <MapPin className="size-6" aria-hidden />
               </span>
               <div className="min-w-0 flex-1">
-                <h2 className="font-display text-h2 font-[700] leading-tight">{wide ? "Explore the world" : `Backgrounds for ${current.name}`}</h2>
+                <h2 className="font-display text-h2 font-[700] leading-tight">{wide ? "Places around the world" : `Places for ${current.name}`}</h2>
                 <p className="text-small font-semibold text-fg-2">
                   {inWorld ? `${current.name} takes place in ${current.env === "space" ? "space" : "the ocean"}. Pick a real place to learn there instead.` : `You are in ${SCENE_INFO[here].name}. Choose where your lessons take place.`}
                 </p>
@@ -149,7 +150,7 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
               {groups.map(({ id: gid, flag, name: gname, places, note }) => (
                 <section key={gid}>
                   <h3 className="mb-2.5 flex items-center gap-2 font-display text-h3 font-[650]">
-                    <span aria-hidden>{flag}</span>
+                    <Glyph e={flag} size={16} />
                     {gname}
                     {note ? <span className="rounded-full bg-subtle px-2 py-0.5 text-caption font-bold text-fg-2">{note}</span> : null}
                   </h3>
@@ -219,14 +220,14 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
               {(wide && !needle) || (needle && "space ocean sea reef".includes(needle)) ? (
                 <section>
                   <h3 className="mb-2.5 flex items-center gap-2 font-display text-h3 font-[650]">
-                    <span aria-hidden>🌌</span>
+                    <Glyph e="🌌" size={16} />
                     Beyond the cities
                   </h3>
                   <div className="grid gap-3 sm:grid-cols-2">
                     {BEYOND.map((b) => (
                       <button key={b.id} type="button" onClick={() => goBeyond(b.id)} aria-current={current.id === b.id || undefined} className={cn("flex items-center gap-3 rounded-[22px] border-2 bg-elevated/70 p-4 text-left", current.id === b.id ? "border-ink" : "border-line hover:border-line-strong")}>
                         <span className="text-[40px] leading-none" aria-hidden>
-                          {b.flag}
+                          <Glyph e={b.flag} size={18} />
                         </span>
                         <span className="min-w-0">
                           <span className="block font-display text-lead font-[650]">{b.name}</span>

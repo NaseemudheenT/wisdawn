@@ -18,8 +18,8 @@ export function SharedPass() {
   if (!name) {
     return (
       <div className="glass mx-auto max-w-md rounded-xl p-6 text-center">
-        <h1 className="font-display text-h2 font-[700]">No pass here</h1>
-        <p className="mt-2 text-fg-2">This link does not carry a Wisdawn Pass. Ask the owner to share it again.</p>
+        <h1 className="font-display text-h2 font-[700]">No account here</h1>
+        <p className="mt-2 text-fg-2">This link does not carry a Wisdawn account. Ask the owner to share their card again.</p>
       </div>
     );
   }

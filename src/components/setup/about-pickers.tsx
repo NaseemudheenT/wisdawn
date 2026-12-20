@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { BadgeCheck, Building2, ExternalLink, Loader2, MapPin, Plus, Search, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { AboutMe, Institution } from "@/lib/learner-store";
+import { Glyph } from "@/components/ui/glyph";
 
 /* The pieces of "about you" that setup and the profile editor share: hobbies, dream and where you study. */
 
@@ -89,9 +90,7 @@ export function Chips({ items, value, onChange, max }: { items: { id: string; la
             onClick={() => onChange(on ? value.filter((v) => v !== it.id) : max && value.length >= max ? [...value.slice(1), it.id] : [...value, it.id])}
             className={cn("inline-flex h-11 items-center gap-2 rounded-full border-2 px-4 font-bold transition-all", on ? "border-ink bg-ink-soft text-fg shadow-[0_0_0_4px_var(--ink-soft)]" : "border-line bg-subtle text-fg-2 hover:border-line-strong hover:text-fg")}
           >
-            <span aria-hidden className="text-[18px] leading-none">
-              {it.icon}
-            </span>
+            <Glyph e={it.icon} size={17} className="text-ink" />
             {it.label}
           </button>
         );
@@ -193,9 +192,7 @@ export function StudyPicker({ value, onChange, country, lang = "en", young = fal
             }}
             className={cn("inline-flex h-12 items-center gap-2 rounded-full border-2 px-5 font-bold", status === s.id ? "border-ink bg-ink-soft text-fg" : "border-line bg-subtle text-fg-2 hover:text-fg")}
           >
-            <span aria-hidden className="text-[18px]">
-              {s.icon}
-            </span>
+            <Glyph e={s.icon} size={17} className="text-ink" />
             {s.label}
           </button>
         ))}

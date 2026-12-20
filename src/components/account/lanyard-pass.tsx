@@ -7,7 +7,7 @@ import { Emblem } from "@/components/art/brand";
 import { QrMark, SealChip, type PassData } from "./wisdawn-pass";
 
 /**
- * The Wisdawn ID card, worn on a lanyard: the Lanyard Badge (strap physics, swing, spin and flip kept exactly as
+ * The Wisdawn account card, worn on a lanyard: the Lanyard Badge (strap physics, swing, spin and flip kept exactly as
  * designed) with Wisdawn's own faces. Front: the person, their Wisdawn ID, their Score and a small scan code.
  * Back: a large scan code printed straight on the card, the avatar in its centre, to add them, chat, call or join
  * their meeting. Drag to swing it, flick to spin it, tap to turn it over.
@@ -44,7 +44,7 @@ export function LanyardPass({ data, height = "600px", cardWidth = 230 }: { data:
           <Emblem size={18 * s} glow={false} />
           <span className="font-display font-[700] tracking-[0.16em]" style={{ fontSize: px(11) }}>WISDAWN</span>
         </span>
-        <span className="rounded-full bg-white/12 font-extrabold tracking-[0.18em] text-[#f3d48b] ring-1 ring-white/20" style={{ fontSize: px(7.5), padding: `${px(3)} ${px(7)}` }}>ID</span>
+        <span className="rounded-full bg-white/12 font-extrabold tracking-[0.18em] text-[#f3d48b] ring-1 ring-white/20" style={{ fontSize: px(7.5), padding: `${px(3)} ${px(7)}` }}>ACCOUNT</span>
       </div>
       <div className="absolute inset-x-0 grid justify-items-center text-center" style={{ top: px(64), paddingInline: px(16) }}>
         <span className="rounded-full p-[3px]" style={{ background: "conic-gradient(from 210deg, #f3d48b, #c9b6ff, #6ff3c4, #f3d48b)" }}>
@@ -53,7 +53,7 @@ export function LanyardPass({ data, height = "600px", cardWidth = 230 }: { data:
           </span>
         </span>
         <span className="mt-2 block max-w-full truncate font-display font-[700] leading-tight" style={{ fontSize: px(21) }}>{data.name}</span>
-        <span className="block max-w-full truncate font-bold text-[#d9ccff]" style={{ fontSize: px(11.5) }}>{data.handle ? `@${data.handle}` : "Wisdawn ID on its way"}</span>
+        <span className="block max-w-full truncate font-bold text-[#d9ccff]" style={{ fontSize: px(11.5) }}>{data.handle ? `@${data.handle}` : "Wisdawn account"}</span>
         <span className="mt-0.5 block max-w-full truncate font-semibold text-white/65" style={{ fontSize: px(8.5) }}>
           {data.country ? `${data.country} · ` : ""}since {data.since}
         </span>
@@ -104,11 +104,12 @@ export function LanyardPass({ data, height = "600px", cardWidth = 230 }: { data:
         front={front}
         back={back}
         strapText="learn · create · connect"
-        strapLabel="WISDAWN ID"
+        strapLabel="WISDAWN ACCOUNT"
         strapColor="#121a5c"
         inkColor="#f3d48b"
         cardWidth={cardWidth}
         height={height}
+        flipButton={false}
         className="rounded-[28px]"
       />
     </div>

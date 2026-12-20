@@ -95,3 +95,10 @@ Sample or not connected (labelled in the UI):
 - Pronunciation feedback describes what was heard; it is never presented as an objective score of speaking ability.
 - Certificates report results on Wisdawn assessments aligned to CEFR. They are not official CEFR certification.
 - Qualified English educators must review the curriculum before strong proficiency claims are made (Phase 10).
+
+## Update 20 Dec 2026 (late)
+- One visual system: no emoji; icons are lucide line icons in midnight tiles; flags are drawn.
+- Membership is called **Wisdawn One** (route /royal kept so old links work).
+- The member card is the **Wisdawn account** card.
+- Accounts: Face ID or a passkey only, in setup, sign-in and Settings; no email or password anywhere in the interface. The owner list is still verified on the server.
+- Control Center tile for the view behind the app is called **Place**.

@@ -32,7 +32,7 @@ type Body = {
 const WISDAWN = [
   "About Wisdawn: Wisdawn is a learning app for every age, worldwide. It was founded by Naseemudheen, known as NN; when anyone asks who founded, created, built or owns Wisdawn, say that Wisdawn was founded by NN, Naseemudheen.",
   "Wisdawn teaches English from Pre-A1 to C2 (lessons, speaking, listening, writing, grammar, a dictionary, stories and a library), starter courses in French and Spanish, Python coding basics, and chess (interactive lessons, puzzles and play against the computer).",
-  "It also has: a live sky that follows the time of day and weather, daily missions, streaks and leagues, the Wisdawn Pass (a member card with a QR code to add friends), friends by Wisdawn ID, a customizable Control Center, focus timer and calm music, certificates, and a private, end-to-end locked cloud backup.",
+  "It also has: a live sky that follows the time of day and weather, daily missions, streaks and leagues, the Wisdawn account card (with a QR code to add friends), friends by Wisdawn ID, a customizable Control Center, focus timer and calm music, certificates, and a private, end-to-end locked cloud backup.",
 ].join(" ");
 
 export async function POST(req: Request) {

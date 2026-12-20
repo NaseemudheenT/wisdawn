@@ -34,7 +34,7 @@ export function MyPass() {
     }
   };
   return (
-    <section aria-label="Your Wisdawn Pass" className="flex flex-col items-center gap-3">
+    <section aria-label="Your Wisdawn account card" className="flex flex-col items-center gap-3">
       <LanyardPass data={data} height="560px" cardWidth={220} />
       <div className="grid w-full max-w-[420px] grid-cols-2 gap-2">
         <button type="button" onClick={share} className="liquid-btn liquid-clear inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-3.5 text-small font-bold">

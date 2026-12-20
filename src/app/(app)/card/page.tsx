@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SharedPass } from "@/components/account/shared-pass";
 
-export const metadata: Metadata = { title: "Wisdawn Pass" };
+export const metadata: Metadata = { title: "Wisdawn account" };
 
 export default function CardPage() {
   return (
