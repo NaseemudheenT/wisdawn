@@ -50,7 +50,7 @@ export async function POST(req: Request) {
       .slice(0, 6);
     const title = clean(j.title, 70) || topic;
     if (beats.length < 2) throw new Error("too short");
-    return Response.json({ title, subject: clean(j.subject, 30) || "Knowledge", beats: [{ kind: "title", text: title, sub: "Wisdawn AI teacher" }, ...beats] });
+    return Response.json({ title, subject: clean(j.subject, 30) || "Knowledge", beats: [{ kind: "title", text: title, sub: "Made by Wis" }, ...beats] });
   } catch {
     return Response.json({ error: "unreadable" }, { status: 502 });
   }

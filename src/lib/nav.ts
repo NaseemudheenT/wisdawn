@@ -27,7 +27,6 @@ import {
   ShieldCheck,
   Wrench,
   Users,
-  Sparkles,
   Telescope,
   School,
   Clapperboard,
@@ -67,7 +66,6 @@ export const sidebarNav: NavItem[] = [
   { href: "/reels", label: "Reels", icon: Clapperboard },
   { href: "/books", label: "Library", icon: Library },
   { href: "/wis", label: "Wis AI", icon: AudioLines },
-  { href: "/assistant", label: "Wisdawn AI", icon: Sparkles },
 ];
 
 /* Leaderboard and Profile live in More and under the avatar, so the floating menu stays short. */

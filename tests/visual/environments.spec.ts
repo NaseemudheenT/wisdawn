@@ -80,6 +80,8 @@ for (const world of WORLDS) {
       for (const w of WIDTHS) {
         await page.setViewportSize({ width: w, height: w < 768 ? 844 : 900 });
         await page.goto("/settings", { waitUntil: "networkidle" });
+        // the course's own world may be painted first and fade out as the pinned one comes in
+        await expect(page.locator(".env-stage")).toHaveCount(1, { timeout: 10_000 });
         const stage = page.locator(".env-stage");
         await expect(stage).toHaveAttribute("data-env", world);
         // the plate image actually decoded
@@ -126,6 +128,7 @@ test("worlds change light without reloading", async ({ page }) => {
   const marker = await page.evaluate(
     () => ((window as unknown as { __mark: number }).__mark = Math.random()),
   );
+  await expect(page.locator(".env-stage")).toHaveCount(1, { timeout: 10_000 });
   await expect(page.locator(".env-stage")).toHaveAttribute("data-plate", "day");
   await page.evaluate(() => {
     localStorage.setItem("wisdawn-light", "night");

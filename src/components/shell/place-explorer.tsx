@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, MapPin, Sparkles, Stamp, X } from "lucide-react";
 import { courses, type Course, type Scene } from "@/lib/courses";
@@ -10,6 +11,9 @@ import { addCourse, myCourseIds } from "@/lib/my-courses";
 import { useLearner } from "@/lib/learner-store";
 import { useTheme } from "./preview";
 import { cn } from "@/lib/cn";
+import { SECTION_NAME } from "@/lib/sections";
+
+const ENV_LABEL = Object.fromEntries(Object.entries(SECTION_NAME).map(([k, v]) => [k, v.toLowerCase()])) as Record<string, string>;
 
 /**
  * The Place Explorer, opened from the View tile: every place in Wisdawn as a journey. The background changes
@@ -37,19 +41,22 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
   const mine = myCourseIds(s?.profile);
   const choice = useScene(current.id);
   const here: Scene = choice === "auto" ? current.scene : choice;
+  // While the course's own world is showing, no place is "here".
+  const inWorld = choice === "auto" && Boolean(current.env);
   const visited = useVisited();
   const life = useLife();
   const { phase } = useTheme();
   const [arrive, setArrive] = useState<Scene | null>(null);
+  const inBrowser = useSyncExternalStore(noop, () => true, () => false);
 
   useEffect(() => {
     if (!open) return;
     // The place they are in counts as visited.
-    stampVisited(here);
+    if (!inWorld) stampVisited(here);
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, here, onClose]);
+  }, [open, here, inWorld, onClose]);
 
   const all = Object.keys(SCENE_INFO) as Scene[];
   const groups = courses
@@ -75,7 +82,7 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
     }
     const c = courses.find((x) => x.id === courseId)!;
     if (!mine.includes(courseId)) addCourse(courseId);
-    setScene(courseId, place === c.scene ? "auto" : place);
+    setScene(courseId, place);
     stampVisited(place);
     setArrive(place);
     window.setTimeout(() => {
@@ -85,7 +92,10 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
     }, 1500);
   };
 
-  return (
+  // Rendered into <body>: inside the glass top bar a "fixed" overlay would be trapped in the bar's 50 px box
+  // (backdrop filters make a new containing block), which is why Explore used to open as an invisible strip.
+  if (!inBrowser) return null;
+  return createPortal(
     <AnimatePresence>
       {open ? (
         <motion.div
@@ -113,9 +123,16 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
               <div className="min-w-0 flex-1">
                 <h2 className="font-display text-h2 font-[700] leading-tight">Explore Wisdawn</h2>
                 <p className="text-small font-semibold text-fg-2">
-                  You are in {SCENE_INFO[here].name}. Choose where your lessons take place.
+                  {choice === "auto" && current.env
+                    ? `${current.name} takes place in the ${ENV_LABEL[current.env]}. Pick a real place to learn there instead.`
+                    : `You are in ${SCENE_INFO[here].name}. Choose where your lessons take place.`}
                 </p>
               </div>
+              {choice !== "auto" && current.env ? (
+                <button type="button" onClick={() => { setScene(current.id, "auto"); onClose(); }} className="inline-flex h-9 items-center rounded-full bg-brand px-3 text-small font-bold text-white">
+                  Back to the {ENV_LABEL[current.env]}
+                </button>
+              ) : null}
               <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-hl-soft px-3 text-small font-bold">
                 <Stamp className="size-4" aria-hidden />
                 Passport {visited.filter((v) => all.includes(v)).length}/{all.length}
@@ -146,7 +163,7 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
                   </h3>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {places.map((p, i) => {
-                      const isHere = p === here && (course.id === current.id || course.id === "world");
+                      const isHere = !inWorld && p === here && (course.id === current.id || course.id === "world");
                       const stamped = visited.includes(p);
                       return (
                         <motion.button
@@ -241,6 +258,9 @@ export function PlaceExplorer({ open, onClose }: { open: boolean; onClose: () =>
           </AnimatePresence>
         </motion.div>
       ) : null}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
+
+const noop = () => () => {};

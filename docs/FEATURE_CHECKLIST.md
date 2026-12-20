@@ -326,4 +326,12 @@ Design and animation (25)
 - [ ] Poly Haven HDRIs and ambientCG materials in the renders (needs network access to those sites)
 - [ ] Clickable objects on the world plates; separate depth layers
 - [ ] Live video backgrounds (needs licensed footage)
+- [x] App icon from the owner's W mark
+- [x] Instant light and dark switching
+- [x] One AI identity (Wis) with teaching modes
+- [x] Every course has its own rendered world; Explore works
+- [x] Setup shows the real steps it runs
+- [ ] Full course catalogue (languages by continent, sciences, maths, computing, law, business, humanities, creative, life skills) with honest availability
+- [ ] Regional English (British, American, Australian, Canadian) throughout the English course
+- [ ] Social: friend groups with server-made room codes, chat, voice and video calls with age safeguards
 

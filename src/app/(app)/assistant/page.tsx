@@ -1,13 +1,6 @@
-import type { Metadata } from "next";
-import { AssistantChat } from "@/components/assistant/assistant-chat";
-import { ClientOnly } from "@/components/tools/client-only";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Wisdawn AI" };
-
+/** Wisdawn has one AI, Wis. The old "Wisdawn AI" page now opens Wis AI, which has the same teaching modes. */
 export default function AssistantPage() {
-  return (
-    <ClientOnly>
-      <AssistantChat />
-    </ClientOnly>
-  );
+  redirect("/wis");
 }

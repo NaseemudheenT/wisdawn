@@ -44,7 +44,7 @@ const PLACES: { words: RegExp; href: string; label: string }[] = [
   { words: /\b(missions?|quests?)\b/, href: "/quests", label: "Missions" },
   { words: /\b(achievements?|badges?)\b/, href: "/achievements", label: "Achievements" },
   { words: /\b(progress|stats|statistics)\b/, href: "/profile/stats", label: "Progress" },
-  { words: /\b(wisdawn ai|ai chat|assistant page)\b/, href: "/assistant", label: "Wisdawn AI" },
+  { words: /\b(wisdawn ai|wis ai|ai chat|assistant page|chat page)\b/, href: "/wis", label: "Wis AI" },
   { words: /\b(verify|check a certificate)\b/, href: "/verify", label: "Certificate check" },
 ];
 

@@ -163,7 +163,7 @@ export function HomeDashboard() {
         {/* Hero */}
         <section aria-labelledby="hello" className="glass relative overflow-hidden rounded-xl">
           <div className="pointer-events-none absolute inset-0" aria-hidden>
-            {active.world ? null : <HeroScene place={heroPlace} />}
+            {active.world || active.env ? null : <HeroScene place={heroPlace} />}
           </div>
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgb(14_12_52/0.92)_0%,rgb(14_12_52/0.7)_40%,rgb(14_12_52/0.05)_75%,transparent_90%)] light:bg-[linear-gradient(90deg,rgb(255_255_255/0.95)_0%,rgb(255_255_255/0.72)_42%,rgb(255_255_255/0.05)_78%,transparent_90%)]" aria-hidden />
           <div className="relative p-5 sm:p-8">

@@ -671,14 +671,8 @@ html[data-weather="storm"] .wx-flash { display: block; background: rgb(226 233 2
 @keyframes count-roll-in { from { transform: translateY(110%); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes day-fill { 0% { transform: scale(0.4); background: var(--muted); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
 
-/* Theme switch: the new theme spreads out from the toggle. */
-::view-transition-old(root),
-::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(root) { animation: theme-reveal 750ms cubic-bezier(0.4, 0, 0.2, 1); }
-@keyframes theme-reveal {
-  from { clip-path: circle(0 at var(--tx, 90%) var(--ty, 40px)); }
-  to { clip-path: circle(150vmax at var(--tx, 90%) var(--ty, 40px)); }
-}
+/* Theme switch: instant. For the one frame of the switch nothing transitions or animates its colours. */
+html.theme-instant, html.theme-instant *, html.theme-instant *::before, html.theme-instant *::after { transition: none !important; }
 
 /* London scene motion: the Eye turns, clouds drift, the bus crosses the bridge. */
 .eye-spin { animation: eye-turn 240s linear infinite; transform-box: fill-box; transform-origin: center; }
@@ -689,17 +683,7 @@ html[data-weather="storm"] .wx-flash { display: block; background: rgb(226 233 2
 @keyframes cloud-drift { from { transform: translateX(-24px); } to { transform: translateX(24px); } }
 @keyframes bus-drive { from { transform: translateX(-30px); } to { transform: translateX(110px); } }
 
-/* Live 3D: tilt toward the pointer (set by MotionLayer), parallax layers follow --px/--py. */
-[data-tilt] {
-  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
-  transition: transform 260ms var(--ease-standard), border-color 200ms, box-shadow 260ms;
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-[data-tilt]:hover {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 24px 50px -18px rgb(90 70 255 / 0.55);
-}
-[data-tilt] [data-depth] { transform: translateZ(30px); }
+/* No pointer tilt: cards stay still so reading and tapping are calm. */
 .parallax-far { transform: none; }
 .parallax-near { transform: none; }
 .parallax-tilt { transform: perspective(1000px) rotateY(calc(var(--px, 0) * 10deg)) rotateX(calc(var(--py, 0) * -8deg)); transition: transform 500ms var(--ease-standard); }
@@ -1334,16 +1318,7 @@ html.calm-motion .vehicle { animation-play-state: paused; }
    (a short blur and lift, staggered down the page), a gentle lift on hover and a small press.
    The entrance only uses opacity, translate, scale and filter with "backwards" fill, so it never
    fights cards that are moved by script afterwards. */
-@keyframes card-in {
-  from { opacity: 0; translate: 0 16px; scale: 0.975; }
-  to { opacity: 1; translate: 0 0; scale: 1; }
-}
-:is(#main, .app-main) .glass:not(.no-card-in) { animation: card-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
-:is(#main, .app-main) :nth-child(2 of .glass) { animation-delay: 0.06s; }
-:is(#main, .app-main) :nth-child(3 of .glass) { animation-delay: 0.12s; }
-:is(#main, .app-main) :nth-child(4 of .glass) { animation-delay: 0.18s; }
-:is(#main, .app-main) :nth-child(5 of .glass) { animation-delay: 0.24s; }
-:is(#main, .app-main) :nth-child(n + 6 of .glass) { animation-delay: 0.3s; }
+/* Cards appear at once: no staggered entrance animation. */
 :is(#main, .app-main) :is(a, button, [role="button"], .card-lift).glass,
 .card-lift { transition: translate 0.28s cubic-bezier(0.16, 1, 0.3, 1), scale 0.18s ease, box-shadow 0.28s ease; }
 @media (hover: hover) {
@@ -1465,11 +1440,7 @@ html:is([data-section="classroom"], [data-section="library"], [data-section="lab
 
 .env-plate { object-position: var(--focus, 50% 50%); }
 @media (max-width: 767px) { .env-plate { object-position: var(--focus-m, 50% 50%); } }
-.env-parallax { transform: translate3d(calc(var(--px, 0) * -14px), calc(var(--py, 0) * -10px), 0); transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
-.env-drift { animation: env-drift 70s ease-in-out infinite alternate; transform-origin: 55% 50%; }
-@keyframes env-drift { from { transform: scale(1.02) translate3d(0, 0, 0); } to { transform: scale(1.075) translate3d(-1.2%, -0.8%, 0); } }
 .env-scrim { background: linear-gradient(180deg, rgb(0 0 0 / calc(var(--scrim) * 1.4)) 0%, rgb(0 0 0 / calc(var(--scrim) * 0.5)) 22%, rgb(0 0 0 / calc(var(--scrim) * 0.6)) 70%, rgb(0 0 0 / calc(var(--scrim) * 1.6)) 100%); }
-@media (prefers-reduced-motion: reduce) { .env-drift { animation: none; } .env-parallax { transform: none; transition: none; } }
 .sky-in-window { background: var(--sky-window, linear-gradient(180deg, #4ea8ff, #bfe2ff)); }
 html[data-phase="morning"] .sky-in-window { background: linear-gradient(180deg, #8fbaf2, #f6c9b4 70%, #ffe3bd); }
 html[data-phase="evening"] .sky-in-window { background: linear-gradient(180deg, #30287e, #c9557a 60%, #ff9a5c); }

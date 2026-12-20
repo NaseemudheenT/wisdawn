@@ -38,7 +38,7 @@ export function PermissionSheet() {
   return (
     <AnimatePresence>
       {req && copy ? (
-        <motion.div key="perm" className="fixed inset-0 z-[90] grid place-items-end bg-black/35 p-3 backdrop-blur-[2px] sm:place-items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+        <motion.div key="perm" className="fixed inset-0 z-[115] grid place-items-end bg-black/35 p-3 backdrop-blur-[2px] sm:place-items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <motion.div
             role="dialog"
             aria-modal="true"

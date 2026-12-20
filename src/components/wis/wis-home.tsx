@@ -6,6 +6,7 @@ import { RecCtor, WAKE_KEY, useWisBrain, type Rec, type WisSource } from "./brai
 import { WisOrb, type OrbState } from "./orb";
 import { openWis, setWisWake } from "./wis";
 import { cn } from "@/lib/cn";
+import { GUIDE_MODES, type GuideMode } from "@/lib/guide-modes";
 
 type Line = { who: "you" | "wis"; text: string; source?: WisSource };
 const CHAT_KEY = "wisdawn-wis-chat";
@@ -24,6 +25,7 @@ export function WisHome() {
   const rec = useRef<Rec | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const [supported, setSupported] = useState(false);
+  const [mode, setMode] = useState<GuideMode>("teacher");
 
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -52,7 +54,7 @@ export function WisHome() {
     setText("");
     setState("thinking");
     const history = next.slice(-10).map((l) => ({ role: l.who === "you" ? ("user" as const) : ("assistant" as const), content: l.text }));
-    const reply = await run(said, history.slice(0, -1));
+    const reply = await run(said, history.slice(0, -1), mode);
     setLines((l) => [...l, { who: "wis", text: reply.text, source: reply.source }]);
     setState("idle");
   };
@@ -127,6 +129,24 @@ export function WisHome() {
         {wake ? <p className="mt-2 text-caption text-fg-3">Wis listens for its name while this is on (a small glowing dot shows it). Your browser turns speech into text; Chrome does this on Google&apos;s servers.</p> : null}
       </section>
 
+      <section className="glass rounded-[28px] p-3" aria-label="How Wis teaches">
+        <div role="radiogroup" aria-label="How Wis teaches" className="flex flex-wrap gap-1.5">
+          {GUIDE_MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              role="radio"
+              aria-checked={mode === m.id}
+              onClick={() => setMode(m.id)}
+              className={cn("inline-flex h-9 items-center rounded-full px-3 text-small font-bold", mode === m.id ? "bg-brand text-white" : "bg-subtle text-fg-2 hover:text-fg")}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 px-1 text-caption font-semibold text-fg-3">{GUIDE_MODES.find((m) => m.id === mode)?.line}</p>
+      </section>
+
       <section className="glass flex min-h-[52dvh] flex-col rounded-[32px]" aria-label="Chat with Wis">
         <div className="flex-1 space-y-2 overflow-y-auto p-4 sm:p-5" aria-live="polite">
           {!lines.length ? (
@@ -165,7 +185,7 @@ export function WisHome() {
           </button>
         </form>
       </section>
-      <p className="text-caption text-fg-3">Questions are answered by Wisdawn AI when the owner has switched it on; otherwise Wis gives a short encyclopedia summary with its source. The chat stays on this device.</p>
+      <p className="text-caption text-fg-3">Wis answers questions with Wisdawn&apos;s AI service once the owner has connected it; until then Wis gives a short encyclopedia summary with its source. Commands such as opening a feature, switching course or setting a timer always work. The chat stays on this device.</p>
     </div>
   );
 }

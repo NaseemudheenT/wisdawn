@@ -1,5 +1,6 @@
 "use client";
 
+import type { GuideMode } from "@/lib/guide-modes";
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { formatDate, formatTime, understand, WIS_HELP, type WisAction } from "@/lib/wis-intents";
@@ -36,12 +37,12 @@ export function useWisBrain() {
   const child = audienceOf(s?.profile) === "child";
 
   const ask = useCallback(
-    async (question: string, topic?: string, history: { role: "user" | "assistant"; content: string }[] = []): Promise<WisReply> => {
+    async (question: string, topic?: string, history: { role: "user" | "assistant"; content: string }[] = [], mode?: GuideMode): Promise<WisReply> => {
       try {
         const r = await fetch("/api/assistant", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ messages: [...history.slice(-8), { role: "user", content: question }], name: "Wis", search: true, learner: { name: s?.profile?.name, ageGroup: s?.profile?.ageGroup, language: lang } }),
+          body: JSON.stringify({ messages: [...history.slice(-8), { role: "user", content: question }], name: "Wis", search: true, mode, learner: { name: s?.profile?.name, ageGroup: s?.profile?.ageGroup, native: s?.profile?.nativeLanguage, country: s?.profile?.country, course: s?.profile?.courses?.[0], language: lang } }),
         });
         if (r.ok && r.body) {
           const reader = r.body.getReader();
@@ -74,14 +75,14 @@ export function useWisBrain() {
           }
         }
       } catch {}
-      return { text: "I can't answer that one yet. Questions like this need Wisdawn AI, which the owner switches on. I can still open features, switch courses, change the time of day and tell you the time anywhere." };
+      return { text: "I can't answer that one yet: questions like this need Wisdawn's AI service, which isn't connected yet. I can still open features, switch courses, change the time of day and tell you the time anywhere." };
     },
-    [lang, s?.profile?.name, s?.profile?.ageGroup],
+    [lang, s?.profile],
   );
 
   /** Do what was asked, or find the answer. */
   const run = useCallback(
-    async (raw: string, history: { role: "user" | "assistant"; content: string }[] = []): Promise<WisReply> => {
+    async (raw: string, history: { role: "user" | "assistant"; content: string }[] = [], mode?: GuideMode): Promise<WisReply> => {
       const q = raw.trim();
       const a: WisAction = understand(q);
       const now = new Date();
@@ -118,7 +119,7 @@ export function useWisBrain() {
         case "bye":
           return { text: child ? "See you soon!" : "Okay.", done: true };
         case "ask":
-          return ask(a.question, a.topic, history);
+          return ask(a.question, a.topic, history, mode);
       }
     },
     [ask, child, router, setTheme, voice],

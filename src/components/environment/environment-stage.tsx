@@ -8,8 +8,8 @@ import { useQuality } from "@/lib/quality";
 
 /**
  * The environment engine's stage: draws one world behind the interface. It picks the plate for the current light
- * phase and cross-fades when the world or the light changes (no reload), lays a colour grade over it, drifts the
- * camera slowly and follows the pointer a little (both off with Reduce motion), and adds the world's own particles
+ * phase and cross-fades when the world or the light changes (no reload), lays a colour grade over it, holds still
+ * (no drift, no pointer parallax: the background never moves under the text), and adds the world's own particles
  * (dust in sunbeams, rising bubbles, fireflies, falling leaves, twinkling stars) on a small canvas that pauses when
  * the page is hidden. Image sizes follow the screen, the quality level and data saver.
  */
@@ -24,35 +24,11 @@ export function EnvironmentStage({ id, className }: { id: EnvId; className?: str
   // The light depends on the learner's clock, so plates are chosen only in the browser (no wrong plate first).
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
-  // Pointer parallax: one listener, throttled to animation frames, writing two CSS variables.
-  useEffect(() => {
-    if (reduced || !env.drift) return;
-    const el = stage.current;
-    if (!el) return;
-    let raf = 0;
-    let x = 0;
-    let y = 0;
-    const move = (e: PointerEvent) => {
-      x = e.clientX / window.innerWidth - 0.5;
-      y = e.clientY / window.innerHeight - 0.5;
-      if (!raf)
-        raf = requestAnimationFrame(() => {
-          raf = 0;
-          el.style.setProperty("--px", x.toFixed(3));
-          el.style.setProperty("--py", y.toFixed(3));
-        });
-    };
-    window.addEventListener("pointermove", move, { passive: true });
-    return () => {
-      window.removeEventListener("pointermove", move);
-      cancelAnimationFrame(raf);
-    };
-  }, [reduced, env.drift]);
 
   return (
     <div ref={stage} className={`env-stage pointer-events-none absolute inset-0 overflow-hidden ${className ?? ""}`} data-env={id} data-plate={look.plate} data-light={phase} style={{ backgroundColor: env.base }} aria-hidden>
-      <div className={env.drift && !reduced && !lite ? "env-drift absolute -inset-[4%]" : "absolute -inset-[4%]"}>
-        <div className="env-parallax absolute inset-0">
+      <div className="absolute inset-0">
+        <div className="absolute inset-0">
           <AnimatePresence initial={false}>
             {hydrated ? (
             <motion.div key={`${id}-${look.plate}`} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0.01 : 1.4, ease: "easeInOut" }}>

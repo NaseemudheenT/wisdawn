@@ -7,13 +7,14 @@ import { sectionOf, type Section } from "@/lib/sections";
 import { useActiveCourse } from "@/lib/active-course";
 import { EnvironmentStage } from "@/components/environment/environment-stage";
 import { useWorldChoice } from "@/lib/world-choice";
+import { useScene } from "@/lib/scene-pref";
 import type { EnvId } from "@/lib/environments";
 
 /**
- * The world behind each part of Wisdawn. The course's places are the default (drawn by World); the classroom, the
- * library, space, the ocean, the forest, the laboratory, the business district, Earth and the creator studio are
- * rendered environments shown by the environment engine. A world chosen in Settings applies everywhere. Moving
- * between worlds cross-fades with a soft zoom, and <html data-section> retints the menu, the cards and the
+ * The world behind each part of Wisdawn. Each course has a rendered environment (`env` in lib/courses.ts) that
+ * fills the app while it is active; pages with a world of their own (classes, books, reels...) keep theirs, and a
+ * place picked in Explore shows that place instead. Worlds are drawn by the environment engine. A world chosen in Settings applies everywhere. Moving
+ * between worlds is a short cross-fade, and <html data-section> retints the menu, the cards and the
  * Dynamic Island to match.
  */
 export function SectionWorld() {
@@ -23,7 +24,11 @@ export function SectionWorld() {
   // app in space, Oceans under the sea, Money in the financial district).
   const own = sectionOf(pathname);
   const chosen = useWorldChoice();
-  const auto: Section = own === "city" && course.world ? course.world : own;
+  // The course's own world (library for languages, laboratory for coding, ...) unless the learner chose one of
+  // the course's real places in Explore, which then shows instead.
+  const placeChoice = useScene(course.id);
+  const courseWorld: Section = placeChoice === "auto" ? (course.env ?? course.world ?? "city") : "city";
+  const auto: Section = own === "city" ? courseWorld : own;
   const section: Section = chosen === "auto" || chosen === "home" ? auto : (SECTION_OF[chosen] ?? auto);
   useEffect(() => {
     document.documentElement.dataset.section = section;
@@ -41,10 +46,10 @@ export function SectionWorld() {
         <motion.div
           key={section}
           className="section-world pointer-events-none absolute inset-0 overflow-hidden"
-          initial={{ opacity: 0, scale: 1.04 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.98 }}
-          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.5, ease: "easeOut" }}
           aria-hidden
         >
           <EnvironmentStage id={ENV_OF[section]} />

@@ -43,6 +43,14 @@ more drawing code.
 - Money and Business course pages now show the business district; Climate lessons show the forest; the Climate course
   page shows Earth from orbit.
 
+Second batch (same day, owner's final production order):
+
+- Removed: pointer tilt on cards, staggered card entrances, background drift and parallax, the full-screen sky sweep
+  and language overlay, the "Wisdawn AI" page (merged into Wis AI), the illustrated hero scene on Home (each course
+  now has a rendered world behind it), the automatic switch of the background to a language's country when the
+  interface language changes.
+- Changed: the app icon is the owner's W; light and dark switch instantly; Explore opens properly.
+
 ## Checks run
 
 - Visual tests (`tests/visual/environments.spec.ts`, Playwright): every world at 320, 360, 390, 768, 1024, 1440 and
