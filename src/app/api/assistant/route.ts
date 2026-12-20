@@ -14,7 +14,17 @@ type Body = {
   name?: string;
   search?: boolean;
   mode?: string;
-  learner?: { name?: string; ageGroup?: string; native?: string; country?: string; weak?: string; mistake?: string; course?: string };
+  learner?: {
+    name?: string;
+    ageGroup?: string;
+    native?: string;
+    country?: string;
+    weak?: string;
+    mistake?: string;
+    course?: string;
+    /** What the learner told Wisdawn in setup: age, hobbies, dream, where they study, when they like to learn. */
+    about?: { age?: number; hobbies?: string[]; dream?: string; study?: string; studyTime?: string };
+  };
   /** What is on the learner's Wisdawn screen right now (the page and its visible text), so Wis can help with it. */
   screen?: { path?: string; title?: string; text?: string };
 };
@@ -55,6 +65,17 @@ export async function POST(req: Request) {
     young ? "The person is a child: keep everything friendly, simple and age-appropriate, and never ask for personal details." : "",
     body.mode && body.mode in GUIDE_INSTRUCTIONS ? GUIDE_INSTRUCTIONS[body.mode as GuideMode] : "",
     l.course ? `Their main Wisdawn course is ${String(l.course).slice(0, 20)}.` : "",
+    l.about
+      ? `What they told Wisdawn about themselves (use it naturally to make examples and advice personal, never list it back unless asked): ${[
+          typeof l.about.age === "number" ? `age ${Math.round(l.about.age)}` : "",
+          l.about.study ? `studies: ${String(l.about.study).slice(0, 160)}` : "",
+          l.about.hobbies?.length ? `loves ${l.about.hobbies.slice(0, 10).map((h) => String(h).slice(0, 30)).join(", ")}` : "",
+          l.about.dream ? `dream: ${String(l.about.dream).slice(0, 160)}` : "",
+          l.about.studyTime ? `likes to study in the ${String(l.about.studyTime).slice(0, 12)}` : "",
+        ]
+          .filter(Boolean)
+          .join("; ")}.`
+      : "",
     l.weak ? `From their answers in Wisdawn, their weakest skill right now is ${String(l.weak).slice(0, 20)}; lean on it when it fits.` : "",
     l.mistake ? `Their most common kind of mistake is: ${String(l.mistake).slice(0, 30)}.` : "",
     "Never claim to be human.",

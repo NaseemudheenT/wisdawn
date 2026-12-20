@@ -49,7 +49,8 @@ cloud tops instead), a blurred Milky Way glow derived from the Tycho map.
 | `periodic-table.svg/.png` | Periodic table poster, all 118 elements | Generated in code from element data | Laboratory |
 | `lab-chart.svg/.png` | Experiment chart on the lab whiteboard | SVG | Laboratory |
 | `studio-timeline.svg/.png` | Edit timeline on the studio monitor | SVG | Studio |
-| (composited into `space/orbit`) | The Milky Way band with dust lanes and a warm core, rose and teal nebulae, and the star field | Generated in code from layered noise (`scripts/worlds/stars.py`, `galaxy_layer`, `star_layer`); original, no photo used | Space plate |
+| `space/earth-*` | Earth's night side from orbit with city lights, atmosphere and stars | Drawn in 2D from NASA Earth at Night and Blue Marble (public domain, NASA media guidelines, no NASA logo) by `scripts/worlds/night_earth.py` | Space plate |
+| (composited into `space/orbit`, plate removed 20 Dec) | The Milky Way band with dust lanes and a warm core, rose and teal nebulae, and the star field | Generated in code from layered noise (`scripts/worlds/stars.py`, `galaxy_layer`, `star_layer`); original, no photo used | Space plate |
 | `leaves-broadleaf.png`, `leaves-autumn.png`, `twigs-green.png`, `twigs-palm.png`, `pine-needles.png`, `fern-frond.png`, `palm-fronds.png`, `sea-fan.png` | Leaf, twig, frond and sea-fan cut-outs for tree and coral cards | Drawn in code (Pillow) | Forest, home, business, ocean, classroom (trees outside) |
 
 Fonts inside renders: the font built into Blender (free to use in renders) and DejaVu Sans Oblique on the classroom

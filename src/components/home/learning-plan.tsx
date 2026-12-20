@@ -38,7 +38,9 @@ export function LearningPlan({ s, courseId }: { s: LearnerState; courseId?: stri
     const saved = readChoice();
     return mine.includes(saved) ? saved : (mine[0] ?? "english");
   });
-  const id = mine.includes(picked) ? picked : (mine[0] ?? "english");
+  // On Home the plan belongs to the active course alone; switching course happens in the course switcher.
+  const locked = Boolean(courseId && PLAN_ID[courseId]);
+  const id = locked ? PLAN_ID[courseId!] : mine.includes(picked) ? picked : (mine[0] ?? "english");
   const plan = useMemo(() => buildPlan(id, s, id === "chess" ? readChessDone() : []), [id, s]);
   const days = useMemo(() => schedule(plan.steps, s.profile?.dailyMinutes ?? 10, new Date()), [plan, s.profile?.dailyMinutes]);
   const f = FOUNDATIONS[id];
@@ -55,10 +57,11 @@ export function LearningPlan({ s, courseId }: { s: LearnerState; courseId?: stri
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
         <div className="min-w-0">
           <h2 id="plan-title" className="font-display text-h2 font-[700]">
-            Your learning plan
+            {locked ? `Your ${FOUNDATIONS[id].name} plan` : "Your learning plan"}
           </h2>
           <p className="text-small font-semibold text-fg-2">What you are learning, what comes next and why it matters.</p>
         </div>
+        {locked ? null : (
         <div role="tablist" aria-label="Course" className="-mx-1 flex max-w-full gap-1.5 overflow-x-auto px-1 pb-1 scrollbar-none">
           {ORDER.filter((c) => mine.includes(c)).map((c) => (
             <button
@@ -77,6 +80,7 @@ export function LearningPlan({ s, courseId }: { s: LearnerState; courseId?: stri
             </button>
           ))}
         </div>
+        )}
       </div>
 
       <p className="mx-5 mt-3 rounded-lg bg-subtle px-3.5 py-2.5 text-small">

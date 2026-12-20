@@ -330,3 +330,17 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Every painted place: soft sun shafts when the sun is low (not in rain, snow, fog or cloud) and a mist at the foot of the city that takes the colour of the hour.
 - Study Desk: a starting layout for each kind of work (essay, homework, assignment, project, slides, revision), suggested steps with a progress bar in the list, a word goal with progress, writing tools (heading, bullet, numbered, tick box, line, date), a 25/5 focus timer, reading time, and Download as a Word document, plain text or PDF (through Print).
 
+## 20 Dec 2026 (afternoon): guided setup with Wis, passkey-only accounts, intro film, live space and ocean
+
+- Setup is now a conversation with Wis, one question per screen: language, name (with the live Wisdawn ID), birthday (age-fitted, with a guardian note under 13), gender (optional), country (guessed from the time zone) and first language, where they learn, their school, college or university (searched online), hobbies, dream, first course (recommended from the dream and hobbies), level, goals, minutes, best time of day, avatar, and the account.
+- School and university lookup: `/api/institution` searches Wikidata, OpenStreetMap (Nominatim) and the open Universities list, merges and caches the results; the learner picks theirs (shown as "Verified on …") or keeps what they typed ("Added as you typed it"). Not testable from the build machine (no outside network); checked after deploy.
+- Accounts: Face ID or passkey only, no email or password. With the Wisdawn cloud (Supabase Auth passkeys, beta) the account is a permanent cloud user (anonymous sign-in + passkey) that opens on any device; until the owner switches on "Anonymous sign-ins" and "Passkeys" in Supabase, the account is made on the device and locked with the same key, and setup says so. The sign-in page tries the cloud passkey first. Existing email sign-in for old accounts (and the owner check) is kept.
+- Wis knows the learner (age, school, hobbies, dream, study time) and answers questions about them; without the AI key it answers general questions from Wikipedia through `/api/knowledge`, with the source.
+- New learners see the Wisdawn intro film after setup (ten scenes, personalised, music and narrator, skip any time); it is also in Settings.
+- Space: a new plate of Earth's night side from orbit (NASA Earth at Night + Blue Marble, drawn in 2D by `scripts/worlds/night_earth.py`) with city lights, a blue atmosphere and a deep star field; the old orbit plate files were removed from `public/` (the script stays). Live: comets and a satellite cross the sky. Ocean: swaying light shafts, caustics and a school of fish.
+- New Wis orb: a 3D shell of light points around a plasma core, orbit rings and a scanning band while thinking.
+- Music: plays straight to the speakers (the iPad route through an audio element could stay silent), is louder and fuller (a soft pad under the piano, first notes at once), and the Control Center's bars follow the real output level. The Spotify, Apple Music and YouTube Music links are removed (owner's request).
+- Scrolling down moves the side menu away; the island, Wis and the Control Center stay as bubbles on every page, Home included.
+- Course-only: the reels feed and the Home plan show only the active course.
+- The course menu scrolls when the list is long.
+

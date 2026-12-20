@@ -4,7 +4,7 @@ import { BrandLockup } from "@/components/art/brand";
 import { SetupForm } from "@/components/setup/setup-form";
 import { ThemeToggle } from "@/components/shell/preview";
 
-export const metadata: Metadata = { title: "Your profile" };
+export const metadata: Metadata = { title: "Welcome to Wisdawn" };
 
 export default function SetupPage() {
   return (
@@ -15,14 +15,8 @@ export default function SetupPage() {
         </Link>
         <ThemeToggle />
       </header>
-      <main id="main" className="relative z-10 mx-auto mt-8 max-w-4xl">
-        <h1 className="animate-cine-up text-center font-display text-h1 font-[600] sm:text-display">Set up your profile</h1>
-        <p className="mx-auto mt-2 max-w-[44ch] animate-cine-up text-center text-lead text-fg-2" style={{ animationDelay: "0.05s" }}>
-          It takes a minute and stays on this device.
-        </p>
-        <div className="mt-8">
-          <SetupForm />
-        </div>
+      <main id="main" className="relative z-10 mx-auto mt-6 max-w-4xl">
+        <SetupForm />
       </main>
     </div>
   );

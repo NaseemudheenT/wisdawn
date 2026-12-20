@@ -42,7 +42,7 @@ import { useT } from "@/lib/i18n";
 import { PlaceExplorer } from "./place-explorer";
 import { openWis } from "@/components/wis/wis";
 import { phaseNames, weatherNames, type WeatherChoice } from "@/lib/theme";
-import { MOODS, setAmbient, useAmbient, type Mood } from "@/components/studio/ambient";
+import { LevelBars, MOODS, setAmbient, useAmbient, type Mood } from "@/components/studio/ambient";
 import { MOTION_KEY, TEXT_KEY, setPref, usePref } from "@/lib/prefs";
 import { FocusWatcher, startFocus, stopFocus, useFocus } from "@/lib/focus";
 import { useLearner, setSound } from "@/lib/learner-store";
@@ -349,11 +349,6 @@ function Slider({
   );
 }
 
-const MUSIC_APPS = [
-  { name: "Spotify", short: "Spotify", href: "https://open.spotify.com" },
-  { name: "Apple Music", short: "Apple Music", href: "https://music.apple.com" },
-  { name: "YouTube Music", short: "YouTube", href: "https://music.youtube.com" },
-];
 
 /** Mac-style Control Center: sky, weather, place, calm music, focus timer, comfort settings and today. */
 /**
@@ -520,13 +515,7 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
               <span className="block truncate text-[13px] font-bold">Wisdawn {MOODS[amb.mood ?? "calm"].name.toLowerCase()}</span>
               <span className="block truncate text-[11.5px] font-semibold text-fg-3">{amb.on ? `${phaseNames[phase]} sounds` : "Not playing"}</span>
             </span>
-            {amb.on ? (
-              <span className="flex h-4 items-end gap-0.5" aria-hidden>
-                {[0, 1, 2, 3].map((k) => (
-                  <span key={k} className="animate-eq h-full w-[3px] rounded-full bg-[var(--cc-on)]" style={{ animationDelay: `${k * 0.15}s` }} />
-                ))}
-              </span>
-            ) : null}
+            {amb.on ? <LevelBars /> : null}
             <button
               type="button"
               onClick={() => setAmbient({ on: !amb.on })}
@@ -535,14 +524,6 @@ export function ControlCenter({ merged = false }: { merged?: boolean }) {
             >
               {amb.on ? <Pause className="size-5 fill-current" aria-hidden /> : <Play className="ml-0.5 size-5 fill-current" aria-hidden />}
             </button>
-            {/* Their own music apps: these open the app or its web player; Wisdawn's calm music pauses. */}
-            <span className="hidden gap-1 sm:flex">
-              {MUSIC_APPS.map((m) => (
-                <a key={m.name} href={m.href} target="_blank" rel="noreferrer" onClick={() => setAmbient({ on: false })} className="grid h-8 place-items-center rounded-full bg-black/5 px-2.5 text-[11px] font-bold hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15" aria-label={`Open ${m.name}`}>
-                  {m.short}
-                </a>
-              ))}
-            </span>
           </Tile>
         );
       case "view":

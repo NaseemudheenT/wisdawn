@@ -346,4 +346,12 @@ Design and animation (25)
 - [x] Space with an original Milky Way and nebulae; vivid turquoise ocean
 - [x] Desert detail (lee shadows, ripples, scrub, glints, heat shimmer); sun shafts and mist on every painted place
 - [x] Study Desk templates, steps, word goal, writing tools, focus timer, Word and text download
+- [x] Guided setup with Wis (name, birthday, gender, country, school/university lookup, hobbies, dream, course, rhythm, avatar)
+- [x] Passkey or Face ID account only (cloud passkeys when switched on in Supabase; device account until then)
+- [x] Intro film for new learners (also in Settings)
+- [x] Night-Earth space plate; live comets and satellite; live ocean shafts, caustics, fish
+- [x] Music audible and metered; music app links removed
+- [x] Side menu hides on scroll; island, Wis and Control Center stay
+- [x] Reels and Home plan follow the active course
+- [ ] Owner: switch on Supabase "Anonymous sign-ins" and "Passkeys" (relying party = the site's domain)
 
