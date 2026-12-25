@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronRight, KeyRound, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
+import { Camera, ChevronRight, KeyRound, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
 import {
   ensureAccounts,
   faceIdAccounts,
@@ -19,6 +19,9 @@ import { PersonAvatar } from "@/components/art/avatar";
 import { FaceIdGlyph, type FaceState } from "@/components/account/face-id";
 import { cn } from "@/lib/cn";
 import { useBiometricName } from "@/lib/use-biometric";
+import { CameraFace } from "@/components/account/camera-face";
+import { hasCameraFace } from "@/lib/face-sign-in";
+import { enterAccount } from "@/lib/accounts";
 import { useT } from "@/lib/i18n";
 
 const noop = () => () => {};
@@ -51,6 +54,9 @@ export function LoginPanel() {
     ensureAccounts();
   }, []);
   const faces: Account[] = ready ? faceIdAccounts() : [];
+  // Wisdawn Face (camera): the accounts on this device that set it up.
+  const camFaces = ready ? ensureAccounts().filter((a) => hasCameraFace(a.id)) : [];
+  const [camOpen, setCamOpen] = useState(false);
   const [canBio, setCanBio] = useState<boolean | null>(null);
   // Opened inside another app's browser (WhatsApp, Instagram, Facebook, LinkedIn…), which can't use Face ID.
   const [inApp, setInApp] = useState(false);
@@ -142,9 +148,34 @@ export function LoginPanel() {
           {canBio === false
             ? inApp
               ? "You opened Wisdawn inside another app, which can't use your device's Face ID or fingerprint. Open wisdawn-mu.vercel.app in Safari or Chrome for one-touch sign-in, or use your passkey below."
-              : "This browser didn't find Face ID, a fingerprint or Windows Hello on this device. You can still sign in with your passkey below."
+              : camFaces.length
+                ? "This device has no Face ID sensor, so use Wisdawn Face: look at the camera and blink."
+                : "This browser didn't find Face ID, a fingerprint or Windows Hello on this device. Sign in with your passkey, then turn on Wisdawn Face (camera) in Settings for one-look sign-in here."
             : "Your device's own secure sensor checks it is you. Wisdawn never sees your face: the device only tells us yes or no."}
         </Explain>
+        {camFaces.length ? (
+          <button
+            type="button"
+            onClick={() => setCamOpen(true)}
+            className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[linear-gradient(160deg,#6a4bf0,#2a1f86)] font-bold text-white transition-transform active:scale-[0.98]"
+          >
+            <Camera className="size-5" aria-hidden /> Sign in with Wisdawn Face
+          </button>
+        ) : null}
+        <AnimatePresence>
+          {camOpen ? (
+            <CameraFace
+              mode={{ kind: "signin", accountIds: camFaces.map((a) => a.id) }}
+              onClose={() => setCamOpen(false)}
+              onDone={(id) => {
+                setCamOpen(false);
+                enterAccount(id);
+                setFace("success");
+                window.setTimeout(next, 450);
+              }}
+            />
+          ) : null}
+        </AnimatePresence>
         {canBio === false ? (
           <button
             type="button"

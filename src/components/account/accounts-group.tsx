@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { KeyRound, Lock, Plus, ScanFace, ShieldCheck, Trash2, UserRound, Users } from "lucide-react";
+import { Camera, KeyRound, Lock, Plus, ScanFace, ShieldCheck, Trash2, UserRound, Users } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import { CameraFace } from "./camera-face";
+import { hasCameraFace, removeCameraFace } from "@/lib/face-sign-in";
 import { addFaceId, addPasskey, confirmItsYou, createAccount, ensureAccounts, hasLock, keyErrorMessage, lockNow, passkeySupported, removeAccount, removeFaceId, removePasskey, switchAccount, useAccounts } from "@/lib/accounts";
 import { useToast } from "@/components/ui/overlays";
 import { FaceIdGlyph, type FaceState } from "./face-id";
@@ -24,6 +27,9 @@ export function AccountsGroup() {
     void passkeySupported().then(setSupported);
   }, []);
   const me = list.find((a) => a.id === current);
+  const [camOpen, setCamOpen] = useState(false);
+  const [camSet, setCamOn] = useState<boolean | null>(null);
+  const camOn = camSet ?? (me ? hasCameraFace(me.id) : false);
   const [check, setCheck] = useState("");
   /** A real platform-authenticator test: the device's Face ID / Touch ID / Windows Hello prompt, nothing stored. */
   const runCheck = async () => {
@@ -100,6 +106,48 @@ export function AccountsGroup() {
             </button>
           )}
         </div>
+        {/* Wisdawn Face: Wisdawn's own face sign-in with the camera, for any device (kept on this device only). */}
+        <div className="ios-row flex items-center gap-4 p-4">
+          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(160deg,#6a4bf0,#2a1f86)] text-white">
+            <Camera className="size-7" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-bold">Wisdawn Face{camOn ? " is on" : ""}</p>
+            <p className="text-small text-fg-2">
+              Sign in on this device by looking at the camera and blinking, even without Face ID or a fingerprint sensor. Your face is kept as numbers on this device only; no photo is saved or sent.
+            </p>
+          </div>
+          {camOn ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (!me) return;
+                removeCameraFace(me.id);
+                setCamOn(false);
+              }}
+              className="h-10 shrink-0 rounded-xl border-2 border-line px-3 text-small font-bold"
+            >
+              Remove
+            </button>
+          ) : (
+            <button type="button" onClick={() => setCamOpen(true)} className="h-10 shrink-0 rounded-xl bg-brand px-3 text-small font-bold text-white">
+              Set up
+            </button>
+          )}
+        </div>
+        <AnimatePresence>
+          {camOpen && me ? (
+            <CameraFace
+              mode={{ kind: "enrol", accountId: me.id }}
+              onClose={() => setCamOpen(false)}
+              onDone={() => {
+                setCamOpen(false);
+                setCamOn(true);
+                toast({ title: "Wisdawn Face is on", body: "Next time, look at the camera and blink to sign in on this device.", tone: "ok" });
+              }}
+            />
+          ) : null}
+        </AnimatePresence>
         {/* Face ID check: asks the device for a real Face ID / Touch ID prompt and reports exactly what it says. */}
         <div className="ios-row flex items-center gap-4 p-4">
           <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(160deg,#2234b8,#121a5c)] text-white">
