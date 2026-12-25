@@ -69,7 +69,7 @@ export function CloudGroup() {
   useEffect(() => {
     if (!c.id || !me) return;
     let live = true;
-    assignWisdawnId(me.name)
+    assignWisdawnId(me.name, me.handle)
       .then((id) => {
         if (!live) return;
         if (id !== me.handle || !me.idReserved) setReservedId(me.id, id);
