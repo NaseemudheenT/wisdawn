@@ -356,7 +356,11 @@ export function PersonAvatar({
       className={cn("relative inline-block shrink-0 overflow-hidden rounded-full", ring && "avatar-ring p-[3px]", className)}
       style={{ width: size, height: size }}
     >
-      <span className="block size-full overflow-hidden rounded-full" style={{ background: `radial-gradient(circle at 50% 35%, color-mix(in srgb, ${bg} 55%, white), ${bg})` }}>
+      {/* The reference's studio backdrop: a deeper wash of the chosen colour with a pale halo behind the head. */}
+      <span
+        className="block size-full overflow-hidden rounded-full"
+        style={{ background: `radial-gradient(circle at 50% 56%, color-mix(in srgb, ${bg} 55%, white) 0 58%, transparent 58.6%), linear-gradient(180deg, color-mix(in srgb, ${bg} 40%, #3e7f8d), color-mix(in srgb, ${bg} 30%, #2f6573))` }}
+      >
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={url} alt="" draggable={false} className="size-full object-cover" />

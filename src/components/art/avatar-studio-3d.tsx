@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import type { AvatarLook } from "./avatar";
-import { backgrounds, hairs, resolveLook, shirts, skins, eyeColors, LEGS } from "./avatar";
+import { hairs, resolveLook, shirts, skins, eyeColors, LEGS } from "./avatar";
 
 export type StudioView = "front" | "side" | "back";
 type Props = { name: string; look?: AvatarLook; className?: string; height?: number; variant?: "full" | "portrait"; animate?: boolean; transparent?: boolean; view?: StudioView };
@@ -193,7 +193,6 @@ function Character({ name, look, animate = true }: { name: string; look?: Avatar
   const browScale = L.brows === 2 ? 1.3 : L.brows === 3 ? 0.72 : 1;
   const outfit = L.top;
   const hairStyle = L.style;
-  const bg = backgrounds[L.bg] ?? backgrounds[0];
 
   const mouthGeometry = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3([
@@ -222,11 +221,7 @@ function Character({ name, look, animate = true }: { name: string; look?: Avatar
 
   return (
     <group ref={root} position={[0, -0.78, 0]}>
-      {/* Soft studio backdrop and ground */}
-      <mesh position={[0, 0.04, -0.82]} scale={[1.9, 2.2, 0.04]}>
-        <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial color={bg} transparent opacity={0.18} />
-      </mesh>
+      {/* The backdrop is the page's teal studio wash and halo (behind the canvas), not a panel in the scene. */}
 
       {/* Legs and shoes */}
       {L.bottom === 1 ? (
@@ -379,9 +374,11 @@ export function Stage({ name, look, animate = true, transparent = false, variant
     <>
       {!transparent ? <color attach="background" args={["#10152b"]} /> : null}
       <ambientLight intensity={1.15} />
-      <directionalLight position={[-3, 5, 5]} intensity={3.1} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
-      <pointLight position={[3, 1, 3]} intensity={22} color="#83b9ff" />
-      <pointLight position={[-3, 0, 1]} intensity={12} color="#ff9c83" />
+      {/* Studio lighting after the reference: a warm key light, a soft cool fill and an aqua rim from behind. */}
+      <directionalLight position={[-3, 5, 5]} intensity={3.1} color="#fff5e8" castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
+      <pointLight position={[3, 1, 3]} intensity={18} color="#d8f3ff" />
+      <pointLight position={[-3, 0, 1]} intensity={10} color="#ffd9c4" />
+      <directionalLight position={[0, 3, -4]} intensity={1.8} color="#b4f0f0" />
       <Turn view={view}>
         {manifest ? (
           <Suspense fallback={<Character name={name} look={look} animate={animate} />}>

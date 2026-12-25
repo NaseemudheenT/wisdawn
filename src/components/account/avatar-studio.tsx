@@ -66,9 +66,9 @@ export function AvatarStudio() {
           initial={{ opacity: 0, y: 10, scale: 0.985 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ type: "spring", stiffness: 220, damping: 24 }}
-          className="relative overflow-hidden rounded-[30px] border border-white/15 bg-[#10152b] shadow-[0_30px_80px_-35px_rgba(10,16,60,.75)]"
+          className="relative overflow-hidden rounded-[30px] border border-white/15 bg-[linear-gradient(180deg,#6fa6b5,#4a8090)] shadow-[0_30px_80px_-35px_rgba(10,40,60,.75)]"
         >
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_18%,rgba(95,139,255,.28),transparent_55%),radial-gradient(ellipse_at_85%_80%,rgba(255,133,116,.14),transparent_40%)]" />
+          <div className="pointer-events-none absolute left-1/2 top-[52%] aspect-square w-[78%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#b4f0f0]/80" />
           <div className="relative z-10 flex items-center justify-between px-5 pt-5 text-white">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[.22em] text-white/55">Wisdawn character</p>
@@ -100,8 +100,8 @@ export function AvatarStudio() {
             </div>
           </div>
           <div className="relative">
-            <AvatarStudio3D name={p.name} look={look} height={430} view={view} />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#10152b] to-transparent" />
+            <AvatarStudio3D name={p.name} look={look} height={430} view={view} transparent />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#4a8090] to-transparent" />
             <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-1 rounded-full border border-white/15 bg-black/35 p-1 backdrop-blur" role="radiogroup" aria-label="View">
               {(["front", "side", "back"] as const).map((v) => (
                 <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)} className="rounded-full px-4 py-1.5 text-caption font-bold capitalize text-white/75 aria-checked:bg-white aria-checked:text-[#10152b]">
