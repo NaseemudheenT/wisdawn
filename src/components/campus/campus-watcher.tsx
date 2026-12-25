@@ -95,7 +95,7 @@ export function CampusWatcher() {
       const uid = data.user.id;
       stop = onMessages((m) => {
         if (m.sender === uid || m.locked) return;
-        if (window.location.pathname.startsWith("/campus") && document.visibilityState === "visible" && m.kind === "text") return;
+        if ((window.location.pathname.startsWith("/campus") || window.location.pathname.startsWith("/wistalk")) && document.visibilityState === "visible" && m.kind === "text") return;
         const go = (h: string) => router.push(h);
         if (m.kind === "meeting" && m.call) {
           if (!focusAllows("calls")) return;
@@ -115,7 +115,7 @@ export function CampusWatcher() {
           return;
         }
         if (!focusAllows("messages")) return;
-        if (!notify("New message", m.text.slice(0, 80), "/campus?tab=people", `msg-${m.room}`, go)) toast({ title: "New message", body: m.text.slice(0, 80), tone: "info", action: { label: "Open", run: () => go("/campus?tab=people") } });
+        if (!notify("New message", m.text.slice(0, 80), "/wistalk", `msg-${m.room}`, go)) toast({ title: "New message", body: m.text.slice(0, 80), tone: "info", action: { label: "Open", run: () => go("/wistalk") } });
       });
     })();
     return () => {

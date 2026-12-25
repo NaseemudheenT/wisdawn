@@ -87,21 +87,9 @@ export function LanyardPass({ data, height = "600px", cardWidth = 230 }: { data:
     <div className="relative h-full w-full overflow-hidden" style={{ background: "radial-gradient(120% 80% at 0% 0%, #ffffff, transparent 60%), radial-gradient(110% 80% at 100% 100%, #dfe4ff, transparent 65%), linear-gradient(160deg, #f7f6ff, #e9ecff 55%, #f3efff)" }}>
       <div className="absolute inset-x-0 grid justify-items-center text-center text-[#121a5c]" style={{ top: px(34), paddingInline: px(18) }}>
         <span className="font-extrabold tracking-[0.22em] text-[#2234b8]" style={{ fontSize: px(8) }}>SCAN TO CONNECT</span>
-        {/* Two scan codes printed straight on the card: one adds me as a friend, one opens WisTalk with me. */}
-        <span className="mt-3 grid w-full grid-cols-2" style={{ gap: px(10) }}>
-          {(
-            [
-              [data.link, "Add me"],
-              [data.talkLink ?? data.link, "WisTalk me"],
-            ] as const
-          ).map(([link, label]) => (
-            <span key={label} className="grid justify-items-center" style={{ gap: px(4) }}>
-              <span className="block w-full rounded-[10px] bg-white shadow-[0_6px_16px_-10px_rgb(18_26_92/0.5)]" style={{ padding: px(4) }}>
-                <QrMark text={link} name={data.name} look={data.look} plate={false} className="w-full" />
-              </span>
-              <span className="font-extrabold tracking-[0.12em] text-[#121a5c]/80" style={{ fontSize: px(7.5) }}>{label.toUpperCase()}</span>
-            </span>
-          ))}
+        {/* One scan code, printed straight on the card: it opens my card to add me and talk on WisTalk. */}
+        <span className="mt-3 block rounded-[14px] bg-white shadow-[0_8px_22px_-12px_rgb(18_26_92/0.5)]" style={{ width: px(168), padding: px(6) }}>
+          <QrMark text={data.link} name={data.name} look={data.look} plate={false} className="w-full" />
         </span>
         <span className="mt-3 block max-w-full truncate font-display font-[700]" style={{ fontSize: px(17 * fitScale(data.handle ? `@${data.handle}` : data.name, 15)) }}>{data.handle ? `@${data.handle}` : data.name}</span>
         <span className="block font-semibold text-[#121a5c]/65" style={{ fontSize: px(9) }}>Chat, call and meet on WisTalk</span>

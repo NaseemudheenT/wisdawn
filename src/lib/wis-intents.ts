@@ -30,7 +30,7 @@ export type WisAction =
 const PLACES: { words: RegExp; href: string; label: string }[] = [
   { words: /\b(home|dashboard|start page)\b/, href: "/home", label: "Home" },
   { words: /\b(campus|my space|private (page|space))\b/, href: "/campus", label: "Campus" },
-  { words: /\b(chats?|messages?|call (a )?friend|my friends|groups?)\b/, href: "/campus?tab=people", label: "your chats" },
+  { words: /\b(wistalk|chats?|messages?|call (a )?friend|my friends|groups?)\b/, href: "/wistalk", label: "WisTalk" },
   { words: /\b(planner|calendar|timetable|reminders?|schedule)\b/, href: "/campus?tab=planner", label: "the planner" },
   { words: /\b(syllabus|my subjects|topics tracker)\b/, href: "/campus?tab=syllabus", label: "your syllabus" },
   { words: /\b(school (news|notices?|updates?)|circulars?|notices?)\b/, href: "/campus", label: "your school's notices" },
