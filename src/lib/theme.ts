@@ -185,7 +185,7 @@ export function readChoices(): { choice: ThemeChoice; weatherChoice: WeatherChoi
   }
 }
 
-export function applySky(s: SkyState) {
+function paintSky(s: SkyState) {
   const root = document.documentElement;
   root.classList.toggle("dark", s.dark);
   const d = root.dataset;
@@ -202,6 +202,42 @@ export function applySky(s: SkyState) {
   root.style.setProperty("--moon-y", `${s.pos.moonY.toFixed(2)}vh`);
   root.style.setProperty("--wind", s.wind.toFixed(2));
   root.style.setProperty("--flare-dir", s.pos.sunX < 50 ? "1" : "-1");
+}
+
+const PHASE_ORDER: Phase[] = ["morning", "day", "evening", "night"];
+const LAPSE_STEP = 1700;
+let lapseTimer = 0;
+
+/**
+ * Applies the sky. When the time of day changes (by the clock or by the learner's choice), the change plays as a
+ * time-lapse: the sky passes through every phase in between (morning, day, evening, night), the sun glides along
+ * its arc and the city, river and clouds blend their colours. Reduced motion jumps straight to the new sky.
+ */
+export function applySky(s: SkyState) {
+  const root = document.documentElement;
+  const from = root.dataset.phase as Phase | undefined;
+  window.clearTimeout(lapseTimer);
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (!from || from === s.phase || !PHASE_ORDER.includes(from) || reduce) {
+    root.classList.remove("timelapse");
+    paintSky(s);
+    return;
+  }
+  const steps: Phase[] = [];
+  let i = PHASE_ORDER.indexOf(from);
+  while (PHASE_ORDER[i] !== s.phase && steps.length < 4) {
+    i = (i + 1) % PHASE_ORDER.length;
+    steps.push(PHASE_ORDER[i]);
+  }
+  root.classList.add("timelapse");
+  const run = (k: number) => {
+    const ph = steps[k];
+    const last = k === steps.length - 1;
+    // The app itself switches light/dark once, right away (as before); only the sky passes through each phase.
+    paintSky(last ? s : { ...s, phase: ph, pos: celestial(ph), rainbow: false });
+    lapseTimer = window.setTimeout(last ? () => root.classList.remove("timelapse") : () => run(k + 1), LAPSE_STEP);
+  };
+  run(0);
 }
 
 /** Runs before paint so the page never flashes the wrong sky. A compact copy of resolveSky above. */

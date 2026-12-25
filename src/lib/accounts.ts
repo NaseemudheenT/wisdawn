@@ -124,6 +124,32 @@ export function switchAccount(id: string) {
   window.location.assign(data ? "/home" : "/setup");
 }
 
+/**
+ * After the account is deleted for good: removes it from this device too (its progress, avatar, settings and
+ * chat key), so it can't come back. Another account on this device opens if there is one; otherwise Wisdawn starts
+ * fresh at setup.
+ */
+export function forgetCurrentAccount() {
+  const list = ensureAccounts();
+  const cur = currentAccountId();
+  const rest = list.filter((a) => a.id !== cur);
+  for (const k of [slot(cur), LEARNER, "wisdawn-chat-key", "wisdawn-chat-recent", "wisdawn-chat-unread", "wisdawn-cloud-synced", "wisdawn-last-signin"]) localStorage.removeItem(k);
+  sessionStorage.removeItem(`wisdawn-unlocked-${cur}`);
+  if (rest.length) {
+    localStorage.setItem(LIST, JSON.stringify(rest));
+    const data = localStorage.getItem(slot(rest[0].id));
+    if (data) localStorage.setItem(LEARNER, data);
+    localStorage.setItem(CURRENT, rest[0].id);
+    emit();
+    window.location.assign(data ? "/home" : "/setup");
+    return;
+  }
+  localStorage.removeItem(LIST);
+  localStorage.removeItem(CURRENT);
+  emit();
+  window.location.assign("/");
+}
+
 export function createAccount(name: string) {
   const list = ensureAccounts();
   const a: Account = { id: newId(), name: name.trim() || "Learner", created: new Date().toISOString() };

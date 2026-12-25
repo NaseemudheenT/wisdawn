@@ -31,6 +31,7 @@ import {
   Target,
   Zap,
   ScrollText,
+  MessageCircle, Palette,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { levels, skillMeta } from "@/data/curriculum";
@@ -133,6 +134,8 @@ export function ProfileView() {
   const menu: { href: string; label: string; icon: typeof Bell; tone: GlowTone }[] = [
     { href: "/profile/stats", label: "Progress", icon: BarChart3, tone: "blue" },
     { href: "/friends", label: "Friends", icon: Users, tone: "cyan" },
+    { href: "/wistalk", label: "WisTalk", icon: MessageCircle, tone: "blue" },
+    { href: "/avatar", label: "Avatar studio", icon: Palette, tone: "indigo" },
     { href: "/profile/history", label: "History", icon: History, tone: "violet" },
     { href: "/quests", label: "Missions", icon: ListChecks, tone: "gold" },
     { href: "/rewards", label: "Shop", icon: ShoppingBag, tone: "cyan" },

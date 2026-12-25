@@ -55,6 +55,7 @@ export const primaryNav: NavItem[] = [
   { href: "/learn", label: "Learn", icon: MapIcon },
   { href: "/courses", label: "Courses", icon: Telescope },
   { href: "/campus", label: "Campus", icon: University },
+  { href: "/wistalk", label: "WisTalk", icon: MessageCircle },
   { href: "/reels", label: "WisWatch", icon: Clapperboard },
 ];
 

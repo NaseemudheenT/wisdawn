@@ -1,6 +1,6 @@
 "use client";
 
-import { Persona } from "./persona";
+import { Voxel } from "./voxel";
 
 import { useId, useState, type ReactNode } from "react";
 import { CalendarDays, Check, Crown, Dot, Droplets, Eye, Glasses, Image as ImageIcon, Laugh, MapPin, Minus, PaintBucket, Palette, Scissors, Shirt, Shuffle, Smile, Sparkles, Triangle, User } from "lucide-react";
@@ -359,11 +359,11 @@ export function PersonAvatar({
   const iris = eyeColors[L.eyeColor];
   if (L.age === 0) L.facial = 0;
   if (L.age === 1 && L.facial > 1) L.facial = 1;
-  // Busts use Wisdawn Persona (the new 3D-style portrait); the full-body figure keeps this head drawing.
+  // Busts use Wisdawn Voxel (the blocky 3D avatar); the full-body figure keeps this head drawing.
   if (!headOnly)
     return (
       <span className={cn("inline-block shrink-0 overflow-hidden rounded-full", className)} style={{ width: size, height: size }}>
-        <Persona
+        <Voxel
           size={size}
           ring={ring}
           title={name}

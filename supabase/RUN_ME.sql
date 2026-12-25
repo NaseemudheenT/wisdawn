@@ -1416,3 +1416,60 @@ begin
       with check (realtime.topic() like 'talk:%' and public.in_chat_room(substr(realtime.topic(), 6)))$p$;
   end if;
 end $$;
+
+-- ============================================================================================================
+-- Delete my account (25 Dec 2026): lets a signed-in account delete itself and its files without the server key.
+-- Both functions act only on auth.uid(), the account that is signed in. Safe to run more than once.
+-- ============================================================================================================
+
+-- The signed-in account's own files (so the app can remove them through Storage before the account goes).
+create or replace function public.my_files()
+returns table (bucket_id text, name text)
+language sql stable security definer set search_path = public, storage as $$
+  select o.bucket_id, o.name from storage.objects o
+  where auth.uid() is not null
+    and (o.owner_id = auth.uid()::text or (o.bucket_id = 'reels' and (storage.foldername(o.name))[1] = auth.uid()::text))
+$$;
+revoke all on function public.my_files() from public, anon;
+grant execute on function public.my_files() to authenticated;
+
+-- Deletes the signed-in account for good. Every row linked to it goes with it (the tables cascade).
+create or replace function public.delete_my_account()
+returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare
+  me uuid := auth.uid();
+begin
+  if me is null then
+    raise exception 'Sign in to your Wisdawn account first.' using errcode = '28000';
+  end if;
+  delete from auth.users where id = me;
+end;
+$$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+
+-- ============================================================================================================
+-- Payment receipts (25 Dec 2026): one row for every payment Stripe confirms (invoice.paid). The webhook writes
+-- with the server key; each account reads only its own receipts. Receipts stay (without the account link) if the
+-- account is deleted, as accounting requires. No card details are ever stored. Safe to run more than once.
+-- ============================================================================================================
+create table if not exists public.payment_receipts (
+  id text primary key check (char_length(id) <= 120),
+  user_id uuid references auth.users on delete set null,
+  number text check (char_length(number) <= 80),
+  description text not null check (char_length(description) <= 200),
+  plan text check (char_length(plan) <= 40),
+  amount_cents bigint not null check (amount_cents >= 0),
+  tax_cents bigint not null default 0 check (tax_cents >= 0),
+  currency text not null check (char_length(currency) <= 8),
+  paid_at timestamptz not null,
+  period_end timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table public.payment_receipts enable row level security;
+drop policy if exists "receipts: read own" on public.payment_receipts;
+create policy "receipts: read own" on public.payment_receipts for select to authenticated using (user_id = auth.uid());
+create index if not exists payment_receipts_user on public.payment_receipts (user_id, paid_at desc);
+revoke all on public.payment_receipts from anon, authenticated;
+grant select on public.payment_receipts to authenticated;

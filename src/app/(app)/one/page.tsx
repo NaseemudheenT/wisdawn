@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { MemberBanner, PlanButton } from "@/components/one/plan-button";
+import { ReceiptsPanel } from "@/components/one/receipts";
+import { ClientOnly } from "@/components/tools/client-only";
 import { AudioLines, BadgeCheck, BookOpen, Check, Download, GraduationCap, Infinity as InfinityIcon, Layers, Palette, ShieldCheck, Sparkles, Users, Video, WifiOff } from "lucide-react";
 
 export const metadata: Metadata = { title: "Wisdawn One" };
@@ -43,6 +45,9 @@ export default function WisdawnOnePage() {
       </section>
 
       <MemberBanner />
+      <ClientOnly>
+        <ReceiptsPanel />
+      </ClientOnly>
       <section aria-labelledby="perks" className="grid gap-4">
         <h2 id="perks" className="font-display text-h2 font-[700]">Everything in One</h2>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
