@@ -3,7 +3,8 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, KeyRound, Loader2, Lock, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, KeyRound, Loader2, Lock, ShieldCheck, Sparkles } from "lucide-react";
+import { CameraFace } from "@/components/account/camera-face";
 import { ageFrom, ageGroupFor } from "@/lib/audience";
 import { COMBOS, courses, FREE_COURSE_LIMIT, KIND_INFO, ROYAL_COURSE_LIMIT } from "@/lib/courses";
 import { APP_LANGUAGES } from "@/lib/languages";
@@ -22,7 +23,7 @@ import { AvatarEditor, fitToGender } from "@/components/art/avatar";
 import { FaceIdGlyph } from "@/components/account/face-id";
 import { currentAccountId, ensureAccounts, fixId, keyErrorMessage, previewId, setReservedId, useAccounts } from "@/lib/accounts";
 import { idNamePart } from "@/lib/wisdawn-id";
-import { assignWisdawnId } from "@/lib/cloud";
+import { assignWisdawnId, cloud } from "@/lib/cloud";
 import { create, deviceKeyReady, prepare, type Created, type KeyKind } from "@/lib/passkey-account";
 import { dayKey, saveProfile, type AboutMe, type Institution, type Look, type StartLevel } from "@/lib/learner-store";
 import { autoLook, countries, genders, goals, languages, levelsFor, MONTHS, validDate, type Gender } from "./setup-form";
@@ -131,6 +132,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
   const [canHear, setCanHear] = useState(false);
   const [keys, setKeys] = useState({ face: false, passkey: false });
   const [account, setAccount] = useState<Created | null>(null);
+  const [camOpen, setCamOpen] = useState(false);
   const [keyBusy, setKeyBusy] = useState<KeyKind | null>(null);
   const [keyError, setKeyError] = useState("");
   const [cloudReady, setCloudReady] = useState<boolean | null>(null);
@@ -342,6 +344,23 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
       return "Not now";
     });
     // The account card is shown next (SetupProgress); "Start Wisdawn" opens the intro film once, then Home.
+  };
+
+  /**
+   * Wisdawn Face: the account is made in the Wisdawn cloud straight away (no phone, no QR code) and locked on
+   * this device with the camera face check. A passkey can be added later in Settings to open it on other devices.
+   */
+  const madeWithCamera = async () => {
+    setCamOpen(false);
+    setKeyError("");
+    // prepare() opens the cloud account (anonymous sign-in); the account exists once a session does.
+    await prepare().catch(() => null);
+    const cloudOk = Boolean((await cloud()?.auth.getSession().catch(() => null))?.data.session);
+    const made: Created = cloudOk
+      ? { where: "cloud", note: "Locked with Wisdawn Face on this device. Add Face ID or a passkey in Settings to open it on your other devices too." }
+      : { where: "device", note: "Locked with Wisdawn Face on this device." };
+    setAccount(made);
+    void finish(made);
   };
 
   const makeKey = async (kind: KeyKind) => {
@@ -649,7 +668,15 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     ),
     account: (
       <div className="grid gap-4">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <KeyCard
+            icon={<Camera className="size-7" aria-hidden />}
+            title="Wisdawn Face"
+            body="Look at the camera and blink. Works on any device with a camera: no phone, no code."
+            busy={false}
+            disabled={Boolean(keyBusy) || Boolean(account)}
+            onClick={() => setCamOpen(true)}
+          />
           <KeyCard
             icon={<FaceIdGlyph state={keyBusy === "face" ? "scanning" : account ? "success" : keyError ? "error" : "idle"} size={30} />}
             title="Face ID"
@@ -668,6 +695,11 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
           />
         </div>
         {keyError ? <p className="text-small font-bold text-bad" role="alert">{keyError}</p> : null}
+        <AnimatePresence>
+          {camOpen ? (
+            <CameraFace mode={{ kind: "enrol", accountId: currentAccountId() || ensureAccounts()[0].id }} onClose={() => setCamOpen(false)} onDone={() => void madeWithCamera()} />
+          ) : null}
+        </AnimatePresence>
         <p className="flex items-start gap-2 rounded-2xl bg-subtle px-4 py-3 text-small font-semibold text-fg-2">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />
           {cloudReady === null
