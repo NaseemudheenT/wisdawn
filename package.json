@@ -13,7 +13,7 @@
     "test": "vitest run",
     "icons": "tsx scripts/make-icons.mts",
     "docs:inventory": "node --experimental-strip-types scripts/build-inventory.mts",
-    "check:content": "tsx --tsconfig tsconfig.json scripts/check-content.mts && tsx --tsconfig tsconfig.json scripts/check-chess.mts",
+    "check:content": "tsx --tsconfig tsconfig.json scripts/check-content.mts && tsx --tsconfig tsconfig.json scripts/check-chess.mts && tsx --tsconfig tsconfig.json scripts/check-courses.mts",
     "prebuild": "node scripts/copy-ocr.mjs",
     "predev": "node scripts/copy-ocr.mjs"
   },

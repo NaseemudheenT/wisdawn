@@ -1426,6 +1426,9 @@ html[data-phase="evening"] .paper { background-color: #f8eedb; }
 html[data-phase="night"] .paper { background-color: #efe6d2; filter: brightness(0.86) sepia(0.12); }
 /* Right-to-left languages: the page content reads from the right. */
 html[data-dir="rtl"] #main { direction: rtl; }
+/* In a right-to-left language, every line takes its direction from its own first letter: Arabic, Urdu and Persian
+   read right to left, while words still in English keep their full stop and "!" at the end instead of the start. */
+html[data-dir="rtl"] #main :is(p, h1, h2, h3, h4, h5, li, dt, dd, label, figcaption, blockquote, td, th, span, a, button) { unicode-bidi: plaintext; }
 
 /* The Control Center's place in the top bar. Between the two right-hand groups it sits exactly where it
    always was. On Home it folds away with them when scrolling; on feature pages it stays, moves in beside
@@ -1845,7 +1848,8 @@ html.timelapse .sun { transition: transform 1.6s ease; }
 @media (prefers-reduced-motion: reduce) { html { transition: none; } }
 
 /* Owner console hologram. Tiles tilt toward the pointer and catch an iridescent light; every touch draws a
-   hologram flash in its own layer above the page (see components/owner/holo.tsx). Cyan, blue and violet only. */
+   hologram flash in its own layer above the page (see components/owner/holo.tsx). Wisdawn's own colours: the brand
+   violet and blue for the glow, and the island's colour rim (gold, orange, lavender, aqua, mint) for the edge. */
 .oc-tile { position: relative; overflow: hidden; isolation: isolate;
   transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
   transition: transform 260ms cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 260ms ease; }
@@ -1853,8 +1857,8 @@ html.timelapse .sun { transition: transform 1.6s ease; }
 .oc-tile:active { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(0.97); }
 .holo-sheen { position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; opacity: 0.0;
   background:
-    radial-gradient(220px circle at var(--mx, 50%) var(--my, 0%), hsl(var(--h, 211) 100% 75% / 0.28), transparent 60%),
-    linear-gradient(115deg, transparent 30%, rgb(94 242 255 / 0.16) 45%, rgb(109 139 255 / 0.14) 52%, rgb(167 139 250 / 0.14) 58%, transparent 72%);
+    radial-gradient(220px circle at var(--mx, 50%) var(--my, 0%), hsl(var(--h, 211) 100% 75% / 0.26), transparent 60%),
+    linear-gradient(115deg, transparent 30%, rgb(255 211 107 / 0.10) 42%, rgb(154 134 255 / 0.16) 50%, rgb(98 224 255 / 0.12) 58%, transparent 72%);
   background-size: 100% 100%, 240% 100%; background-position: 0 0, var(--mx, 0%) 0;
   transition: opacity 260ms ease; }
 .oc-tile:hover .holo-sheen { opacity: 1; }
@@ -1863,21 +1867,21 @@ html.timelapse .sun { transition: transform 1.6s ease; }
 
 .holo-layer { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; }
 .holo-flash { position: fixed; overflow: hidden; pointer-events: none; isolation: isolate;
-  box-shadow: 0 0 0 1px rgb(94 242 255 / 0.55), 0 0 26px 2px rgb(94 242 255 / 0.35), inset 0 0 22px rgb(109 139 255 / 0.35);
+  box-shadow: 0 0 0 1px rgb(154 134 255 / 0.6), 0 0 28px 3px rgb(122 77 255 / 0.38), 0 0 46px 6px rgb(47 155 255 / 0.18), inset 0 0 22px rgb(90 92 255 / 0.32);
   animation: holo-pop 900ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
 .holo-flash-grid { position: absolute; inset: 0; opacity: 0;
   background:
-    repeating-linear-gradient(0deg, rgb(94 242 255 / 0.22) 0 1px, transparent 1px 6px),
-    linear-gradient(160deg, rgb(94 242 255 / 0.10), rgb(109 139 255 / 0.12) 50%, rgb(167 139 250 / 0.10));
+    radial-gradient(rgb(255 255 255 / 0.28) 0.8px, transparent 1.2px) 0 0 / 9px 9px,
+    linear-gradient(140deg, rgb(122 77 255 / 0.16), rgb(90 92 255 / 0.12) 50%, rgb(47 155 255 / 0.14));
   animation: holo-grid 900ms ease-out forwards; }
 .holo-flash-scan { position: absolute; left: -10%; right: -10%; height: 38%; top: -40%;
-  background: linear-gradient(180deg, transparent, rgb(94 242 255 / 0.0) 20%, rgb(140 245 255 / 0.55) 50%, rgb(109 139 255 / 0.0) 80%, transparent);
+  background: linear-gradient(180deg, transparent, rgb(154 134 255 / 0) 20%, rgb(236 230 255 / 0.55) 50%, rgb(98 224 255 / 0) 80%, transparent);
   filter: blur(1px); mix-blend-mode: screen; animation: holo-scan 760ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
 .holo-flash-ripple { position: absolute; left: var(--px); top: var(--py); width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
-  background: radial-gradient(circle, rgb(190 250 255 / 0.75), rgb(94 242 255 / 0.35) 45%, transparent 70%);
+  background: radial-gradient(circle, rgb(255 244 214 / 0.8), rgb(154 134 255 / 0.4) 45%, transparent 70%);
   animation: holo-ripple 800ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
 .holo-flash-ring { position: absolute; inset: 0; border-radius: inherit; padding: 1.5px;
-  background: conic-gradient(from var(--holo-a, 0deg), #5ef2ff, #6d8bff, #a78bfa, #5ef2ff);
+  background: conic-gradient(from var(--holo-a, 0deg), #ffd36b, #ff9f5a, #9a86ff, #62e0ff, #6ff3c4, #ffd36b);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
   animation: holo-ring 900ms linear forwards; }
 @property --holo-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }

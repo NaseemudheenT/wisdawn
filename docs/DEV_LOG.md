@@ -527,3 +527,12 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Space and Oceans keep their world behind every feature (desk, library, classes, reels no longer swap scenes); a world pinned in Settings still wins.
 - No pink: 28 pink colours replaced (festival art, subject colours, avatar blush, board notes, reader highlight now orange, Wis orb, chalk); only flag and vehicle reds remain.
 - Checks: npm run check (0 errors), build OK, vitest 72, Playwright 12, crawl 92 pages (11 known /admin and /design 404s).
+
+## 2026-12-25 22:50 IST: Full audit (courses, languages, lessons), person profiles, passkeys carry the Wisdawn ID
+- Audit, all run locally: 350 course pages (39 courses x Home, Learn, Practice, Courses, Speak, Words, Review and each course's own page): no crashes, no console errors, no broken files, no overflow. 31 interface languages render Home and Settings with the right lang and direction, no errors; translations complete for the 40 core strings (the rest of the app is English in every language). First lesson of all 18 short courses plus English opens and plays. New scripts/check-courses.mts (in npm run check) validates every short course and subject: 18 courses, 120 lessons, 1197 exercises; 29 subjects, 85 lessons, 201 questions; 0 problems.
+- Fixed: world-language lessons (/lesson/de/... etc.) and /languages/<id> were treated as English (courseOfPath), switching the app to the English course; now each maps to its own course. /learn sends a learner who isn't taking English to their own course page.
+- Fixed: in right-to-left languages English text showed its punctuation at the start; lines now take their direction from their first letter (unicode-bidi: plaintext).
+- Owner console: hologram restyled in Wisdawn's own colours (island rim conic, brand violet/blue glow); live date and time to the second; tapping a person opens a full profile from the new owner_person function (account, Wisdawn ID and number, account code, sign-in method, joined/last signed in/last saved, profile, Wisdawn One plan and payments, activity counts, safety, friends) with pause/restore. Message text and progress stay locked and are never shown.
+- Passkeys: every new passkey is named with the account's Wisdawn ID (display name "Name (ID)"); the key stays bound to the account code. Unit test added.
+- Supabase: supabase/LATEST_UPDATE.sql bundles the ID fix and owner_person (run once). Tested on local Postgres.
+- Checks: npm run check 0 errors, build OK, vitest 75, Playwright 12.

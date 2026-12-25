@@ -370,7 +370,8 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     setKeyError("");
     setKeyBusy(kind);
     try {
-      const made = await create(kind);
+      // The passkey is labelled with the Wisdawn ID shown on screen (the one the cloud keeps for this account).
+      const made = await create(kind, { id: handle || null, name: first || null });
       setAccount(made);
       void finish(made);
     } catch (e) {

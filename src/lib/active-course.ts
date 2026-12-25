@@ -31,9 +31,21 @@ export function setActiveCourse(id: string) {
 }
 
 /** The course a page belongs to by its address, or null for pages shared by every course. */
+/** Lesson routes /lesson/<key>/<id> by course key (French, Spanish, Coding and every world language). */
+const LESSON_KEYS: Record<string, string> = {
+  fr: "french", es: "spanish", code: "coding", de: "german", it: "italian", pt: "portuguese", ar: "arabic", hi: "hindi",
+  ml: "malayalam", ta: "tamil", ja: "japanese", zh: "chinese", ko: "korean", ru: "russian", tr: "turkish", id: "indonesian",
+  sw: "swahili", nl: "dutch",
+};
+
 export function courseOfPath(pathname: string): string | null {
   const sub = /^\/subjects\/([a-z]+)/.exec(pathname)?.[1];
   if (sub && courses.some((c) => c.id === sub)) return sub;
+  // A world language's own page and its lessons belong to that language, never to English.
+  const lang = /^\/languages\/([a-z]+)/.exec(pathname)?.[1];
+  if (lang && courses.some((c) => c.id === lang)) return lang;
+  const key = /^\/lesson\/([a-z]+)\//.exec(pathname)?.[1];
+  if (key && LESSON_KEYS[key]) return LESSON_KEYS[key];
   if (pathname.startsWith("/explore/ocean")) return "oceans";
   if (pathname.startsWith("/explore/space")) return "space";
   if (pathname.startsWith("/chess")) return "chess";

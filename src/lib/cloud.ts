@@ -386,6 +386,38 @@ export async function ownerPeople(q = "", lim = 500) {
   return (data as OwnerPerson[] | null) ?? [];
 }
 
+/** Everything about one account for the owner (owner_person; the database refuses anyone else). */
+export type OwnerPersonDetail = {
+  id: string;
+  created_at: string;
+  last_sign_in_at: string | null;
+  email: string | null;
+  phone: string | null;
+  is_anonymous: boolean;
+  providers: string[];
+  profile: { handle: string | null; display_name: string | null; wis_number: number | null; age_band: string | null; country: string | null; level: string | null; discoverable: boolean | null; created_at: string | null; updated_at: string | null } | null;
+  look: unknown;
+  synced: string | null;
+  membership: { plan: string | null; source: string | null; status: string | null; started_at: string | null; ends_at: string | null } | null;
+  receipts: { count: number; last: string | null; totals: Record<string, number> };
+  messages: { count: number; last: string | null };
+  groups: number;
+  friends: { id: string; handle: string | null; name: string | null; since: string }[];
+  pending_requests: number;
+  reports_made: number;
+  reports_against: number;
+  feedback: number;
+  reels: number;
+  files: { count: number; bytes: number };
+  suspension: { until: string | null; reason: string | null; created_at: string } | null;
+  is_owner: boolean;
+};
+export async function ownerPerson(id: string): Promise<OwnerPersonDetail | null> {
+  const { data, error } = await need().rpc("owner_person", { uid: id });
+  if (error) throw new Error(/function|schema cache/i.test(error.message) ? "Run supabase/LATEST_UPDATE.sql in the Supabase SQL Editor to switch on full profiles." : error.message);
+  return (data as OwnerPersonDetail | null) ?? null;
+}
+
 /** Help and feedback messages people sent (owner only; the database checks). */
 export type OwnerMessage = { id: number; created_at: string; handle: string | null; kind: string; message: string; page: string | null; build: string | null; done: boolean };
 export async function ownerFeedback(lim = 200) {

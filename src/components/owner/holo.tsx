@@ -6,7 +6,7 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /**
- * The owner console's hologram layer. Every tile, button, tab and row reacts to a touch with a hologram flash: an
+ * The owner console's hologram layer, in Wisdawn's own colours. Every tile, button, tab and row reacts to a touch with a flash: an
  * iridescent edge traces the shape, a scan line passes over it, a light grid appears and a ripple spreads from the
  * finger. Number tiles also tilt toward the pointer. The flash is drawn in its own layer above the page (never
  * inside the touched element), so it cannot change any layout or block a tap. Reduced motion turns it into a short

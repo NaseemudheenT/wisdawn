@@ -728,6 +728,38 @@ function OwnerTitle() {
   return null;
 }
 
+/** Today's date and the time to the second, in the owner's own time zone. */
+function OwnerClock() {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    const t0 = window.setTimeout(() => setNow(new Date()), 0);
+    const t = window.setInterval(() => setNow(new Date()), 1000);
+    return () => {
+      window.clearTimeout(t0);
+      window.clearInterval(t);
+    };
+  }, []);
+  if (!now) return <span className="h-11 w-56" aria-hidden />;
+  const zone = (() => {
+    try {
+      return new Intl.DateTimeFormat("en-GB", { timeZoneName: "short" }).formatToParts(now).find((x) => x.type === "timeZoneName")?.value ?? "";
+    } catch {
+      return "";
+    }
+  })();
+  return (
+    <div className="flex items-center gap-3 rounded-xl bg-[linear-gradient(135deg,#3552f0,#5a5cff_55%,#7a4dff)] px-3.5 py-2 text-white shadow-[0_10px_24px_-14px_rgb(53_82_240/0.9)]">
+      <time dateTime={now.toISOString()} className="grid leading-tight">
+        <span className="font-display text-[1.25rem] font-[800] tabular tracking-[0.02em]">
+          {now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+          {zone ? <span className="ml-1.5 text-[11px] font-bold text-white/75">{zone}</span> : null}
+        </span>
+        <span className="text-[12px] font-semibold text-white/80">{now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span>
+      </time>
+    </div>
+  );
+}
+
 function OwnerLiveBar() {
   const [perm, setPerm] = useState<string>("default");
   useEffect(() => {
@@ -736,6 +768,7 @@ function OwnerLiveBar() {
   }, []);
   return (
     <div className="glass flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3">
+      <OwnerClock />
       <span className="relative flex size-2.5">
         <span className="absolute inline-flex size-full animate-ping rounded-full bg-ok opacity-60" />
         <span className="relative inline-flex size-2.5 rounded-full bg-ok-strong" />

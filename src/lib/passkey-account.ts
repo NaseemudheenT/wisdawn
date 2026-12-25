@@ -75,7 +75,19 @@ export function prepare(): Promise<Prepared | null> {
 }
 
 /** Turns the server's JSON options into what navigator.credentials.create() expects. */
-function creationOptions(o: Record<string, unknown>, kind: KeyKind): PublicKeyCredentialCreationOptions {
+/**
+ * The name a passkey carries on the device (Face ID, iCloud Keychain, Google Password Manager, Windows Hello): the
+ * account's Wisdawn ID, with the person's name as its display name, so every passkey says which account it opens.
+ * Only the label changes; the key itself stays bound to the account's own code, so sign-in is unaffected.
+ */
+export type KeyLabel = { id?: string | null; name?: string | null };
+function labelFor(label?: KeyLabel): KeyLabel {
+  if (label?.id || label?.name) return label;
+  const me = ensureAccounts().find((a) => a.id === currentAccountId());
+  return { id: me?.handle ?? null, name: me?.name ?? null };
+}
+
+function creationOptions(o: Record<string, unknown>, kind: KeyKind, label?: KeyLabel): PublicKeyCredentialCreationOptions {
   const opts = structuredClone(o) as Record<string, unknown> & {
     challenge: string;
     user: { id: string; name: string; displayName: string };
@@ -88,7 +100,12 @@ function creationOptions(o: Record<string, unknown>, kind: KeyKind): PublicKeyCr
   return {
     ...(opts as unknown as PublicKeyCredentialCreationOptions),
     challenge: fromB64u(opts.challenge),
-    user: { ...opts.user, id: fromB64u(opts.user.id) },
+    user: (() => {
+      const l = labelFor(label);
+      const name = l.id || l.name || opts.user.name;
+      const display = l.name && l.id ? `${l.name} (${l.id})` : l.name || l.id || opts.user.displayName || name;
+      return { ...opts.user, id: fromB64u(opts.user.id), name: name || "Wisdawn", displayName: display || "Wisdawn" };
+    })(),
     excludeCredentials: (opts.excludeCredentials ?? []).map((c) => ({ ...c, id: fromB64u(c.id) })),
     authenticatorSelection: sel,
     ...(kind === "passkey" ? { hints: ["client-device", "hybrid", "security-key"] } : { hints: ["client-device"] }),
@@ -117,11 +134,11 @@ export type Created = { where: "cloud" | "device"; note?: string };
  * Makes the account's key. Call straight from the learner's tap. Uses the cloud when it was prepared; otherwise
  * locks the account on this device.
  */
-export async function create(kind: KeyKind): Promise<Created> {
+export async function create(kind: KeyKind, label?: KeyLabel): Promise<Created> {
   const p = prepared && prepared.expires * 1000 > Date.now() ? prepared : null;
   const local = currentAccountId() || ensureAccounts()[0].id;
   if (p) {
-    const cred = (await navigator.credentials.create({ publicKey: creationOptions(p.options, kind) })) as PublicKeyCredential | null;
+    const cred = (await navigator.credentials.create({ publicKey: creationOptions(p.options, kind, label) })) as PublicKeyCredential | null;
     if (!cred) throw new Error("No key was made");
     const c = cloud()!;
     const { error } = await c.auth.passkey.verifyRegistration({ challengeId: p.challengeId, credential: toJSON(cred) as never });
@@ -139,13 +156,13 @@ export async function create(kind: KeyKind): Promise<Created> {
  * Adds Face ID or a passkey to the Wisdawn cloud account that is signed in now (Settings). Unlike create(),
  * it never falls back to this device: if the cloud can't take the key, it says why.
  */
-export async function addCloudKey(kind: KeyKind) {
+export async function addCloudKey(kind: KeyKind, label?: KeyLabel) {
   const p = prepared && prepared.expires * 1000 > Date.now() ? prepared : null;
   if (!p) {
     void prepare();
     throw new Error("Wisdawn is still getting ready. Tap again in a moment.");
   }
-  const cred = (await navigator.credentials.create({ publicKey: creationOptions(p.options, kind) })) as PublicKeyCredential | null;
+  const cred = (await navigator.credentials.create({ publicKey: creationOptions(p.options, kind, label) })) as PublicKeyCredential | null;
   if (!cred) throw new Error("No key was made. Tap again.");
   const { error } = await cloud()!.auth.passkey.verifyRegistration({ challengeId: p.challengeId, credential: toJSON(cred) as never });
   prepared = null;
@@ -245,3 +262,6 @@ export async function deviceKeyReady() {
   } catch {}
   return { face, passkey: true };
 }
+
+/** For tests: the options a new passkey is created with. */
+export const creationOptionsForTest = creationOptions;
