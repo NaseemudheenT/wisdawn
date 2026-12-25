@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Download, File as FileIcon, Flag, Folder, Image as ImageIcon, Loader2, Lock, MessageCircle, Paperclip, Phone, Plus, Send, ShieldCheck, Trash2, UserPlus, Users, Video } from "lucide-react";
+import { ArrowLeft, Download, File as FileIcon, Flag, Folder, Image as ImageIcon, Loader2, Lock, MessageCircle, Paperclip, Phone, Plus, Search, Send, ShieldCheck, Trash2, UserPlus, Users, Video } from "lucide-react";
 import { PersonAvatar } from "@/components/art/avatar";
 import { Dialog, useToast } from "@/components/ui/overlays";
 import { cloud, myFriends, useCloud, type Friend } from "@/lib/cloud";
@@ -17,7 +17,11 @@ import { Btn, Empty, field, Pane, Tile } from "./ui";
 type Thread = { room: string; name: string; look?: unknown; group?: ChatGroup };
 
 /** People: friends, private chats, voice and video calls, and groups. Every message is end-to-end encrypted. */
-export function PeopleView() {
+/**
+ * talk: WisTalk, the messenger (friends and groups, search, voice and video calls).
+ * study: Campus study groups only (learning together); personal chats live in WisTalk.
+ */
+export function PeopleView({ mode = "talk" }: { mode?: "talk" | "study" }) {
   const c = useCloud();
   const [status, setStatus] = useState<KeyStatus | "checking">("checking");
   const [busy, setBusy] = useState(false);
@@ -55,16 +59,18 @@ export function PeopleView() {
         <Btn onClick={() => void check(true)} disabled={busy}>Start fresh here</Btn>
       </Empty>
     );
-  return <Chats me={c.id!} />;
+  return <Chats me={c.id!} mode={mode} />;
 }
 
-function Chats({ me }: { me: string }) {
+function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
   const { toast } = useToast();
   const [friends, setFriends] = useState<Friend[] | null>(null);
   const [groups, setGroups] = useState<ChatGroup[]>([]);
   const [open, setOpen] = useState<Thread | null>(null);
   const [unread, setUnread] = useState<Record<string, number>>({});
   const [making, setMaking] = useState(false);
+  const [find, setFind] = useState("");
+  const [view, setView] = useState<"chats" | "groups">("chats");
   const openRef = useRef<string | null>(null);
   useEffect(() => {
     openRef.current = open?.room ?? null;
@@ -93,7 +99,12 @@ function Chats({ me }: { me: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reload, me]);
 
+  const needle = find.trim().toLowerCase().replace(/^@/, "");
   const accepted = (friends ?? []).filter((f) => f.status === "accepted");
+  const shownFriends = accepted.filter((f) => !needle || (f.display_name ?? "").toLowerCase().includes(needle) || f.handle.includes(needle)).sort((a, b) => (unread[dmRoom(me, b.id)] ?? 0) - (unread[dmRoom(me, a.id)] ?? 0));
+  const shownGroups = groups.filter((g) => !needle || g.name.toLowerCase().includes(needle));
+  const study = mode === "study";
+  const showFriends = !study && view === "chats";
   const requests = (friends ?? []).filter((f) => f.status === "pending" && f.incoming).length;
   const pick = (t: Thread) => {
     setOpen(t);
@@ -103,8 +114,28 @@ function Chats({ me }: { me: string }) {
   return (
     <div className="grid gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
       <div className={cn("grid content-start gap-5", open && "hidden lg:grid")}>
+        <div className="grid gap-2">
+          <label className="flex items-center gap-2 rounded-full bg-subtle/80 px-4">
+            <Search className="size-4 text-fg-3" aria-hidden />
+            <input value={find} onChange={(e) => setFind(e.target.value)} placeholder={study ? "Search study groups" : "Search chats"} aria-label={study ? "Search study groups" : "Search chats"} className="h-11 min-w-0 flex-1 bg-transparent font-semibold outline-none" />
+          </label>
+          {!study ? (
+            <div role="tablist" aria-label="WisTalk" className="grid grid-cols-2 gap-1 rounded-full bg-subtle/70 p-1">
+              {(["chats", "groups"] as const).map((v) => (
+                <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} className={cn("h-9 rounded-full text-small font-bold capitalize", view === v ? "bg-[#1f2fa8] text-white" : "text-fg-2")}>
+                  {v}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="px-2 text-caption font-semibold text-fg-3">
+              Study groups are for learning together. Personal chats and calls are in <Link href="/wistalk" className="font-bold text-ink underline">WisTalk</Link>.
+            </p>
+          )}
+        </div>
+        {showFriends ? (
         <Pane
-          title="Friends"
+          title="Chats"
           action={
             <Link href="/friends" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-subtle px-3 text-small font-bold">
               <UserPlus className="size-4" aria-hidden /> Add{requests ? <span className="rounded-full bg-[#1f2fa8] px-1.5 text-caption text-white">{requests}</span> : null}
@@ -113,9 +144,9 @@ function Chats({ me }: { me: string }) {
         >
           {friends === null ? (
             <p className="text-small font-semibold text-fg-2">Loading…</p>
-          ) : accepted.length ? (
+          ) : shownFriends.length ? (
             <ul className="grid gap-1">
-              {accepted.map((f) => {
+              {shownFriends.map((f) => {
                 const room = dmRoom(me, f.id);
                 return (
                   <li key={f.id}>
@@ -135,10 +166,12 @@ function Chats({ me }: { me: string }) {
             <p className="text-small font-semibold text-fg-2">Add friends by their Wisdawn ID or by scanning their account card. Chats open here once they accept.</p>
           )}
         </Pane>
-        <Pane title="Groups" action={<Btn kind="quiet" onClick={() => setMaking(true)} disabled={!accepted.length}><Plus className="size-4" aria-hidden /> New</Btn>}>
-          {groups.length ? (
+        ) : null}
+        {study || view === "groups" ? (
+        <Pane title={study ? "Study groups" : "Groups"} action={<Btn kind="quiet" onClick={() => setMaking(true)} disabled={!accepted.length}><Plus className="size-4" aria-hidden /> New</Btn>}>
+          {shownGroups.length ? (
             <ul className="grid gap-1">
-              {groups.map((g) => {
+              {shownGroups.map((g) => {
                 const room = groupRoom(g.id);
                 return (
                   <li key={g.id}>
@@ -152,9 +185,10 @@ function Chats({ me }: { me: string }) {
               })}
             </ul>
           ) : (
-            <p className="text-small font-semibold text-fg-2">Make a group with friends for a class, a project or a study team.</p>
+            <p className="text-small font-semibold text-fg-2">{study ? "Make a study group with friends for a class, a project or exam revision." : needle ? "No group matches." : "Make a group with your friends."}</p>
           )}
         </Pane>
+        ) : null}
         <p className="flex items-start gap-2 px-2 text-caption font-semibold text-fg-3">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden /> Messages are end-to-end encrypted on your device. Only accepted friends can message you, and young learners only talk with other young learners.
         </p>
@@ -163,7 +197,7 @@ function Chats({ me }: { me: string }) {
         {open ? (
           <ThreadView key={open.room} me={me} thread={open} onBack={() => setOpen(null)} onLeft={() => { setOpen(null); void reload(); }} />
         ) : (
-          <Empty icon={MessageCircle} title="Choose a chat" body="Pick a friend or a group to message, or call them with voice or video." />
+          <Empty icon={MessageCircle} title={study ? "Choose a study group" : "Choose a chat"} body={study ? "Pick a study group to share notes, ask questions and plan revision together." : "Pick a friend or a group to message, or call them with voice or video."} />
         )}
       </div>
       <NewGroup open={making} friends={accepted} onClose={() => setMaking(false)} onMade={() => { setMaking(false); void reload(); }} />

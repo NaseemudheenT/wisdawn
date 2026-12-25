@@ -306,20 +306,8 @@ export function WisdawnPass({ data, className }: { data: PassData; className?: s
 
           {/* Back: a clean scan code printed straight on the card (no box, no border), like a Snapcode. */}
           <span className="pass-face pass-back pass-back-pearl absolute inset-0 overflow-hidden rounded-[22px]">
-            <span className="relative flex size-full items-center gap-[4%] p-[6%]">
-              <span className="grid h-full shrink-0 grid-cols-2 gap-[6%]" style={{ aspectRatio: "2 / 1.16" }}>
-                {(
-                  [
-                    [data.link, "ADD ME"],
-                    [data.talkLink ?? data.link, "WISTALK"],
-                  ] as const
-                ).map(([link, label]) => (
-                  <span key={label} className="grid min-h-0 content-start justify-items-center gap-[4%]">
-                    <QrMark text={link} name={data.name} look={data.look} plate={false} className="aspect-square w-full" />
-                    <span className="text-[8.5px] font-extrabold tracking-[0.14em] text-[#2234b8]">{label}</span>
-                  </span>
-                ))}
-              </span>
+            <span className="relative flex size-full items-center gap-[5%] p-[6%]">
+              <QrMark text={data.link} name={data.name} look={data.look} plate={false} className="aspect-square h-full shrink-0" />
               <span className="flex min-w-0 flex-1 flex-col justify-between self-stretch py-[2%]">
                 <span>
                   <span className="block text-[10px] font-extrabold tracking-[0.2em] text-[#2234b8]">WISDAWN ID</span>

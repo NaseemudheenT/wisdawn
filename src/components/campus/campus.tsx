@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CalendarDays, ListChecks, MessageCircle, NotebookPen, PenLine, Sun, Video } from "lucide-react";
+import { CalendarDays, ListChecks, NotebookPen, PenLine, Sun, Users, Video } from "lucide-react";
 import { NotesView } from "./notes-view";
 import { useLearner } from "@/lib/learner-store";
 import { PersonAvatar } from "@/components/art/avatar";
@@ -17,7 +17,7 @@ import { StudyDesk } from "@/components/desk/study-desk";
 export type CampusTab = "today" | "people" | "meetings" | "notes" | "desk" | "syllabus" | "planner";
 const TABS: { id: CampusTab; label: string; icon: typeof Sun }[] = [
   { id: "today", label: "Today", icon: Sun },
-  { id: "people", label: "WisTalk", icon: MessageCircle },
+  { id: "people", label: "Study groups", icon: Users },
   { id: "meetings", label: "WisMeeting", icon: Video },
   { id: "notes", label: "Notes", icon: NotebookPen },
   { id: "desk", label: "Desk", icon: PenLine },
@@ -26,7 +26,8 @@ const TABS: { id: CampusTab; label: string; icon: typeof Sun }[] = [
 ];
 
 /**
- * Campus: the learner's own private place. Friends, private chats, voice and video calls, groups and meetings;
+ * Campus: the learner's own private place for learning. Study groups and study meetings (personal chats and calls
+ * are in WisTalk);
  * their Study Desk; their school's or university's syllabus with a tracker; a planner with reminders; and the
  * latest notices from their own school's website. Only the learner sees it.
  */
@@ -82,7 +83,7 @@ export function Campus() {
         </nav>
       </header>
       {tab === "today" ? <TodayView go={pick} /> : null}
-      {tab === "people" ? <PeopleView /> : null}
+      {tab === "people" ? <PeopleView mode="study" /> : null}
       {tab === "meetings" ? <MeetingsView /> : null}
       {tab === "notes" ? <NotesView /> : null}
       {tab === "desk" ? <StudyDesk /> : null}

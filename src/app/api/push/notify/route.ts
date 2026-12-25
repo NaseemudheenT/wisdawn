@@ -28,8 +28,8 @@ export async function POST(req: Request) {
   webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:support@wisdawn.app", pub, priv);
   const payload = JSON.stringify(
     kind === "call"
-      ? { title: "Incoming call", body: "A friend is calling you on WisTalk", url: "/campus?tab=people", tag: "call", renotify: true }
-      : { title: "New message", body: "You have a new message on WisTalk", url: "/campus?tab=people", tag: `msg-${room}` },
+      ? { title: "Incoming call", body: "A friend is calling you on WisTalk", url: "/wistalk", tag: "call", renotify: true }
+      : { title: "New message", body: "You have a new message on WisTalk", url: "/wistalk", tag: `msg-${room}` },
   );
   let sent = 0;
   await Promise.all(
