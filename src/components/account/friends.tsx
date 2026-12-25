@@ -1,6 +1,7 @@
 "use client";
 
 import { AccountGate } from "./account-gate";
+import { PersonRow, ProfileSheet } from "@/components/campus/talk-profile";
 
 import { audienceOf } from "@/lib/audience";
 
@@ -57,7 +58,8 @@ export function FriendsPanel() {
   const [found, setFound] = useState<Person[] | null>(null);
   const [friends, setFriends] = useState<Friend[]>([]);
   const [error, setError] = useState("");
-  const [asked, setAsked] = useState<Set<string>>(new Set());
+  // The person whose profile is open from search: their full card comes before "Add friend".
+  const [viewing, setViewing] = useState<Person | null>(null);
   const [findable, setFindable] = useState(() => (typeof window === "undefined" ? true : localStorage.getItem(FIND_KEY) !== "0"));
   const published = useRef(false);
   // Passkey and Face ID accounts have no email: being signed in is having a cloud account id.
@@ -115,7 +117,6 @@ export function FriendsPanel() {
   const incoming = friends.filter((f) => f.status === "pending" && f.incoming);
   const outgoing = friends.filter((f) => f.status === "pending" && !f.incoming);
   const accepted = friends.filter((f) => f.status === "accepted");
-  const known = new Set(friends.map((f) => f.id));
   const act = (fn: () => Promise<void>) => fn().then(refresh).catch((e) => setError(say(e)));
 
   return (
@@ -123,6 +124,17 @@ export function FriendsPanel() {
       <button type="button" onClick={() => setScan(true)} className="liquid-btn liquid-brand inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 font-bold text-white">
         <ScanLine className="size-4" aria-hidden /> Scan a friend&apos;s Wisdawn account card
       </button>
+      <ProfileSheet
+        me={cloud.id ?? ""}
+        person={viewing}
+        friend={viewing ? friends.find((f) => f.id === viewing.id) : undefined}
+        onClose={() => setViewing(null)}
+        onChanged={() => void refresh()}
+        onMessage={() => {
+          setViewing(null);
+          router.push("/wistalk");
+        }}
+      />
       {scan ? (
         <QrScanner
           title="Scan a Wisdawn account card"
@@ -153,21 +165,11 @@ export function FriendsPanel() {
       {error ? <p className="rounded-xl bg-bad-soft px-3 py-2 text-small font-semibold text-bad-strong">{error}</p> : null}
       {found ? (
         found.length ? (
-          <ul className="grid">
+          <div className="grid gap-2">
             {found.map((p) => (
-              <Row key={p.id} p={p}>
-                {known.has(p.id) || asked.has(p.id) ? (
-                  <span className="inline-flex h-9 items-center gap-1 rounded-full bg-subtle px-3 text-small font-bold text-fg-2">
-                    <Check className="size-4" aria-hidden /> {accepted.some((a) => a.id === p.id) ? "Friends" : "Requested"}
-                  </span>
-                ) : (
-                  <button type="button" onClick={() => act(() => addFriend(p.id).then(() => setAsked((a) => new Set(a).add(p.id))))} className="liquid-btn liquid-brand inline-flex h-9 items-center gap-1 rounded-full px-3 text-small font-bold text-white">
-                    <UserPlus className="size-4" aria-hidden /> Add
-                  </button>
-                )}
-              </Row>
+              <PersonRow key={p.id} person={p} friend={friends.find((f) => f.id === p.id)} onOpen={() => setViewing(p)} />
             ))}
-          </ul>
+          </div>
         ) : (
           <p className="text-small text-fg-2">No account has that exact Wisdawn ID or number. Check it on their card, or scan the card.</p>
         )

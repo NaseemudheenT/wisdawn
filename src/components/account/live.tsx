@@ -1,5 +1,6 @@
 "use client";
 
+import { useLeague } from "@/lib/use-league";
 import { publicOrigin } from "@/lib/site";
 import { fitScale } from "@/lib/fit-text";
 import Link from "next/link";
@@ -66,6 +67,7 @@ import { useToast } from "@/components/ui/overlays";
 import { Segmented } from "@/components/ui/fields";
 import { ProgressBar } from "@/components/ui/primitives";
 import { Chest, Crown, GlowIcon, PersonAvatar, Trophy as TrophyArt, type GlowTone } from "@/components/art/objects";
+import type { AvatarLook } from "@/components/art/avatar";
 import { Emblem } from "@/components/art/brand";
 import { MissionRow } from "@/components/home/rail";
 import { MyPass } from "./my-pass";
@@ -594,17 +596,21 @@ export function LeagueView() {
     const t = window.setTimeout(() => setNow(new Date()), 0);
     return () => window.clearTimeout(t);
   }, []);
+  const lg = useLeague(s);
   if (!s?.profile || !now) return <Loading />;
-  const l = league(s, now);
-  const podium = [l.rows[1], l.rows[0], l.rows[2]];
+  const l = league(s, now, lg.board);
+  // The podium shows once three real learners are in this week's league.
+  const podium = l.rows.length >= 3 ? [l.rows[1], l.rows[0], l.rows[2]] : [];
+  const lookOf = (r: (typeof l.rows)[number]) => (r.you ? s.profile!.look : (r.look as AvatarLook | undefined));
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0">
+        {podium.length ? (
         <div className="glass mb-6 flex items-end justify-center gap-4 rounded-xl px-4 pb-0 pt-8">
           {podium.map((r, i) => (
-            <div key={r.name} className="flex w-32 flex-col items-center">
+            <div key={`${r.handle ?? r.name}-${r.rank}`} className="flex w-32 flex-col items-center">
               {r.rank === 1 ? <Crown size={44} className="mb-1 animate-float" /> : null}
-              <PersonAvatar name={r.name} size={r.rank === 1 ? 72 : 60} ring={r.you} look={r.you ? s.profile!.look : undefined} />
+              <PersonAvatar name={r.name} size={r.rank === 1 ? 72 : 60} ring={r.you} look={lookOf(r)} />
               <p className="mt-2 w-full truncate text-center text-small font-bold">{r.you ? "You" : r.name.split(" ")[0]}</p>
               <p className="text-caption font-bold text-fg-2 tabular">{r.xp} XP</p>
               <div
@@ -622,12 +628,16 @@ export function LeagueView() {
             </div>
           ))}
         </div>
+        ) : null}
         <ol className="glass divide-y divide-line overflow-hidden rounded-xl">
           {l.rows.map((r) => (
-            <li key={r.name} className={cn("flex items-center gap-4 px-5 py-3", r.you && "bg-ink-soft", r.rank === l.promote && "border-b-2 border-b-ok-strong")}>
+            <li key={`${r.handle ?? r.name}-${r.rank}`} className={cn("flex items-center gap-4 px-5 py-3", r.you && "bg-ink-soft", r.rank === l.promote && l.rows.length > l.promote && "border-b-2 border-b-ok-strong")}>
               <span className={cn("w-6 text-center font-display text-h3 font-[700] tabular", r.rank <= l.promote ? "text-ok" : "text-fg-3")}>{r.rank}</span>
-              <PersonAvatar name={r.name} size={40} look={r.you ? s.profile!.look : undefined} />
-              <span className="flex-1 truncate font-bold">{r.you ? `${r.name} (you)` : r.name}</span>
+              <PersonAvatar name={r.name} size={40} look={lookOf(r)} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-bold">{r.you ? `${r.name} (you)` : r.name}</span>
+                {r.handle ? <span className="block truncate text-caption font-semibold text-fg-3">{r.handle}</span> : null}
+              </span>
               <span className="font-bold text-fg-2 tabular">{r.xp} XP</span>
             </li>
           ))}
@@ -647,7 +657,15 @@ export function LeagueView() {
           </p>
         </Panel>
         <Panel>
-          <p className="text-small font-semibold text-fg-2">You are racing practice rivals. Live leagues with real learners open with online accounts.</p>
+          <p className="text-small font-semibold text-fg-2">
+            {l.live
+              ? `A real league: ${l.total} Wisdawn ${l.total === 1 ? "learner" : "learners"} of your age group this week. Only your XP for the week is shared, with your first name and Wisdawn ID.`
+              : lg.state === "loading"
+                ? "Joining this week's league…"
+                : lg.state === "error"
+                  ? "The league couldn't load right now. Your XP is safe and counts as soon as it connects."
+                  : "Sign in to your Wisdawn account (Settings) to race real learners of your age group. Until then the league shows only you: no made-up players."}
+          </p>
         </Panel>
       </aside>
     </div>

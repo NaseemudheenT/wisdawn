@@ -195,7 +195,7 @@ export function weekStart(key = dayKey()) {
   return addDays(key, -dow);
 }
 
-function weekXp(state: LearnerState) {
+export function weekXp(state: LearnerState) {
   const start = weekStart();
   return Object.entries(state.days)
     .filter(([k]) => k >= start)
@@ -295,42 +295,30 @@ export function achievements(state: LearnerState): LiveAchievement[] {
 
 /* League ----------------------------------------------------------------- */
 
-const rivals = [
-  "Oliver Bennett",
-  "Amara Okafor",
-  "Kenji Watanabe",
-  "Lucía Ortega",
-  "Mehmet Yılmaz",
-  "Priya Nair",
-  "Thanh Nguyen",
-  "Jonas Becker",
-  "Fatima Zahra",
-  "Diego Santos",
-  "Hana Kim",
-  "Chloe Martin",
-  "Omar Haddad",
-  "Isla Campbell",
-];
+/** One row of the weekly league. Real learners only: there are no made-up rivals. */
+export type LeagueEntry = { name: string; xp: number; you: boolean; rank: number; handle?: string | null; look?: unknown };
 
-function hash(s: string) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return (h >>> 0) / 4294967296;
-}
-
-/** Weekly practice league: you race practice rivals whose XP builds through the week. */
-export function league(state: LearnerState, now: Date) {
+/**
+ * This week's league. `board` is the real league from the Wisdawn cloud (learners of the same age group, see
+ * league_board); without it (signed out or offline) the league honestly shows only the learner.
+ */
+export function league(state: LearnerState, now: Date, board?: { place: number; handle: string | null; first_name: string | null; look: unknown; xp: number; me: boolean; total: number }[] | null) {
   const wk = weekStart(dayKey(now));
   const [y, m, d] = wk.split("-").map(Number);
-  const elapsed = Math.min(1, Math.max(0.04, (now.getTime() - new Date(y, m - 1, d).getTime()) / (7 * 86400000)));
-  const others = rivals.map((name) => {
-    const target = 30 + Math.round(hash(wk + name) * 300);
-    return { name, xp: Math.round(target * elapsed), you: false };
-  });
-  const me = { name: state.profile?.name || "You", xp: weekXp(state), you: true };
-  const rows = [...others, me].sort((a, b) => b.xp - a.xp || (a.you ? -1 : 1)).map((r, i) => ({ ...r, rank: i + 1 }));
+  const mine = weekXp(state);
+  const myName = state.profile?.name || "You";
+  let rows: LeagueEntry[];
+  let total: number;
+  if (board && board.length) {
+    rows = board.map((r) => (r.me ? { name: myName, xp: Math.max(mine, r.xp), you: true, rank: r.place, handle: r.handle, look: state.profile?.look } : { name: r.first_name || r.handle || "Learner", xp: r.xp, you: false, rank: r.place, handle: r.handle, look: r.look }));
+    if (!rows.some((r) => r.you)) rows.push({ name: myName, xp: mine, you: true, rank: board[0].total + 1 });
+    total = Math.max(board[0].total, rows.length);
+  } else {
+    rows = [{ name: myName, xp: mine, you: true, rank: 1 }];
+    total = 1;
+  }
   const msLeft = new Date(y, m - 1, d + 7).getTime() - now.getTime();
   const days = Math.floor(msLeft / 86400000);
   const hours = Math.floor((msLeft % 86400000) / 3600000);
-  return { rows, rank: rows.find((r) => r.you)!.rank, endsIn: days > 0 ? `${days}d ${hours}h` : `${hours}h`, promote: 5 };
+  return { rows, total, live: Boolean(board && board.length), rank: rows.find((r) => r.you)!.rank, endsIn: days > 0 ? `${days}d ${hours}h` : `${hours}h`, promote: 5, week: wk };
 }

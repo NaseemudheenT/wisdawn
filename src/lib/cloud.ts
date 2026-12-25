@@ -418,6 +418,20 @@ export async function ownerPerson(id: string): Promise<OwnerPersonDetail | null>
   return (data as OwnerPersonDetail | null) ?? null;
 }
 
+/** One place in this week's real league (league_board): first name and Wisdawn ID only. */
+export type LeagueRow = { place: number; handle: string | null; first_name: string | null; look: unknown; country: string | null; xp: number; me: boolean; total: number };
+/** Publish this week's XP (just the number) for the signed-in learner. */
+export async function leagueSubmit(week: string, xp: number) {
+  const { error } = await need().rpc("league_submit", { wk: week, points: Math.max(0, Math.round(xp)) });
+  if (error) throw new Error(error.message);
+}
+/** This week's real league for the signed-in learner's age group. */
+export async function leagueBoard(week: string): Promise<LeagueRow[]> {
+  const { data, error } = await need().rpc("league_board", { wk: week, lim: 30 });
+  if (error) throw new Error(error.message);
+  return (data as LeagueRow[] | null) ?? [];
+}
+
 /** Help and feedback messages people sent (owner only; the database checks). */
 export type OwnerMessage = { id: number; created_at: string; handle: string | null; kind: string; message: string; page: string | null; build: string | null; done: boolean };
 export async function ownerFeedback(lim = 200) {

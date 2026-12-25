@@ -83,7 +83,7 @@ async function theirPublic(id: string) {
   const hit = pubCache.get(id);
   if (hit) return hit;
   const { data } = await need().from("chat_keys").select("public_key").eq("user_id", id).maybeSingle();
-  if (!data?.public_key) throw new Error("Your friend hasn't opened Campus yet, so their chat lock isn't ready.");
+  if (!data?.public_key) throw new Error("Your friend's chat lock isn't ready yet. Wisdawn makes it the next time they open the app while signed in; then your message can go.");
   const k = await crypto.subtle.importKey("jwk", data.public_key as JsonWebKey, ECDH, false, []);
   pubCache.set(id, k);
   return k;

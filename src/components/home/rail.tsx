@@ -1,5 +1,6 @@
 "use client";
 
+import { useLeague } from "@/lib/use-league";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, Flame, Shield, Zap } from "lucide-react";
@@ -127,6 +128,7 @@ export function GoalRing({ s }: { s: LearnerState }) {
 }
 
 export function LeagueCard({ s }: { s: LearnerState }) {
+  const { board } = useLeague(s);
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     const tick = () => setNow(new Date());
@@ -138,16 +140,22 @@ export function LeagueCard({ s }: { s: LearnerState }) {
     };
   }, []);
   if (!now) return null;
-  const l = league(s, now);
+  const l = league(s, now, board);
   const top = l.rows.slice(0, 3);
   return (
     <RailCard title="Weekly league" action={<Link href="/leagues" className="text-small font-bold text-ink hover:underline">View</Link>}>
       <p className="text-small font-semibold text-fg-2">
-        You are <span className="font-bold text-fg">#{l.rank}</span> of {l.rows.length}. Ends in {l.endsIn}.
+        {l.live ? (
+          <>
+            You are <span className="font-bold text-fg">#{l.rank}</span> of {l.total} real learners. Ends in {l.endsIn}.
+          </>
+        ) : (
+          <>Sign in to race real learners of your age group. Ends in {l.endsIn}.</>
+        )}
       </p>
       <ol className="mt-3 grid gap-2">
         {top.map((r) => (
-          <li key={r.name} className={cn("flex items-center gap-3 rounded-md px-2 py-1.5", r.you && "bg-ink-soft")}>
+          <li key={`${r.handle ?? r.name}-${r.rank}`} className={cn("flex items-center gap-3 rounded-md px-2 py-1.5", r.you && "bg-ink-soft")}>
             <span className="w-5 text-center font-display font-[700] text-fg-2 tabular">{r.rank}</span>
             <span className="flex-1 truncate font-semibold">{r.you ? `${r.name} (you)` : r.name}</span>
             <span className="text-small font-bold text-fg-2 tabular">{r.xp} XP</span>

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Download, File as FileIcon, Flag, Folder, Image as ImageIcon, Loader2, Lock, MessageCircle, Paperclip, Phone, Plus, Presentation, Search, Send, ShieldCheck, Trash2, UserPlus, Users, Video } from "lucide-react";
 import { PersonAvatar } from "@/components/art/avatar";
 import { Dialog, useToast } from "@/components/ui/overlays";
-import { cloud, myFriends, mySuspension, myWisNumber, useCloud, type Friend } from "@/lib/cloud";
+import { cloud, myFriends, mySuspension, myWisNumber, useCloud, type Friend, type Person } from "@/lib/cloud";
 import { ConnectCard } from "./connect-card";
 import { createGroup, deleteMessage, dmRoom, ensureChatKey, groupRoom, inviteToMeeting, leaveGroup, loadRoom, MAX_FILE, myGroups, onMessages, openFile, reportMessage, send, sendFile, type ChatFile, type ChatGroup, type ChatMessage, type KeyStatus, type ReportReason } from "@/lib/chat";
 import { newRoomCode } from "@/lib/live-room";
@@ -15,7 +15,7 @@ import { checkMedia } from "@/lib/image-safety";
 import { WritingTools } from "@/components/ui/writing-tools";
 import { Btn, Empty, field, Pane, Tile } from "./ui";
 import { AccountGate } from "@/components/account/account-gate";
-import { TalkProfile, looksLikeWisdawnId, usePeopleSearch } from "./talk-profile";
+import { PersonRow, ProfileSheet, TalkProfile, looksLikeWisdawnId, usePeopleSearch } from "./talk-profile";
 import { VoiceBubble, VoiceRecorder } from "./voice-note";
 import { useTalkLive } from "@/lib/talk-live";
 import { checkMessage, type MessageCheck } from "@/lib/message-safety";
@@ -88,6 +88,8 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
   const [unread, setUnreadState] = useState<Record<string, number>>({});
   const [recent, setRecent] = useState<Record<string, Recent>>({});
   const [now, setNow] = useState(0);
+  // The person whose profile is open from search (looked at before adding them).
+  const [viewing, setViewing] = useState<Person | null>(null);
   const setUnread = useCallback((f: (u: Record<string, number>) => Record<string, number>) => setUnreadState((u) => {
     const n = f(u);
     saveUnread(n);
@@ -199,6 +201,19 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
     <div className="grid gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
       <div className={cn("grid content-start gap-5", open && "hidden lg:grid")}>
         {!study ? <ConnectCard friends={friends} wisNumber={myNumber} onChanged={() => void reload()} /> : null}
+        <ProfileSheet
+          me={me}
+          person={viewing}
+          friend={viewing ? (friends ?? []).find((f) => f.id === viewing.id) : undefined}
+          onClose={() => setViewing(null)}
+          onChanged={() => void reload()}
+          onMessage={() => {
+            if (!viewing) return;
+            const fr = (friends ?? []).find((f) => f.id === viewing.id);
+            setViewing(null);
+            pick({ room: dmRoom(me, viewing.id), name: viewing.display_name ?? `${viewing.handle}`, look: viewing.look, person: fr });
+          }}
+        />
         <div className="grid gap-2">
           <label className="flex items-center gap-2 rounded-full bg-subtle/80 px-4">
             <Search className="size-4 text-fg-3" aria-hidden />
@@ -224,10 +239,9 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
             {people.found === null && !people.err ? <p className="px-2 text-small font-semibold text-fg-2">Looking…</p> : null}
             {people.err ? <p className="px-2 text-small font-semibold text-bad">{people.err}</p> : null}
             {people.found && !people.found.length ? <p className="px-2 text-small font-semibold text-fg-2">Nobody has that Wisdawn ID or number. Check it on their account card.</p> : null}
-            {(people.found ?? []).map((p) => {
-              const fr = (friends ?? []).find((f) => f.id === p.id);
-              return <TalkProfile key={p.id} me={me} person={p} friend={fr} onMessage={() => pick({ room: dmRoom(me, p.id), name: p.display_name ?? `${p.handle}`, look: p.look, person: fr })} onChanged={() => void reload()} />;
-            })}
+            {(people.found ?? []).map((p) => (
+              <PersonRow key={p.id} person={p} friend={(friends ?? []).find((f) => f.id === p.id)} onOpen={() => setViewing(p)} />
+            ))}
           </div>
         ) : null}
         {showFriends ? (

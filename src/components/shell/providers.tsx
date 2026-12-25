@@ -22,6 +22,7 @@ const PermissionSheet = dynamic(() => import("./permission-sheet").then((m) => m
 const AutoCredentials = dynamic(() => import("@/components/account/auto-credentials").then((m) => m.AutoCredentials), { ssr: false });
 const UpdateNotice = dynamic(() => import("./update-notice").then((m) => m.UpdateNotice), { ssr: false });
 const IdSync = dynamic(() => import("@/components/account/id-sync").then((m) => m.IdSync), { ssr: false });
+const ProfileSync = dynamic(() => import("@/components/account/profile-sync").then((m) => m.ProfileSync), { ssr: false });
 const OwnerWatcher = dynamic(() => import("@/components/owner/owner-watcher").then((m) => m.OwnerWatcher), { ssr: false });
 const FreshStart = dynamic(() => import("@/components/account/fresh-start").then((m) => m.FreshStart), { ssr: false });
 const DeviceKeyOffer = dynamic(() => import("@/components/account/device-key-offer").then((m) => m.DeviceKeyOffer), { ssr: false });
@@ -56,6 +57,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <DeviceKeyOffer />
         <OwnerWatcher />
         <IdSync />
+        <ProfileSync />
         <FreshStart />
         <AnnouncementBanner />
         <DeviceNotice />

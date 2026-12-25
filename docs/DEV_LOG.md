@@ -536,3 +536,11 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Passkeys: every new passkey is named with the account's Wisdawn ID (display name "Name (ID)"); the key stays bound to the account code. Unit test added.
 - Supabase: supabase/LATEST_UPDATE.sql bundles the ID fix and owner_person (run once). Tested on local Postgres.
 - Checks: npm run check 0 errors, build OK, vitest 75, Playwright 12.
+
+## 2026-12-25 23:15 IST: No fake people anywhere, real league, WisTalk profiles published automatically, contact-card profile view
+- Removed the made-up "practice rivals" (14 invented names with invented XP) from the weekly league on /leagues and the Home rail. New real league: league_weeks table (closed) + league_submit / league_board (migration 20261225110000): signed-in learners publish only their week's XP and race real learners of their own age group (children with children, teens with teens, adults with adults), first name and Wisdawn ID only; suspended accounts left out. Signed out, the league honestly shows only the learner. Tested on local Postgres (ranking, XP never goes down, old weeks refused, age groups apart).
+- Lanyard badge defaults no longer carry an invented person. Swept screens for invented counts, ratings, testimonials or people: none left (admin/design pages with sample figures stay 404 in production).
+- WisTalk: the public profile (name, avatar, level, country, age group) was only sent when the Friends page was opened, so people showed in WisTalk without their avatar or age group (which decides who may chat). New ProfileSync publishes it after sign-in and whenever it changes, keeping the "findable" choice. Clearer message when a friend's chat lock isn't made yet.
+- WisTalk and Friends search: results are rows; tapping opens a contact-card profile (avatar grows into the header with a spring, name, ID, Wisdawn number, level, country, copy buttons) with Add friend / Accept / Request sent / Message, Voice, Video, Meet. Escape and Close work; focus moves into the card.
+- supabase/LATEST_UPDATE.sql now holds the ID fix, owner_person and the real league (one run). Applies cleanly on a fresh database.
+- Checks: npm run check 0 errors, build OK, vitest 75, Playwright 12, crawl 92 pages (11 known 404s).
