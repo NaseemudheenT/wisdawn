@@ -1,6 +1,6 @@
 "use client";
 
-import { useAvatarPicture } from "./avatar-picture";
+import { PersonAvatar as ClassicAvatar, type AvatarLook as ClassicLook } from "./avatar-classic";
 
 import { useState } from "react";
 import { CalendarDays, Check, Crown, Dot, Droplets, Eye, Glasses, Image as ImageIcon, Laugh, MapPin, Minus, PaintBucket, Palette, Scissors, Shirt, Shuffle, Smile, Sparkles, Triangle, User } from "lucide-react";
@@ -344,34 +344,8 @@ export function PersonAvatar({
   look?: AvatarLook;
   part?: "bust" | "head";
 }) {
-  void part;
-  // The Avatar Studio character, drawn once by the shared 3D renderer and shown as a picture (fast in long lists).
-  const url = useAvatarPicture(name, look, "portrait");
-  const L = resolveLook(name, look);
-  const bg = backgrounds[L.bg] ?? backgrounds[0];
-  return (
-    <span
-      role="img"
-      aria-label={`${name}'s avatar`}
-      className={cn("relative inline-block shrink-0 overflow-hidden rounded-full", ring && "avatar-ring p-[3px]", className)}
-      style={{ width: size, height: size }}
-    >
-      {/* The reference's studio backdrop: a deeper wash of the chosen colour with a pale halo behind the head. */}
-      <span
-        className="block size-full overflow-hidden rounded-full"
-        style={{ background: `radial-gradient(circle at 50% 56%, color-mix(in srgb, ${bg} 55%, white) 0 58%, transparent 58.6%), linear-gradient(180deg, color-mix(in srgb, ${bg} 40%, #3e7f8d), color-mix(in srgb, ${bg} 30%, #2f6573))` }}
-      >
-        {url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={url} alt="" draggable={false} className="size-full object-cover" />
-        ) : (
-          <span className="grid size-full place-items-center font-display font-[800] text-[#1b2240]/55" style={{ fontSize: Math.max(10, size * 0.38) }}>
-            {name.trim().charAt(0).toUpperCase() || "?"}
-          </span>
-        )}
-      </span>
-    </span>
-  );
+  // The original Wisdawn avatar drawing (restored for launch).
+  return <ClassicAvatar name={name} size={size} className={className} ring={ring} look={look as ClassicLook} part={part} />;
 }
 
 /* Editor ------------------------------------------------------------------ */

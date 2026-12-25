@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Avatar Studio" };
 export default function AvatarPage() {
   return (
     <>
-      <PageHeader title="Avatar Studio" description="Create your own 3D Wisdawn character. Customise the face, hair, outfits and accessories, then use the same saved look across your learning profile." />
+      <PageHeader title="Avatar Studio" description="Create your own Wisdawn character. Customise the face, hair, outfits and accessories, then use the same saved look across your learning profile." />
       <ClientOnly>
         <AvatarStudio />
       </ClientOnly>

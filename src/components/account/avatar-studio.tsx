@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import { Crown, Redo2, RotateCcw, Shuffle, Sparkles, Undo2 } from "lucide-react";
 import { AvatarEditor, backgrounds, eyeColors, hairs, shirts, skins, type AvatarLook } from "@/components/art/avatar";
 import type { StudioView } from "@/components/art/avatar-studio-3d";
+import { AvatarFigure } from "@/components/art/avatar-figure";
 import dynamic from "next/dynamic";
 
 const AvatarStudio3D = dynamic(() => import("@/components/art/avatar-studio-3d").then((m) => m.AvatarStudio3D), {
@@ -100,9 +101,11 @@ export function AvatarStudio() {
             </div>
           </div>
           <div className="relative">
-            <AvatarStudio3D name={p.name} look={look} height={430} view={view} transparent />
+            <div className="grid h-[430px] place-items-center">
+              <AvatarFigure name={p.name} look={look} height={400} />
+            </div>
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#4a8090] to-transparent" />
-            <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-1 rounded-full border border-white/15 bg-black/35 p-1 backdrop-blur" role="radiogroup" aria-label="View">
+            <div className="hidden" role="radiogroup" aria-label="View">
               {(["front", "side", "back"] as const).map((v) => (
                 <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)} className="rounded-full px-4 py-1.5 text-caption font-bold capitalize text-white/75 aria-checked:bg-white aria-checked:text-[#10152b]">
                   {v}
@@ -115,7 +118,7 @@ export function AvatarStudio() {
               <p className="truncate font-display text-lg font-bold">{p.name}</p>
               <p className="text-xs font-medium text-white/55">Your character, across Wisdawn</p>
             </div>
-            <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white/75">3D preview</span>
+            <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white/75">Preview</span>
           </div>
         </motion.section>
 
@@ -161,7 +164,7 @@ export function AvatarStudio() {
         <div className="mb-5">
           <p className="text-xs font-bold uppercase tracking-[.18em] text-fg-3">Character workshop</p>
           <h2 className="mt-1 font-display text-h3 font-bold">Design every detail</h2>
-          <p className="mt-1 text-sm text-fg-2">Change the face, skin, eyes, hairstyle, clothes, colours and accessories. Your 3D avatar updates as you customise it.</p>
+          <p className="mt-1 text-sm text-fg-2">Change the face, skin, eyes, hairstyle, clothes, colours and accessories. Your avatar updates as you customise it.</p>
         </div>
         <AvatarEditor name={p.name} value={look} gender={p.gender ?? ""} onChange={change} />
       </section>
