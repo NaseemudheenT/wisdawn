@@ -1,9 +1,9 @@
 "use client";
 
-import { Wismemoji3D } from "./wismemoji-3d";
+import { AvatarStudio3D } from "./avatar-studio-3d";
 import type { AvatarLook } from "./avatar";
 
-/** Shared full-body 3D Wismemoji used throughout Wisdawn wherever a learner character appears. */
+/** Shared full-body 3D Avatar Studio used throughout Wisdawn wherever a learner character appears. */
 export function AvatarFigure({
   name,
   look,
@@ -21,10 +21,10 @@ export function AvatarFigure({
     <div
       className={className}
       style={{ width: height * 0.5, height }}
-      aria-label={`${name}’s Wismemoji`}
+      aria-label={`${name}’s Avatar Studio`}
       role="img"
     >
-      <Wismemoji3D
+      <AvatarStudio3D
         name={name}
         look={look}
         variant="full"
