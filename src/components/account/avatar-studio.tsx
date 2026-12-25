@@ -5,13 +5,13 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { Crown, Sparkles } from "lucide-react";
 import { AvatarEditor, type AvatarLook } from "@/components/art/avatar";
-import { Wismemoji3D } from "@/components/art/wismemoji-3d";
+import { AvatarStudio3D } from "@/components/art/avatar-studio-3d";
 import { saveProfile, useLearner } from "@/lib/learner-store";
 import { useMembership } from "@/components/one/plan-button";
 import { useToast } from "@/components/ui/overlays";
 import { Button } from "@/components/ui/button";
 
-/** Wismemoji Studio: a live, full-body 3D character preview and the existing complete appearance editor. */
+/** Avatar Studio: a live, full-body 3D character preview and the existing complete appearance editor. */
 export function AvatarStudio() {
   const s = useLearner();
   const member = useMembership();
@@ -36,14 +36,14 @@ export function AvatarStudio() {
           <div className="relative z-10 flex items-center justify-between px-5 pt-5 text-white">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[.22em] text-white/55">Wisdawn character</p>
-              <h2 className="mt-1 font-display text-xl font-bold">Wismemoji</h2>
+              <h2 className="mt-1 font-display text-xl font-bold">Avatar Studio</h2>
             </div>
             <span className="grid size-10 place-items-center rounded-2xl border border-white/15 bg-white/10 text-[#b9ceff] shadow-inner">
               <Sparkles className="size-5" aria-hidden />
             </span>
           </div>
           <div className="relative">
-            <Wismemoji3D name={p.name} look={look} height={430} />
+            <AvatarStudio3D name={p.name} look={look} height={430} />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#10152b] to-transparent" />
           </div>
           <div className="relative z-10 flex items-center justify-between px-5 pb-5 text-white">
@@ -61,10 +61,10 @@ export function AvatarStudio() {
             onClick={() => {
               saveProfile({ ...p, look });
               setDraft(null);
-              toast({ title: "Wismemoji saved", body: "Your character appearance has been saved to your Wisdawn profile.", tone: "ok" });
+              toast({ title: "Avatar saved", body: "Your character appearance has been saved to your Wisdawn profile.", tone: "ok" });
             }}
           >
-            Save Wismemoji
+            Save avatar
           </Button>
           {changed ? (
             <Button variant="secondary" onClick={() => setDraft(null)}>
@@ -88,7 +88,7 @@ export function AvatarStudio() {
         <div className="mb-5">
           <p className="text-xs font-bold uppercase tracking-[.18em] text-fg-3">Character workshop</p>
           <h2 className="mt-1 font-display text-h3 font-bold">Design every detail</h2>
-          <p className="mt-1 text-sm text-fg-2">Change the face, skin, eyes, hairstyle, clothes, colours and accessories. Your 3D Wismemoji updates as you customise it.</p>
+          <p className="mt-1 text-sm text-fg-2">Change the face, skin, eyes, hairstyle, clothes, colours and accessories. Your 3D avatar updates as you customise it.</p>
         </div>
         <AvatarEditor name={p.name} value={look} gender={p.gender ?? ""} onChange={(l) => setDraft(l)} />
       </section>
