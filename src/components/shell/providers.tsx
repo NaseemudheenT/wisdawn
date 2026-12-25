@@ -21,6 +21,7 @@ const SpeechBar = dynamic(() => import("./speech-bar").then((m) => m.SpeechBar),
 const PermissionSheet = dynamic(() => import("./permission-sheet").then((m) => m.PermissionSheet), { ssr: false });
 const AutoCredentials = dynamic(() => import("@/components/account/auto-credentials").then((m) => m.AutoCredentials), { ssr: false });
 const UpdateNotice = dynamic(() => import("./update-notice").then((m) => m.UpdateNotice), { ssr: false });
+const DeviceKeyOffer = dynamic(() => import("@/components/account/device-key-offer").then((m) => m.DeviceKeyOffer), { ssr: false });
 const AnnouncementBanner = dynamic(() => import("./announcement").then((m) => m.AnnouncementBanner), { ssr: false });
 const Wis = dynamic(() => import("@/components/wis/wis").then((m) => m.Wis), { ssr: false });
 const DeviceNotice = dynamic(() => import("./device-notice").then((m) => m.DeviceNotice), { ssr: false });
@@ -49,6 +50,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <OfflineReady />
         <AutoCredentials />
         <UpdateNotice />
+        <DeviceKeyOffer />
         <AnnouncementBanner />
         <DeviceNotice />
       </Later>

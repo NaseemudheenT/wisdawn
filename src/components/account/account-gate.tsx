@@ -8,6 +8,7 @@ import { create, deviceKeyReady, prepare, prepareSignIn, signInOnce } from "@/li
 import { FaceIdGlyph } from "./face-id";
 import { PersonAvatar } from "@/components/art/avatar";
 import { cn } from "@/lib/cn";
+import { useBiometricName } from "@/lib/use-biometric";
 import { useLearner } from "@/lib/learner-store";
 
 /**
@@ -21,6 +22,7 @@ import { useLearner } from "@/lib/learner-store";
  * Never "Sign in", never "Create account": the account already exists.
  */
 export function AccountGate({ children = null, what = "WisTalk", compact = false }: { children?: ReactNode; what?: string; compact?: boolean }) {
+  const bio = useBiometricName();
   const c = useCloud();
   const { list, current } = useAccounts();
   const learner = useLearner();
@@ -96,7 +98,7 @@ export function AccountGate({ children = null, what = "WisTalk", compact = false
         <p className="font-display text-h3 font-[700]">{name ? `Hi ${name}, ${what} is one tap away` : `${what} is one tap away`}</p>
         <p className="mx-auto max-w-md text-small font-semibold text-fg-2">
           {handle ? `Your account @${handle} is ready. ` : ""}
-          {wasCloud ? "Use Face ID to open it on this device." : "Use Face ID once to turn on chats, calls and meetings for your account. Your Wisdawn ID stays the same."}
+          {wasCloud ? `Use ${bio} to open it on this device.` : `Use ${bio} once to turn on chats, calls and meetings for your account. Your Wisdawn ID stays the same.`}
         </p>
       </div>
       <button
@@ -106,7 +108,7 @@ export function AccountGate({ children = null, what = "WisTalk", compact = false
         className="inline-flex h-12 items-center gap-2.5 rounded-full bg-[linear-gradient(160deg,#2234b8,#121a5c)] px-6 font-bold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_10px_24px_-12px_rgb(18_26_92/0.8)] disabled:opacity-60"
       >
         {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <FaceIdGlyph state="idle" size={22} />}
-        {busy ? "Waiting for Face ID…" : handle ? `Continue as @${handle}` : `Turn on ${what}`}
+        {busy ? `Waiting for ${bio}…` : handle ? `Continue as @${handle}` : `Turn on ${what}`}
       </button>
       {cloudReady === false ? (
         <p className="max-w-md text-caption font-semibold text-fg-3">{what} opens as soon as Wisdawn&apos;s sign-in service is switched on. Your account and progress are safe on this device.</p>

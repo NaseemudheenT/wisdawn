@@ -26,6 +26,25 @@ type Prepared = { challengeId: string; options: Record<string, unknown>; expires
 const b64u = (buf: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const fromB64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 
+/**
+ * The name of this device's own sensor, for buttons and messages: Face ID on iPhone and iPad, Touch ID on a Mac,
+ * Windows Hello on Windows, fingerprint or face unlock on Android.
+ */
+export function biometricName(): string {
+  if (typeof navigator === "undefined") return "Face ID";
+  const ua = navigator.userAgent;
+  const touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1; // iPad asking for the desktop site
+  if (/iPhone|iPad|iPod/.test(ua) || touchMac) return "Face ID";
+  if (/Macintosh|Mac OS X/.test(ua)) return "Touch ID";
+  if (/Windows/.test(ua)) return "Windows Hello";
+  if (/Android/.test(ua)) return "fingerprint or face unlock";
+  return "your device's sign-in";
+}
+
+/** After signing in with a phone (scanning a code), offer this device its own sensor so next time is one touch. */
+export const OFFER_KEY = "wisdawn-offer-device-key";
+export const OFFER_EVENT = "wisdawn-offer-device-key";
+
 let prepared: Prepared | null = null;
 let preparing: Promise<Prepared | null> | null = null;
 
@@ -130,7 +149,7 @@ export async function addCloudKey(kind: KeyKind) {
   if (!cred) throw new Error("No key was made. Tap again.");
   const { error } = await cloud()!.auth.passkey.verifyRegistration({ challengeId: p.challengeId, credential: toJSON(cred) as never });
   prepared = null;
-  if (error) throw new Error("The Wisdawn cloud didn't accept that key. Ask the owner to switch on passkeys in the cloud's sign-in settings.");
+  if (error) throw new Error(`The Wisdawn cloud didn't accept that key (${error.message}). Try again.`);
 }
 
 /** Sign in to a Wisdawn account on any device with its passkey (cloud), one prompt. */
@@ -172,9 +191,23 @@ export async function signInOnce(): Promise<"cloud" | "device" | "none"> {
       rpId: o?.rpId ?? location.hostname,
       userVerification: "required",
       timeout: 60000,
-    },
+      // This device's own sensor first (Face ID, Touch ID, Windows Hello, fingerprint); a phone only if it has none.
+      hints: ["client-device", "hybrid"],
+    } as PublicKeyCredentialRequestOptions,
   })) as PublicKeyCredential | null;
   if (!got) return "none";
+  // Signed in with another device (a phone, by scanning): offer this device its own sensor for next time.
+  if (got.authenticatorAttachment === "cross-platform") {
+    void PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?.()
+      .then((ok) => {
+        if (!ok) return;
+        try {
+          sessionStorage.setItem(OFFER_KEY, "1");
+        } catch {}
+        window.dispatchEvent(new Event(OFFER_EVENT));
+      })
+      .catch(() => {});
+  }
   const r = got.response as AuthenticatorAssertionResponse;
   if (r.userHandle && localAccountForHandle(r.userHandle)) {
     openFromPasskey(r.userHandle);

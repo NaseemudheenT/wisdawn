@@ -18,6 +18,7 @@ import { readLearner } from "@/lib/learner-store";
 import { PersonAvatar } from "@/components/art/avatar";
 import { FaceIdGlyph, type FaceState } from "@/components/account/face-id";
 import { cn } from "@/lib/cn";
+import { useBiometricName } from "@/lib/use-biometric";
 import { useT } from "@/lib/i18n";
 
 const noop = () => () => {};
@@ -42,6 +43,7 @@ export function LoginHeading() {
 }
 
 export function LoginPanel() {
+  const bio = useBiometricName();
   const router = useRouter();
   const t = useT();
   const ready = useSyncExternalStore(noop, () => true, () => false);
@@ -163,7 +165,7 @@ export function LoginPanel() {
             onClick={() => void passkeySignIn()}
             className="h-12 rounded-xl bg-brand font-bold text-white transition-transform active:scale-[0.98] disabled:opacity-60"
           >
-            {busy ? "Look at your device…" : "Sign in with Face ID"}
+            {busy ? "Look at your device…" : `Sign in with ${bio}`}
           </button>
         )}
       </Choice>
