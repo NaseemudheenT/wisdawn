@@ -9,19 +9,22 @@ import {
   KeyRound,
   LogOut,
   ScanFace,
+  Trash2,
 } from "lucide-react";
 import {
   assignWisdawnId,
   pullVault,
   pushProgress,
   pushVault,
+  deleteCloudAccount,
   signOutCloud,
   useCloud,
   vaultInfo,
 } from "@/lib/cloud";
-import { keyErrorMessage, setReservedId, useAccounts } from "@/lib/accounts";
+import { confirmItsYou, currentAccountId, keyErrorMessage, setReservedId, useAccounts } from "@/lib/accounts";
 import { addCloudKey, prepare, prepareSignIn, signInOnce } from "@/lib/passkey-account";
 import { Dialog, useToast } from "@/components/ui/overlays";
+import { Button } from "@/components/ui/button";
 
 /** The same midnight-blue tile as Face ID, like every Settings icon. */
 function Tile({ icon: Icon }: { color?: string; icon: typeof Cloud }) {
@@ -63,6 +66,8 @@ export function CloudGroup() {
     return () => window.clearTimeout(t);
   }, [c.id]);
   const [idNote, setIdNote] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [typed, setTyped] = useState("");
 
   // Once signed in: the Wisdawn cloud gives this account its worldwide Wisdawn ID, and we see when
   // the vault was last saved.
@@ -226,6 +231,13 @@ export function CloudGroup() {
               <Tile color="#ff3b30" icon={LogOut} />
               <span className="flex-1">Sign out of the cloud</span>
             </button>
+            <button type="button" className={`${cell} text-bad hover:bg-subtle`} disabled={busy} onClick={() => setDeleting(true)}>
+              <Tile icon={Trash2} />
+              <span className="flex-1">
+                Delete account
+                <span className="block text-caption font-semibold text-fg-3">Removes your Wisdawn account and everything in it</span>
+              </span>
+            </button>
           </>
         ) : (
           <button
@@ -255,6 +267,41 @@ export function CloudGroup() {
             "Your progress is kept in your Wisdawn account automatically and comes back on any device you sign in on."
           : "One account on every device: sign in with Face ID or the passkey you made in setup. No email, no password."}
       </p>
+
+      <Dialog
+        open={deleting}
+        onClose={() => (setDeleting(false), setTyped(""))}
+        title="Delete your Wisdawn account?"
+        description={`${me?.handle ? `@${me.handle}` : "Your account"}, its progress copy, friends, chat keys and the messages and files you sent are deleted for good. This can't be undone. Lessons on this device stay until you delete them in Settings.`}
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => (setDeleting(false), setTyped(""))}>
+              Keep my account
+            </Button>
+            <Button
+              variant="danger"
+              disabled={typed !== "DELETE" || busy}
+              onClick={() =>
+                void run(async () => {
+                  if (!(await confirmItsYou(currentAccountId()))) return;
+                  await deleteCloudAccount();
+                  setDeleting(false);
+                  setTyped("");
+                  toast({ title: "Account deleted", body: "Your Wisdawn account and everything in it are gone.", tone: "warn" });
+                })
+              }
+            >
+              Delete account
+            </Button>
+          </>
+        }
+      >
+        <label className="grid gap-1.5 pb-2 text-small font-bold">
+          Type DELETE to confirm
+          <input value={typed} onChange={(e) => setTyped(e.target.value)} className={field} autoComplete="off" />
+        </label>
+      </Dialog>
 
       <Dialog
         open={mode !== null}

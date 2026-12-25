@@ -1,10 +1,11 @@
+import { climateTable, climateWeather } from "./climate";
 /**
  * The living world behind Wisdawn: theme, time of day, weather, place and season.
  *
  * Auto (the default) follows the learner's own clock and time zone: morning and day
  * use the light interface, evening and night the dark one. The sun and the moon move
  * along real arcs through the hours; the moon shows its real phase.
- * Weather changes every two days in a calm, mostly fair pattern (snow only in winter); the amount of cloud changes
+ * Auto weather follows the climate of the place behind the page in three-hour spells (lib/climate.ts); the amount of cloud changes
  * through the day; the wind changes every day. Every day the view moves to another
  * British city on a river: London, Edinburgh, Oxford and Cambridge.
  */
@@ -115,6 +116,19 @@ export type SkyState = {
   pos: ReturnType<typeof celestial>;
 };
 
+/** The place behind the page (set by the background), for its climate. */
+export const SCENE_SEEN_KEY = "wisdawn-last-scene";
+function currentScene(): string {
+  if (typeof document === "undefined") return "london";
+  const d = document.documentElement.dataset.scene;
+  if (d) return d;
+  try {
+    return localStorage.getItem(SCENE_SEEN_KEY) || "london";
+  } catch {
+    return "london";
+  }
+}
+
 /** The real local weather, if the learner turned it on and it is less than three hours old. */
 function liveWeatherNow(): Weather | null {
   try {
@@ -133,7 +147,7 @@ export function resolveSky(choice: ThemeChoice, weatherChoice: WeatherChoice, pl
   else if (choice === "dark") phase = "night";
   else if (choice !== "auto") phase = choice;
   const dark = phase === "evening" || phase === "night";
-  const weather = weatherChoice === "auto" ? (liveWeatherNow() ?? weatherOn(now)) : weatherChoice;
+  const weather = weatherChoice === "auto" ? (liveWeatherNow() ?? climateWeather(currentScene(), seasonOn(now), localDayNumber(now), now.getHours())) : weatherChoice;
   const place = placeChoice === "auto" ? placeOn(now) : placeChoice;
   const pos = celestial(phase);
   return {
@@ -201,7 +215,7 @@ if(t==='light')p='day';else if(t==='dark')p='night';else if(t!=='auto')p=t;
 var M=function(a,b){return((a%b)+b)%b};
 var day=Math.floor(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5);
 var P=${JSON.stringify(WEATHER_PATTERN)},Q=${JSON.stringify(PLACE_ORDER)};
-var mo=n.getMonth(),win=mo===11||mo<=1;if(w==='auto'||P.indexOf(w)<0){w=P[M(Math.floor(day/2),P.length)];if(w==='snow'&&!win)w='clear';try{var lw=JSON.parse(L.getItem('wisdawn-live-weather')||'null');if(lw&&Date.now()-lw.at<108e5&&['clear','cloudy','rain','snow','fog','storm'].indexOf(lw.weather)>=0)w=lw.weather;}catch(e){}}
+var mo=n.getMonth(),win=mo===11||mo<=1;if(w==='auto'||P.indexOf(w)<0){var C=${JSON.stringify(climateTable())},K=['clear','cloudy','rain','snow','fog','storm'],sc=L.getItem('wisdawn-last-scene')||'london';if(!C.w[sc])sc='london';var ss=win?'winter':mo<=4?'spring':mo<=7?'summer':'autumn';if(C.south.indexOf(sc)>=0)ss={winter:'summer',spring:'autumn',summer:'winter',autumn:'spring'}[ss];var ww=C.w[sc][ss],tt=0,ac=0,rr=M((day*8+Math.floor(h/3))*2654435761+C.order.indexOf(sc)*40503,1000)/1000;for(var k=0;k<6;k++)tt+=ww[k];w='clear';for(k=0;k<6;k++){ac+=ww[k]/tt;if(rr<ac){w=K[k];break;}}try{var lw=JSON.parse(L.getItem('wisdawn-live-weather')||'null');if(lw&&Date.now()-lw.at<108e5&&['clear','cloudy','rain','snow','fog','storm'].indexOf(lw.weather)>=0)w=lw.weather;}catch(e){}}
 if(pl==='auto'||Q.indexOf(pl)<0)pl=Q[M(day,Q.length)];
 if(p!==tp)hf=p==='morning'?8:p==='day'?13:p==='evening'?18.5:23.5;
 

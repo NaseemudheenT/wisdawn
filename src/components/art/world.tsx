@@ -4,8 +4,10 @@ import { WaterCanvas } from "./water";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { type Scene } from "@/lib/courses";
 import { Agra, Arabia, Cairo, Delhi, Dubai, Kochi, NewYork, Rome, Sydney, Tokyo } from "./world-places";
+import { Amsterdam, Bali, Beijing, Istanbul, Kilimanjaro, Moscow, Rio, Seoul } from "./world-places-2";
 import { useActiveCourse, useDayNumber } from "@/lib/active-course";
 import { placeForDay } from "@/lib/courses";
+import { SCENE_SEEN_KEY } from "@/lib/theme";
 import { useScene } from "@/lib/scene-pref";
 import { RiverLife } from "./river-life";
 import { Embankment } from "./street";
@@ -830,6 +832,14 @@ const DRAW: Record<Scene, (p: { id: string }) => ReactNode> = {
   sydney: Sydney,
   cairo: Cairo,
   rome: Rome,
+  rio: Rio,
+  beijing: Beijing,
+  seoul: Seoul,
+  moscow: Moscow,
+  istanbul: Istanbul,
+  bali: Bali,
+  kilimanjaro: Kilimanjaro,
+  amsterdam: Amsterdam,
 };
 
 /**
@@ -866,6 +876,14 @@ const FOLIAGE: Partial<Record<Scene, Foliage | null>> = {
   madrid: "cypress",
   arabia: null,
   tech: null,
+  rio: "palm",
+  bali: "palm",
+  istanbul: "cypress",
+  kilimanjaro: null,
+  beijing: "round",
+  seoul: "round",
+  moscow: "round",
+  amsterdam: "round",
 };
 
 const TREE_SPOTS = (() => {
@@ -1063,6 +1081,16 @@ export function World() {
   const choice = useScene(course.id);
   const day = useDayNumber();
   const place = choice === "auto" ? placeForDay(course, day) : choice;
+  // Tell the sky which place it is over, so Auto weather follows that place's climate.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (root.dataset.scene === place) return;
+    root.dataset.scene = place;
+    try {
+      localStorage.setItem(SCENE_SEEN_KEY, place);
+    } catch {}
+    window.dispatchEvent(new Event("wisdawn:scene"));
+  }, [place]);
   return (
     <div
       className="world pointer-events-none absolute inset-x-0 bottom-0"

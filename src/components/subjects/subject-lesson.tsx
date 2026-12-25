@@ -5,14 +5,14 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { clearActivity, setActivity } from "@/lib/live-activity";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, ArrowRight, BookOpen, Check, FlaskConical, Globe2, Volume2, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, FlaskConical, Globe2, Zap } from "lucide-react";
 import { ChallengeRound, type ChallengeResult } from "./challenge";
 import { allSubjectLessons, subjectLessonKey } from "@/data/subjects";
 import { logActivity, useLearner } from "@/lib/learner-store";
 import { recordEvidence } from "@/lib/learning-engine";
-import { speak } from "@/lib/speech";
 import { playSfx } from "@/lib/sfx";
 import { Lab } from "./labs";
+import { LearnStory } from "./learn-story";
 import { cn } from "@/lib/cn";
 import { Glyph } from "@/components/ui/glyph";
 
@@ -102,27 +102,7 @@ export function SubjectLessonView({ subjectId, lessonId }: { subjectId: string; 
       <AnimatePresence mode="wait">
         <motion.section key={id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }} className="glass rounded-xl p-5 sm:p-6">
           {id === "learn" ? (
-            <div className="grid gap-4">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-h3 font-[650]">The idea</h2>
-                <button type="button" onClick={() => speak(lesson.learn.join(" "), { label: lesson.title })} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-subtle px-3 text-small font-bold">
-                  <Volume2 className="size-4" aria-hidden /> Listen
-                </button>
-              </div>
-              {lesson.learn.map((p, i) => (
-                <motion.p key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 * i }} className="text-lead leading-relaxed">
-                  {p}
-                </motion.p>
-              ))}
-              <div className="grid gap-2 rounded-xl bg-ink-soft p-4">
-                <p className="text-small font-bold text-ink">In real life</p>
-                {lesson.examples.map((e) => (
-                  <p key={e} className="font-semibold">
-                    {e}
-                  </p>
-                ))}
-              </div>
-            </div>
+            <LearnStory lesson={lesson} />
           ) : id === "lab" && lesson.lab ? (
             <div className="grid gap-4">
               <h2 className="font-display text-h3 font-[650]">Try it yourself</h2>

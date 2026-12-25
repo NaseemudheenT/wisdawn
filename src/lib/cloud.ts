@@ -85,6 +85,21 @@ const need = () => {
   return c;
 };
 
+/** Deletes the signed-in Wisdawn account and everything stored in it (server checks the sign-in token). */
+export async function deleteCloudAccount() {
+  const c = need();
+  const token = (await c.auth.getSession()).data.session?.access_token;
+  if (!token) throw new Error("Sign in to your Wisdawn account first.");
+  const r = await fetch("/api/account/delete", { method: "POST", headers: { authorization: `Bearer ${token}` } });
+  const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+  if (!r.ok || !j.ok) throw new Error(j.error || "Your account couldn't be deleted right now.");
+  await c.auth.signOut().catch(() => {});
+  try {
+    localStorage.removeItem("wisdawn-cloud-synced");
+    localStorage.removeItem("wisdawn-last-signin");
+  } catch {}
+}
+
 export async function signOutCloud() {
   await need().auth.signOut();
 }
@@ -163,7 +178,7 @@ export async function pushVault(password: string) {
 /* Progress in your account ---------------------------------------------------- */
 
 /** Device-only or private keys never leave the device: the chat key, local account keys, Wis chat history. */
-const NOT_SYNCED = new Set(["wisdawn-chat-key", "wisdawn-accounts", "wisdawn-account-current", "wisdawn-cloud-synced", "wisdawn-mic-ok", "wisdawn-phone-ok", "wisdawn-wis-chat", "wisdawn-menu-open", "wisdawn-quality", "wisdawn-intro-seen", "wisdawn-last-signin", "wisdawn-wis-memory"]);
+const NOT_SYNCED = new Set(["wisdawn-chat-key", "wisdawn-accounts", "wisdawn-account-current", "wisdawn-cloud-synced", "wisdawn-mic-ok", "wisdawn-phone-ok", "wisdawn-wis-chat", "wisdawn-menu-open", "wisdawn-quality", "wisdawn-intro-seen", "wisdawn-last-signin", "wisdawn-wis-memory", "wisdawn-chat-recent", "wisdawn-chat-unread"]);
 export type ProgressPayload = { app: "Wisdawn"; kind: "progress"; v: 2; made: string; data: Record<string, string> };
 
 function gatherProgress(): Record<string, string> {
@@ -294,6 +309,18 @@ export async function ownerPeople(q = "", lim = 500) {
   const { data, error } = await need().rpc("owner_people", { q, lim });
   if (error) throw new Error(error.message);
   return (data as OwnerPerson[] | null) ?? [];
+}
+
+/** Help and feedback messages people sent (owner only; the database checks). */
+export type OwnerMessage = { id: number; created_at: string; handle: string | null; kind: string; message: string; page: string | null; build: string | null; done: boolean };
+export async function ownerFeedback(lim = 200) {
+  const { data, error } = await need().rpc("owner_feedback", { lim });
+  if (error) throw new Error(error.message);
+  return (data as OwnerMessage[] | null) ?? [];
+}
+export async function ownerFeedbackDone(id: number, done = true) {
+  const { error } = await need().rpc("owner_feedback_done", { fid: id, is_done: done });
+  if (error) throw new Error(error.message);
 }
 
 /* Friends ------------------------------------------------------------------ */

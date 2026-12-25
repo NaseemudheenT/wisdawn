@@ -13,6 +13,7 @@ import { cn } from "@/lib/cn";
 import { checkMedia } from "@/lib/image-safety";
 import { WritingTools } from "@/components/ui/writing-tools";
 import { Btn, Empty, field, Pane, Tile } from "./ui";
+import { chatListMounted, noteMessage, readRecent, readUnread, saveUnread, when, type Recent } from "@/lib/chat-recent";
 
 type Thread = { room: string; name: string; look?: unknown; group?: ChatGroup };
 
@@ -67,7 +68,30 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
   const [friends, setFriends] = useState<Friend[] | null>(null);
   const [groups, setGroups] = useState<ChatGroup[]>([]);
   const [open, setOpen] = useState<Thread | null>(null);
-  const [unread, setUnread] = useState<Record<string, number>>({});
+  const [unread, setUnreadState] = useState<Record<string, number>>({});
+  const [recent, setRecent] = useState<Record<string, Recent>>({});
+  const [now, setNow] = useState(0);
+  const setUnread = useCallback((f: (u: Record<string, number>) => Record<string, number>) => setUnreadState((u) => {
+    const n = f(u);
+    saveUnread(n);
+    return n;
+  }), []);
+  useEffect(() => {
+    chatListMounted(true);
+    return () => chatListMounted(false);
+  }, []);
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setUnreadState(readUnread());
+      setRecent(readRecent());
+      setNow(Date.now());
+    }, 0);
+    const i = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => {
+      window.clearTimeout(t);
+      window.clearInterval(i);
+    };
+  }, []);
   const [making, setMaking] = useState(false);
   const [find, setFind] = useState("");
   const [view, setView] = useState<"chats" | "groups">("chats");
@@ -89,6 +113,8 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
   useEffect(() => {
     const t = window.setTimeout(() => void reload(), 0);
     const stop = onMessages((m) => {
+      setRecent({ ...noteMessage(m, me) });
+      setNow(Date.now());
       if (m.room !== openRef.current && m.sender !== me) setUnread((u) => ({ ...u, [m.room]: (u[m.room] ?? 0) + 1 }));
       if (m.room.startsWith("g:") && !groups.some((g) => `g:${g.id}` === m.room)) void reload();
     });
@@ -99,10 +125,32 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reload, me]);
 
+  // Previews for chats this device hasn't seen yet: open each room's newest message once (a few at a time).
+  const filled = useRef(false);
+  useEffect(() => {
+    if (filled.current || friends === null) return;
+    filled.current = true;
+    const rooms = [...(friends ?? []).filter((f) => f.status === "accepted").map((f) => dmRoom(me, f.id)), ...groups.map((g) => groupRoom(g.id))];
+    const have = readRecent();
+    const todo = rooms.filter((r) => !have[r]).slice(0, 40);
+    void (async () => {
+      for (let k = 0; k < todo.length; k += 4) {
+        await Promise.all(
+          todo.slice(k, k + 4).map((room) =>
+            loadRoom(room, 1)
+              .then((list) => list[0] && noteMessage(list[0], me))
+              .catch(() => null),
+          ),
+        );
+      }
+      setRecent(readRecent());
+    })();
+  }, [friends, groups, me]);
+
   const needle = find.trim().toLowerCase().replace(/^@/, "");
   const accepted = (friends ?? []).filter((f) => f.status === "accepted");
-  const shownFriends = accepted.filter((f) => !needle || (f.display_name ?? "").toLowerCase().includes(needle) || f.handle.includes(needle)).sort((a, b) => (unread[dmRoom(me, b.id)] ?? 0) - (unread[dmRoom(me, a.id)] ?? 0));
-  const shownGroups = groups.filter((g) => !needle || g.name.toLowerCase().includes(needle));
+  const shownFriends = accepted.filter((f) => !needle || (f.display_name ?? "").toLowerCase().includes(needle) || f.handle.includes(needle)).sort((a, b) => (Date.parse(recent[dmRoom(me, b.id)]?.at ?? "") || 0) - (Date.parse(recent[dmRoom(me, a.id)]?.at ?? "") || 0) || (unread[dmRoom(me, b.id)] ?? 0) - (unread[dmRoom(me, a.id)] ?? 0));
+  const shownGroups = groups.filter((g) => !needle || g.name.toLowerCase().includes(needle)).sort((a, b) => (Date.parse(recent[groupRoom(b.id)]?.at ?? "") || 0) - (Date.parse(recent[groupRoom(a.id)]?.at ?? "") || 0));
   const study = mode === "study";
   const showFriends = !study && view === "chats";
   const requests = (friends ?? []).filter((f) => f.status === "pending" && f.incoming).length;
@@ -153,10 +201,15 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
                     <button type="button" onClick={() => pick({ room, name: f.display_name ?? `@${f.handle}`, look: f.look })} className={cn("flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors hover:bg-subtle", open?.room === room && "bg-ink-soft")}>
                       <PersonAvatar name={f.display_name ?? f.handle} look={f.look as never} size={44} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-bold">{f.display_name ?? f.handle}</span>
-                        <span className="block truncate text-caption font-semibold text-fg-3">@{f.handle}</span>
+                        <span className="flex items-baseline gap-2">
+                          <span className="min-w-0 flex-1 truncate font-bold">{f.display_name ?? f.handle}</span>
+                          {recent[room] ? <span className={cn("shrink-0 text-caption font-semibold", unread[room] ? "text-[#1f2fa8] dark:text-[#9fb0ff]" : "text-fg-3")}>{when(recent[room].at, now)}</span> : null}
+                        </span>
+                        <span className="flex items-center gap-2">
+                          <span className={cn("min-w-0 flex-1 truncate text-caption font-semibold", unread[room] ? "text-fg" : "text-fg-3")}>{recent[room] ? `${recent[room].mine ? "You: " : ""}${recent[room].text}` : `@${f.handle}`}</span>
+                          {unread[room] ? <span className="shrink-0 rounded-full bg-[#1f2fa8] px-2 py-0.5 text-caption font-bold text-white">{unread[room]}</span> : null}
+                        </span>
                       </span>
-                      {unread[room] ? <span className="rounded-full bg-[#1f2fa8] px-2 py-0.5 text-caption font-bold text-white">{unread[room]}</span> : null}
                     </button>
                   </li>
                 );
@@ -177,8 +230,16 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
                   <li key={g.id}>
                     <button type="button" onClick={() => pick({ room, name: g.name, group: g })} className={cn("flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors hover:bg-subtle", open?.room === room && "bg-ink-soft")}>
                       <Tile icon={Users} size={44} />
-                      <span className="min-w-0 flex-1 truncate font-bold">{g.name}</span>
-                      {unread[room] ? <span className="rounded-full bg-[#1f2fa8] px-2 py-0.5 text-caption font-bold text-white">{unread[room]}</span> : null}
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline gap-2">
+                          <span className="min-w-0 flex-1 truncate font-bold">{g.name}</span>
+                          {recent[room] ? <span className={cn("shrink-0 text-caption font-semibold", unread[room] ? "text-[#1f2fa8] dark:text-[#9fb0ff]" : "text-fg-3")}>{when(recent[room].at, now)}</span> : null}
+                        </span>
+                        <span className="flex items-center gap-2">
+                          <span className={cn("min-w-0 flex-1 truncate text-caption font-semibold", unread[room] ? "text-fg" : "text-fg-3")}>{recent[room] ? `${recent[room].mine ? "You: " : ""}${recent[room].text}` : "Group"}</span>
+                          {unread[room] ? <span className="shrink-0 rounded-full bg-[#1f2fa8] px-2 py-0.5 text-caption font-bold text-white">{unread[room]}</span> : null}
+                        </span>
+                      </span>
                     </button>
                   </li>
                 );

@@ -81,10 +81,13 @@ export function SkyClock() {
     refreshSky();
     const id = window.setInterval(() => refreshSky(), 30_000);
     const onVisible = () => document.visibilityState === "visible" && refreshSky();
+    const onScene = () => refreshSky();
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("wisdawn:scene", onScene);
     return () => {
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("wisdawn:scene", onScene);
     };
   }, []);
   return null;

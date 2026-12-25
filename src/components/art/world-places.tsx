@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
  */
 type P = { id: string };
 
-function rng(seed: number) {
+export function rng(seed: number) {
   let s = seed >>> 0;
   return () => {
     s = (s * 1664525 + 1013904223) >>> 0;
@@ -19,7 +19,7 @@ function rng(seed: number) {
 }
 
 /** Low city blocks between the landmarks, with windows. */
-function City({ seed, from = -1500, to = 2940, min = 26, max = 64, flat = true }: { seed: number; from?: number; to?: number; min?: number; max?: number; flat?: boolean }) {
+export function City({ seed, from = -1500, to = 2940, min = 26, max = 64, flat = true }: { seed: number; from?: number; to?: number; min?: number; max?: number; flat?: boolean }) {
   const r = rng(seed);
   const out: ReactNode[] = [];
   const wins: ReactNode[] = [];
@@ -45,7 +45,7 @@ function City({ seed, from = -1500, to = 2940, min = 26, max = 64, flat = true }
 }
 
 /** A palm tree (Kochi, Dubai, Cairo, Sydney). */
-const Palm = ({ x, h, lean = 0 }: { x: number; h: number; lean?: number }) => (
+export const Palm = ({ x, h, lean = 0 }: { x: number; h: number; lean?: number }) => (
   <g>
     <path d={`M${x} 300 Q${x + lean * 0.6} ${300 - h / 2} ${x + lean} ${300 - h}`} strokeWidth="4" stroke="currentColor" fill="none" />
     {[-60, -25, 15, 55, 95, 140].map((a) => {

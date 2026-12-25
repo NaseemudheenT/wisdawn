@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useMembership } from "@/components/one/plan-button";
 import { searchTarget } from "@/lib/smart-search";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, ViewTransition, type CSSProperties, type ReactNode, type RefObject } from "react";
 import {
   Bell,
   Check,
@@ -24,6 +24,7 @@ import { myCourses, otherCourses } from "@/lib/my-courses";
 import { FREE_COURSE_LIMIT, ROYAL_COURSE_LIMIT } from "@/lib/courses";
 import { learnHref, switchCourse, useActiveCourse } from "@/lib/active-course";
 import { isActive, primaryNav, secondaryNav, sidebarNav } from "@/lib/nav";
+import { useUnreadTotal } from "@/lib/chat-recent";
 import { openWis } from "@/components/wis/wis";
 import { useIsOwner } from "@/lib/cloud";
 import { useLearner } from "@/lib/learner-store";
@@ -466,6 +467,7 @@ function Sidebar({ onMore }: { onMore: () => void }) {
   const { nav, marker } = useDockIndicator(`${pathname}|${full}`);
   const label = useNavLabel();
   const course = useActiveCourse();
+  const unreadTotal = useUnreadTotal();
   useMagnify(nav, !full);
   const item =
     "dock-item flex h-10 shrink-0 items-center gap-3 whitespace-nowrap text-body font-semibold transition-colors";
@@ -538,6 +540,11 @@ function Sidebar({ onMore }: { onMore: () => void }) {
                 >
                   {label(n.href, n.label)}
                 </span>
+                {n.href === "/wistalk" && unreadTotal ? (
+                  <span className={cn("grid min-w-5 place-items-center rounded-full bg-[#1f2fa8] px-1.5 text-[11px] font-bold leading-5 text-white", full ? "ml-auto" : "absolute right-1 top-0.5")} aria-label={`${unreadTotal} unread`}>
+                    {unreadTotal > 99 ? "99+" : unreadTotal}
+                  </span>
+                ) : null}
                 {full ? null : (
                   <span className="dock-tip" aria-hidden>
                     {label(n.href, n.label)}
@@ -848,6 +855,7 @@ export function AppShell({
   const [more, setMore] = useState(false);
   const s = useLearner();
   const router = useRouter();
+  const pathname = usePathname();
   const needsSetup = s !== null && !s.profile;
   useEffect(() => {
     if (needsSetup) router.replace("/setup");
@@ -861,7 +869,10 @@ export function AppShell({
           id="main"
           className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-14 lg:pt-8"
         >
-          {children}
+          {/* Pages change with a soft dissolve: the old page fades back, the new one rises into focus. */}
+          <ViewTransition key={pathname} enter="page-enter" exit="page-exit" default="none">
+            <div>{children}</div>
+          </ViewTransition>
         </main>
       </div>
       <BottomNav />

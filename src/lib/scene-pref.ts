@@ -32,20 +32,36 @@ export const SCENE_INFO: Record<Scene, { name: string; icon: string }> = {
   sydney: { name: "Sydney", icon: "🇦🇺" },
   cairo: { name: "Cairo", icon: "🇪🇬" },
   rome: { name: "Rome", icon: "🇮🇹" },
+  rio: { name: "Rio de Janeiro", icon: "🇧🇷" },
+  beijing: { name: "Beijing", icon: "🇨🇳" },
+  seoul: { name: "Seoul", icon: "🇰🇷" },
+  moscow: { name: "Moscow", icon: "🇷🇺" },
+  istanbul: { name: "Istanbul", icon: "🇹🇷" },
+  bali: { name: "Bali and Jakarta", icon: "🇮🇩" },
+  kilimanjaro: { name: "Kilimanjaro and Nairobi", icon: "🇰🇪" },
+  amsterdam: { name: "Amsterdam", icon: "🇳🇱" },
 };
 
 /** Real places around the world, open to every course (the castle and the tech city belong to their courses). */
-export const WORLD_SCENES: Scene[] = ["london", "oxford", "cambridge", "edinburgh", "paris", "madrid", "delhi", "agra", "kochi", "newyork", "dubai", "arabia", "tokyo", "sydney", "cairo", "rome"];
+export const WORLD_SCENES: Scene[] = ["london", "oxford", "cambridge", "edinburgh", "paris", "madrid", "delhi", "agra", "kochi", "newyork", "dubai", "arabia", "tokyo", "sydney", "cairo", "rome", "rio", "beijing", "seoul", "moscow", "istanbul", "bali", "kilimanjaro", "amsterdam"];
 
 /** The country of each real place, in the order Explore lists countries. */
 export const COUNTRIES: { name: string; flag: string; match: string; places: Scene[] }[] = [
   { name: "Australia", flag: "🇦🇺", match: "australia", places: ["sydney"] },
+  { name: "Brazil", flag: "🇧🇷", match: "brazil", places: ["rio"] },
+  { name: "China", flag: "🇨🇳", match: "china", places: ["beijing"] },
   { name: "Egypt", flag: "🇪🇬", match: "egypt", places: ["cairo"] },
   { name: "France", flag: "🇫🇷", match: "france", places: ["paris"] },
   { name: "India", flag: "🇮🇳", match: "india", places: ["delhi", "agra", "kochi"] },
+  { name: "Indonesia", flag: "🇮🇩", match: "indonesia", places: ["bali"] },
   { name: "Italy", flag: "🇮🇹", match: "italy", places: ["rome"] },
   { name: "Japan", flag: "🇯🇵", match: "japan", places: ["tokyo"] },
+  { name: "Kenya and Tanzania", flag: "🇰🇪", match: "africa", places: ["kilimanjaro"] },
+  { name: "The Netherlands", flag: "🇳🇱", match: "netherlands", places: ["amsterdam"] },
+  { name: "Russia", flag: "🇷🇺", match: "russia", places: ["moscow"] },
+  { name: "South Korea", flag: "🇰🇷", match: "korea", places: ["seoul"] },
   { name: "Spain", flag: "🇪🇸", match: "spain", places: ["madrid"] },
+  { name: "Türkiye", flag: "🇹🇷", match: "rkiye", places: ["istanbul"] },
   { name: "United Arab Emirates", flag: "🇦🇪", match: "emirates", places: ["dubai", "arabia"] },
   { name: "United Kingdom", flag: "🇬🇧", match: "kingdom", places: ["london", "oxford", "cambridge", "edinburgh"] },
   { name: "United States", flag: "🇺🇸", match: "united states", places: ["newyork"] },
@@ -71,6 +87,14 @@ export const SCENE_STORY: Record<Scene, { line: string; sights: string[]; course
   sydney: { line: "The Opera House sails and the Harbour Bridge arch over Sydney Harbour.", sights: ["Opera House", "Harbour Bridge", "Sydney Tower", "The harbour"], course: "world" },
   cairo: { line: "The Pyramids of Giza and the Sphinx, with the Cairo Tower and minarets by the Nile.", sights: ["Pyramids of Giza", "The Sphinx", "Cairo Tower", "The Nile"], course: "world" },
   rome: { line: "The Colosseum, the dome of St Peter's and umbrella pines over the Tiber.", sights: ["Colosseum", "St Peter's", "Vittoriano", "Umbrella pines"], course: "world" },
+  rio: { line: "Sugarloaf Mountain and its cable car, Christ the Redeemer on Corcovado, and palms along Copacabana.", sights: ["Sugarloaf Mountain", "Christ the Redeemer", "Copacabana", "Cable car"], course: "portuguese" },
+  beijing: { line: "The Great Wall winds over the hills behind the Temple of Heaven and a painted gateway.", sights: ["Great Wall", "Temple of Heaven", "Paifang gateway", "Willows"], course: "chinese" },
+  seoul: { line: "N Seoul Tower on Namsan, the peaks of Bukhansan and Gwanghwamun Gate.", sights: ["N Seoul Tower", "Bukhansan", "Gwanghwamun", "Pines"], course: "korean" },
+  moscow: { line: "The Kremlin wall and Spasskaya Tower, with the onion domes of St Basil's Cathedral.", sights: ["Kremlin", "Spasskaya Tower", "St Basil's Cathedral", "Birches"], course: "russian" },
+  istanbul: { line: "Domes and minarets over the old city, the Galata Tower and the bridge across the Bosphorus.", sights: ["Domes and minarets", "Galata Tower", "Bosphorus Bridge", "Cypresses"], course: "turkish" },
+  bali: { line: "A volcano above rice terraces, a split temple gate and a tiered meru, with Jakarta's Monas beyond.", sights: ["Volcano", "Rice terraces", "Candi bentar", "Monas"], course: "indonesian" },
+  kilimanjaro: { line: "Snow on Kilimanjaro above the savanna, with acacias, giraffes and Nairobi's towers.", sights: ["Mount Kilimanjaro", "Acacias", "Giraffes", "Nairobi"], course: "swahili" },
+  amsterdam: { line: "Tall canal houses with stepped and bell gables, an arched bridge, bicycles and windmills.", sights: ["Canal houses", "Gables", "Arched bridge", "Windmills"], course: "dutch" },
 };
 
 const VISITED_KEY = "wisdawn-visited";

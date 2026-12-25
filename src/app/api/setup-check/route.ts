@@ -7,7 +7,7 @@ import { connection } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase-config";
 import { admin, adminHeaders, adminReady } from "@/lib/server/supabase-admin";
 
-const TABLES = ["profiles", "vaults", "friendships", "chat_keys", "chat_groups", "chat_members", "chat_messages", "chat_reports", "push_subscriptions", "royal_customers", "app_owner_accounts"] as const;
+const TABLES = ["profiles", "vaults", "friendships", "chat_keys", "chat_groups", "chat_members", "chat_messages", "chat_reports", "push_subscriptions", "royal_customers", "app_owner_accounts", "feedback"] as const;
 
 async function table(name: string, column = "*") {
   try {

@@ -19,6 +19,10 @@ export const metadata: Metadata = {
   },
   description: brand.description,
   applicationName: brand.name,
+  openGraph: { type: "website", siteName: brand.name, title: `${brand.name}: ${brand.tagline}`, description: brand.description, url: "/" },
+  twitter: { card: "summary_large_image", title: `${brand.name}: ${brand.tagline}`, description: brand.description },
+  appleWebApp: { capable: true, title: brand.name, statusBarStyle: "black-translucent" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {

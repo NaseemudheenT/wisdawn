@@ -484,7 +484,7 @@ export function Sky() {
         ))}
       </div>
 
-      {/* Weather: shown by data-weather on <html>, changing every two days */}
+      {/* Weather: shown by data-weather on <html>, following the place's climate (lib/climate.ts) */}
       <div className="wx-overcast absolute inset-0" />
       <div className="wx-clouds absolute inset-0">
         {OVERCAST.map((c) => (
