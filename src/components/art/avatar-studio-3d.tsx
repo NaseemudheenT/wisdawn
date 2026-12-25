@@ -30,7 +30,7 @@ function Character({ name, look, animate = true }: { name: string; look?: Avatar
   const child = L.age === 0;
   const headScale = child ? 1.08 : L.age === 3 ? 0.96 : 1;
   const faceScale: [number, number] = [[1, 1], [1.04, 1.02], [1.05, 0.96], [0.98, 1.04], [0.95, 1.1]][L.face] ?? [1, 1];
-  const eyeScale: [number, number] = [[1, 1], [1.02, 0.82], [1.08, 1.12], [1, 0.78], [1, 0.12], [0.96, 0.72], [1.12, 0.62], [0.9, 1.12], [1, 0.42], [1.08, 0.9]][L.eyes] ?? [1, 1];
+  const eyeScale: [number, number] = [[1, 1], [1.02, 0.82], [1.08, 1.12], [1, 0.78], [1, 1], [0.96, 0.72], [1.12, 0.62], [0.9, 1.12], [1, 0.42], [1.08, 0.9]][L.eyes] ?? [1, 1];
   const noseScale: [number, number] = [[1, 1], [0.76, 0.78], [0.9, 1.15], [1.35, 0.95], [0.66, 0.75], [1.08, 1.22]][L.nose] ?? [1, 1];
   const browScale = L.brows === 2 ? 1.3 : L.brows === 3 ? 0.72 : 1;
   const outfit = L.top;
@@ -144,9 +144,9 @@ function Character({ name, look, animate = true }: { name: string; look?: Avatar
         {/* Eyes: white sclera, coloured iris, dark pupil, catchlights */}
         {[-1, 1].map((side) => (
           <group key={side} position={[side * 0.22, 0.09, 0.405]}>
-            <Capsule position={[0, 0, 0]} scale={[0.14 * eyeScale[0], 0.105 * eyeScale[1], 0.055]} color="#fffdf9" roughness={0.3} />
-            <Capsule position={[0, -0.005, 0.05]} scale={[0.072 * eyeScale[0], 0.078 * eyeScale[1], 0.026]} color={iris} roughness={0.25} />
-            <Capsule position={[0, -0.005, 0.071]} scale={[0.037, 0.05 * eyeScale[1], 0.014]} color="#211a20" roughness={0.2} />
+            <Capsule position={[0, 0, 0]} scale={[0.14 * eyeScale[0], 0.105 * (L.eyes === 4 && side === 1 ? 0.12 : eyeScale[1]), 0.055]} color="#fffdf9" roughness={0.3} />
+            <Capsule position={[0, -0.005, 0.05]} scale={[0.072 * eyeScale[0], 0.078 * (L.eyes === 4 && side === 1 ? 0.12 : eyeScale[1]), 0.026]} color={iris} roughness={0.25} />
+            <Capsule position={[0, -0.005, 0.071]} scale={[0.037, 0.05 * (L.eyes === 4 && side === 1 ? 0.12 : eyeScale[1]), 0.014]} color="#211a20" roughness={0.2} />
             <Capsule position={[-0.025, 0.032, 0.085]} scale={[0.022, 0.022, 0.01]} color="#ffffff" roughness={0.15} />
             <Capsule position={[0.025, -0.025, 0.084]} scale={[0.009, 0.009, 0.006]} color="#ffffff" roughness={0.15} />
           </group>
