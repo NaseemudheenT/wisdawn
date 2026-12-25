@@ -231,7 +231,7 @@ export function Wismemoji3D({ name, look, className, height = 430 }: Props) {
       <Canvas
         shadows
         dpr={[1, 1.5]}
-        camera={{ position: [0, 0.12, 4.2], fov: 34 }}
+        camera={{ position: [0, -0.18, 5.4], fov: 36 }}
         gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
         fallback={<div className="grid h-full place-items-center text-sm text-fg-2">3D avatar preview is unavailable on this device.</div>}
       >
