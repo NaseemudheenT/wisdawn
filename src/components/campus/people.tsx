@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Download, File as FileIcon, Flag, Folder, Image as ImageIcon, Loader2, Lock, MessageCircle, Paperclip, Phone, Plus, Presentation, Search, Send, ShieldCheck, Trash2, UserPlus, Users, Video } from "lucide-react";
 import { PersonAvatar } from "@/components/art/avatar";
 import { Dialog, useToast } from "@/components/ui/overlays";
-import { cloud, myFriends, useCloud, type Friend } from "@/lib/cloud";
+import { cloud, myFriends, mySuspension, useCloud, type Friend } from "@/lib/cloud";
 import { createGroup, deleteMessage, dmRoom, ensureChatKey, groupRoom, inviteToMeeting, leaveGroup, loadRoom, MAX_FILE, myGroups, onMessages, openFile, reportMessage, send, sendFile, type ChatFile, type ChatGroup, type ChatMessage, type KeyStatus, type ReportReason } from "@/lib/chat";
 import { newRoomCode } from "@/lib/live-room";
 import { cn } from "@/lib/cn";
@@ -15,6 +15,9 @@ import { WritingTools } from "@/components/ui/writing-tools";
 import { Btn, Empty, field, Pane, Tile } from "./ui";
 import { AccountGate } from "@/components/account/account-gate";
 import { TalkProfile, looksLikeWisdawnId, usePeopleSearch } from "./talk-profile";
+import { checkMessage, type MessageCheck } from "@/lib/message-safety";
+import { useLearner } from "@/lib/learner-store";
+import { audienceOf } from "@/lib/audience";
 import { chatListMounted, noteMessage, readRecent, readUnread, saveUnread, when, type Recent } from "@/lib/chat-recent";
 
 type Thread = { room: string; name: string; look?: unknown; group?: ChatGroup; person?: Friend };
@@ -280,6 +283,10 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
   const { toast } = useToast();
   const [msgs, setMsgs] = useState<ChatMessage[] | null>(null);
   const [text, setText] = useState("");
+  const [blocked, setBlocked] = useState<Exclude<MessageCheck, { ok: true }> | null>(null);
+  const learner = useLearner();
+  const audience = learner?.profile ? audienceOf(learner.profile) : "adult";
+  const minor = audience === "child" || audience === "teen";
   const [sending, setSending] = useState(false);
   const [attach, setAttach] = useState(false);
   const [upload, setUpload] = useState<string>("");
@@ -346,6 +353,13 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
 
   const submit = async () => {
     if (!text.trim()) return;
+    // Wisdawn's message rules, checked here on the device (chats are end-to-end encrypted).
+    const verdict = checkMessage(text, { minor: minor });
+    if (!verdict.ok) {
+      setBlocked(verdict);
+      return;
+    }
+    setBlocked(null);
     setSending(true);
     try {
       await send(thread.room, text);
@@ -353,7 +367,12 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
       // The live feed adds it; load once more in case Realtime is slow.
       void loadRoom(thread.room).then(setMsgs).catch(() => {});
     } catch (e) {
-      toast({ title: "Not sent", body: e instanceof Error ? e.message : "Try again.", tone: "warn" });
+      const m = e instanceof Error ? e.message : "";
+      // A paused account (by the Wisdawn team) can read but not send: say why, plainly.
+      const paused = /row-level security|violates/i.test(m) ? await mySuspension().catch(() => null) : null;
+      if (paused)
+        toast({ title: "Your account is paused", body: `${paused.reason ?? "It broke the community rules."} ${paused.until ? `You can send messages again on ${new Date(paused.until).toLocaleDateString()}.` : "Write to Help and feedback if you think this is a mistake."}`, tone: "warn" });
+      else toast({ title: "Not sent", body: m || "Try again.", tone: "warn" });
     } finally {
       setSending(false);
     }
@@ -471,6 +490,16 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
       {upload ? <p className="flex items-center gap-2 border-t border-line px-4 py-2 text-caption font-bold text-fg-2"><Loader2 className="size-3.5 animate-spin" aria-hidden /> {upload}</p> : null}
       {text.trim().length > 20 ? (
         <div className="border-t border-line px-3 pt-2">
+          {blocked ? (
+            <div role="alert" className="flex items-start gap-2 rounded-2xl bg-bad-soft px-3 py-2 text-left">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden />
+              <span className="min-w-0 flex-1 text-small">
+                <span className="block font-bold">{blocked.title}</span>
+                <span className="block font-semibold text-fg-2">{blocked.tip}</span>
+              </span>
+              <button type="button" onClick={() => setBlocked(null)} className="text-small font-bold underline">Edit</button>
+            </div>
+          ) : null}
           <WritingTools text={text} onReplace={setText} />
         </div>
       ) : null}

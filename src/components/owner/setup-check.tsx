@@ -60,7 +60,7 @@ export function setupRows(check: Check | null, services: Services | null): Row[]
     {
       name: "Owner account @naseem.livelypine",
       ok: Boolean(db?.ownerSet),
-      fix: "Make the account @naseem.livelypine first (setup, with Face ID), then run supabase/RUN_ME.sql once more: it puts that account on the owner list.",
+      fix: "Sign in on your device with Face ID, open the Owner console page, choose \"I am the owner\" and run the line it shows in the Supabase SQL editor (select public.make_owner(...)). Your account then joins the owner list and receives @naseem.livelypine.",
     },
     { name: "Wis conversations with AI", ok: Boolean(services?.ai), fix: "Vercel → Settings → Environment Variables → ANTHROPIC_API_KEY, then redeploy. Until then Wis talks with its on-device brain.", optional: true },
     { name: "Notifications while Wisdawn is closed", ok: Boolean(services?.push), fix: "Run node scripts/make-vapid-keys.mjs on your computer and add the keys it prints in Vercel, then redeploy.", optional: true },

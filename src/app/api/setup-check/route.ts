@@ -7,7 +7,7 @@ import { connection } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase-config";
 import { admin, adminHeaders, adminReady } from "@/lib/server/supabase-admin";
 
-const TABLES = ["profiles", "vaults", "friendships", "chat_keys", "chat_groups", "chat_members", "chat_messages", "chat_reports", "push_subscriptions", "royal_customers", "app_owner_accounts", "feedback"] as const;
+const TABLES = ["profiles", "vaults", "friendships", "chat_keys", "chat_groups", "chat_members", "chat_messages", "chat_reports", "push_subscriptions", "royal_customers", "app_owner_accounts", "feedback", "announcements", "account_suspensions", "reserved_handles"] as const;
 
 async function table(name: string, column = "*") {
   try {
@@ -21,7 +21,10 @@ async function table(name: string, column = "*") {
 async function fn(name: string, args: Record<string, unknown>) {
   try {
     const r = await admin(`rpc/${name}`, { method: "POST", body: JSON.stringify(args) });
-    return r.ok;
+    if (r.ok) return true;
+    // An owner-only function that answers "owner only" exists; only "not found" means it is missing.
+    const j = (await r.json().catch(() => ({}))) as { code?: string };
+    return j.code === "P0001";
   } catch {
     return false;
   }
@@ -54,6 +57,7 @@ export async function GET() {
     isWisdawnOne: await fn("is_wisdawn_one", {}),
     isAppOwner: await fn("is_app_owner", {}),
     ownerPeople: await fn("owner_people", { q: "", lim: 1 }),
+    ownerGrowth: await fn("owner_growth", { days: 1 }),
   };
   const bucket = await fetch(`${SUPABASE_URL}/storage/v1/bucket/campus-files`, { headers: adminHeaders(), cache: "no-store" })
     .then((r) => r.ok)

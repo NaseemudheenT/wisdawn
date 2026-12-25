@@ -15,6 +15,7 @@ export default function SafetyPage() {
         <li>People under 18 can only message, call, meet or share a group with other people under 18. Adults cannot reach them, and the database itself enforces this.</li>
         <li>Nobody can message anyone who hasn&apos;t accepted their friend request.</li>
         <li>Children&apos;s reels are shown only to their own class and never go public.</li>
+        <li>In young learners&apos; chats, flirting and dating talk, phone numbers, addresses, other apps and meeting up are stopped on the device before they are sent, with a reminder to talk to a parent or teacher.</li>
       </ul>
 
       <H>What Wis shows</H>

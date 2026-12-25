@@ -1,7 +1,7 @@
 "use client";
 
 import { useT } from "@/lib/i18n";
-import type { MessageKey } from "@/data/i18n";
+import type { ExtraKey, MessageKey } from "@/data/i18n";
 import Link from "next/link";
 import { useMembership } from "@/components/one/plan-button";
 import { searchTarget } from "@/lib/smart-search";
@@ -86,8 +86,9 @@ export function StatPills({ className }: { className?: string }) {
   );
 }
 
-const NAV_KEYS: Record<string, MessageKey> = {
+const NAV_KEYS: Record<string, MessageKey | ExtraKey> = {
   "/home": "nav.home",
+  "/campus": "nav.campus",
   "/learn": "nav.learn",
   "/practice": "nav.practice",
   "/speak": "nav.speak",
@@ -640,6 +641,7 @@ function useHideOnScroll() {
 
 /** Search folds into a round button and opens into a field inside the island, like a live activity. */
 function SearchPill({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => void }) {
+  const t = useT();
   const router = useRouter();
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -682,7 +684,7 @@ function SearchPill({ open, setOpen }: { open: boolean; setOpen: (v: boolean) =>
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
         onBlur={() => !q && setOpen(false)}
-        placeholder="Search anything or ask Wis…"
+        placeholder={t("search.placeholder")}
         className="search-pill-input dock-ask h-[38px] rounded-full px-4 text-small font-semibold text-fg placeholder:text-fg-2 focus:outline-none focus:ring-4 focus:ring-ink/20"
       />
     </form>

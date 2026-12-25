@@ -4,7 +4,8 @@ import { fitScale } from "@/lib/fit-text";
 import { confirmItsYou, currentAccountId as itsYouId } from "@/lib/accounts";
 
 import { languageByCode, usableLanguages } from "@/lib/languages";
-import { setAppLanguage } from "@/lib/i18n";
+import { setAppLanguage, useT } from "@/lib/i18n";
+import type { ExtraKey } from "@/data/i18n";
 import { AccountsGroup } from "./accounts-group";
 import { PushRow } from "./push-row";
 import Link from "next/link";
@@ -333,7 +334,20 @@ const PANES: { id: PaneId; label: string; icon: typeof Info; keys: string }[] = 
   { id: "about", label: "About", icon: Info, keys: "version help feedback shortcuts intro" },
 ];
 
+const PANE_KEYS: Partial<Record<PaneId, ExtraKey | "nav.library">> = {
+  account: "settings.account",
+  learning: "settings.learning",
+  appearance: "settings.appearance",
+  sound: "settings.sound",
+  notifications: "settings.notifications",
+  privacy: "settings.privacy",
+  library: "nav.library",
+  about: "settings.about",
+};
+
 export function SettingsView() {
+  const t = useT();
+  const paneLabel = (id: PaneId, fallback: string) => (PANE_KEYS[id] ? t(PANE_KEYS[id]!) : fallback);
   const owner = useIsOwner();
   const s = useLearner();
   const accounts = useAccounts();
@@ -392,14 +406,14 @@ export function SettingsView() {
           <PersonAvatar name={p.name} look={p.look} size={44} />
           <span className="min-w-0 flex-1">
             <span className="block truncate font-bold leading-tight" style={{ fontSize: `${16 * fitScale(p.name, 20, 0.72)}px` }}>{p.name}</span>
-            <span className={cn("block truncate text-caption font-semibold", show === "account" ? "text-white/75" : "text-fg-3")}>Wisdawn Account</span>
+            <span className={cn("block truncate text-caption font-semibold", show === "account" ? "text-white/75" : "text-fg-3")}>{t("settings.account")}</span>
           </span>
         </button>
         <nav className="ios-group grid gap-0.5 rounded-2xl p-1.5">
           {PANES.filter((x) => x.id !== "account" && (!find.trim() || `${x.label} ${x.keys}`.toLowerCase().includes(find.trim().toLowerCase()))).map((x) => (
             <button key={x.id} type="button" onClick={() => setPane(x.id)} aria-current={show === x.id ? "page" : undefined} className={cn("flex items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-left text-small font-semibold transition-colors", show === x.id ? "bg-[#1f2fa8] text-white" : "hover:bg-subtle")}>
               <IconTile icon={x.icon} />
-              <span className="flex-1">{x.label}</span>
+              <span className="flex-1">{paneLabel(x.id, x.label)}</span>
               <ChevronRight className={cn("size-4 lg:hidden", show === x.id ? "text-white/70" : "text-fg-3")} aria-hidden />
             </button>
           ))}
@@ -410,7 +424,7 @@ export function SettingsView() {
           <button type="button" onClick={() => setPane(null)} className="grid size-9 place-items-center rounded-full hover:bg-subtle lg:hidden" aria-label="All settings">
             <ChevronLeft className="size-5" aria-hidden />
           </button>
-          <h1 className="font-display text-h2 font-[700]">{PANES.find((x) => x.id === show)?.label}</h1>
+          <h1 className="font-display text-h2 font-[700]">{paneLabel(show, PANES.find((x) => x.id === show)?.label ?? "")}</h1>
         </header>
           {show === "account" ? (
             <>
@@ -494,8 +508,9 @@ export function SettingsView() {
             }}
           />
           <p className="px-1 pt-2 text-caption font-semibold text-fg-3">
-            Menus, sign-in, Home and lesson buttons are translated; lessons and longer pages are still in English while
-            the rest is translated.
+            This is the language of Wisdawn itself: menus, search, Settings, sign-in, Home and lesson buttons. It is
+            separate from the languages you learn (those are your courses). Longer pages are still in English while
+            they are being translated.
           </p>
         </Row>
         <Row

@@ -21,10 +21,8 @@ $$;
 revoke all on function public.is_app_owner() from public, anon;
 grant execute on function public.is_app_owner() to authenticated;
 
--- The owner: the account that holds the Wisdawn ID @naseem.livelypine when this runs.
-insert into public.app_owner_accounts (user_id)
-  select id from public.profiles where handle = 'naseem.livelypine'
-  on conflict do nothing;
+-- The owner is added with public.make_owner('<account code>') from the Supabase SQL editor (see below).
+-- A public Wisdawn ID is never proof of ownership, so nothing here grants owner rights by ID.
 
 -- The owner console's old question now uses the same owner list.
 create or replace function public.is_wisdawn_owner()
@@ -64,6 +62,7 @@ grant execute on function public.owner_stats() to authenticated;
 
 -- Who uses Wisdawn: one row per account, newest activity first. Owner only. Never messages, never progress
 -- details (those are locked on each learner's device), never keys.
+drop function if exists public.owner_people(text, int);
 create or replace function public.owner_people(q text default '', lim int default 300)
 returns table (handle text, wis_number bigint, display_name text, age_band text, country text, level text,
                joined timestamptz, last_seen timestamptz, synced timestamptz, member boolean, friends int, discoverable boolean)
