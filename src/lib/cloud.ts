@@ -129,6 +129,17 @@ export async function signOutCloud() {
  * Asks the Wisdawn cloud for this account's Wisdawn ID. The server makes it (first name + two words, no
  * numbers), keeps it unique across every account and never lets it change; the owner gets the owner ID.
  */
+/**
+ * The founder's first account: when the name given in setup is "Wisdawn", ask the database for the founder ID.
+ * The database gives @wisdawn.founder (and the owner role) only while the founder claim is open from the
+ * dashboard, once, and only while Wisdawn has no owner; otherwise this returns null and nothing changes.
+ */
+export async function claimFounder(name: string): Promise<string | null> {
+  if (name.trim().toLowerCase() !== "wisdawn" || !user) return null;
+  const { data, error } = await need().rpc("claim_founder");
+  return error ? null : ((data as string | null) ?? null);
+}
+
 export async function assignWisdawnId(name: string, wanted?: string): Promise<string> {
   const c = need();
   if (!user) throw new Error("Sign in first.");

@@ -23,7 +23,7 @@ import { AvatarEditor, fitToGender } from "@/components/art/avatar";
 import { FaceIdGlyph } from "@/components/account/face-id";
 import { currentAccountId, ensureAccounts, fixId, keyErrorMessage, previewId, setReservedId, useAccounts } from "@/lib/accounts";
 import { idNamePart } from "@/lib/wisdawn-id";
-import { assignWisdawnId, cloud } from "@/lib/cloud";
+import { assignWisdawnId, claimFounder, cloud } from "@/lib/cloud";
 import { create, deviceKeyReady, prepare, type Created, type KeyKind } from "@/lib/passkey-account";
 import { dayKey, saveProfile, type AboutMe, type Institution, type Look, type StartLevel } from "@/lib/learner-store";
 import { autoLook, countries, genders, goals, languages, levelsFor, MONTHS, validDate, type Gender } from "./setup-form";
@@ -266,7 +266,9 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     await step("id", async () => {
       if (made.where === "cloud") {
         try {
-          const id = await assignWisdawnId(first, handle || previewId(acct, first));
+          // The founder (name "Wisdawn", while the founder claim is open) receives @wisdawn.founder here.
+          const founder = await claimFounder(first).catch(() => null);
+          const id = founder ?? (await assignWisdawnId(first, handle || previewId(acct, first)));
           setReservedId(acct, id);
           return `@${id}, yours on every device`;
         } catch {
