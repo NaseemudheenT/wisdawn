@@ -22,7 +22,7 @@ import { speak, speechState, stopSpeech, subscribeSpeech } from "@/lib/speech";
  * book, read on paper, sepia or night pages, see the minutes left in the chapter, and swipe to turn pages.
  * Highlights, notes and bookmarks stay on this device and can be saved as a text file.
  */
-const HL: Record<HighlightColor, string> = { yellow: "bg-[#ffe26a]/60", green: "bg-[#9be7a5]/60", blue: "bg-[#9fd0ff]/60", pink: "bg-[#ffb3cf]/60" };
+const HL: Record<HighlightColor, string> = { yellow: "bg-[#ffe26a]/60", green: "bg-[#9be7a5]/60", blue: "bg-[#9fd0ff]/60", pink: "bg-[#ffc58a]/60" };
 type ReaderTheme = "paper" | "sepia" | "night";
 const THEME_KEY = "wisdawn-reader-theme";
 /** The time a note is made (kept out of render so the component stays pure). */
@@ -728,7 +728,7 @@ export function BookReader({ book }: { book: Book }) {
         <div className="fixed z-50 flex -translate-x-1/2 -translate-y-full items-center gap-1 rounded-full bg-[#1c1c28] p-1.5 text-white shadow-xl" style={{ left: sel.x, top: Math.max(8, sel.y - 10) }} role="toolbar" aria-label="Highlight">
           <Highlighter className="mx-1 size-4" aria-hidden />
           {(Object.keys(HL) as HighlightColor[]).map((c) => (
-            <button key={c} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => addHighlight(c)} aria-label={`Highlight ${c}`} className={cn("size-7 rounded-full ring-2 ring-white/30", HL[c].replace("/60", ""))} />
+            <button key={c} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => addHighlight(c)} aria-label={`Highlight ${c === "pink" ? "orange" : c}`} className={cn("size-7 rounded-full ring-2 ring-white/30", HL[c].replace("/60", ""))} />
           ))}
           <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => addHighlight("yellow", true)} className="h-7 rounded-full px-3 text-small font-bold hover:bg-white/15">
             Note

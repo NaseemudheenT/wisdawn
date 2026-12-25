@@ -22,7 +22,7 @@ export function SetupProgress({ steps, name, handle, onStart }: { steps: SetupSt
             <AccountCardOnly height="480px" cardWidth={210} />
           </motion.div>
           <h2 id="setup-card-title" className="font-display text-h2 font-[700] leading-tight">{name ? `${name}, your Wisdawn account is ready` : "Your Wisdawn account is ready"}</h2>
-          <p className="text-small font-semibold text-white/75">{handle ? `@${handle} is yours. ` : ""}Friends add you by scanning your card. It opens only with your Face ID or passkey.</p>
+          <p className="text-small font-semibold text-white/75">{handle ? `${handle} is yours. ` : ""}Friends add you by scanning your card. It opens only with your Face ID or passkey.</p>
           <button type="button" onClick={onStart} autoFocus className="mt-2 inline-flex h-12 items-center gap-2 rounded-full bg-white px-7 font-bold text-[#121a5c] shadow-[0_14px_30px_-12px_rgb(80_100_255/0.8)] transition-transform active:scale-95">
             Start Wisdawn <ArrowRight className="size-5" aria-hidden />
           </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { WisdawnIdChip } from "@/components/account/wisdawn-id-chip";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -266,18 +267,18 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     await step("id", async () => {
       if (made.where === "cloud") {
         try {
-          // The founder (name "Wisdawn", while the founder claim is open) receives @wisdawn.founder here.
+          // The founder (name "Wisdawn", while the founder claim is open) receives wisdawn.founder here.
           const founder = await claimFounder(first).catch(() => null);
           const id = founder ?? (await assignWisdawnId(first, handle || previewId(acct, first)));
           setReservedId(acct, id);
-          return `@${id}, yours on every device`;
+          return `${id}, yours on every device`;
         } catch {
           fixId(acct, first, handle || previewId(acct, first));
-          return `@${handle}`;
+          return `${handle}`;
         }
       }
       fixId(acct, first, handle || previewId(acct, first));
-      return `@${handle}`;
+      return `${handle}`;
     });
     const about: AboutMe = {
       status: status || undefined,
@@ -409,11 +410,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     name: (
       <div className="grid gap-4">
         <input autoFocus className={field} value={name} onChange={(e) => setName(e.target.value.slice(0, 40))} onKeyDown={(e) => e.key === "Enter" && can.name && go(1)} autoComplete="given-name" placeholder="Your first name" aria-label="Your first name" />
-        <div className="flex items-center gap-2 rounded-2xl border-2 border-line bg-subtle px-4 py-3" aria-live="polite">
-          <span className="font-bold text-ink">@</span>
-          <span className="min-w-0 flex-1 truncate font-bold">{first ? handle : "your Wisdawn ID appears here"}</span>
-          <span className="text-caption font-semibold text-fg-3">Your Wisdawn ID</span>
-        </div>
+        <WisdawnIdChip id={first ? handle : null} />
         <p className="text-small text-fg-3">Made from your first name and two words, so nobody else has the same one. Friends find you by it.</p>
       </div>
     ),

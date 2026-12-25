@@ -217,7 +217,9 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
     };
   }, [open]);
 
-  if (!now) return <span className={cn("island block h-9", embedded ? "w-full" : "w-[124px] min-[420px]:w-[150px] sm:w-[184px]", className)} aria-hidden />;
+  // Before the clock is known (the first frame after a reload) the capsule already has its exact shape and size,
+  // so it never shows as a square box.
+  if (!now) return <span className={cn("island island-rim block rounded-full", embedded ? "h-[46px] w-full" : "h-[38px] w-[124px] min-[420px]:w-[150px] sm:w-[184px]", className)} aria-hidden />;
 
   return (
     <div ref={root} className={cn("relative", className)} onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>

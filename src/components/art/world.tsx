@@ -930,7 +930,7 @@ function Tree({ kind, x, h, s, fill }: { kind: Foliage; x: number; h: number; s:
         <circle cx={x + r * 0.7} cy={cy + r * 0.25} r={r * 0.72} />
       </g>
       {kind === "blossom" ? (
-        <g fill="var(--w-blossom, #f3b4c6)" opacity="0.45">
+        <g fill="var(--w-blossom, #f6e7d6)" opacity="0.45">
           <circle cx={x - r * 0.3} cy={cy - r * 0.5} r={r * 0.55} />
           <circle cx={x + r * 0.5} cy={cy} r={r * 0.45} />
         </g>

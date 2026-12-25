@@ -1,5 +1,6 @@
 "use client";
 
+import { IdText } from "@/components/account/wisdawn-id-chip";
 import { useEffect, useState } from "react";
 import {
   ChevronRight,
@@ -78,7 +79,7 @@ export function CloudGroup() {
       .then((id) => {
         if (!live) return;
         if (id !== me.handle || !me.idReserved) setReservedId(me.id, id);
-        setIdNote(`@${id} is yours on every device. Nobody else can have it.`);
+        setIdNote(`${id} is yours on every device. Nobody else can have it.`);
         // Remember this account on this device, so next time it's one tap: "Welcome back, Face ID".
         try {
           localStorage.setItem("wisdawn-last-signin", JSON.stringify({ handle: id, name: me.name, at: new Date().toISOString() }));
@@ -168,7 +169,7 @@ export function CloudGroup() {
               <span className="min-w-0 flex-1">
                 Signed in
                 <span className="block truncate text-caption font-semibold text-fg-3">
-                  {me?.handle ? `@${me.handle}` : "Your Wisdawn account"}
+                  {me?.handle ? <IdText id={me.handle} wordsClass="text-brand" /> : "Your Wisdawn account"}
                 </span>
               </span>
             </div>
@@ -254,8 +255,8 @@ export function CloudGroup() {
           >
             <Tile icon={ScanFace} />
             <span className="min-w-0 flex-1">
-              {busy ? "Waiting for Face ID…" : last?.handle ? `Welcome back, ${last.name?.split(" ")[0] || "@" + last.handle}` : "Sign in with Face ID or a passkey"}
-              <span className="block truncate text-caption font-semibold text-fg-3">{last?.handle ? `Tap to open @${last.handle} with Face ID or its passkey` : "The same account on your iPad, laptop and phone"}</span>
+              {busy ? "Waiting for Face ID…" : last?.handle ? `Welcome back, ${last.name?.split(" ")[0] || last.handle}` : "Sign in with Face ID or a passkey"}
+              <span className="block truncate text-caption font-semibold text-fg-3">{last?.handle ? `Tap to open ${last.handle} with Face ID or its passkey` : "The same account on your iPad, laptop and phone"}</span>
             </span>
             <ChevronRight className="size-4 text-fg-3" aria-hidden />
           </button>
@@ -272,7 +273,7 @@ export function CloudGroup() {
         open={deleting}
         onClose={() => (setDeleting(false), setTyped(""))}
         title="Delete your Wisdawn account?"
-        description={`${me?.handle ? `@${me.handle}` : "Your account"}, its progress, friends, chat keys and the messages and files you sent are deleted for good, and it's removed from this device too. This can't be undone.`}
+        description={`${me?.handle ? `${me.handle}` : "Your account"}, its progress, friends, chat keys and the messages and files you sent are deleted for good, and it's removed from this device too. This can't be undone.`}
         size="sm"
         footer={
           <>

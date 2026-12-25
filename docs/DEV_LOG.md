@@ -516,3 +516,14 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - The /owner "I am the owner" line now also removes any other account from the owner list before making the signed-in account @wisdawn.founder.
 - Checks: npm run check (0 errors), build OK, vitest 72 passed, Playwright 12 passed.
 - 20:45 IST (requested): the phone screen no longer shows the address or a "Copy the link" button; it shows only the message.
+
+## 2026-12-25 21:45 IST: Owner console hologram and locks, hidden console, IDs, island, board tray, meeting codes, fixed worlds, no pink
+- Owner console: every touch draws a hologram flash (iridescent edge, scan line, grid, ripple) in its own layer; number tiles tilt toward the pointer, count up to the real value and carry their own tinted glass (class `oc-tile`; `.holo-tile` already belongs to WisMeeting video tiles). Tabs have Apple-style coloured icons, panels rise in, number keys 1 to 0 switch tabs. New Insights (last 7 days against the week before, best day, seen per day, share with an ID, share on Wisdawn One) and a 30-day CSV download, all from owner_stats and owner_growth.
+- Doors closed: the console re-checks ownership with the server every minute and on tab focus; it locks after 10 quiet minutes and opens again only with a passkey/Face ID sign-in that the server confirms as the owner. /api/setup-check now answers only the owner (Bearer token checked with is_app_owner). Non-owners get the normal 404 screen on /owner with the tab title "Wisdawn"; /owner removed from robots.txt; menus and search already hid it.
+- Wisdawn IDs: fixed IDs being made from the placeholder name "Learner" (IdSync ran at sign-in, before setup saved the name). IdSync now only reads the cloud ID after setup; assignWisdawnId refuses the placeholder; supabase/FIX_IDS.sql (migration 20261225090000) replaces placeholder IDs with ones from the real name and fills the profile name. Tested on local Postgres. The "@" before IDs is removed everywhere; new WisdawnIdChip and two-tone IdText.
+- Dynamic Island: the first-frame placeholder had no rounded corners and was 2px short, so a reload showed a square box. Fixed.
+- Smart board: new light glass pen tray, tools drawn in full, eraser no longer pink, marker visible, thickness and colour buttons next to the tools, matching menus. Eraser test still passes.
+- Meetings: "Meeting code" card makes a code first (shown as K7QM-2XPA), copy code or link, start, or make a new one; scheduled meetings get their own copy-code button.
+- Space and Oceans keep their world behind every feature (desk, library, classes, reels no longer swap scenes); a world pinned in Settings still wins.
+- No pink: 28 pink colours replaced (festival art, subject colours, avatar blush, board notes, reader highlight now orange, Wis orb, chalk); only flag and vehicle reds remain.
+- Checks: npm run check (0 errors), build OK, vitest 72, Playwright 12, crawl 92 pages (11 known /admin and /design 404s).

@@ -37,7 +37,7 @@ function Row({ p, children }: { p: Person; children: React.ReactNode }) {
       <span className="min-w-0 flex-1">
         <span className="block truncate font-bold">{p.display_name ?? p.handle}</span>
         <span className="block truncate text-small text-fg-3">
-          @{p.handle}
+          {p.handle}
           {p.level ? ` · ${p.level}` : ""}
           {p.country ? ` · ${p.country}` : ""}
         </span>

@@ -60,7 +60,7 @@ export function MessagesPanel() {
           <li key={m.id} className={cn("grid gap-1.5 rounded-2xl border border-line bg-surface/60 p-4", m.done && "opacity-60")}>
             <div className="flex flex-wrap items-center gap-2 text-caption font-bold">
               <span className={cn("rounded-full px-2.5 py-0.5", TONE[m.kind] ?? "bg-subtle")}>{KIND[m.kind] ?? m.kind}</span>
-              <span className="text-fg-2">{m.handle ? `@${m.handle}` : "Not signed in"}</span>
+              <span className="text-fg-2">{m.handle ? `${m.handle}` : "Not signed in"}</span>
               <span className="text-fg-3">{new Date(m.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
               {m.page ? <span className="text-fg-3">on {m.page}</span> : null}
               <button type="button" onClick={() => void mark(m, !m.done)} className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-full bg-subtle px-3 text-fg-2 hover:text-fg">

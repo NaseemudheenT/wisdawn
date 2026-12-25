@@ -14,11 +14,19 @@ import {
   ShieldCheck,
   Smartphone,
   Users,
+  UserPlus,
+  Crown,
+  type LucideIcon,
 } from "lucide-react";
 import { ensureAccounts, useAccounts } from "@/lib/accounts";
 import { FaceIdGlyph } from "@/components/account/face-id";
 import { cn } from "@/lib/cn";
-import { ownerStats, useCloud, useIsOwner, type OwnerStats } from "@/lib/cloud";
+import { PageHeader } from "@/components/ui/primitives";
+import { ButtonLink } from "@/components/ui/button";
+import { ownerStats, recheckOwner, useCloud, useIsOwner, type OwnerStats } from "@/lib/cloud";
+import { prepareSignIn, signInOnce } from "@/lib/passkey-account";
+import { useBiometricName } from "@/lib/use-biometric";
+import { HoloLayer, HoloTile, OWNER_HUES } from "./holo";
 import { MessagesPanel } from "./owner-messages";
 import { AnnouncePanel, OverviewPanel, ReportsPanel } from "./owner-powers";
 import { PeoplePanel } from "@/components/owner/owner-people";
@@ -464,21 +472,10 @@ function LivePanel() {
   return (
     <div className="grid gap-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {(
-          [
-            ["Accounts", stats.users],
-            ["New this week", stats.new_7d],
-            ["Synced today", stats.active_1d],
-            ["Wisdawn One members", stats.royal],
-          ] as const
-        ).map(([label, n]) => (
-          <div key={label} className="glass rounded-2xl p-4">
-            <p className="text-caption font-bold text-fg-3">{label}</p>
-            <p className="font-display text-h2 font-[700] tabular">
-              {n.toLocaleString("en-GB")}
-            </p>
-          </div>
-        ))}
+        <HoloTile label="Accounts" value={stats.users} icon={Users} hue={211} />
+        <HoloTile label="New this week" value={stats.new_7d} icon={UserPlus} hue={186} />
+        <HoloTile label="Synced today" value={stats.active_1d} icon={Activity} hue={135} />
+        <HoloTile label="Wisdawn One members" value={stats.royal} icon={Crown} hue={46} />
       </div>
       <div className="glass overflow-x-auto rounded-2xl">
         <table className="w-full text-left text-small">
@@ -495,7 +492,7 @@ function LivePanel() {
             {stats.latest.map((r, i) => (
               <tr key={i} className="border-t border-line">
                 <td className="px-4 py-3 font-bold">
-                  {r.handle ? `@${r.handle}` : "—"}
+                  {r.handle ? `${r.handle}` : "—"}
                 </td>
                 <td className="px-4 py-3">{r.display_name ?? "—"}</td>
                 <td className="px-4 py-3">
@@ -541,110 +538,196 @@ function ServicesPanel() {
   );
 }
 
+type OwnerTab = "overview" | "people" | "reports" | "messages" | "announce" | "setup" | "device" | "posters" | "brand" | "live";
+const TABS: readonly (readonly [OwnerTab, LucideIcon, string])[] = [
+  ["overview", Activity, "Overview"],
+  ["people", Users, "People"],
+  ["reports", ShieldAlert, "Reports"],
+  ["messages", Inbox, "Messages"],
+  ["announce", Radio, "Announce"],
+  ["setup", ShieldCheck, "Setup check"],
+  ["live", ServerCog, "Services"],
+  ["posters", Megaphone, "Poster studio"],
+  ["brand", Palette, "Brand kit"],
+  ["device", Smartphone, "This device"],
+];
+// After this long with no touch, key or scroll, the console locks until the owner proves it is them again.
+const IDLE_MS = 10 * 60 * 1000;
+
 export function OwnerConsole() {
   const c = useCloud();
   // The database decides who the owner is (is_app_owner: the owner account @wisdawn.founder). Nothing in the
   // browser can open this console: no Wisdawn ID typed in and no saved flag.
   const owner = useIsOwner();
   const [checked, setChecked] = useState(false);
-  const [tab, setTab] = useState<"overview" | "people" | "reports" | "messages" | "announce" | "setup" | "device" | "posters" | "brand" | "live">("overview");
+  const [tab, setTab] = useState<OwnerTab>("overview");
+  const [locked, setLocked] = useState(false);
   useEffect(() => {
     ensureAccounts();
     const t = window.setTimeout(() => setChecked(true), c.id ? 2500 : 0);
     return () => window.clearTimeout(t);
   }, [c.id]);
 
-  // Everyone else sees only a locked door: no numbers, no settings. A signed-in owner who isn't on the list yet
-  // sees their account code and the one line to run in the Supabase SQL editor (only the dashboard can run it).
-  if (!owner) return <OwnerLocked signedIn={Boolean(c.id)} checking={Boolean(c.id) && !checked} code={c.id} />;
+  // The server is asked again every minute and whenever the tab comes back, so the doors close the moment the
+  // account stops being the owner, signs out or is switched.
+  useEffect(() => {
+    if (!owner) return;
+    const again = () => void recheckOwner().catch(() => {});
+    const t = window.setInterval(again, 60_000);
+    const vis = () => document.visibilityState === "visible" && again();
+    document.addEventListener("visibilitychange", vis);
+    return () => {
+      window.clearInterval(t);
+      document.removeEventListener("visibilitychange", vis);
+    };
+  }, [owner]);
+
+  // Idle lock: an open console left on a desk locks itself after ten quiet minutes.
+  useEffect(() => {
+    if (!owner || locked) return;
+    let last = Date.now();
+    const poke = () => {
+      last = Date.now();
+    };
+    const evs = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
+    evs.forEach((e) => window.addEventListener(e, poke, { passive: true }));
+    const t = window.setInterval(() => Date.now() - last > IDLE_MS && setLocked(true), 15_000);
+    return () => {
+      evs.forEach((e) => window.removeEventListener(e, poke));
+      window.clearInterval(t);
+    };
+  }, [owner, locked]);
+
+  // Number keys 1 to 0 open the tabs, unless the owner is typing.
+  useEffect(() => {
+    if (!owner) return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.metaKey || e.ctrlKey || e.altKey || (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)))) return;
+      const i = "1234567890".indexOf(e.key);
+      if (i >= 0 && TABS[i]) setTab(TABS[i][0]);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [owner]);
+
+  // Everyone else sees the normal "page doesn't exist" screen: nothing says there is an owner console at all.
+  if (!owner) return checked ? <NotHere /> : <div className="min-h-[50vh]" aria-busy="true" />;
+  if (locked) return <IdleLock onUnlock={() => setLocked(false)} />;
 
   return (
-    <div className="grid gap-6">
+    <HoloLayer className="grid gap-6">
+      <OwnerTitle />
+      <PageHeader title="Owner console" description="Everyone who uses Wisdawn, live." />
       <OwnerLiveBar />
-      <div
-        role="tablist"
-        aria-label="Owner console"
-        className="glass flex w-fit flex-wrap gap-1 rounded-2xl p-1"
-      >
-        {(
-          [
-            ["overview", Activity, "Overview"],
-            ["people", Users, "People"],
-            ["reports", ShieldAlert, "Reports"],
-            ["messages", Inbox, "Messages"],
-            ["announce", Radio, "Announce"],
-            ["setup", ShieldCheck, "Setup check"],
-            ["live", ServerCog, "Services"],
-            ["posters", Megaphone, "Poster studio"],
-            ["brand", Palette, "Brand kit"],
-            ["device", Smartphone, "This device"],
-          ] as const
-        ).map(([k, Icon, label]) => (
+      <div role="tablist" aria-label="Owner console" className="glass flex w-fit max-w-full flex-wrap gap-1 rounded-2xl p-1.5">
+        {TABS.map(([k, Icon, label], i) => (
           <button
             key={k}
             type="button"
             role="tab"
             aria-selected={tab === k}
+            aria-keyshortcuts={String((i + 1) % 10)}
+            title={`${label} (${(i + 1) % 10})`}
             onClick={() => setTab(k)}
             className={cn(
-              "inline-flex h-10 items-center gap-2 rounded-xl px-4 font-bold",
-              tab === k ? "bg-brand text-white" : "text-fg-2",
+              "inline-flex h-11 items-center gap-2 rounded-xl pl-1.5 pr-4 font-bold transition-colors",
+              tab === k ? "bg-brand text-white shadow-[0_10px_24px_-14px_rgb(53_82_240/0.9)]" : "text-fg-2 hover:bg-black/5 dark:hover:bg-white/10",
             )}
           >
-            <Icon className="size-4" aria-hidden /> {label}
+            <span className="glass-icon size-8 rounded-[10px]" style={{ ["--h" as string]: OWNER_HUES[k] }} aria-hidden>
+              <Icon className="size-4" />
+            </span>
+            {label}
           </button>
         ))}
       </div>
-      {tab === "posters" ? <PosterStudio /> : null}
-      {tab === "brand" ? <BrandKit /> : null}
-      {tab === "device" ? <DeviceOverview /> : null}
-      {tab === "overview" ? <OverviewPanel /> : null}
-      {tab === "people" ? <PeoplePanel /> : null}
-      {tab === "reports" ? <ReportsPanel /> : null}
-      {tab === "announce" ? <AnnouncePanel /> : null}
-      {tab === "messages" ? <MessagesPanel /> : null}
-      {tab === "setup" ? <SetupCheck /> : null}
-      {tab === "live" ? (
-        <>
-          <ServicesPanel />
-          <LivePanel />
-        </>
-      ) : null}
-    </div>
+      <div key={tab} className="owner-panel-in grid gap-6">
+        {tab === "posters" ? <PosterStudio /> : null}
+        {tab === "brand" ? <BrandKit /> : null}
+        {tab === "device" ? <DeviceOverview /> : null}
+        {tab === "overview" ? <OverviewPanel /> : null}
+        {tab === "people" ? <PeoplePanel /> : null}
+        {tab === "reports" ? <ReportsPanel /> : null}
+        {tab === "announce" ? <AnnouncePanel /> : null}
+        {tab === "messages" ? <MessagesPanel /> : null}
+        {tab === "setup" ? <SetupCheck /> : null}
+        {tab === "live" ? (
+          <>
+            <ServicesPanel />
+            <LivePanel />
+          </>
+        ) : null}
+      </div>
+    </HoloLayer>
   );
 }
 
-function OwnerLocked({ signedIn, checking, code }: { signedIn: boolean; checking: boolean; code: string | null }) {
-  const [copied, setCopied] = useState(false);
-  // Makes exactly this signed-in account the owner and @wisdawn.founder, and removes any other account from the owner list.
-  const line = code ? `delete from public.app_owner_accounts where user_id <> '${code}'; select public.make_owner('${code}', 'wisdawn.founder');` : "";
+/**
+ * The idle lock. The console stays shut until the owner signs in again with their passkey, Face ID, Touch ID,
+ * fingerprint or Windows Hello and the server confirms the account is still the owner.
+ */
+function IdleLock({ onUnlock }: { onUnlock: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const sensor = useBiometricName();
+  const unlock = async () => {
+    setBusy(true);
+    setErr("");
+    try {
+      await prepareSignIn().catch(() => null);
+      const how = await signInOnce();
+      if (how === "none") throw new Error("Sign-in was cancelled.");
+      const ok = await recheckOwner();
+      if (!ok) throw new Error("That account is not the owner of Wisdawn.");
+      onUnlock();
+    } catch (e) {
+      const m = e instanceof Error ? e.message : String(e);
+      setErr(/NotAllowed|abort|cancel/i.test(m) ? "Sign-in was cancelled. Try again." : m);
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <div className="mx-auto grid w-full max-w-xl justify-items-center gap-4 rounded-[32px] bg-[linear-gradient(160deg,#121a5c,#2234b8)] p-10 text-center text-white shadow-[0_30px_70px_-30px_rgb(0_0_0/0.7)]">
-      {checking ? <FaceIdGlyph state="scanning" size={96} /> : <Lock className="size-10 text-white/85" aria-hidden />}
+      <FaceIdGlyph state={busy ? "scanning" : "idle"} size={96} />
       <div>
-        <p className="font-display text-h2 font-[700]">Owner console</p>
-        <p className="mt-1 text-white/80">{checking ? "Checking…" : "This page is only for the owner of Wisdawn."}</p>
+        <p className="font-display text-h2 font-[700]">Console locked</p>
+        <p className="mt-1 text-white/80">It locked itself after ten quiet minutes. Sign in again to open it.</p>
       </div>
-      {signedIn && !checking && code ? (
-        <details className="w-full rounded-2xl bg-white/10 p-4 text-left text-small">
-          <summary className="cursor-pointer font-bold">I am the owner</summary>
-          <p className="mt-2 text-white/80">Open Supabase, then SQL Editor, and run this line once. Only someone with access to the Wisdawn Supabase dashboard can do this.</p>
-          <code className="mt-2 block break-all rounded-xl bg-black/30 p-3 font-mono text-caption">{line}</code>
-          <button
-            type="button"
-            onClick={() => void navigator.clipboard?.writeText(line).then(() => setCopied(true))}
-            className="mt-2 inline-flex h-9 items-center rounded-full bg-white px-4 text-small font-bold text-[#121a5c]"
-          >
-            {copied ? "Copied" : "Copy the line"}
-          </button>
-          <p className="mt-2 text-white/70">Then reopen this page. Your account becomes the owner and receives the permanent Wisdawn ID @wisdawn.founder, which nobody else can ever take.</p>
-        </details>
-      ) : null}
+      <button type="button" onClick={unlock} disabled={busy} className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 font-bold text-[#121a5c] disabled:opacity-60">
+        <Lock className="size-4" aria-hidden />
+        {busy ? "Checking…" : `Unlock with ${sensor}`}
+      </button>
+      {err ? <p className="text-small font-bold text-[#ffd0c2]" role="alert">{err}</p> : null}
     </div>
   );
 }
 
-/** A live strip at the top of the console: it updates by itself, and the owner can turn on notifications here. */
+/** Exactly what any wrong address shows, so the console stays invisible to everyone but the owner. */
+function NotHere() {
+  return (
+    <div className="flex min-h-[60vh] max-w-xl flex-col items-start justify-center gap-6">
+      <p className="font-display text-[5rem] font-[800] leading-none tracking-[-0.04em]">404</p>
+      <h1 className="font-display text-h1 font-[750]">This page doesn&apos;t exist</h1>
+      <p className="text-lead text-fg-2">The link may be old, or the address has a typo. Your progress is safe.</p>
+      <ButtonLink href="/home">Go to Home</ButtonLink>
+    </div>
+  );
+}
+
+/** The tab title names the console only once the owner is confirmed. */
+function OwnerTitle() {
+  useEffect(() => {
+    const before = document.title;
+    document.title = "Owner console · Wisdawn";
+    return () => {
+      document.title = before;
+    };
+  }, []);
+  return null;
+}
+
 function OwnerLiveBar() {
   const [perm, setPerm] = useState<string>("default");
   useEffect(() => {

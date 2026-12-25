@@ -53,7 +53,7 @@ export function TalkProfile({ me, person, friend, onMessage, onChanged }: { me: 
   const router = useRouter();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
-  const name = person.display_name ?? `@${person.handle}`;
+  const name = person.display_name ?? `${person.handle}`;
   const isMe = person.id === me;
   const accepted = friend?.status === "accepted";
   const pendingOut = friend?.status === "pending" && !friend.incoming;
@@ -93,7 +93,7 @@ export function TalkProfile({ me, person, friend, onMessage, onChanged }: { me: 
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-h3 font-[700]">{name}</p>
-          <p className="truncate text-small font-bold text-white/80">@{person.handle}</p>
+          <p className="truncate text-small font-bold text-white/80">{person.handle}</p>
           <p className="mt-0.5 flex flex-wrap gap-x-3 text-caption font-semibold text-white/70">
             {person.wis_number ? <span className="tabular">{formatWisNumber(person.wis_number)}</span> : null}
             {person.level ? <span>{person.level}</span> : null}

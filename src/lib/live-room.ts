@@ -36,6 +36,8 @@ export function newRoomCode() {
 }
 export const cleanRoom = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
 export const validRoom = (s: string) => /^[A-Z0-9]{6,12}$/.test(s);
+/** A room code for reading aloud and typing: groups of four, e.g. K7QM-2XPA. Typing it back works with or without the dash. */
+export const formatRoom = (s: string) => cleanRoom(s).replace(/(.{4})(?=.)/g, "$1-");
 
 export type Perms = { draw: boolean; unmute: boolean; share: boolean; chat: boolean };
 export type Poll = { id: string; q: string; options: string[]; counts: number[]; closed: boolean; mine?: number };

@@ -226,7 +226,7 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
             {people.found && !people.found.length ? <p className="px-2 text-small font-semibold text-fg-2">Nobody has that Wisdawn ID or number. Check it on their account card.</p> : null}
             {(people.found ?? []).map((p) => {
               const fr = (friends ?? []).find((f) => f.id === p.id);
-              return <TalkProfile key={p.id} me={me} person={p} friend={fr} onMessage={() => pick({ room: dmRoom(me, p.id), name: p.display_name ?? `@${p.handle}`, look: p.look, person: fr })} onChanged={() => void reload()} />;
+              return <TalkProfile key={p.id} me={me} person={p} friend={fr} onMessage={() => pick({ room: dmRoom(me, p.id), name: p.display_name ?? `${p.handle}`, look: p.look, person: fr })} onChanged={() => void reload()} />;
             })}
           </div>
         ) : null}
@@ -247,7 +247,7 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
                 const room = dmRoom(me, f.id);
                 return (
                   <li key={f.id}>
-                    <button type="button" onClick={() => pick({ room, name: f.display_name ?? `@${f.handle}`, look: f.look, person: f })} className={cn("flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors hover:bg-subtle", open?.room === room && "bg-ink-soft")}>
+                    <button type="button" onClick={() => pick({ room, name: f.display_name ?? `${f.handle}`, look: f.look, person: f })} className={cn("flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors hover:bg-subtle", open?.room === room && "bg-ink-soft")}>
                       <PersonAvatar name={f.display_name ?? f.handle} look={f.look as never} size={44} />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline gap-2">
@@ -255,7 +255,7 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
                           {recent[room] ? <span className={cn("shrink-0 text-caption font-semibold", unread[room] ? "text-[#1f2fa8] dark:text-[#9fb0ff]" : "text-fg-3")}>{when(recent[room].at, now)}</span> : null}
                         </span>
                         <span className="flex items-center gap-2">
-                          <span className={cn("min-w-0 flex-1 truncate text-caption font-semibold", unread[room] ? "text-fg" : "text-fg-3")}>{recent[room] ? `${recent[room].mine ? "You: " : ""}${recent[room].text}` : `@${f.handle}`}</span>
+                          <span className={cn("min-w-0 flex-1 truncate text-caption font-semibold", unread[room] ? "text-fg" : "text-fg-3")}>{recent[room] ? `${recent[room].mine ? "You: " : ""}${recent[room].text}` : `${f.handle}`}</span>
                           {unread[room] ? <span className="shrink-0 rounded-full bg-[#1f2fa8] px-2 py-0.5 text-caption font-bold text-white">{unread[room]}</span> : null}
                         </span>
                       </span>

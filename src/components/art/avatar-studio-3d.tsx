@@ -313,7 +313,7 @@ function Character({ name, look, animate = true }: { name: string; look?: Avatar
         <mesh position={[0, -0.32, 0.47]} geometry={mouthGeometry} scale={[L.mouth === 2 || L.mouth === 3 ? 1.18 : L.mouth === 4 ? 0.82 : 1, L.mouth === 0 || L.mouth === 3 ? 1.35 : L.mouth === 5 ? 0.55 : 1, 1]}>
           <meshStandardMaterial color="#9b4f55" roughness={0.7} />
         </mesh>
-        {L.mouth === 3 ? <Capsule position={[0, -0.365, 0.49]} scale={[0.075, 0.035, 0.018]} color="#a94355" /> : null}
+        {L.mouth === 3 ? <Capsule position={[0, -0.365, 0.49]} scale={[0.075, 0.035, 0.018]} color="#b4523f" /> : null}
         {L.freckles > 0 ? [-1, 1].map((side) => Array.from({ length: L.freckles === 2 ? 6 : 3 }, (_, i) => <Capsule key={`${side}-${i}`} position={[side * (0.25 + (i % 2) * 0.045), -0.18 - Math.floor(i / 2) * 0.045, 0.444]} scale={[0.012, 0.012, 0.006]} color={new THREE.Color(skin).multiplyScalar(0.68).getStyle()} />)) : null}
 
         {/* Hair cap and style-specific silhouette */}

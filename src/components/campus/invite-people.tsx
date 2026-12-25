@@ -68,7 +68,7 @@ export function InvitePeople({ picked, onPick }: { picked: Person[]; onPick: (p:
       <span className="min-w-0 flex-1">
         <span className="block truncate font-bold">{p.display_name || p.handle}</span>
         <span className="block truncate text-caption font-semibold text-fg-3">
-          @{p.handle}
+          {p.handle}
           {p.wis_number ? ` · ${formatWisNumber(p.wis_number)}` : ""}
         </span>
       </span>

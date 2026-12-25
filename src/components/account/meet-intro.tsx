@@ -99,7 +99,7 @@ export function MeetIntro({ who, name, handle, look }: { who: string; name: stri
             <span className="grid gap-1">
               <span className="text-small font-extrabold tracking-[0.2em] text-[#9fd8ff]">YOU JUST MET</span>
               <span className="font-display text-[clamp(28px,6vw,44px)] font-[700] leading-tight">{name}</span>
-              {handle ? <span className="font-bold text-white/70">@{handle}</span> : null}
+              {handle ? <span className="font-bold text-white/70">{handle}</span> : null}
             </span>
             <span className="text-small font-semibold text-white/60">Add {first} as a friend to chat and call on WisTalk.</span>
           </motion.span>

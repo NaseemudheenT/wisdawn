@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 
 const TONES = {
   gold: "from-[#3b2a07] via-[#8a5a0b] to-[#e8a92a]",
-  rose: "from-[#3d0f3a] via-[#a0306f] to-[#ff7aa8]",
+  rose: "from-[#3d0f3a] via-[#5b3cc4] to-[#ffb35c]",
   green: "from-[#062b22] via-[#0f6b4f] to-[#2fbf8a]",
   blue: "from-[#0a1450] via-[#2234b8] to-[#4ab3ff]",
   violet: "from-[#1d0b46] via-[#5b2bbf] to-[#a98bff]",

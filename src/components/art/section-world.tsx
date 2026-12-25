@@ -24,7 +24,10 @@ export function SectionWorld() {
   // Space and Oceans put the whole app in space or under the sea, unless the learner picked a place in Explore.
   const placeChoice = useScene(course.id);
   const courseWorld: Section = placeChoice === "auto" && course.env ? course.env : "city";
-  const auto: Section = own === "city" ? courseWorld : own;
+  // Space and the ocean stay fixed behind every feature of those courses (the desk, the library, classes, reels
+  // and the rest no longer swap in their own scenes). Other courses keep each feature's own world.
+  const fixed = courseWorld === "space" || courseWorld === "ocean";
+  const auto: Section = fixed ? courseWorld : own === "city" ? courseWorld : own;
   const section: Section = chosen === "auto" ? auto : chosen;
   useEffect(() => {
     document.documentElement.dataset.section = section;

@@ -385,7 +385,7 @@ function Room({ session, st, title }: { session: LiveSession; st: LiveState; tit
             const wid = handleFromPass(text);
             if (!wid) return toast({ title: "That isn't a Wisdawn ID card", tone: "warn" });
             const name = session.admitById(wid);
-            toast({ title: name ? `${name} (@${wid}) is in` : `@${wid} will be let in when they knock`, tone: "ok" });
+            toast({ title: name ? `${name} (${wid}) is in` : `${wid} will be let in when they knock`, tone: "ok" });
           }}
         />
       ) : null}
@@ -410,7 +410,7 @@ function Room({ session, st, title }: { session: LiveSession; st: LiveState; tit
                 <Avatar name={k.name} />
                 <p className="min-w-0 flex-1 font-bold">
                   {k.name} wants to join
-                  <span className="block text-caption font-semibold text-fg-2">{k.wid ? `Wisdawn ID @${k.wid}` : "No Wisdawn ID"}</span>
+                  <span className="block text-caption font-semibold text-fg-2">{k.wid ? `Wisdawn ID ${k.wid}` : "No Wisdawn ID"}</span>
                 </p>
                 <button type="button" onClick={() => session.deny(k.id)} className="h-9 rounded-full bg-subtle px-4 text-small font-bold">
                   Deny

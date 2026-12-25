@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, Megaphone, ShieldAlert, Trash2, UserX } from "lucide-react";
+import { Activity, CalendarCheck, Check, Crown, FileDown, Handshake, IdCard, Megaphone, Percent, ShieldAlert, Sparkles, Trash2, TrendingDown, TrendingUp, UserPlus, UserX, Users, Zap } from "lucide-react";
+import { HoloTile } from "./holo";
 import {
   currentAnnouncement,
   ownerAnnounce,
@@ -41,25 +42,70 @@ export function OverviewPanel() {
     };
   }, []);
   const total = useMemo(() => (days ?? []).reduce((a, d) => ({ s: a.s + d.signups, m: a.m + d.messages }), { s: 0, m: 0 }), [days]);
-  const cards: [string, number | string | undefined][] = [
-    ["Accounts", stats?.users],
-    ["New this week", stats?.new_7d],
-    ["Active today", stats?.active_1d],
-    ["With a Wisdawn ID", stats?.with_id],
-    ["Friendships", stats?.friendships],
-    ["Wisdawn One", stats?.royal],
-  ];
+  // Insights worked out from the same real figures: this week against the week before, the best day, and how many
+  // accounts have a Wisdawn ID or Wisdawn One. Nothing here is estimated.
+  const insight = useMemo(() => {
+    const d = days ?? [];
+    const sum = (a: GrowthDay[], k: "signups" | "active" | "messages") => a.reduce((n, x) => n + x[k], 0);
+    const thisWeek = d.slice(-7);
+    const lastWeek = d.slice(-14, -7);
+    const tw = sum(thisWeek, "signups");
+    const lw = sum(lastWeek, "signups");
+    const peak = d.reduce<GrowthDay | null>((b, x) => (!b || x.signups > b.signups ? x : b), null);
+    const pct = (a?: number, b?: number) => (a != null && b ? Math.round((a / b) * 100) : null);
+    return {
+      tw,
+      change: lw ? Math.round(((tw - lw) / lw) * 100) : null,
+      peak: peak && peak.signups > 0 ? peak : null,
+      idRate: pct(stats?.with_id, stats?.users),
+      oneRate: pct(stats?.royal, stats?.users),
+      activeAvg: thisWeek.length ? Math.round(sum(thisWeek, "active") / thisWeek.length) : null,
+    };
+  }, [days, stats]);
+  const exportCsv = () => {
+    const rows = [["Day", "New accounts", "Seen that day", "Messages sent"], ...(days ?? []).map((x) => [x.day, x.signups, x.active, x.messages])];
+    const blob = new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "wisdawn-growth-30-days.csv";
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 3000);
+  };
+  const pctFmt = (n: number) => `${n}%`;
   return (
     <div className="grid gap-4">
       {err ? <p className="glass rounded-2xl p-4 text-small font-bold text-bad">{err}</p> : null}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {cards.map(([label, v]) => (
-          <div key={label} className="glass rounded-2xl p-4">
-            <p className="text-caption font-bold text-fg-3">{label}</p>
-            <p className="font-display text-h2 font-[700] tabular">{v ?? "–"}</p>
-          </div>
-        ))}
+        <HoloTile label="Accounts" value={stats?.users} icon={Users} hue={211} />
+        <HoloTile label="New this week" value={stats?.new_7d} icon={UserPlus} hue={186} />
+        <HoloTile label="Active today" value={stats?.active_1d} icon={Activity} hue={135} />
+        <HoloTile label="With a Wisdawn ID" value={stats?.with_id} icon={IdCard} hue={238} />
+        <HoloTile label="Friendships" value={stats?.friendships} icon={Handshake} hue={165} />
+        <HoloTile label="Wisdawn One" value={stats?.royal} icon={Crown} hue={46} />
       </div>
+      <section className="glass grid gap-3 rounded-[24px] p-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="font-display text-h3 font-[700]">Insights</h2>
+          <span className="text-small font-semibold text-fg-3">Worked out from the live numbers</span>
+          <button type="button" onClick={exportCsv} disabled={!days?.length} className="ml-auto inline-flex h-10 items-center gap-2 rounded-full bg-brand px-4 text-small font-bold text-white disabled:opacity-50">
+            <FileDown className="size-4" aria-hidden /> Download 30 days (CSV)
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <HoloTile
+            label="Sign-ups, last 7 days"
+            value={days ? insight.tw : null}
+            icon={insight.change != null && insight.change < 0 ? TrendingDown : TrendingUp}
+            hue={insight.change != null && insight.change < 0 ? 4 : 135}
+            note={insight.change == null ? "No week before to compare" : `${insight.change > 0 ? "+" : ""}${insight.change}% on the week before`}
+          />
+          <HoloTile label="Best day" value={insight.peak?.signups ?? (days ? 0 : null)} icon={CalendarCheck} hue={30} note={insight.peak ? `${insight.peak.day}: new accounts` : "No sign-ups yet"} />
+          <HoloTile label="Seen per day, this week" value={insight.activeAvg} icon={Zap} hue={198} note="Average" />
+          <HoloTile label="Have a Wisdawn ID" value={insight.idRate} format={pctFmt} icon={Percent} hue={238} note="Share of all accounts" />
+          <HoloTile label="On Wisdawn One" value={insight.oneRate} format={pctFmt} icon={Sparkles} hue={268} note="Share of all accounts" />
+        </div>
+      </section>
       <section className="glass grid gap-3 rounded-[24px] p-5">
         <div className="flex flex-wrap items-baseline gap-3">
           <h2 className="font-display text-h3 font-[700]">Last 30 days</h2>
@@ -154,8 +200,8 @@ export function ReportsPanel() {
           <li key={r.id} className={cn("grid gap-2 rounded-2xl border border-line bg-surface/60 p-4", r.handled && "opacity-60")}>
             <div className="flex flex-wrap items-center gap-2 text-caption font-bold">
               <span className="rounded-full bg-bad-soft px-2.5 py-0.5 text-bad">{REASON[r.reason] ?? r.reason}</span>
-              <span className="text-fg-2">About {r.sender_handle ? `@${r.sender_handle}` : "a deleted message"}</span>
-              <span className="text-fg-3">by {r.reporter_handle ? `@${r.reporter_handle}` : "someone"} · {new Date(r.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+              <span className="text-fg-2">About {r.sender_handle ? `${r.sender_handle}` : "a deleted message"}</span>
+              <span className="text-fg-3">by {r.reporter_handle ? `${r.reporter_handle}` : "someone"} · {new Date(r.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
             </div>
             <p className="whitespace-pre-wrap text-body">{r.shown_text || "The reporter didn't include the message text (chats are end-to-end encrypted)."}</p>
             <div className="flex flex-wrap gap-2">

@@ -11,7 +11,7 @@ import { LEGS, PersonAvatar, resolveLook, shade, shirts, skins, type AvatarLook 
  */
 
 const TROUSERS = ["#2f3d63", "#3b3f4a", "#5b4a3a", "#2a4f6b", "#4b3a63"];
-const SOLES = ["#ffcf3f", "#4f5bff", "#ff5f7a", "#14a38b", "#e0962b"];
+const SOLES = ["#ffcf3f", "#4f5bff", "#ff7a59", "#14a38b", "#e0962b"];
 
 export function AvatarFigure({ name, look, height = 260, className, halo = true }: { name: string; look?: AvatarLook; height?: number; className?: string; halo?: boolean }) {
   const id = useId().replace(/:/g, "");

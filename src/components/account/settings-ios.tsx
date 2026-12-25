@@ -439,7 +439,7 @@ export function SettingsView() {
           </span>
           {myHandle ? (
             <span className="block truncate text-small font-bold text-ink">
-              @{myHandle}
+              {myHandle}
             </span>
           ) : null}
           <span className="block truncate text-small font-semibold text-fg-2">

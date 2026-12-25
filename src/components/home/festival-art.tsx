@@ -101,7 +101,7 @@ function Scene({ kind, id }: { kind: Kind; id: string }) {
           ))}
           <rect x="224" y="154" width="16" height="16" rx="2" fill="#7a4a24" />
           {[
-            [214, 70, "#ff5a4f"], [246, 78, "#ffd84d"], [206, 104, "#5ab0ff"], [254, 110, "#ff5a4f"], [228, 96, "#ffd84d"], [196, 138, "#ffd84d"], [232, 132, "#ff8ad0"], [268, 140, "#5ab0ff"], [218, 122, "#fff"],
+            [214, 70, "#ff5a4f"], [246, 78, "#ffd84d"], [206, 104, "#5ab0ff"], [254, 110, "#ff5a4f"], [228, 96, "#ffd84d"], [196, 138, "#ffd84d"], [232, 132, "#a78bfa"], [268, 140, "#5ab0ff"], [218, 122, "#fff"],
           ].map(([x, y, c], i) => (
             <circle key={i} cx={x as number} cy={y as number} r="3.6" fill={c as string} className="fest-twinkle" style={{ animationDelay: `${i * 0.3}s` }} />
           ))}
@@ -167,7 +167,7 @@ function Scene({ kind, id }: { kind: Kind; id: string }) {
           <Sparkles n={18} color="#ffe7a1" />
           <g transform="translate(236 120)">
             {Array.from({ length: 12 }, (_, i) => (
-              <ellipse key={i} rx="14" ry="44" transform={`rotate(${i * 30})`} fill={["#ff6a3d", "#ffcf3f", "#e84393", "#2ec4a0"][i % 4]} opacity="0.55" />
+              <ellipse key={i} rx="14" ry="44" transform={`rotate(${i * 30})`} fill={["#ff6a3d", "#ffcf3f", "#7c5cff", "#2ec4a0"][i % 4]} opacity="0.55" />
             ))}
             {Array.from({ length: 8 }, (_, i) => (
               <ellipse key={`b${i}`} rx="8" ry="24" transform={`rotate(${i * 45 + 22})`} fill="#fff4c0" opacity="0.7" />
@@ -188,7 +188,7 @@ function Scene({ kind, id }: { kind: Kind; id: string }) {
       return (
         <g>
           {[
-            [210, 70, 56, "#ff4f8b"], [270, 110, 50, "#ffcc33"], [180, 140, 44, "#38c3ff"], [290, 40, 36, "#7c5cff"], [240, 160, 40, "#3ddc84"], [150, 60, 30, "#ff8a3d"],
+            [210, 70, 56, "#ff7a3d"], [270, 110, 50, "#ffcc33"], [180, 140, 44, "#38c3ff"], [290, 40, 36, "#7c5cff"], [240, 160, 40, "#3ddc84"], [150, 60, 30, "#ff8a3d"],
           ].map(([x, y, r, c], i) => (
             <g key={i} className="fest-bloom" style={{ animationDelay: `${i * 0.35}s` }}>
               <circle cx={x as number} cy={y as number} r={r as number} fill={c as string} opacity="0.5" />
@@ -279,7 +279,7 @@ function Scene({ kind, id }: { kind: Kind; id: string }) {
         <g>
           <path d="M120 200 C170 170 260 170 320 186 V200 Z" fill="#7ccf72" />
           {[
-            [180, 164, "#ff9cc2", "#fff"], [214, 172, "#8fd3ff", "#ffe36b"], [248, 162, "#ffe36b", "#9b7bff"], [282, 172, "#b39bff", "#fff"],
+            [180, 164, "#ffd08a", "#fff"], [214, 172, "#8fd3ff", "#ffe36b"], [248, 162, "#ffe36b", "#9b7bff"], [282, 172, "#b39bff", "#fff"],
           ].map(([x, y, c, d], i) => (
             <g key={i} transform={`translate(${x} ${y}) rotate(${i % 2 ? 8 : -8})`}>
               <ellipse rx="14" ry="19" fill={c as string} />
@@ -319,7 +319,7 @@ function Scene({ kind, id }: { kind: Kind; id: string }) {
       return (
         <g>
           {[
-            [170, 60, "#ff7aa8"], [212, 44, "#7cc4ff"], [292, 58, "#ffd84d"], [254, 36, "#b39bff"],
+            [170, 60, "#ffb35c"], [212, 44, "#7cc4ff"], [292, 58, "#ffd84d"], [254, 36, "#b39bff"],
           ].map(([x, y, c], i) => (
             <g key={i} className="fest-sway" style={{ animationDelay: `${i * 0.4}s` }}>
               <path d={`M${x} ${(y as number) + 24} Q${(x as number) + 6} ${(y as number) + 60} ${(x as number) - 4} ${(y as number) + 90}`} stroke="#fff" strokeOpacity="0.7" strokeWidth="1" fill="none" />
@@ -328,7 +328,7 @@ function Scene({ kind, id }: { kind: Kind; id: string }) {
             </g>
           ))}
           <rect x="206" y="148" width="72" height="40" rx="8" fill="#fff4ea" />
-          <path d="M206 160 q9 8 18 0 t18 0 t18 0 t18 0" stroke="#ff7aa8" strokeWidth="5" fill="none" />
+          <path d="M206 160 q9 8 18 0 t18 0 t18 0 t18 0" stroke="#ffb35c" strokeWidth="5" fill="none" />
           {[222, 242, 262].map((x) => (
             <g key={x}>
               <rect x={x - 2.5} y="130" width="5" height="18" rx="2" fill="#7cc4ff" />
@@ -344,7 +344,7 @@ function Scene({ kind, id }: { kind: Kind; id: string }) {
           {Array.from({ length: 9 }, (_, i) => {
             const x = 150 + ((i * 47) % 170);
             const y = 40 + ((i * 59) % 130);
-            const c = ["#ff9cc2", "#ffd84d", "#b39bff", "#7ee0b0", "#ffffff"][i % 5];
+            const c = ["#ffd08a", "#ffd84d", "#b39bff", "#7ee0b0", "#ffffff"][i % 5];
             return (
               <g key={i} transform={`translate(${x} ${y}) scale(${0.7 + (i % 3) * 0.25})`} className="fest-bloom" style={{ animationDelay: `${i * 0.3}s` }}>
                 {Array.from({ length: 5 }, (_, k) => (

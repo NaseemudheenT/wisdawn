@@ -198,7 +198,7 @@ export async function addFaceId(accountId: string, owner = false) {
     publicKey: {
       challenge: random(32),
       rp: { name: "Wisdawn", id: location.hostname },
-      user: { id: new TextEncoder().encode(`${accountId}:face`), name: `${acct.handle ? `@${acct.handle}` : acct.name} (Face ID)`, displayName: acct.name },
+      user: { id: new TextEncoder().encode(`${accountId}:face`), name: `${acct.handle ? `${acct.handle}` : acct.name} (Face ID)`, displayName: acct.name },
       pubKeyCredParams: [
         { type: "public-key", alg: -7 },
         { type: "public-key", alg: -257 },
@@ -272,7 +272,7 @@ export async function addPasskey(accountId: string, owner = false) {
     publicKey: {
       challenge: random(32),
       rp: { name: "Wisdawn", id: location.hostname },
-      user: { id: new TextEncoder().encode(`${accountId}${owner ? ":owner" : ""}`), name: `${acct.handle ? `@${acct.handle}` : acct.name}${owner ? " (owner)" : ""}`, displayName: acct.name },
+      user: { id: new TextEncoder().encode(`${accountId}${owner ? ":owner" : ""}`), name: `${acct.handle ? `${acct.handle}` : acct.name}${owner ? " (owner)" : ""}`, displayName: acct.name },
       pubKeyCredParams: [
         { type: "public-key", alg: -7 },
         { type: "public-key", alg: -257 },

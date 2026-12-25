@@ -19,7 +19,7 @@ type Paper = "plain" | "grid" | "lined" | "dots" | "chalk";
 const W = 1600;
 const H = 900;
 const INKS = ["#1c1c28", "#e5484d", "#2f6fdc", "#2f8f5c", "#e8a33d", "#8e4ec6"];
-const CHALK = ["#f4f1e8", "#ffd166", "#7ed6ff", "#ff8fa3", "#b8f2b0", "#c9b6ff"];
+const CHALK = ["#f4f1e8", "#ffd166", "#7ed6ff", "#ffb37a", "#b8f2b0", "#c9b6ff"];
 const SYMBOLS = ["π", "√", "²", "³", "±", "×", "÷", "≤", "≥", "≠", "≈", "∞", "θ", "Δ", "α", "β", "∑", "∫", "°", "→"];
 const uid = () => (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`).slice(0, 12);
 
@@ -364,7 +364,7 @@ export function SmartBoard({ doc, dispatch, readOnly, className, title }: { doc:
     const v = typing.value.trim();
     if (v) {
       if (typing.k === "text") add({ k: "text", id: uid(), x: typing.x, y: typing.y, text: v, color, size: 34 });
-      else if (typing.k === "note") add({ k: "note", id: uid(), x: Math.min(typing.x, 0.83), y: Math.min(typing.y, 0.79), text: v, color: ["#ffe98a", "#ffc6d9", "#bff0c8", "#c9e4ff"][(items?.length ?? 0) % 4] });
+      else if (typing.k === "note") add({ k: "note", id: uid(), x: Math.min(typing.x, 0.83), y: Math.min(typing.y, 0.79), text: v, color: ["#ffe98a", "#ffd3a8", "#bff0c8", "#c9e4ff"][(items?.length ?? 0) % 4] });
       else add({ k: "graph", id: uid(), expr: v, color: "#2f6fdc", x1: typing.x, y1: typing.y, x2: typing.x2 ?? typing.x + 0.3, y2: typing.y2 ?? typing.y + 0.3, xmin: -10, xmax: 10 });
     }
     setTyping(null);

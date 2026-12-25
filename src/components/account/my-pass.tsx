@@ -73,7 +73,7 @@ export function MyPass() {
       <ShareSheet
         open={shared}
         onClose={() => setShared(false)}
-        item={{ title: `${data.name} is on Wisdawn`, big: data.handle ? `@${data.handle}` : data.name, line: `Wisdawn number ${data.serial}. Scan my account card or open the link to add me.`, text: `Add me on Wisdawn: @${data.handle ?? ""}`, url: data.link, file: "wisdawn-account.png" }}
+        item={{ title: `${data.name} is on Wisdawn`, big: data.handle ? `${data.handle}` : data.name, line: `Wisdawn number ${data.serial}. Scan my account card or open the link to add me.`, text: `Add me on Wisdawn: ${data.handle ?? ""}`, url: data.link, file: "wisdawn-account.png" }}
       />
       <Dialog open={friends} onClose={() => setFriends(false)} title="Friends" description="Find people by their Wisdawn ID name or number, and learn together.">
         <FriendsPanel />

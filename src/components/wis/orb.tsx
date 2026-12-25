@@ -46,7 +46,7 @@ export function WisOrb({ state, level, size = 300 }: { state: OrbState; level?: 
       { h: 248, w: 0.95, sp: 0.35, ph: 0 },
       { h: 192, w: 0.8, sp: -0.47, ph: 1.9 },
       { h: 285, w: 0.7, sp: 0.58, ph: 3.4 },
-      { h: 330, w: 0.55, sp: -0.29, ph: 4.6 },
+      { h: 268, w: 0.55, sp: -0.29, ph: 4.6 },
     ];
 
     let raf = 0;

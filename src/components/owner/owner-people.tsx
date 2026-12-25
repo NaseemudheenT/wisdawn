@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BadgeCheck, Download, Search } from "lucide-react";
+import { Activity, BadgeCheck, Crown, Download, Search, UserPlus, Users } from "lucide-react";
+import { HoloTile } from "./holo";
 import { formatWisNumber, ownerPeople, ownerRestore, ownerStats, ownerSuspend, type OwnerPerson, type OwnerStats } from "@/lib/cloud";
 import { cn } from "@/lib/cn";
 
@@ -108,19 +109,10 @@ export function PeoplePanel() {
   return (
     <div className="grid gap-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {(
-          [
-            ["Accounts", stats?.users ?? counts.all],
-            ["Active today", counts.today],
-            ["New this week", stats?.new_7d ?? counts.week],
-            ["Wisdawn One members", stats?.royal ?? counts.members],
-          ] as const
-        ).map(([label, n]) => (
-          <div key={label} className="glass rounded-2xl p-4">
-            <p className="text-caption font-bold text-fg-3">{label}</p>
-            <p className="font-display text-h2 font-[700] tabular">{n.toLocaleString("en-GB")}</p>
-          </div>
-        ))}
+        <HoloTile label="Accounts" value={stats?.users ?? counts.all} icon={Users} hue={211} />
+        <HoloTile label="Active today" value={counts.today} icon={Activity} hue={135} />
+        <HoloTile label="New this week" value={stats?.new_7d ?? counts.week} icon={UserPlus} hue={186} />
+        <HoloTile label="Wisdawn One members" value={stats?.royal ?? counts.members} icon={Crown} hue={46} />
       </div>
 
       <div className="glass flex flex-wrap items-center gap-2 rounded-2xl p-2">
@@ -181,7 +173,7 @@ export function PeoplePanel() {
                             <span className="truncate">{name}</span>
                             {p.member ? <BadgeCheck className="size-4 shrink-0 text-[#2f6bf0]" aria-label="Wisdawn One member" /> : null}
                           </span>
-                          <span className="block truncate text-caption font-semibold text-fg-3">{p.handle ? `@${p.handle}` : "No Wisdawn ID yet"}</span>
+                          <span className="block truncate text-caption font-semibold text-fg-3">{p.handle ? `${p.handle}` : "No Wisdawn ID yet"}</span>
                         </span>
                       </span>
                     </td>
@@ -247,7 +239,7 @@ function AccountActions({ person, onChanged }: { person: OwnerPerson; onChanged:
       </button>
       {open ? (
         <span className="absolute right-0 top-9 z-20 grid w-64 gap-2 rounded-2xl border border-line bg-surface p-3 text-left shadow-xl">
-          <span className="text-caption font-bold">Pause @{person.handle ?? "account"}</span>
+          <span className="text-caption font-bold">Pause {person.handle ?? "account"}</span>
           <input value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Reason (shown to them)" maxLength={300} className="h-9 rounded-xl border border-line bg-subtle px-3 text-small font-semibold outline-none" />
           <span className="grid grid-cols-3 gap-1.5">
             {[

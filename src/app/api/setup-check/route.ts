@@ -1,7 +1,7 @@
 /**
  * Setup check: is the Wisdawn cloud ready for accounts, Face ID, friends, WisTalk, WisMeeting, files and the
- * owner console? Answers yes or no for each piece; never any data, key or value. The owner console and the sign-in
- * screens use it to say exactly which switch or SQL step is still missing.
+ * owner console? Answers yes or no for each piece; never any data, key or value. Only the owner may ask: the request
+ * must carry the owner's sign-in token, and the database itself confirms the account is the owner (is_app_owner).
  */
 import { connection } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase-config";
@@ -30,8 +30,26 @@ async function fn(name: string, args: Record<string, unknown>) {
   }
 }
 
-export async function GET() {
+/** Does this sign-in token belong to the owner? Asked of the database with the caller's own token, never trusted from the browser. */
+async function isOwner(req: Request) {
+  const token = /^Bearer\s+(.+)$/i.exec(req.headers.get("authorization") ?? "")?.[1];
+  if (!token || !SUPABASE_URL || !SUPABASE_KEY) return false;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/is_app_owner`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: "{}",
+      cache: "no-store",
+    });
+    return r.ok && (await r.json()) === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function GET(req: Request) {
   await connection();
+  if (!(await isOwner(req))) return Response.json({ error: "Owner only." }, { status: 403, headers: { "cache-control": "no-store" } });
   const auth = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY }, cache: "no-store" })
     .then((r) => (r.ok ? (r.json() as Promise<{ external?: Record<string, boolean>; passkeys_enabled?: boolean }>) : null))
     .catch(() => null);

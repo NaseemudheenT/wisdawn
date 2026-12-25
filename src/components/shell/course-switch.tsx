@@ -12,7 +12,7 @@ import { CourseIcon } from "@/components/ui/glyph";
 
 const TONE: Record<string, [string, string]> = {
   english: ["#1f6feb", "#3b2fd8"],
-  french: ["#2456e8", "#e8344f"],
+  french: ["#2456e8", "#ed2939"],
   spanish: ["#e8361f", "#ffb400"],
   chess: ["#3a2a6e", "#120c2e"],
   coding: ["#00b894", "#0f4c5c"],
@@ -21,7 +21,7 @@ const TONE: Record<string, [string, string]> = {
   technology: ["#00a3ff", "#1b1464"],
   space: ["#3b2a8f", "#05030f"],
   oceans: ["#0a8fb8", "#021a33"],
-  body: ["#e0485f", "#3a0d2a"],
+  body: ["#e5484d", "#3d0f0f"],
   climate: ["#2f9e5e", "#0a3a5a"],
   civics: ["#f08a24", "#3d1f6b"],
   thinking: ["#7b61ff", "#1a1040"],

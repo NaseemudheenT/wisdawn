@@ -344,7 +344,7 @@ export const subjects: Subject[] = [
     name: "Human body and health",
     icon: "🫀",
     tagline: "How your body works, and how to look after it.",
-    colour: ["#ff6f91", "#b0185a"],
+    colour: ["#ff7a59", "#b8401c"],
     feeds: ["wikipedia", "research"],
     research: "q-bio",
     units: [

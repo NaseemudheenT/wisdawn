@@ -388,7 +388,7 @@ export const moreSubjects: Subject[] = [
     name: "Public speaking",
     icon: "🎤",
     tagline: "Speak clearly and confidently to any audience.",
-    colour: ["#e85d75", "#8f2340"],
+    colour: ["#f0603f", "#8f2e14"],
     feeds: ["wikipedia"],
     units: [
       {
@@ -686,7 +686,7 @@ export const moreSubjects: Subject[] = [
     name: "Art and design",
     icon: "🎨",
     tagline: "See, draw and design like a creator.",
-    colour: ["#ff6fa3", "#9b2d63"],
+    colour: ["#a78bfa", "#5b3cc4"],
     feeds: ["wikipedia"],
     units: [
       {

@@ -1,5 +1,6 @@
 "use client";
 
+import { IdText } from "@/components/account/wisdawn-id-chip";
 import { useEffect, useState } from "react";
 import { Check, Copy, Share2, X } from "lucide-react";
 import { acceptFriend, formatWisNumber, removeFriend, type Friend } from "@/lib/cloud";
@@ -30,13 +31,13 @@ export function ConnectCard({ friends, wisNumber, onChanged }: { friends: Friend
   const copy = async () => {
     if (!handle) return;
     try {
-      await navigator.clipboard.writeText(`@${handle}`);
-      toast({ title: "Wisdawn ID copied", body: `@${handle}`, tone: "ok" });
+      await navigator.clipboard.writeText(`${handle}`);
+      toast({ title: "Wisdawn ID copied", body: `${handle}`, tone: "ok" });
     } catch {}
   };
   const share = async () => {
     if (!handle) return;
-    const text = `Connect with me on Wisdawn: @${handle}`;
+    const text = `Connect with me on Wisdawn: ${handle}`;
     try {
       if (navigator.share) await navigator.share({ title: "Wisdawn Connect", text, url: link });
       else {
@@ -64,7 +65,7 @@ export function ConnectCard({ friends, wisNumber, onChanged }: { friends: Friend
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-caption font-bold text-white/70">Wisdawn Connect</p>
-          <p className="truncate font-display text-h3 font-[700]">{handle ? `@${handle}` : "Your Wisdawn ID"}</p>
+          <p className="truncate font-display text-h3 font-[700]">{handle ? <IdText id={handle} /> : "Your Wisdawn ID"}</p>
           {wisNumber ? <p className="text-caption font-semibold text-white/70 tabular">{formatWisNumber(wisNumber)}</p> : <p className="text-caption font-semibold text-white/70">Share it so friends can find you</p>}
         </div>
         <button type="button" onClick={() => void copy()} disabled={!handle} aria-label="Copy your Wisdawn ID" className="grid size-10 place-items-center rounded-full bg-white/15 hover:bg-white/25 disabled:opacity-50">
@@ -77,13 +78,13 @@ export function ConnectCard({ friends, wisNumber, onChanged }: { friends: Friend
       {incoming.length ? (
         <ul className="mt-3 grid gap-2" aria-label="Connection requests">
           {incoming.map((f) => {
-            const name = f.display_name ?? `@${f.handle}`;
+            const name = f.display_name ?? `${f.handle}`;
             return (
               <li key={f.id} className="flex items-center gap-3 rounded-2xl bg-white/12 p-2.5">
                 <PersonAvatar name={name} look={f.look as never} size={38} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-small font-bold">{name}</span>
-                  <span className="block truncate text-caption font-semibold text-white/70">wants to connect · @{f.handle}</span>
+                  <span className="block truncate text-caption font-semibold text-white/70">wants to connect · {f.handle}</span>
                 </span>
                 <button type="button" disabled={busy === f.id} onClick={() => void act(f.id, false, name)} aria-label={`Decline ${name}`} className="grid size-9 place-items-center rounded-full bg-white/15 hover:bg-white/25">
                   <X className="size-4" aria-hidden />

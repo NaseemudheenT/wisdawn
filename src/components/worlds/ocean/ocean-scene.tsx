@@ -437,7 +437,7 @@ function Reef({ p, caustic }: { p: Preset; caustic: { value: number } }) {
     const parts: THREE.BufferGeometry[] = [];
     const fans: THREE.BufferGeometry[] = [];
     const y0 = depthToY(28);
-    const colours = ["#e8735a", "#d9577a", "#f0a64a", "#9a6ad6", "#e6d2b0", "#53b7a8"];
+    const colours = ["#e8735a", "#e8743a", "#f0a64a", "#9a6ad6", "#e6d2b0", "#53b7a8"];
     for (let k = 0; k < 16; k++) {
       const x = -14 + r() * 24;
       const z = -18 + r() * 11;

@@ -188,7 +188,7 @@ const tones = {
   gold: ["#ffe27a", "#ffa52b"],
   orange: ["#ffb36b", "#ff6a2b"],
   indigo: ["#9aa4ff", "#4b4fe0"],
-  red: ["#ff8a9a", "#e8384f"],
+  red: ["#ff9a6a", "#e8384f"],
   teal: ["#6ff4da", "#14b39b"],
 } as const;
 export type GlowTone = keyof typeof tones;

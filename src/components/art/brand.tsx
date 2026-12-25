@@ -17,7 +17,7 @@ export function markParts(id: string) {
           <stop offset="0" stopColor="#070d3d" />
           <stop offset="0.45" stopColor="#16228a" />
           <stop offset="0.78" stopColor="#3b3fc2" />
-          <stop offset="0.92" stopColor="#b8638f" />
+          <stop offset="0.92" stopColor="#7c6cd8" />
           <stop offset="1" stopColor="#ffb07a" />
         </linearGradient>
         <radialGradient id={`${id}halo`} cx="50" cy="14" r="22" gradientUnits="userSpaceOnUse">

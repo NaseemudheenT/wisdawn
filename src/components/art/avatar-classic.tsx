@@ -69,7 +69,7 @@ export const hairs = [
   "#19b39b",
   "#faf0d2",
   "#7a2a2a",
-  "#ff8fb8",
+  "#ffa58a",
   "#8a5cff",
 ];
 export const eyeColors = ["#4a2c1c", "#6b4428", "#8a6a2e", "#b07a2a", "#4e7a3a", "#3f78c4", "#7b8a99", "#2e2a2a"];

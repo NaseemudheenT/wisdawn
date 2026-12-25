@@ -144,9 +144,24 @@ export async function claimFounder(name: string): Promise<string | null> {
   return error ? null : ((data as string | null) ?? null);
 }
 
+/** The Wisdawn ID the cloud holds for the signed-in account, or null if it has none yet. Only reads; never makes one. */
+export async function myCloudHandle(): Promise<string | null> {
+  const c = need();
+  const uid = user?.id ?? (await c.auth.getSession()).data.session?.user.id;
+  if (!uid) return null;
+  const { data } = await c.from("profiles").select("handle").eq("id", uid).maybeSingle();
+  return (data as { handle?: string | null } | null)?.handle ?? null;
+}
+
 export async function assignWisdawnId(name: string, wanted?: string): Promise<string> {
   const c = need();
   if (!user && !(await c.auth.getSession()).data.session) throw new Error("Sign in first.");
+  // Never make an ID from the placeholder name an account has before setup saves the real one.
+  if (!name.trim() || /^learner$/i.test(name.trim())) {
+    const have = await myCloudHandle().catch(() => null);
+    if (have) return have;
+    throw new Error("Finish setting up your name first.");
+  }
   // The ID this device already shows is kept when the account moves to the cloud (if nobody else has it).
   let { data, error } = await c.rpc("assign_wisdawn_id", { display: name, wanted: wanted ?? null });
   if (error && /function|schema cache|argument/i.test(error.message)) ({ data, error } = await c.rpc("assign_wisdawn_id", { display: name }));
@@ -183,6 +198,26 @@ export function useIsOwner(): boolean {
     () => (id ? (ownerCache.get(id) ?? false) : false),
     () => false,
   );
+}
+
+/** The signed-in account's current sign-in token, for owner-only server routes (sent as a Bearer header, never stored). */
+export async function ownerToken(): Promise<string | null> {
+  const c = cloud();
+  if (!c) return null;
+  return (await c.auth.getSession()).data.session?.access_token ?? null;
+}
+
+/**
+ * Asks the server again whether the signed-in account is the owner and updates every open owner screen. The owner
+ * console calls this every minute and whenever its tab comes back into view, so a removed owner, a signed-out
+ * session or a switched account closes the console straight away instead of at the next page load.
+ */
+export async function recheckOwner(): Promise<boolean> {
+  const id = user?.id ?? "";
+  const ok = id ? await isWisdawnOwner() : false;
+  if (id) ownerCache.set(id, ok);
+  ownerSubs.forEach((g) => g());
+  return ok;
 }
 
 /** Is the signed-in account the owner (the owner ID, on an owner email)? */

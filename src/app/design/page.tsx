@@ -82,7 +82,7 @@ export default function DesignFoundations() {
           ))}
           <div>
             <h3 className="mb-3 font-display text-h3 font-[700]">CEFR levels</h3>
-            <p className="mb-3 text-small text-fg-2">A progression from teal to magenta, so colour also hints at how far along a level is.</p>
+            <p className="mb-3 text-small text-fg-2">A progression from teal through blue and violet to gold, so colour also hints at how far along a level is.</p>
             <ol className="flex flex-wrap gap-2">
               {levelTokens.map((l) => (
                 <li key={l.code} className="flex h-10 items-center rounded-full px-4 font-display font-[700] text-white" style={{ background: `var(${l.var})` }}>
