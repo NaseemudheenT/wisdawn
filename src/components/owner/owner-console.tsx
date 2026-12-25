@@ -8,21 +8,20 @@ import {
   Megaphone,
   Palette,
   ServerCog,
+  ShieldCheck,
+  Smartphone,
   Users,
 } from "lucide-react";
-import {
-  addFaceId,
-  ensureAccounts,
-  useAccounts,
-  verifyFaceId,
-} from "@/lib/accounts";
-import { FaceIdGlyph, type FaceState } from "@/components/account/face-id";
+import { ensureAccounts, useAccounts } from "@/lib/accounts";
+import { FaceIdGlyph } from "@/components/account/face-id";
 import { cn } from "@/lib/cn";
-import { ownerStats, useCloud, type OwnerStats } from "@/lib/cloud";
-import { OWNER_ID } from "@/lib/wisdawn-id";
+import { ownerStats, useCloud, useIsOwner, type OwnerStats } from "@/lib/cloud";
+import { PeoplePanel } from "@/components/owner/owner-people";
+import { SetupCheck } from "@/components/owner/setup-check";
 
 /**
- * The owner console. Opens only with the owner's passkey on this device.
+ * The owner console. Opens only for the owner account (@naseem.livelypine), checked by the database on every visit.
+ * - People: everyone who uses Wisdawn, live. Setup check: what the cloud still needs.
  * - This device: every account here and its progress.
  * - Poster studio: make promotion posters in the Wisdawn style and download them as PNG.
  * - Brand kit: the logo files, colours and type.
@@ -538,79 +537,42 @@ function ServicesPanel() {
 }
 
 export function OwnerConsole() {
-  const { list, current } = useAccounts();
-  const [state, setState] = useState<FaceState>("idle");
-  const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<"device" | "posters" | "brand" | "live">(
-    "posters",
-  );
+  const c = useCloud();
+  // The database decides who the owner is (is_app_owner: the owner account @naseem.livelypine). Nothing in the
+  // browser can open this console: no Wisdawn ID typed in and no saved flag.
+  const owner = useIsOwner();
+  const [checked, setChecked] = useState(false);
+  const [tab, setTab] = useState<"people" | "setup" | "device" | "posters" | "brand" | "live">("people");
   useEffect(() => {
     ensureAccounts();
-  }, []);
-  const me = list.find((a) => a.id === current);
-  const owner = list.find((a) => a.owner);
-  // Only the owner's Wisdawn ID opens the console. The Wisdawn cloud gives that ID only to an owner email.
-  const isOwnerId = me?.handle === OWNER_ID && me?.idReserved === true;
+    const t = window.setTimeout(() => setChecked(true), c.id ? 2500 : 0);
+    return () => window.clearTimeout(t);
+  }, [c.id]);
 
-  const enter = async () => {
-    if (!me || !isOwnerId) return;
-    setState("scanning");
-    try {
-      if (!owner || owner.id !== me.id || !owner.faceId) await addFaceId(me.id, true);
-      else await verifyFaceId(owner.id);
-      setState("success");
-      window.setTimeout(() => setOpen(true), 600);
-    } catch {
-      setState("error");
-    }
-  };
-
-  if (!open && !isOwnerId)
+  if (!owner)
     return (
-      <div className="mx-auto grid max-w-md justify-items-center gap-4 rounded-[32px] bg-[linear-gradient(160deg,#121a5c,#2234b8)] p-10 text-center text-white shadow-[0_30px_70px_-30px_rgb(0_0_0/0.7)]">
-        <Lock className="size-10 text-white/85" aria-hidden />
-        <div>
-          <p className="font-display text-h2 font-[700]">Owner console</p>
-          <p className="mt-1 text-white/80">
-            Only the owner&apos;s Wisdawn ID, @{OWNER_ID}, opens this console.
-            {me?.handle ? ` This account is @${me.handle}.` : ""}
-          </p>
-          <p className="mt-3 text-small text-white/70">
-            Owner: sign in under Settings, Wisdawn account, with Face ID or the passkey of the owner account. The server checks the owner list and the console opens here.
-          </p>
+      <div className="grid gap-5">
+        <div className="mx-auto grid w-full max-w-xl justify-items-center gap-4 rounded-[32px] bg-[linear-gradient(160deg,#121a5c,#2234b8)] p-10 text-center text-white shadow-[0_30px_70px_-30px_rgb(0_0_0/0.7)]">
+          {c.id && !checked ? <FaceIdGlyph state="scanning" size={96} /> : <Lock className="size-10 text-white/85" aria-hidden />}
+          <div>
+            <p className="font-display text-h2 font-[700]">Owner console</p>
+            <p className="mt-1 text-white/80">
+              {c.id && !checked
+                ? "Checking the owner list…"
+                : c.id
+                  ? "This account isn't on the owner list. Only the owner account, @naseem.livelypine, opens the console."
+                  : "Sign in with Face ID or a passkey as @naseem.livelypine to open the console."}
+            </p>
+          </div>
+          {!c.id ? (
+            <Link href="/settings" className="inline-flex h-12 w-full items-center justify-center rounded-2xl bg-white font-bold text-[#121a5c]">
+              Sign in with Face ID
+            </Link>
+          ) : null}
         </div>
-        <Link href="/settings#account" className="inline-flex h-12 w-full items-center justify-center rounded-2xl bg-white font-bold text-[#121a5c]">
-          Go to Wisdawn account
-        </Link>
-      </div>
-    );
-
-  if (!open)
-    return (
-      <div className="mx-auto grid max-w-md justify-items-center gap-5 rounded-[32px] bg-[linear-gradient(160deg,#121a5c,#2234b8)] p-10 text-center text-white shadow-[0_30px_70px_-30px_rgb(0_0_0/0.7)]">
-        <FaceIdGlyph state={state} size={104} />
-        <div>
-          <p className="font-display text-h2 font-[700]">Owner console</p>
-          <p className="mt-1 text-white/80">
-            @{OWNER_ID} ·{" "}
-            {owner?.id === me?.id && owner?.faceId
-              ? "Confirm it's you with Face ID."
-              : "First time on this device: turn on Face ID for the owner."}
-          </p>
+        <div className="mx-auto w-full max-w-3xl">
+          <SetupCheck compact />
         </div>
-        <button
-          type="button"
-          onClick={enter}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white font-bold text-[#121a5c]"
-        >
-          <Lock className="size-4" aria-hidden />{" "}
-          {owner?.id === me?.id && owner?.faceId ? "Open with Face ID" : "Turn on Face ID"}
-        </button>
-        {state === "error" ? (
-          <p className="text-small font-bold text-[#ffb4b4]">
-            The device did not confirm. Try again.
-          </p>
-        ) : null}
       </div>
     );
 
@@ -623,10 +585,12 @@ export function OwnerConsole() {
       >
         {(
           [
+            ["people", Users, "People"],
+            ["setup", ShieldCheck, "Setup check"],
+            ["live", ServerCog, "Services"],
             ["posters", Megaphone, "Poster studio"],
             ["brand", Palette, "Brand kit"],
-            ["device", Users, "This device"],
-            ["live", ServerCog, "Live users"],
+            ["device", Smartphone, "This device"],
           ] as const
         ).map(([k, Icon, label]) => (
           <button
@@ -647,6 +611,8 @@ export function OwnerConsole() {
       {tab === "posters" ? <PosterStudio /> : null}
       {tab === "brand" ? <BrandKit /> : null}
       {tab === "device" ? <DeviceOverview /> : null}
+      {tab === "people" ? <PeoplePanel /> : null}
+      {tab === "setup" ? <SetupCheck /> : null}
       {tab === "live" ? (
         <>
           <ServicesPanel />

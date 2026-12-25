@@ -78,6 +78,15 @@ export function FriendsPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedIn, s?.profile]);
 
+  // Smart search in the top bar sends a Wisdawn ID or number here as ?find=… : search for it straight away.
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const f = new URLSearchParams(window.location.search).get("find");
+      if (f) setQ(f);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, []);
+
   // Search as you type (3 letters or more).
   useEffect(() => {
     if (!signedIn) return;

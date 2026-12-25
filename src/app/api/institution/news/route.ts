@@ -16,7 +16,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { feedLinks, noticeLinks, parseFeed } from "@/lib/notice-parse";
 
-const UA = "Wisdawn/1.0 (school updates for the learner; https://wisdawn.duckdns.org)";
+const UA = "Wisdawn/1.0 (school updates for the learner; https://wisdawn-mu.vercel.app)";
 const MAX = 1_500_000;
 
 function privateAddress(ip: string) {

@@ -149,7 +149,18 @@ export async function send(room: string, text: string, kind: ChatMessage["kind"]
   const sealed = await seal(await roomKey(uid, room), { t, call });
   const { error } = await need().from("chat_messages").insert({ room, sender: uid, kind, ...sealed });
   if (error) throw new Error(/row-level|policy/i.test(error.message) ? "You can only message accepted friends (and young learners only other young learners)." : error.message);
-  void notifyRoom(room, kind === "call" ? "call" : "message");
+  void notifyRoom(room, kind === "call" || kind === "meeting" ? "call" : "message");
+}
+
+/** Invites friends into a WisMeeting: an end-to-end locked invite in each private chat, which rings their device. */
+export async function inviteToMeeting(friendIds: string[], meetingRoom: string, title: string) {
+  const uid = await me();
+  const sent: string[] = [];
+  for (const id of friendIds) {
+    await send(dmRoom(uid, id), title || "WisMeeting", "meeting", { room: meetingRoom, video: true });
+    sent.push(id);
+  }
+  return sent;
 }
 
 /** The largest file Campus sends (after encryption it is a little bigger). */

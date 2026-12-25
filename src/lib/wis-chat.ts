@@ -5,7 +5,9 @@
  * answers everything itself and this file is only a fallback.
  */
 
-export type ChatContext = { name?: string; child?: boolean; hour?: number };
+import { friendTalk, keepTalking } from "./wis-friend";
+
+export type ChatContext = { name?: string; child?: boolean; hour?: number; /** Wis's previous reply, for follow-ups */ last?: string };
 
 const pick = <T,>(list: T[], seed: number) => list[Math.abs(seed) % list.length];
 const seedOf = (s: string) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) | 0, 7);
@@ -40,6 +42,10 @@ export function smallTalk(raw: string, ctx: ChatContext = {}): string | null {
   // Safety first: someone who may be in danger gets care and a way to reach people right now.
   if (/\b(kill myself|suicide|end my life|want to die|hurt myself|self[- ]harm)\b/.test(t))
     return "I'm really sorry you're feeling this way, and I'm glad you said it. Please talk to someone you trust right now: a parent, a friend, a teacher. If you might be in danger, call your local emergency number or a crisis helpline. You don't have to go through this alone.";
+
+  // Everyday conversation like a friend (wis-friend.ts); the older answers below are kept as a fallback.
+  const friend = friendTalk(raw, ctx);
+  if (friend) return friend;
 
   if (/^(how are you|how r u|how are u|how('?s| is) it going|how do you do|how have you been|you ok|are you ok(ay)?)( today| doing)?$/.test(t))
     return pick([`I'm doing great, thanks for asking${you}! How are you feeling today?`, `All good here${you}. How's your day going?`, `Feeling bright and ready to learn. How about you${you}?`], s);
@@ -148,14 +154,7 @@ export function isKnowledgeQuestion(raw: string): boolean {
   return /^(what|who|where|when|which|why|how|define|explain|describe|tell me about|meaning of|what'?s the meaning|do you know|can you (tell|explain)|is|are|was|were|did|does)\b/.test(t) || raw.trim().endsWith("?");
 }
 
-/** A friendly reply when Wis didn't understand, with what it can do. */
+/** When Wis didn't understand: keep the conversation going like a friend, never a list of features. */
 export function didntCatch(raw: string, ctx: ChatContext = {}): string {
-  const s = seedOf(clean(raw));
-  return pick(
-    [
-      `I'm not sure I understood${ctx.name ? `, ${ctx.name.split(" ")[0]}` : ""}. You can ask me a question ("What is photosynthesis?"), tell me to open something ("Open Campus"), or ask for help with a topic.`,
-      "Say that another way? I can explain topics, open any part of Wisdawn, set timers and reminders, or tell you the weather.",
-    ],
-    s,
-  );
+  return keepTalking(raw, ctx);
 }

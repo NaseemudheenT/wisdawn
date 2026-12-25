@@ -8,10 +8,10 @@ import { seal, unseal, type Sealed } from "@/lib/backup";
 
 /**
  * The Wisdawn cloud account (Supabase).
- * - Sign in with an email code or link: the same account on every device.
+ * - Accounts are opened with Face ID or a passkey only: no email, no password, the same account on every device.
  * - Your Wisdawn ID is claimed for you alone.
- * - Progress is kept in a vault that is locked on this device with your sync password
- *   (AES-256-GCM) before it is sent, so the server only ever holds locked data.
+ * - Progress is kept in your account automatically (the vaults table; the database lets only you read your row)
+ *   and comes back on any device you sign in on. Older saves locked with a sync password can still be opened.
  * The project's address and publishable key are in supabase-config.ts. The session is kept in cookies
  * (@supabase/ssr), so it never goes into backups or the vault, and the server can read it.
  */
@@ -84,29 +84,6 @@ const need = () => {
   if (!c) throw new Error("The Wisdawn cloud is not connected yet.");
   return c;
 };
-
-export async function sendSignInEmail(email: string) {
-  const { error } = await need().auth.signInWithOtp({
-    email,
-    options: {
-      shouldCreateUser: true,
-      emailRedirectTo: `${window.location.origin}/settings`,
-    },
-  });
-  if (error) throw new Error(error.message);
-}
-
-export async function verifyEmailCode(email: string, code: string) {
-  const { error } = await need().auth.verifyOtp({
-    email,
-    token: code.trim(),
-    type: "email",
-  });
-  if (error)
-    throw new Error(
-      "That code is not right or has expired. Ask for a new one.",
-    );
-}
 
 export async function signOutCloud() {
   await need().auth.signOut();
@@ -181,16 +158,81 @@ export async function pushVault(password: string) {
   } catch {}
 }
 
+/* Progress in your account ---------------------------------------------------- */
+
+/** Device-only or private keys never leave the device: the chat key, local account keys, Wis chat history. */
+const NOT_SYNCED = new Set(["wisdawn-chat-key", "wisdawn-accounts", "wisdawn-account-current", "wisdawn-cloud-synced", "wisdawn-mic-ok", "wisdawn-phone-ok", "wisdawn-wis-chat", "wisdawn-menu-open", "wisdawn-quality", "wisdawn-intro-seen", "wisdawn-last-signin", "wisdawn-wis-memory"]);
+export type ProgressPayload = { app: "Wisdawn"; kind: "progress"; v: 2; made: string; data: Record<string, string> };
+
+function gatherProgress(): Record<string, string> {
+  const data: Record<string, string> = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i)!;
+    if (k.startsWith("wisdawn-") && !NOT_SYNCED.has(k)) data[k] = localStorage.getItem(k) ?? "";
+  }
+  return data;
+}
+const xpOf = (learner: string | null | undefined) => {
+  try {
+    return Number((JSON.parse(learner ?? "null") as { xp?: number } | null)?.xp ?? 0) || 0;
+  } catch {
+    return 0;
+  }
+};
+let lastPushed = "";
+
+/** Saves this device's progress to the signed-in account (no password). Skips when nothing changed. */
+export async function pushProgress(force = false) {
+  if (!user) return false;
+  const data = gatherProgress();
+  const sig = JSON.stringify(data);
+  if (!force && sig === lastPushed) return false;
+  const payload: ProgressPayload = { app: "Wisdawn", kind: "progress", v: 2, made: new Date().toISOString(), data };
+  const { error } = await need().from("vaults").upsert({ user_id: user.id, payload, device: navigator.userAgent.slice(0, 120), updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
+  lastPushed = sig;
+  try {
+    localStorage.setItem("wisdawn-cloud-synced", new Date().toISOString());
+  } catch {}
+  return true;
+}
+
+/**
+ * On sign-in: brings the account's progress to this device when the account has more of it than the device
+ * (a new device, or a fresh install), otherwise saves this device's progress. Returns "restored" when the page
+ * should reload to show it.
+ */
+export async function reconcileProgress(): Promise<"restored" | "saved" | "same" | "old-save"> {
+  if (!user) return "same";
+  const { data, error } = await need().from("vaults").select("payload").eq("user_id", user.id).maybeSingle();
+  if (error) throw new Error(error.message);
+  const remote = data?.payload as ProgressPayload | Sealed | undefined;
+  const localXp = xpOf(localStorage.getItem("wisdawn-learner"));
+  if (remote && (remote as ProgressPayload).kind === "progress") {
+    const r = remote as ProgressPayload;
+    if (xpOf(r.data["wisdawn-learner"]) > localXp) {
+      for (const [k, v] of Object.entries(r.data)) if (k.startsWith("wisdawn-") && !NOT_SYNCED.has(k)) localStorage.setItem(k, v);
+      lastPushed = JSON.stringify(gatherProgress());
+      localStorage.setItem("wisdawn-cloud-synced", new Date().toISOString());
+      return "restored";
+    }
+    return (await pushProgress()) ? "saved" : "same";
+  }
+  // An older save locked with a sync password: keep it until this device has progress of its own to save.
+  if (remote && localXp === 0) return "old-save";
+  return (await pushProgress(true)) ? "saved" : "same";
+}
+
 export async function vaultInfo() {
   const c = need();
   if (!user) return null;
   const { data, error } = await c
     .from("vaults")
-    .select("updated_at")
+    .select("updated_at, payload")
     .eq("user_id", user.id)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  return data ? new Date(data.updated_at as string) : null;
+  return data ? { at: new Date(data.updated_at as string), passwordSave: (data.payload as { kind?: string } | null)?.kind === "encrypted-backup" } : null;
 }
 
 export async function pullVault(password: string) {
@@ -214,6 +256,8 @@ export type OwnerStats = {
   new_7d: number;
   active_1d: number;
   royal: number;
+  with_id?: number;
+  friendships?: number;
   latest: {
     handle: string | null;
     display_name: string | null;
@@ -226,6 +270,28 @@ export async function ownerStats() {
   const { data, error } = await need().rpc("owner_stats");
   if (error) throw new Error(error.message);
   return (data as OwnerStats | null) ?? null;
+}
+
+export type OwnerPerson = {
+  handle: string | null;
+  wis_number: number | null;
+  display_name: string | null;
+  age_band: string | null;
+  country: string | null;
+  level: string | null;
+  joined: string;
+  last_seen: string | null;
+  synced: string | null;
+  member: boolean;
+  friends: number;
+  discoverable: boolean;
+};
+
+/** Everyone who uses Wisdawn (owner only; the database checks the owner list and returns nothing to anyone else). */
+export async function ownerPeople(q = "", lim = 500) {
+  const { data, error } = await need().rpc("owner_people", { q, lim });
+  if (error) throw new Error(error.message);
+  return (data as OwnerPerson[] | null) ?? [];
 }
 
 /* Friends ------------------------------------------------------------------ */

@@ -306,6 +306,14 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
                   <div className={cn("max-w-[78%] rounded-[20px] px-3.5 py-2", mine ? "rounded-br-md bg-[#1f2fa8] text-white" : "rounded-bl-md bg-subtle", m.locked && "italic opacity-70")}>
                     {m.kind === "file" && m.file ? (
                       <FileBubble room={thread.room} f={m.file} mine={mine} />
+                    ) : m.kind === "meeting" && m.call ? (
+                      <span className="flex flex-wrap items-center gap-2 font-bold">
+                        <Video className="size-4" aria-hidden />
+                        WisMeeting: {m.text || "Meeting"}
+                        <a href={`/live?room=${m.call.room}&name=${encodeURIComponent(m.text || "WisMeeting")}`} className={cn("ml-1 rounded-full px-2.5 py-1 text-caption", mine ? "bg-white/20 text-white" : "bg-[#1f2fa8] text-white")}>
+                          {mine ? "Open" : "Join"}
+                        </a>
+                      </span>
                     ) : m.kind === "call" && m.call ? (
                       <span className="flex items-center gap-2 font-bold">
                         {m.call.video ? <Video className="size-4" aria-hidden /> : <Phone className="size-4" aria-hidden />}

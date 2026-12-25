@@ -1710,3 +1710,17 @@ html.dark .wt-row:hover:not(:disabled) { background: rgb(255 255 255 / 0.08); }
 html.dark .wt-result { background: rgb(0 0 0 / 0.22); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }
 .wt-mark { color: inherit; background: rgb(47 107 240 / 0.16); border-radius: 4px; box-shadow: inset 0 -1.5px 0 #2f6bf0; padding: 0 1px; }
 html.dark .wt-mark { background: rgb(120 170 255 / 0.22); box-shadow: inset 0 -1.5px 0 #7fb0ff; }
+
+/* Smooth mode (on unless switched off in Settings → Appearance). On iPads and laptops the painted city was
+   repainted every moment by tiny details: 100+ twinkling windows, festive bulbs, the slowly turning Eye and the
+   ripples around each boat, all inside large drawings (and again in the river's blurred reflection). In Smooth
+   mode those details hold still, glass blurs are lighter, and the sky, clouds, boats, traffic and weather still move. */
+.water-reflection * { animation: none !important; }
+html.smooth :is(.w-win-t, .bulb, .eye-spin, .glint, .kelvin, .foam, .wash, .bow-wave, .hull-ring) { animation: none !important; }
+/* Cards keep their glass look with a much lighter blur (blur cost grows with its radius and with every card on the
+   page; Safari on iPad and Mac pays it most). */
+html.smooth .glass { -webkit-backdrop-filter: blur(10px) saturate(150%); }
+html.smooth :is(.ios-group, .side-glass, .top-glass, .dock-bar) { -webkit-backdrop-filter: blur(16px) saturate(160%); }
+
+/* Avatars: the fringe's soft shadow takes the skin's shade, whatever the hair colour. */
+.av-ao :is(path, circle, ellipse) { fill: var(--ao) !important; stroke: none !important; }

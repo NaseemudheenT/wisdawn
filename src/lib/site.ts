@@ -2,7 +2,7 @@
  * Wisdawn's public address. Everything that needs the site's own address (certificates, links in shared cards,
  * page previews) uses this. Set NEXT_PUBLIC_SITE_URL in Vercel to change it; no code change needed.
  */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://wisdawn.duckdns.org").replace(/\/$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://wisdawn-mu.vercel.app").replace(/\/$/, "");
 export const SITE_HOST = new URL(SITE_URL).host;
 
 /**
@@ -12,5 +12,5 @@ export const SITE_HOST = new URL(SITE_URL).host;
 export function publicOrigin() {
   if (typeof window === "undefined") return SITE_URL;
   const h = window.location.hostname;
-  return h === SITE_HOST || h.endsWith(".vercel.app") ? SITE_URL : window.location.origin;
+  return h.endsWith(".vercel.app") ? SITE_URL : window.location.origin;
 }

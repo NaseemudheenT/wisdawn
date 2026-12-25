@@ -25,7 +25,7 @@ export function WisHome() {
   const rec = useRef<Rec | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const [supported, setSupported] = useState(false);
-  const [mode, setMode] = useState<GuideMode>("teacher");
+  const [mode, setMode] = useState<GuideMode>("friend");
 
   useEffect(() => {
     const t = window.setTimeout(() => {

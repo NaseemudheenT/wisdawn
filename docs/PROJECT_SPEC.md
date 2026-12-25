@@ -125,11 +125,12 @@ Sample or not connected (labelled in the UI):
 | `NEXT_PUBLIC_ONE_TRIAL_DAYS` (optional) | Shows a free-trial line on `/one` |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Notifications when Wisdawn is closed (make with `node scripts/make-vapid-keys.mjs`) |
 | `CREDENTIAL_SIGNING_KEY` (optional) | Signed certificates |
+| `CF_TURN_KEY_ID` + `CF_TURN_API_TOKEN`, or `TURN_URLS` + `TURN_USERNAME` + `TURN_CREDENTIAL` (optional) | A TURN relay so WisMeeting and calls connect on strict school, office and mobile networks |
 
 ## Languages (21 Dec 2026)
 
 18 languages: English (full path), French and Spanish (four A1 units each), and German, Italian, Portuguese, Arabic, Hindi, Malayalam, Tamil, Japanese, Chinese, Korean, Russian, Turkish, Indonesian, Swahili and Dutch (an A1 starter unit each, from `src/data/world-languages.ts`). Every course uses the same lesson player and appears under Languages in Courses.
 
-## Address (21 Dec 2026)
+## Address (25 Dec 2026)
 
-Live site: https://wisdawn.duckdns.org (Vercel project on NaseemudheenT/wisdawn). The old https://wisdawn-mu.vercel.app moves visitors there once `CANONICAL_HOST=wisdawn.duckdns.org` is set in Vercel.
+Live site: https://wisdawn-mu.vercel.app, the only address (the wisdawn.duckdns.org plan of 21 Dec was dropped). `src/lib/site.ts` holds it; `NEXT_PUBLIC_SITE_URL` overrides it.

@@ -1,0 +1,64 @@
+/**
+ * Setup check: is the Wisdawn cloud ready for accounts, Face ID, friends, WisMessage, WisMeeting, files and the
+ * owner console? Answers yes or no for each piece; never any data, key or value. The owner console and the sign-in
+ * screens use it to say exactly which switch or SQL step is still missing.
+ */
+import { connection } from "next/server";
+import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase-config";
+import { admin, adminReady } from "@/lib/server/supabase-admin";
+
+const TABLES = ["profiles", "vaults", "friendships", "chat_keys", "chat_groups", "chat_members", "chat_messages", "chat_reports", "push_subscriptions", "royal_customers", "app_owner_accounts"] as const;
+
+async function table(name: string, column = "*") {
+  try {
+    const r = await admin(`${name}?select=${column}&limit=1`);
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function fn(name: string, args: Record<string, unknown>) {
+  try {
+    const r = await admin(`rpc/${name}`, { method: "POST", body: JSON.stringify(args) });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function GET() {
+  await connection();
+  const auth = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY }, cache: "no-store" })
+    .then((r) => (r.ok ? (r.json() as Promise<{ external?: Record<string, boolean>; passkeys_enabled?: boolean }>) : null))
+    .catch(() => null);
+  const signIn = {
+    anonymousSignIns: Boolean(auth?.external?.anonymous_users),
+    passkeys: Boolean(auth?.passkeys_enabled),
+    emailSignIn: Boolean(auth?.external?.email),
+  };
+  if (!adminReady()) return Response.json({ signIn, database: null, note: "SUPABASE_SERVICE_ROLE_KEY is not set on the server, so the database can't be checked." }, { headers: { "cache-control": "no-store" } });
+
+  const tables = Object.fromEntries(await Promise.all(TABLES.map(async (t) => [t, await table(t)] as const)));
+  const columns = {
+    wisNumber: await table("profiles", "wis_number"),
+    ageBand: await table("profiles", "age_band"),
+    stripeSubscription: await table("royal_customers", "stripe_subscription"),
+  };
+  const functions = {
+    findPeople: await fn("find_people", { q: "zzzz-no-one" }),
+    inChatRoom: await fn("in_chat_room", { room: "dm:none" }),
+    isWisdawnOne: await fn("is_wisdawn_one", {}),
+    isAppOwner: await fn("is_app_owner", {}),
+    ownerPeople: await fn("owner_people", { q: "", lim: 1 }),
+  };
+  const bucket = await fetch(`${SUPABASE_URL}/storage/v1/bucket/campus-files`, { headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY!, authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}` }, cache: "no-store" })
+    .then((r) => r.ok)
+    .catch(() => false);
+  let ownerSet = false;
+  try {
+    const r = await admin("app_owner_accounts?select=user_id&limit=1");
+    ownerSet = r.ok && ((await r.json()) as unknown[]).length > 0;
+  } catch {}
+  return Response.json({ signIn, database: { tables, columns, functions, filesBucket: bucket, ownerSet } }, { headers: { "cache-control": "no-store" } });
+}

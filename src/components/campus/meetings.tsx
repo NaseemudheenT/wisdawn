@@ -4,8 +4,11 @@ import { publicOrigin } from "@/lib/site";
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, Copy, GraduationCap, LogIn, Trash2, Video } from "lucide-react";
-import { useToast } from "@/components/ui/overlays";
+import { CalendarPlus, Copy, GraduationCap, LogIn, Send, Trash2, UserPlus, Video } from "lucide-react";
+import { Dialog, useToast } from "@/components/ui/overlays";
+import { InvitePeople } from "./invite-people";
+import { inviteToMeeting } from "@/lib/chat";
+import type { Person } from "@/lib/cloud";
 import { cleanRoom, newRoomCode, validRoom, MAX_PEOPLE } from "@/lib/live-room";
 import { addPlan, planner, removePlan, dayKeyOf, fromKey } from "@/lib/planner";
 import { Btn, Empty, field, Pane, Tile } from "./ui";
@@ -25,6 +28,30 @@ export function MeetingsView() {
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
+  const [picked, setPicked] = useState<Person[]>([]);
+  const [meetName, setMeetName] = useState("");
+  const [sending, setSending] = useState(false);
+  const [inviteFor, setInviteFor] = useState<{ room: string; title: string } | null>(null);
+  const [laterPicked, setLaterPicked] = useState<Person[]>([]);
+  const invite = async (people: Person[], room: string, name: string) => {
+    if (!people.length) return true;
+    try {
+      await inviteToMeeting(people.map((p) => p.id), room, name);
+      toast({ title: people.length === 1 ? `${people[0].display_name || "@" + people[0].handle} is invited` : `${people.length} people invited`, body: "Their device rings with your WisMeeting invite.", tone: "ok" });
+      return true;
+    } catch (e) {
+      toast({ title: "Invites weren't sent", body: (e as Error).message, tone: "warn" });
+      return false;
+    }
+  };
+  const startWith = async () => {
+    setSending(true);
+    const room = newRoomCode();
+    const name = meetName.trim() || "WisMeeting";
+    await invite(picked, room, name);
+    setSending(false);
+    router.push(`/live?room=${room}&host=1&name=${encodeURIComponent(name)}`);
+  };
   const meetings = plans.filter((p) => p.kind === "meeting" && p.date >= today).sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
   const link = (room: string, name: string) => `${origin}/live?room=${room}&name=${encodeURIComponent(name)}`;
   const copy = async (room: string, name: string) => {
@@ -59,6 +86,16 @@ export function MeetingsView() {
           </div>
           <p className="mt-3 text-caption font-semibold text-fg-3">Video and sound travel directly between your devices, encrypted. Nothing is recorded.</p>
         </Pane>
+        <Pane title="Invite people">
+          <div className="grid gap-3">
+            <input className={field} value={meetName} onChange={(e) => setMeetName(e.target.value.slice(0, 80))} placeholder="Meeting name (optional), e.g. Physics study group" aria-label="Meeting name" />
+            <InvitePeople picked={picked} onPick={setPicked} />
+            <button type="button" disabled={sending} onClick={() => void startWith()} className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#1f2fa8] font-bold text-white disabled:opacity-60">
+              <Video className="size-5" aria-hidden />
+              {picked.length ? `Start and invite ${picked.length === 1 ? picked[0].display_name || "@" + picked[0].handle : `${picked.length} people`}` : "Start a meeting"}
+            </button>
+          </div>
+        </Pane>
         <Pane title="Coming up">
           {meetings.length ? (
             <ul className="grid gap-2">
@@ -72,6 +109,7 @@ export function MeetingsView() {
                       {m.time ? ` · ${m.time}` : ""} · code {m.room}
                     </span>
                   </span>
+                  <Btn kind="quiet" onClick={() => { setLaterPicked([]); setInviteFor({ room: m.room!, title: m.title }); }} label="Invite friends"><UserPlus className="size-4" aria-hidden /></Btn>
                   <Btn kind="quiet" onClick={() => void copy(m.room!, m.title)} label="Copy invite link"><Copy className="size-4" aria-hidden /></Btn>
                   <Btn onClick={() => router.push(`/live?room=${m.room}&host=1&name=${encodeURIComponent(m.title)}`)}>Start</Btn>
                   <Btn kind="danger" onClick={() => removePlan(m.id)} label="Delete meeting"><Trash2 className="size-4" aria-hidden /></Btn>
@@ -83,6 +121,25 @@ export function MeetingsView() {
           )}
         </Pane>
       </div>
+      <Dialog open={inviteFor !== null} onClose={() => setInviteFor(null)} title={`Invite to ${inviteFor?.title ?? "the meeting"}`} description="Friends get a WisMeeting invite in WisMessage and their device rings when it arrives.">
+        <div className="grid gap-3">
+          <InvitePeople picked={laterPicked} onPick={setLaterPicked} />
+          <button
+            type="button"
+            disabled={!laterPicked.length || sending}
+            onClick={async () => {
+              if (!inviteFor) return;
+              setSending(true);
+              const ok = await invite(laterPicked, inviteFor.room, inviteFor.title);
+              setSending(false);
+              if (ok) setInviteFor(null);
+            }}
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#1f2fa8] font-bold text-white disabled:opacity-50"
+          >
+            <Send className="size-4" aria-hidden /> {laterPicked.length ? `Send ${laterPicked.length} invite${laterPicked.length === 1 ? "" : "s"}` : "Pick people to invite"}
+          </button>
+        </div>
+      </Dialog>
       <div className="grid content-start gap-5">
         <Pane title="Schedule a meeting">
           <form

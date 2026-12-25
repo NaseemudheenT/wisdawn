@@ -22,3 +22,41 @@ describe("Wis conversation without the AI service", () => {
     expect(smallTalk("I want to die")).toMatch(/emergency|helpline/);
   });
 });
+
+describe("Wis talks like a friend", () => {
+  it("answers greetings as greetings, never with a lesson or a list of features", async () => {
+    const { understand } = await import("@/lib/wis-intents");
+    const { friendTalk, keepTalking } = await import("@/lib/wis-friend");
+    expect(understand("Hey Wis").kind).toBe("hello");
+    expect(understand("thank you").kind).toBe("thanks");
+    for (const q of ["hello", "hi", "hii", "good evening", "what's up", "salaam", "namaste", "assalamu alaikum", "how's your day", "nice to meet you", "can we talk", "what are you doing", "i love cricket", "tell me a riddle", "i'm hungry", "lol"]) {
+      const a = friendTalk(q, { name: "Naseem Ahmed" });
+      expect(a, q).toBeTruthy();
+      expect(a!, q).not.toMatch(/lesson|grammar|interjection|noun|verb|Open Campus/i);
+    }
+    expect(friendTalk("assalamu alaikum")).toMatch(/Wa alaikum assalam/);
+    expect(keepTalking("i went to the market with my brother today")).not.toMatch(/I can explain topics|open any part/);
+  });
+  it("remembers the learner's name and plays a riddle", async () => {
+    const { friendTalk } = await import("@/lib/wis-friend");
+    const store: Record<string, string> = {};
+    Object.assign(globalThis, { localStorage: { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => (store[k] = v) } });
+    expect(friendTalk("my name is naseem")).toMatch(/Naseem/);
+    expect(friendTalk("what's my name")).toBe("You're Naseem!");
+    const r = friendTalk("tell me a riddle")!;
+    expect(friendTalk("tell me", { last: r })).toMatch(/Want another/);
+  });
+});
+
+describe("smart search", () => {
+  it("sends each kind of query to the right place", async () => {
+    const { searchTarget } = await import("@/lib/smart-search");
+    expect(searchTarget("hello").kind).toBe("wis");
+    expect(searchTarget("what is gravity").kind).toBe("wis");
+    expect(searchTarget("ubiquitous")).toEqual({ kind: "dictionary", href: "/dictionary?q=ubiquitous" });
+    expect(searchTarget("settings")).toMatchObject({ kind: "page", href: "/settings" });
+    expect(searchTarget("japanese")).toMatchObject({ kind: "page", href: "/languages/japanese" });
+    expect(searchTarget("@amira.boldmeadow")).toMatchObject({ kind: "page", href: "/friends?find=amira.boldmeadow" });
+    expect(searchTarget("123 456 7890")).toMatchObject({ kind: "page" });
+  });
+});

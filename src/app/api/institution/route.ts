@@ -22,7 +22,7 @@ export type Institution = {
   sourceUrl: string;
 };
 
-const UA = "Wisdawn/1.0 (learning app; https://wisdawn.duckdns.org)";
+const UA = "Wisdawn/1.0 (learning app; https://wisdawn-mu.vercel.app)";
 const EDU = /universit|school|college|institut|academy|vidyalaya|vidyalayam|madrasa|lyc[eé]e|gymnasium|polytechnic|conservatoire|faculty|campus|escuela|colegio|instituto|universidad|universit[éà]|hochschule|kendriya|matriculation|cbse|icse/i;
 
 async function getJSON(url: string, ms = 3500) {

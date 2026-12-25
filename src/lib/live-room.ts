@@ -16,7 +16,18 @@ import { applyOp, emptyDoc, type BoardDoc, type BoardOp } from "./board/doc";
  */
 
 export const MAX_PEOPLE = 6;
-const ICE: RTCIceServer[] = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
+let ICE: RTCIceServer[] = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
+let iceLoaded: Promise<void> | null = null;
+/** Fetches the network servers (and a TURN relay when the owner has set one up) before anyone connects. */
+export function loadIceServers() {
+  iceLoaded ??= fetch("/api/ice", { cache: "no-store" })
+    .then((r) => (r.ok ? (r.json() as Promise<{ iceServers?: RTCIceServer[] }>) : null))
+    .then((j) => {
+      if (j?.iceServers?.length) ICE = j.iceServers;
+    })
+    .catch(() => {});
+  return iceLoaded;
+}
 const ROOM_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 export function newRoomCode() {
@@ -276,6 +287,7 @@ export class LiveSession {
   join(room: string, host: boolean) {
     this.setMe({ host });
     this.set({ room, phase: "connecting", error: "" });
+    void loadIceServers();
     this.t = openTransport(room, this.localMode, (m) => void this.onMsg(m), (ok) => {
       if (!ok) {
         this.set({ phase: "error", error: "Wisdawn couldn't reach the live service. Check your connection and try again." });

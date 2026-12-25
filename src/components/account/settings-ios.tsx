@@ -37,7 +37,7 @@ import {
   Mountain,
   SunDim,
   Gauge as GaugeIcon,
-  Bell, ChevronLeft, IdCard, Search, Shield, Sun, Volume2,
+  Bell, ChevronLeft, IdCard, Search, Shield, ShieldCheck, Sun, Volume2,
 } from "lucide-react";
 import { LIGHT_NAMES, setLightChoice, useLightChoice, useLightPhase, type LightChoice } from "@/lib/light-phase";
 import { setWorldChoice, useWorldChoice, type WorldChoice } from "@/lib/world-choice";
@@ -48,6 +48,7 @@ import { ageFrom } from "@/lib/audience";
 import { useAccounts } from "@/lib/accounts";
 import { NotificationsGroup, PrivacyGroup } from "./settings-extra";
 import { CloudGroup } from "./cloud-group";
+import { useIsOwner } from "@/lib/cloud";
 import { PersonAvatar } from "@/components/art/avatar";
 import { ThemeToggle, useTheme } from "@/components/shell/preview";
 import { useToast, Dialog } from "@/components/ui/overlays";
@@ -69,7 +70,7 @@ import {
   type WeatherChoice,
 } from "@/lib/theme";
 import { setAmbient, useAmbient } from "@/components/studio/ambient";
-import { MOTION_KEY, TEXT_KEY, setPref, usePref } from "@/lib/prefs";
+import { MOTION_KEY, SMOOTH_KEY, TEXT_KEY, setPref, usePref } from "@/lib/prefs";
 
 /* Building blocks, in the manner of iOS Settings ---------------------------------- */
 
@@ -335,6 +336,7 @@ const PANES: { id: PaneId; label: string; icon: typeof Info; keys: string }[] = 
 ];
 
 export function SettingsView() {
+  const owner = useIsOwner();
   const s = useLearner();
   const accounts = useAccounts();
   const router = useRouter();
@@ -344,6 +346,7 @@ export function SettingsView() {
   const amb = useAmbient();
   const large = usePref(TEXT_KEY);
   const calm = usePref(MOTION_KEY);
+  const smooth = usePref(SMOOTH_KEY);
   const [open, setOpen] = useState<string | null>(null);
   const [pane, setPane] = useState<PaneId | null>(null);
   const [find, setFind] = useState("");
@@ -441,6 +444,7 @@ export function SettingsView() {
       <AccountsGroup />
       <CloudGroup />
             <Row icon={IdCard} color="#1f2fa8" label="Wisdawn account card" href="/card" />
+            {owner ? <Row icon={ShieldCheck} color="#0f6d82" label="Owner console" value="Everyone who uses Wisdawn" href="/owner" /> : null}
             </>
           ) : null}
           {show === "learning" ? (
@@ -608,6 +612,13 @@ export function SettingsView() {
           color="#34c759"
           label="Calm motion"
           toggle={{ on: calm, onChange: (v) => setPref(MOTION_KEY, v) }}
+        />
+        <Row
+          icon={Gauge}
+          color="#0a84ff"
+          label="Smooth mode"
+          value="Recommended for iPad and laptops"
+          toggle={{ on: smooth, onChange: (v) => setPref(SMOOTH_KEY, v) }}
         />
       </Group>
 

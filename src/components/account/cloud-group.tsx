@@ -13,6 +13,7 @@ import {
 import {
   assignWisdawnId,
   pullVault,
+  pushProgress,
   pushVault,
   signOutCloud,
   useCloud,
@@ -51,6 +52,16 @@ export function CloudGroup() {
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
   const [saved, setSaved] = useState<Date | null>(null);
+  const [passwordSave, setPasswordSave] = useState(false);
+  const [last, setLast] = useState<{ handle?: string; name?: string } | null>(null);
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        setLast(JSON.parse(localStorage.getItem("wisdawn-last-signin") ?? "null"));
+      } catch {}
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [c.id]);
   const [idNote, setIdNote] = useState("");
 
   // Once signed in: the Wisdawn cloud gives this account its worldwide Wisdawn ID, and we see when
@@ -63,10 +74,18 @@ export function CloudGroup() {
         if (!live) return;
         if (id !== me.handle || !me.idReserved) setReservedId(me.id, id);
         setIdNote(`@${id} is yours on every device. Nobody else can have it.`);
+        // Remember this account on this device, so next time it's one tap: "Welcome back, Face ID".
+        try {
+          localStorage.setItem("wisdawn-last-signin", JSON.stringify({ handle: id, name: me.name, at: new Date().toISOString() }));
+        } catch {}
       })
       .catch((e: Error) => live && setIdNote(e.message));
     vaultInfo()
-      .then((d) => live && setSaved(d))
+      .then((d) => {
+        if (!live) return;
+        setSaved(d?.at ?? null);
+        setPasswordSave(Boolean(d?.passwordSave));
+      })
       .catch(() => {});
     return () => {
       live = false;
@@ -169,28 +188,35 @@ export function CloudGroup() {
             <button
               type="button"
               className={`${cell} hover:bg-subtle`}
-              onClick={() => setMode("save")}
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  await pushProgress(true);
+                  setSaved(new Date());
+                  setPasswordSave(false);
+                  toast({ title: "Progress saved", body: "It's in your Wisdawn account and opens on any device you sign in on.", tone: "ok" });
+                })
+              }
             >
               <Tile color="#34c759" icon={CloudUpload} />
               <span className="flex-1">
-                Save progress to the cloud
+                Progress in your account
                 <span className="block text-caption font-semibold text-fg-3">
-                  {saved
-                    ? `Last saved ${saved.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`
-                    : "Not saved yet"}
+                  {saved ? `Saved automatically, last ${saved.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}. Tap to save now.` : "Saved automatically while you learn. Tap to save now."}
                 </span>
               </span>
               <ChevronRight className="size-4 text-fg-3" aria-hidden />
             </button>
-            <button
-              type="button"
-              className={`${cell} hover:bg-subtle`}
-              onClick={() => setMode("bring")}
-            >
-              <Tile color="#5856d6" icon={CloudDownload} />
-              <span className="flex-1">Bring my progress to this device</span>
-              <ChevronRight className="size-4 text-fg-3" aria-hidden />
-            </button>
+            {passwordSave ? (
+              <button type="button" className={`${cell} hover:bg-subtle`} onClick={() => setMode("bring")}>
+                <Tile color="#5856d6" icon={CloudDownload} />
+                <span className="flex-1">
+                  Open an older save
+                  <span className="block text-caption font-semibold text-fg-3">Saved before 25 Dec with a sync password</span>
+                </span>
+                <ChevronRight className="size-4 text-fg-3" aria-hidden />
+              </button>
+            ) : null}
             <button
               type="button"
               className={`${cell} hover:bg-subtle`}
@@ -215,9 +241,9 @@ export function CloudGroup() {
             }
           >
             <Tile icon={ScanFace} />
-            <span className="flex-1">
-              {busy ? "Waiting for Face ID…" : "Sign in with Face ID or a passkey"}
-              <span className="block text-caption font-semibold text-fg-3">The same account on your phone, tablet and computer</span>
+            <span className="min-w-0 flex-1">
+              {busy ? "Waiting for Face ID…" : last?.handle ? `Welcome back, ${last.name?.split(" ")[0] || "@" + last.handle}` : "Sign in with Face ID or a passkey"}
+              <span className="block truncate text-caption font-semibold text-fg-3">{last?.handle ? `Tap to open @${last.handle} with Face ID or its passkey` : "The same account on your iPad, laptop and phone"}</span>
             </span>
             <ChevronRight className="size-4 text-fg-3" aria-hidden />
           </button>
@@ -226,7 +252,7 @@ export function CloudGroup() {
       <p className="px-4 text-caption text-fg-3">
         {c.id
           ? idNote ||
-            "Your progress is locked on this device with your sync password before it is sent. Wisdawn cannot read it, so keep the password safe."
+            "Your progress is kept in your Wisdawn account automatically and comes back on any device you sign in on."
           : "One account on every device: sign in with Face ID or the passkey you made in setup. No email, no password."}
       </p>
 
