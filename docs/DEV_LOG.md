@@ -515,3 +515,4 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Changed (requested): the "Learn by doing, in every course" tagline is removed everywhere (landing page, page titles, share image, app manifest, intro film slide title). The name shows as just "Wisdawn".
 - The /owner "I am the owner" line now also removes any other account from the owner list before making the signed-in account @wisdawn.founder.
 - Checks: npm run check (0 errors), build OK, vitest 72 passed, Playwright 12 passed.
+- 20:45 IST (requested): the phone screen no longer shows the address or a "Copy the link" button; it shows only the message.
