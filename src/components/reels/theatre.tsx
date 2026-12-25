@@ -19,13 +19,28 @@ import { cn } from "@/lib/cn";
  * Room light and rumble read the picture and the sound, which browsers only allow when the video's server
  * permits it. When it doesn't, the film plays normally and the theatre uses a calm glow instead.
  */
-export type Film = { id: string; title: string; src: string; poster?: string | null; credit?: string };
+export type Film = { id: string; title: string; src: string; hd?: string | null; uhd?: string | null; poster?: string | null; credit?: string };
 type Mode = "cinema" | "dome";
 
-export function Theatre({ films, start = 0, onClose }: { films: Film[]; start?: number; onClose: () => void }) {
+/** The WisMovie library: real NASA films. The planetarium shows only space; oceans play on the cinema screen. */
+const SHELVES = [
+  { id: "earth-4k", label: "Earth in 4K", dome: true },
+  { id: "deep-space", label: "Deep space", dome: true },
+  { id: "sun", label: "The Sun", dome: true },
+  { id: "oceans", label: "Oceans", dome: false },
+] as const;
+type Shelf = (typeof SHELVES)[number]["id"];
+type NasaFilm = { id: string; title: string; date: string; center: string; src: string; hd?: string | null; uhd?: string | null; poster: string | null };
+const shelfCache = new Map<string, Film[]>();
+
+export function Theatre({ films: given, start = 0, library = false, onClose }: { films: Film[]; start?: number; library?: boolean; onClose: () => void }) {
+  const [shelf, setShelf] = useState<Shelf | null>(library ? "earth-4k" : null);
+  const [shelfFilms, setShelfFilms] = useState<Film[] | null>(null);
+  const films = shelf && shelfFilms?.length ? shelfFilms : given;
   const [i, setI] = useState(start);
-  const film = films[i];
-  const [mode, setMode] = useState<Mode>("cinema");
+  const film = films[Math.min(i, films.length - 1)];
+  const [mode, setMode] = useState<Mode>(library ? "dome" : "cinema");
+  const [uhd, setUhd] = useState(false);
   const [fx, setFx] = useState(true);
   const [sound, setSound] = useState(true);
   const [playing, setPlaying] = useState(false);
@@ -42,6 +57,32 @@ export function Theatre({ films, start = 0, onClose }: { films: Film[]; start?: 
   const motes = useRef<HTMLCanvasElement>(null);
   const stars = useRef<HTMLCanvasElement>(null);
   const brightness = useRef(0.3);
+  const resumeAt = useRef(0);
+
+  // The library loads each shelf of real films once.
+  useEffect(() => {
+    if (!shelf) return;
+    const cached = shelfCache.get(shelf);
+    if (cached) {
+      const t = window.setTimeout(() => (setShelfFilms(cached), setI(0)), 0);
+      return () => window.clearTimeout(t);
+    }
+    let live = true;
+    fetch(`/api/nasa-videos?topic=${shelf}`)
+      .then((r) => (r.ok ? r.json() : { videos: [] }))
+      .then((j: { videos?: NasaFilm[] }) => {
+        const list = (j.videos ?? []).map((v) => ({ id: v.id, title: v.title, src: v.src, hd: v.hd, uhd: v.uhd, poster: v.poster, credit: `NASA · ${v.center} · ${v.date}` }));
+        shelfCache.set(shelf, list);
+        if (live) {
+          setShelfFilms(list);
+          setI(0);
+        }
+      })
+      .catch(() => live && setShelfFilms([]));
+    return () => {
+      live = false;
+    };
+  }, [shelf]);
 
   // Everything else on the page goes quiet while the theatre is open.
   useEffect(() => {
@@ -292,8 +333,17 @@ export function Theatre({ films, start = 0, onClose }: { films: Film[]; start?: 
     };
   }, [fx, mode, reduce]);
 
-  if (!film) return null;
   const dome = mode === "dome";
+  const shelves = SHELVES.filter((x) => !dome || x.dome);
+  if (!film)
+    return (
+      <motion.div role="dialog" aria-modal="true" aria-label="WisMovie" className="fixed inset-0 z-[90] grid place-items-center bg-[#03040c] p-6 text-center text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+        <div className="grid gap-3">
+          <p className="font-display text-h3 font-[700]">{shelfFilms === null && shelf ? "Loading films…" : "Films need an internet connection"}</p>
+          <button type="button" onClick={onClose} className="mx-auto h-11 rounded-full bg-white px-5 font-bold text-[#0a0f3d]">Close</button>
+        </div>
+      </motion.div>
+    );
 
   return (
     <motion.div
@@ -327,16 +377,25 @@ export function Theatre({ films, start = 0, onClose }: { films: Film[]; start?: 
           style={{ transformOrigin: "50% 100%" }}
         >
           <video
-            key={`${film.id}-${cors ? "c" : "n"}`}
+            key={`${film.id}-${cors ? "c" : "n"}-${uhd ? "4k" : "hd"}`}
             ref={video}
-            src={film.src}
+            src={(uhd && film.uhd) || film.hd || film.src}
             poster={film.poster ?? undefined}
             crossOrigin={cors ? "anonymous" : undefined}
             playsInline
             onEnded={next}
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
-            onError={() => cors && setCors(false)}
+            onError={() => {
+              if (uhd) setUhd(false);
+              else if (cors) setCors(false);
+            }}
+            onLoadedMetadata={(e) => {
+              if (resumeAt.current > 0) {
+                e.currentTarget.currentTime = resumeAt.current;
+                resumeAt.current = 0;
+              }
+            }}
             onClick={toggle}
             className={cn("size-full", dome ? "scale-[1.18] object-cover" : "object-contain")}
           />
@@ -382,15 +441,39 @@ export function Theatre({ films, start = 0, onClose }: { films: Film[]; start?: 
                 <X className="size-5" aria-hidden />
               </button>
             </div>
+            {library ? (
+              <div role="tablist" aria-label="Films" className="mx-auto -mt-8 flex flex-wrap justify-center gap-1 rounded-full bg-white/10 p-1 backdrop-blur-md">
+                {shelves.map((x) => (
+                  <button key={x.id} type="button" role="tab" aria-selected={shelf === x.id} onClick={() => setShelf(x.id)} className={cn("h-9 rounded-full px-3.5 text-small font-bold", shelf === x.id ? "bg-white text-[#0a0f3d]" : "text-white/85 hover:bg-white/15")}>
+                    {x.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <div className="mx-auto flex flex-wrap items-center justify-center gap-2 rounded-full bg-white/10 p-1.5 backdrop-blur-md">
               {films.length > 1 ? <Ctl label="Previous film" onClick={prev} icon={ChevronLeft} /> : null}
               <Ctl label={playing ? "Pause" : "Play"} onClick={toggle} icon={playing ? Pause : Play} big />
               {films.length > 1 ? <Ctl label="Next film" onClick={next} icon={ChevronRight} /> : null}
               <span className="mx-1 h-6 w-px bg-white/20" aria-hidden />
               <Seg on={!dome} onClick={() => setMode("cinema")} icon={Tv} label="Cinema" />
-              <Seg on={dome} onClick={() => setMode("dome")} icon={Orbit} label="Planetarium" />
+              <Seg
+                on={dome}
+                onClick={() => {
+                  setMode("dome");
+                  if (shelf === "oceans") setShelf("earth-4k");
+                }}
+                icon={Orbit}
+                label="Planetarium"
+              />
               <Seg on={fx} onClick={() => setFx((x) => !x)} icon={Sparkles} label="4D effects" />
               <span className="mx-1 h-6 w-px bg-white/20" aria-hidden />
+              {film.uhd ? (
+                <button type="button" aria-pressed={uhd} onClick={() => { resumeAt.current = video.current?.currentTime ?? 0; setUhd((x) => !x); }} title="4K needs a fast connection" className={cn("h-10 rounded-full px-3 text-small font-black tracking-wide", uhd ? "bg-white text-[#0a0f3d]" : "text-white/85 hover:bg-white/15")}>
+                  4K
+                </button>
+              ) : film.hd ? (
+                <span className="px-2 text-caption font-black tracking-wide text-white/70">HD</span>
+              ) : null}
               <Ctl label={sound ? "Mute" : "Sound on"} onClick={() => setSound((x) => !x)} icon={sound ? Volume2 : VolumeX} />
               <Ctl
                 label={full ? "Exit full screen" : "Full screen"}

@@ -6,6 +6,11 @@
 type Item = { href: string; data: { nasa_id: string; title: string; description?: string; date_created?: string; center?: string }[] };
 
 const TOPICS: Record<string, string> = {
+  // WisMovie (theatre and planetarium): the best real footage
+  "earth-4k": "earth from space 4k",
+  "deep-space": "james webb space telescope",
+  "sun": "solar dynamics observatory sun",
+  "oceans": "ocean earth science",
   space: "solar system",
   earth: "earth from space",
   ocean: "ocean",
@@ -32,7 +37,10 @@ export async function GET(req: Request) {
             if (!c.ok) return null;
             const files = (await c.json()) as string[];
             const pick = files.find((f) => /~mobile\.mp4$/i.test(f)) ?? files.find((f) => /~medium\.mp4$/i.test(f)) ?? files.find((f) => /~small\.mp4$/i.test(f)) ?? files.find((f) => /\.mp4$/i.test(f));
-            const poster = files.find((f) => /~(thumb|small|medium)\.jpg$/i.test(f));
+            const poster = files.find((f) => /~(large|medium)\.jpg$/i.test(f)) ?? files.find((f) => /~(thumb|small)\.jpg$/i.test(f));
+            const hd = files.find((f) => /~large\.mp4$/i.test(f)) ?? files.find((f) => /~medium\.mp4$/i.test(f));
+            const orig = files.find((f) => /~orig\.mp4$/i.test(f));
+            const k4 = /4k|uhd|2160/i.test(`${d.nasa_id} ${d.title}`);
             if (!pick) return null;
             return {
               id: d.nasa_id,
@@ -41,6 +49,9 @@ export async function GET(req: Request) {
               date: d.date_created?.slice(0, 10) ?? "",
               center: d.center ?? "NASA",
               src: pick.replace(/^http:/, "https:"),
+              // For WisMovie: full HD for the big screen, and the 4K original when NASA published the film in 4K.
+              hd: hd?.replace(/^http:/, "https:") ?? null,
+              uhd: k4 && orig ? orig.replace(/^http:/, "https:") : null,
               poster: poster?.replace(/^http:/, "https:") ?? null,
               page: `https://images.nasa.gov/details/${encodeURIComponent(d.nasa_id)}`,
             };

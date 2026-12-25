@@ -43,8 +43,8 @@ export function ReelsHub() {
   const c = useCloud();
   const [videos, setVideos] = useState<NasaVideo[]>([]);
   const [people, setPeople] = useState<CloudReel[]>([]);
-  const [theatre, setTheatre] = useState<{ films: Film[]; start: number } | null>(null);
-  const films = useMemo<Film[]>(() => videos.map((v) => ({ id: v.id, title: v.title, src: v.src, poster: v.poster, credit: `NASA · ${v.center} · ${v.date}` })), [videos]);
+  const [theatre, setTheatre] = useState<{ films: Film[]; start: number; library?: boolean } | null>(null);
+  const films = useMemo<Film[]>(() => videos.map((v) => ({ id: v.id, title: v.title, src: v.src, hd: v.hd, uhd: v.uhd, poster: v.poster, credit: `NASA · ${v.center} · ${v.date}` })), [videos]);
   useEffect(() => {
     const r = new URLSearchParams(window.location.search).get("r") ?? "";
     if (r) {
@@ -99,7 +99,7 @@ export function ReelsHub() {
     <div className="grid grid-cols-1 gap-3">
       <div className="flex items-center gap-2">
         <h1 className="mr-auto font-display text-h2 font-[700]">WisWatch</h1>
-        <button type="button" disabled={!films.length} onClick={() => setTheatre({ films, start: 0 })} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-small font-bold text-white disabled:opacity-50" title={films.length ? "Watch in the WisMovie theatre" : "Films load when you're online"}>
+        <button type="button" onClick={() => setTheatre({ films, start: 0, library: true })} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-small font-bold text-white disabled:opacity-50" title={films.length ? "Watch in the WisMovie theatre" : "Films load when you're online"}>
           <Clapperboard className="size-4" aria-hidden /> WisMovie
         </button>
         <button type="button" aria-pressed={view === "saved"} onClick={() => setView((x) => (x === "saved" ? "feed" : "saved"))} className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-small font-bold", view === "saved" ? "bg-brand text-white" : "glass")}>
@@ -129,7 +129,7 @@ export function ReelsHub() {
       ) : (
         <Empty text={view === "saved" ? "Reels you save appear here." : "Nothing here yet."} />
       )}
-      <AnimatePresence>{theatre ? <Theatre films={theatre.films} start={theatre.start} onClose={() => setTheatre(null)} /> : null}</AnimatePresence>
+      <AnimatePresence>{theatre ? <Theatre films={theatre.films} start={theatre.start} library={theatre.library} onClose={() => setTheatre(null)} /> : null}</AnimatePresence>
       <p className="text-caption text-fg-3">Real footage from NASA&apos;s Image and Video Library, credited on each video. Community videos appear only after review.</p>
     </div>
   );
@@ -206,7 +206,8 @@ function Feed<T>({ items, keyOf, render }: { items: T[]; keyOf: (t: T) => string
       >
         {items.map((t, i) => (
           <section key={keyOf(t)} data-i={i} className="grid h-full snap-start snap-always place-items-center py-1">
-            {render(t, i === active, next)}
+            {/* Only the reels near the one on screen are built; the rest stay empty until you scroll near them. */}
+            {Math.abs(i - active) <= 2 ? render(t, i === active, next) : null}
           </section>
         ))}
       </div>
@@ -414,7 +415,7 @@ function ExplainerReel({ reel, active, onDone }: { reel: Reel; active: boolean; 
 
 // ---------------------------------------------------------------- real videos (NASA)
 
-type NasaVideo = { id: string; title: string; description: string; date: string; center: string; src: string; poster: string | null; page: string };
+type NasaVideo = { id: string; title: string; description: string; date: string; center: string; src: string; hd?: string | null; uhd?: string | null; poster: string | null; page: string };
 
 function NasaReel({ v, active, onDone, onTheatre }: { v: NasaVideo; active: boolean; onDone: () => void; onTheatre: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);

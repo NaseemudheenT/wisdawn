@@ -1,11 +1,12 @@
 "use client";
 
+import { AccountGate } from "./account-gate";
+
 import { audienceOf } from "@/lib/audience";
 
 import { useRouter } from "next/navigation";
 import { QrScanner, handleFromPass } from "@/components/ui/qr-scanner";
 
-import Link from "next/link";
 import { Check, ScanLine, Search, UserPlus, UserRoundX, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PersonAvatar, type AvatarLook } from "@/components/art/avatar";
@@ -109,17 +110,7 @@ export function FriendsPanel() {
     return () => window.clearTimeout(t);
   }, [q, signedIn]);
 
-  if (!cloud.configured) return <p className="text-fg-2">The Wisdawn cloud is not connected on this site yet.</p>;
-  if (!signedIn)
-    return (
-      <div className="rounded-2xl bg-subtle p-4">
-        <p className="font-bold">Sign in to find friends</p>
-        <p className="mt-1 text-small text-fg-2">Friends need a free Wisdawn account, so people can find you by your Wisdawn ID on any device.</p>
-        <Link href="/settings#account" className="liquid-btn liquid-brand mt-3 inline-flex h-10 items-center rounded-full px-4 text-small font-bold text-white">
-          Sign in or create an account
-        </Link>
-      </div>
-    );
+  if (!cloud.configured || !signedIn) return <AccountGate compact what="Friends" />;
 
   const incoming = friends.filter((f) => f.status === "pending" && f.incoming);
   const outgoing = friends.filter((f) => f.status === "pending" && !f.incoming);
@@ -240,13 +231,7 @@ export function AddFromPass({ handle, name }: { handle: string; name: string }) 
   const cloud = useCloud();
   const [state, setState] = useState<"idle" | "busy" | "done" | "self">("idle");
   const [error, setError] = useState("");
-  if (!cloud.configured) return null;
-  if (!cloud.id)
-    return (
-      <Link href="/settings#account" className="liquid-btn liquid-clear inline-flex h-11 items-center gap-2 rounded-full px-5 font-bold">
-        <UserPlus className="size-4" aria-hidden /> Sign in to add {name}
-      </Link>
-    );
+  if (!cloud.configured || !cloud.id) return <AccountGate compact what={`Adding ${name}`} />;
   return (
     <div className="flex flex-col items-center gap-2">
       <button

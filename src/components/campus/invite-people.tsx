@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { Check, Loader2, Search, UserPlus, X } from "lucide-react";
 import { PersonAvatar, type AvatarLook } from "@/components/art/avatar";
+import { AccountGate } from "@/components/account/account-gate";
 import { addFriend, findPeople, formatWisNumber, myFriends, useCloud, type Friend, type Person } from "@/lib/cloud";
 import { cn } from "@/lib/cn";
 
@@ -60,15 +60,7 @@ export function InvitePeople({ picked, onPick }: { picked: Person[]; onPick: (p:
     };
   }, [q, c.id]);
 
-  if (!c.configured || !c.id)
-    return (
-      <div className="rounded-2xl bg-subtle/60 p-4 text-small font-semibold text-fg-2">
-        Sign in with Face ID to invite friends by their Wisdawn ID.{" "}
-        <Link href="/settings" className="font-bold text-ink underline">
-          Open Settings
-        </Link>
-      </div>
-    );
+  if (!c.configured || !c.id) return <AccountGate compact what="WisMeeting invites" />;
 
   const Row = ({ p, action }: { p: Person; action: React.ReactNode }) => (
     <li className="flex items-center gap-3 rounded-2xl bg-subtle/60 p-2.5">

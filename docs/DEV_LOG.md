@@ -461,3 +461,8 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - **WisTalk list**: last-message previews and times, newest first, unread counts kept across reloads and while away, unread badge on WisTalk in the menu. Previews stay on the device (never in the cloud copy).
 - **Page transitions**: pages dissolve and rise into focus (React ViewTransition), lighter in Smooth mode, a fade with Reduce motion.
 - **Teaching style** for subject lessons: guess first, one idea at a time with a think-about-it moment, the reveal, and real-life examples as cards to turn over.
+- **No sign-in prompts**: WisTalk, friends, WisMeeting invites and card scans share one account gate. Accounts made in setup stay signed in; a cloud account opens with one Face ID tap ("Continue as @id"); a device-only account moves to the cloud with one tap, keeping its ID. Setup buttons read "Use Face ID" / "Use Passkey"; the login page offers "I'm new to Wisdawn" instead of "Create my account".
+- **WisTalk profiles**: typing a Wisdawn ID or number in WisTalk's search shows the real profile with Message, Voice, Video and Meet (or Add friend / Accept); the chat header opens the profile and has a Meet button.
+- **WisMovie library**: Earth in 4K, Deep space, The Sun, Oceans shelves from NASA's library; HD (~large) by default, 4K original when NASA published the film in 4K; the planetarium shows space only.
+- **Arabian desert**: dromedary caravan with riders on a lead rope, swaying as it walks; date palms with ringed trunks, arching fronds and date clusters; an oasis pool.
+- **Speed**: measured on a 4x slowed CPU, rainy Home went from 3 s stalls to a steady 100–133 ms worst frame; WisWatch from 234 running animations to 33.

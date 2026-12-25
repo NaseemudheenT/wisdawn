@@ -72,7 +72,8 @@ export function WeatherCanvas() {
       const next = reduce.matches ? "none" : `${weather}${extra}`;
       if (next === mode) return;
       mode = next;
-      drops = weather === "rain" ? makeRain(Math.round((w * h) / 5200)) : weather === "storm" ? makeRain(Math.round((w * h) / 3000)) : [];
+      const light = root.classList.contains("smooth") ? 0.6 : 1;
+      drops = weather === "rain" ? makeRain(Math.round(((w * h) / 5200) * light)) : weather === "storm" ? makeRain(Math.round(((w * h) / 3000) * light)) : [];
       flakes = weather === "snow" ? makeSnow(Math.round((w * h) / 7500)) : [];
       leaves = extra ? makeLeaves(Math.round((w * h) / 40000), extra === "petals") : [];
       if (reduce.matches) drops = flakes = leaves = [];
@@ -111,20 +112,25 @@ export function WeatherCanvas() {
         const wind = (mode.startsWith("storm") ? 0.32 : 0.16) * windK * gust;
         ctx.strokeStyle = night ? "rgb(170 190 255)" : "rgb(196 212 238)";
         ctx.lineCap = "round";
-        for (const d of drops) {
-          const dw = wind * d.k;
-          d.y += d.v * dt;
-          d.x += d.v * dw * dt;
-          ctx.lineWidth = d.lw;
-          if (d.y > h) {
-            if (Math.random() < 0.25) splashes.push({ x: d.x, y: h - 4 - Math.random() * h * 0.06, t: 0 });
-            d.y = -d.len;
-            d.x = Math.random() * (w + 200) - 200;
-          }
-          ctx.globalAlpha = d.o;
+        // Drops are drawn in four depth layers, one stroke per layer (not one per drop): the same look for a
+        // fraction of the work, which keeps iPads and older laptops smooth in the rain.
+        for (let b = 0; b < 4; b += 1) {
+          ctx.globalAlpha = 0.1 + ((b + 0.5) / 4) * 0.5;
+          ctx.lineWidth = 0.6 + ((b + 0.5) / 4) * 1.3;
           ctx.beginPath();
-          ctx.moveTo(d.x, d.y);
-          ctx.lineTo(d.x - d.len * dw, d.y - d.len);
+          for (const d of drops) {
+            if (Math.min(3, Math.floor(d.z * 4)) !== b) continue;
+            const dw = wind * d.k;
+            d.y += d.v * dt;
+            d.x += d.v * dw * dt;
+            if (d.y > h) {
+              if (splashes.length < 40 && Math.random() < 0.25) splashes.push({ x: d.x, y: h - 4 - Math.random() * h * 0.06, t: 0 });
+              d.y = -d.len;
+              d.x = Math.random() * (w + 200) - 200;
+            }
+            ctx.moveTo(d.x, d.y);
+            ctx.lineTo(d.x - d.len * dw, d.y - d.len);
+          }
           ctx.stroke();
         }
         ctx.lineWidth = 1;
