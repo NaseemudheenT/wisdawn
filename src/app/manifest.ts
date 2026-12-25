@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Wisdawn",
     short_name: "Wisdawn",
-    description: "Courses you learn by doing: languages, money, business, technology, space, oceans and more, with live classes and certificates.",
+    description: "Courses in languages, money, business, technology, space, oceans and more, with live classes and certificates.",
     id: "/",
     start_url: "/home",
     scope: "/",

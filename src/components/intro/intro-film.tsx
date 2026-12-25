@@ -80,9 +80,9 @@ export function IntroFilm() {
     },
     {
       id: "learn",
-      title: "Learn by doing",
+      title: "Lessons that really teach",
       line: "Short lessons that teach, then practice, speaking, games and quests. Every step earns XP and keeps your streak alive.",
-      say: "Learn by doing. Short lessons that really teach, then practice, speaking, games and quests.",
+      say: "Short lessons that really teach, then practice, speaking, games and quests.",
       tone: ["#1fbf8f", "#0a2a3a"],
       art: <Tiles items={[["Lessons", BookOpen], ["Practice", Gamepad2], ["Speaking", Mic], ["Quests", Shield]]} />,
     },

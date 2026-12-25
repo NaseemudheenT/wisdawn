@@ -14,13 +14,13 @@ import { Sky } from "@/components/art/sky";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${brand.name} — ${brand.tagline}`,
+    default: brand.name,
     template: `%s · ${brand.name}`,
   },
   description: brand.description,
   applicationName: brand.name,
-  openGraph: { type: "website", siteName: brand.name, title: `${brand.name}: ${brand.tagline}`, description: brand.description, url: "/" },
-  twitter: { card: "summary_large_image", title: `${brand.name}: ${brand.tagline}`, description: brand.description },
+  openGraph: { type: "website", siteName: brand.name, title: brand.name, description: brand.description, url: "/" },
+  twitter: { card: "summary_large_image", title: brand.name, description: brand.description },
   appleWebApp: { capable: true, title: brand.name, statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
 };

@@ -616,7 +616,8 @@ export function OwnerConsole() {
 
 function OwnerLocked({ signedIn, checking, code }: { signedIn: boolean; checking: boolean; code: string | null }) {
   const [copied, setCopied] = useState(false);
-  const line = code ? `select public.make_owner('${code}', 'wisdawn.founder');` : "";
+  // Makes exactly this signed-in account the owner and @wisdawn.founder, and removes any other account from the owner list.
+  const line = code ? `delete from public.app_owner_accounts where user_id <> '${code}'; select public.make_owner('${code}', 'wisdawn.founder');` : "";
   return (
     <div className="mx-auto grid w-full max-w-xl justify-items-center gap-4 rounded-[32px] bg-[linear-gradient(160deg,#121a5c,#2234b8)] p-10 text-center text-white shadow-[0_30px_70px_-30px_rgb(0_0_0/0.7)]">
       {checking ? <FaceIdGlyph state="scanning" size={96} /> : <Lock className="size-10 text-white/85" aria-hidden />}

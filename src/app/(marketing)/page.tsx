@@ -4,11 +4,11 @@ import { ButtonLink } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { GlassLogo } from "@/components/brand/glass-logo";
 
-export const metadata: Metadata = { title: { absolute: `${brand.name}: learn by doing, in every course` } };
+export const metadata: Metadata = { title: { absolute: brand.name } };
 
 /**
  * Cinematic start: the mark forms in liquid glass, the name rises letter by letter,
- * then the tagline, then the single Start button, which leads to the login page.
+ * then the single Start button, which leads to the login page.
  */
 export default function StartPage() {
   const letters = brand.name.split("");
@@ -32,9 +32,6 @@ export default function StartPage() {
           </span>
         </h1>
 
-        <p className="mt-5 max-w-[30ch] animate-cine-up rounded-full text-[1.3rem] font-bold leading-relaxed text-[#1c2268] [text-shadow:0_1px_12px_rgb(255_255_255/0.9)] dark:text-white/85 dark:[text-shadow:0_2px_12px_rgb(0_0_0/0.5)]" style={{ animationDelay: "2.4s" }}>
-          {brand.tagline}
-        </p>
 
         <div className="mt-10 w-full max-w-xs animate-cine-up" style={{ animationDelay: "2.8s" }}>
           <ButtonLink
