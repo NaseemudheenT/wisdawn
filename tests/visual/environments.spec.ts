@@ -45,6 +45,7 @@ async function prime(page: Page, world: string, light: string) {
     ([w, l, s]) => {
       localStorage.setItem("wisdawn-world", w);
       localStorage.setItem("wisdawn-light", l);
+      localStorage.setItem("wisdawn-epoch", "launch-2026-12-25");
       localStorage.setItem("wisdawn-learner", s);
       localStorage.setItem("wisdawn-quality", "efficient");
     },

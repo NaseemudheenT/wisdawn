@@ -560,6 +560,7 @@ export function OwnerConsole() {
 
   return (
     <div className="grid gap-6">
+      <OwnerLiveBar />
       <div
         role="tablist"
         aria-label="Owner console"
@@ -637,6 +638,38 @@ function OwnerLocked({ signedIn, checking, code }: { signedIn: boolean; checking
           </button>
           <p className="mt-2 text-white/70">Then reopen this page. Your account becomes the owner and receives the permanent Wisdawn ID @wisdawn.founder, which nobody else can ever take.</p>
         </details>
+      ) : null}
+    </div>
+  );
+}
+
+/** A live strip at the top of the console: it updates by itself, and the owner can turn on notifications here. */
+function OwnerLiveBar() {
+  const [perm, setPerm] = useState<string>("default");
+  useEffect(() => {
+    const t = window.setTimeout(() => setPerm("Notification" in window ? Notification.permission : "unsupported"), 0);
+    return () => window.clearTimeout(t);
+  }, []);
+  return (
+    <div className="glass flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3">
+      <span className="relative flex size-2.5">
+        <span className="absolute inline-flex size-full animate-ping rounded-full bg-ok opacity-60" />
+        <span className="relative inline-flex size-2.5 rounded-full bg-ok-strong" />
+      </span>
+      <p className="text-small font-bold">Live</p>
+      <p className="text-small font-semibold text-fg-2">Numbers, people and reports update by themselves every 20 seconds. New accounts, reports and messages are announced on any page while Wisdawn is open.</p>
+      {perm === "default" ? (
+        <button
+          type="button"
+          onClick={() => void Notification.requestPermission().then(setPerm)}
+          className="ml-auto inline-flex h-9 items-center rounded-full bg-brand px-4 text-small font-bold text-white"
+        >
+          Notify me on this device
+        </button>
+      ) : perm === "granted" ? (
+        <span className="ml-auto text-small font-bold text-ok-strong">Notifications on</span>
+      ) : perm === "denied" ? (
+        <span className="ml-auto text-caption font-semibold text-fg-3">Notifications are blocked in this browser’s settings.</span>
       ) : null}
     </div>
   );

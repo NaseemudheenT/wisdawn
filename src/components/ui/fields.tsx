@@ -182,7 +182,7 @@ export function Switch({
       >
         <span
           className={cn(
-            "glass-knob absolute top-1 size-5 rounded-full bg-white shadow-hair transition-transform duration-200 ease-[var(--ease-pop)]",
+            "glass-knob absolute left-0 top-1 size-5 rounded-full bg-white shadow-hair transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]",
             on ? "translate-x-6" : "translate-x-1",
           )}
         />

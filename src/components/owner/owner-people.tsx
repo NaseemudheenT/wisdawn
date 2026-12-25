@@ -50,7 +50,7 @@ export function PeoplePanel() {
         .catch((e: Error) => live && setErr(e.message));
     void load();
     // Fresh every minute while the console is open.
-    const t = window.setInterval(load, 60_000);
+    const t = window.setInterval(load, 20_000);
     return () => {
       live = false;
       window.clearInterval(t);

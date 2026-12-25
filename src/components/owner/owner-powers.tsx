@@ -34,7 +34,7 @@ export function OverviewPanel() {
         .then(([s, g]) => live && (setStats(s), setDays(g), setErr("")))
         .catch((e: Error) => live && setErr(setupMsg(e.message)));
     void load();
-    const t = window.setInterval(load, 60_000);
+    const t = window.setInterval(load, 20_000);
     return () => {
       live = false;
       window.clearInterval(t);
@@ -119,7 +119,7 @@ export function ReportsPanel() {
       .catch((e: Error) => setErr(setupMsg(e.message)));
   useEffect(() => {
     const t = window.setTimeout(() => void load(), 0);
-    const i = window.setInterval(() => void load(), 60_000);
+    const i = window.setInterval(() => void load(), 20_000);
     return () => {
       window.clearTimeout(t);
       window.clearInterval(i);

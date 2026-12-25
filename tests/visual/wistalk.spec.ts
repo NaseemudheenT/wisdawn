@@ -26,6 +26,7 @@ const learner = {
 
 async function prime(page: Page) {
   await page.addInitScript((s) => {
+    localStorage.setItem("wisdawn-epoch", "launch-2026-12-25");
     localStorage.setItem("wisdawn-learner", s);
     localStorage.setItem("wisdawn-intro-seen", "1");
     localStorage.setItem("wisdawn-quality", "efficient");

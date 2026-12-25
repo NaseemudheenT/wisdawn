@@ -1662,7 +1662,10 @@ html.dark .glass-icon { background:
    turns into a clear glass lens that grows a little, with bright rims, so the colour shows through it. */
 .glass-switch { box-shadow: inset 0 1px 2.5px rgb(0 0 0 / 0.2), inset 0 0 0 0.5px rgb(0 0 0 / 0.08); }
 .glass-knob { transition-property: transform, translate, background-color, box-shadow, scale; transition-duration: 300ms, 300ms, 160ms, 160ms, 200ms; }
-.glass-switch:active .glass-knob { background-color: rgb(255 255 255 / 0.14); scale: 1.22 1.12;
+/* The knob stays inside its track: it slides without overshooting and, when pressed, stretches inwards only. */
+.glass-switch .glass-knob { transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1); transform-origin: left center; }
+.glass-switch[aria-checked="true"] .glass-knob { transform-origin: right center; }
+.glass-switch:active .glass-knob { background-color: rgb(255 255 255 / 0.14); scale: 1.12 1.04;
   box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.92), inset 0 2px 2px rgb(255 255 255 / 0.7), inset 0 -2px 4px rgb(0 0 0 / 0.14), 0 5px 12px rgb(0 0 0 / 0.2);
   -webkit-backdrop-filter: saturate(1.8) brightness(1.08); backdrop-filter: saturate(1.8) brightness(1.08); }
 @media (prefers-reduced-motion: reduce) { .glass-knob { transition-duration: 0s; } .glass-switch:active .glass-knob { scale: none; } }
