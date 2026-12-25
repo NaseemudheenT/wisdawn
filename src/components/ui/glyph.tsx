@@ -305,8 +305,8 @@ export function hueOf(name: string) {
   return GLASS_HUES[h % GLASS_HUES.length];
 }
 
-/** The light glass colours: mostly blues like the reference icons, with teal, green, violet and amber. No pink. */
-export const GLASS_HUES = [212, 204, 196, 218, 186, 172, 150, 228, 244, 258, 40, 28];
+/** The glass colours: one calm family of Wisdawn blues and indigos (no rainbow, no pink). */
+export const GLASS_HUES = [214, 222, 206, 230, 218, 226, 210, 234];
 
 /** A Liquid Glass icon: light glass body, a frosted slab behind a crisp white symbol, bright rims. */
 export function GlassIcon({ icon: Icon, hue, size = 32, name }: { icon: React.ComponentType<{ className?: string; strokeWidth?: number; style?: React.CSSProperties }>; hue?: number; size?: number; name?: string }) {

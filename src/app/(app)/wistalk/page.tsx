@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "WisTalk" };
 export default function WisTalkPage() {
   return (
     <>
-      <PageHeader title="WisTalk" description="Chat, voice and video calls with your friends. Every message is locked end to end." />
+      <PageHeader title="WisTalk" description="Chat, voice messages, voice and video calls. Connect with anyone by their Wisdawn ID. Every message is locked end to end." />
       <ClientOnly>
         <PeopleView />
       </ClientOnly>

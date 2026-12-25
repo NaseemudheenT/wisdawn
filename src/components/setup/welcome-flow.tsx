@@ -2,8 +2,8 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, BadgeCheck, Building2, Check, KeyRound, Loader2, Lock, MapPin, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, KeyRound, Loader2, Lock, ShieldCheck, Sparkles } from "lucide-react";
 import { ageFrom, ageGroupFor } from "@/lib/audience";
 import { COMBOS, courses, FREE_COURSE_LIMIT, KIND_INFO, ROYAL_COURSE_LIMIT } from "@/lib/courses";
 import { APP_LANGUAGES } from "@/lib/languages";
@@ -27,7 +27,7 @@ import { create, deviceKeyReady, prepare, type Created, type KeyKind } from "@/l
 import { dayKey, saveProfile, type AboutMe, type Institution, type Look, type StartLevel } from "@/lib/learner-store";
 import { autoLook, countries, genders, goals, languages, levelsFor, MONTHS, validDate, type Gender } from "./setup-form";
 import { courseFor, DREAMS, HOBBIES } from "./about-pickers";
-import type { Institution as Found } from "@/app/api/institution/route";
+import { PlaceSearch } from "./place-search";
 import { CourseIcon, Glyph } from "@/components/ui/glyph";
 
 /**
@@ -108,6 +108,12 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
   const [place, setPlace] = useState<Institution | null>(null);
   const [studyYear, setStudyYear] = useState("");
   const [subject, setSubject] = useState("");
+  const [role, setRole] = useState<"student" | "teacher">("student");
+  const [section, setSection] = useState("");
+  const [academicYear, setAcademicYear] = useState("");
+  const [termSystem, setTermSystem] = useState<"semesters" | "trimesters" | "quarters" | "years" | "none">("semesters");
+  const [term, setTerm] = useState("");
+  const [gradYear, setGradYear] = useState("");
   const [hobbies, setHobbies] = useState<string[]>([]);
   const [dream, setDream] = useState("");
   const [dreamNote, setDreamNote] = useState("");
@@ -195,7 +201,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     birthday: Boolean(birthDate) && !ageError,
     you: Boolean(country) && Boolean(gender),
     study: Boolean(status),
-    place: Boolean(place) && studyYear.trim().length > 0 && subject.trim().length > 0,
+    place: Boolean(place) && (role === "teacher" ? subject.trim().length > 0 : studyYear.trim().length > 0),
     hobbies: hobbies.length > 0,
     dream: Boolean(dream) && dreamNote.trim().length >= 3,
     course: picks.length > 0,
@@ -274,6 +280,13 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
       institution: place ?? undefined,
       year: studyYear.trim() || undefined,
       subject: subject.trim() || undefined,
+      role,
+      section: status === "school" ? section.trim() || undefined : undefined,
+      department: status !== "school" ? section.trim() || undefined : undefined,
+      academicYear: academicYear.trim() || undefined,
+      termSystem: status !== "school" ? termSystem : undefined,
+      term: status !== "school" && termSystem !== "none" ? term.trim() || undefined : undefined,
+      graduationYear: role === "student" ? gradYear.trim() || undefined : undefined,
       hobbies,
       dream: dream || undefined,
       dreamWords: dreamNote.trim() || undefined,
@@ -450,15 +463,56 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     place: (
       <div className="grid gap-4">
         <PlaceSearch kind={status === "school" ? "school" : "university"} country={country} lang={appLang} value={place} onChange={setPlace} />
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="I am a">
+          {(["student", "teacher"] as const).map((r) => (
+            <button key={r} type="button" role="radio" aria-checked={role === r} onClick={() => setRole(r)} className={chip(role === r)}>
+              {r === "student" ? "Student" : "Teacher or staff"}
+            </button>
+          ))}
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="grid gap-2">
-            <span className="text-small font-bold">{status === "school" ? "Class or grade" : "Year"}</span>
-            <input className={field} value={studyYear} onChange={(e) => setStudyYear(e.target.value.slice(0, 30))} placeholder={status === "school" ? "e.g. Class 12, Year 10" : "e.g. 2nd year"} />
+            <span className="text-small font-bold">{status === "school" ? (role === "teacher" ? "Classes you teach" : "Class or grade") : role === "teacher" ? "Years you teach" : "Year of study"}</span>
+            <input className={field} value={studyYear} onChange={(e) => setStudyYear(e.target.value.slice(0, 30))} placeholder={status === "school" ? "e.g. Class 12, Year 10, Grade 7" : "e.g. 2nd year"} />
           </label>
           <label className="grid gap-2">
-            <span className="text-small font-bold">{status === "school" ? "Stream or board" : "Course or major"}</span>
-            <input className={field} value={subject} onChange={(e) => setSubject(e.target.value.slice(0, 60))} placeholder={status === "school" ? "e.g. Science (PCM)" : "e.g. Computer Science"} />
+            <span className="text-small font-bold">{role === "teacher" ? "Subjects you teach" : status === "school" ? "Stream, board or curriculum" : "Course or programme"}</span>
+            <input className={field} value={subject} onChange={(e) => setSubject(e.target.value.slice(0, 60))} placeholder={role === "teacher" ? "e.g. Physics, English" : status === "school" ? "e.g. Science, IB, GCSE, CBSE" : "e.g. B.Tech Computer Science"} />
           </label>
+          <label className="grid gap-2">
+            <span className="text-small font-bold">{status === "school" ? "Section or division (optional)" : "Department or faculty (optional)"}</span>
+            <input className={field} value={section} onChange={(e) => setSection(e.target.value.slice(0, 60))} placeholder={status === "school" ? "e.g. B" : "e.g. Engineering"} />
+          </label>
+          <label className="grid gap-2">
+            <span className="text-small font-bold">Academic year (optional)</span>
+            <input className={field} value={academicYear} onChange={(e) => setAcademicYear(e.target.value.slice(0, 20))} placeholder="e.g. 2026–27" />
+          </label>
+          {status !== "school" ? (
+            <>
+              <label className="grid gap-2">
+                <span className="text-small font-bold">How your year is divided</span>
+                <select className={field} value={termSystem} onChange={(e) => setTermSystem(e.target.value as typeof termSystem)}>
+                  <option value="semesters">Semesters</option>
+                  <option value="trimesters">Trimesters or terms</option>
+                  <option value="quarters">Quarters</option>
+                  <option value="years">Whole years</option>
+                  <option value="none">Not divided / not sure</option>
+                </select>
+              </label>
+              {termSystem !== "none" && termSystem !== "years" ? (
+                <label className="grid gap-2">
+                  <span className="text-small font-bold">Current {termSystem === "semesters" ? "semester" : termSystem === "quarters" ? "quarter" : "term"} (optional)</span>
+                  <input className={field} value={term} onChange={(e) => setTerm(e.target.value.slice(0, 20))} placeholder="e.g. 3" />
+                </label>
+              ) : null}
+            </>
+          ) : null}
+          {role === "student" ? (
+            <label className="grid gap-2">
+              <span className="text-small font-bold">Graduation year (optional)</span>
+              <input className={field} inputMode="numeric" value={gradYear} onChange={(e) => setGradYear(e.target.value.replace(/[^\d]/g, "").slice(0, 4))} placeholder="e.g. 2030" />
+            </label>
+          ) : null}
         </div>
         <p className="flex items-center gap-2 text-caption font-semibold text-fg-3"><Lock className="size-3.5" aria-hidden /> Only you see where you study. It helps Wis match your syllabus and level.</p>
       </div>
@@ -726,87 +780,6 @@ function AddOwn({ placeholder, onAdd }: { placeholder: string; onAdd: (t: string
       aria-label="Add your own"
       className={field}
     />
-  );
-}
-
-/** Finds the learner's school, college or university online (Wikidata, OpenStreetMap, the Universities list). */
-export function PlaceSearch({ kind, country, lang, value, onChange }: { kind: "school" | "university"; country: string; lang: string; value: Institution | null; onChange: (p: Institution | null) => void }) {
-  const [q, setQ] = useState(value?.name ?? "");
-  const [results, setResults] = useState<Found[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const seq = useRef(0);
-  useEffect(() => {
-    if (value && value.name === q) return;
-    const term = q.trim();
-    if (term.length < 3) return;
-    const n = ++seq.current;
-    const t = window.setTimeout(async () => {
-      setBusy(true);
-      setFailed(false);
-      try {
-        const r = await fetch(`/api/institution?q=${encodeURIComponent(term)}&kind=${kind}&country=${encodeURIComponent(country)}&lang=${encodeURIComponent(lang)}`);
-        const data = (await r.json()) as { results?: Found[] };
-        if (n === seq.current) setResults(data.results ?? []);
-      } catch {
-        if (n === seq.current) {
-          setResults([]);
-          setFailed(true);
-        }
-      } finally {
-        if (n === seq.current) setBusy(false);
-      }
-    }, 450);
-    return () => window.clearTimeout(t);
-  }, [q, kind, country, lang, value]);
-
-  if (value) {
-    return (
-      <div className="flex items-start gap-3 rounded-2xl border-2 border-good/60 bg-good/10 p-4">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-good text-white">{value.verified ? <BadgeCheck className="size-6" aria-hidden /> : <Building2 className="size-6" aria-hidden />}</span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-bold">{value.name}</span>
-          <span className="block text-small font-semibold text-fg-2">{[value.city, value.region, value.country].filter(Boolean).join(", ") || "Location not listed"}{value.founded ? ` · founded ${value.founded}` : ""}</span>
-          <span className="mt-1 block text-caption font-bold text-good">{value.verified ? `Verified on ${value.source}` : "Added as you typed it"}</span>
-          {value.website ? <span className="block truncate text-caption text-fg-3">{value.website.replace(/^https?:\/\//, "")}</span> : null}
-        </span>
-        <button type="button" onClick={() => onChange(null)} className="rounded-full px-3 py-1.5 text-small font-bold text-fg-2 hover:bg-subtle">Change</button>
-      </div>
-    );
-  }
-  return (
-    <div className="grid gap-3">
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-5 top-1/2 size-5 -translate-y-1/2 text-fg-3" aria-hidden />
-        <input autoFocus className={cn(field, "pl-13")} value={q} onChange={(e) => setQ(e.target.value.slice(0, 120))} placeholder={kind === "school" ? "Type your school's name" : "Type your university or college's name"} aria-label={kind === "school" ? "School name" : "University or college name"} />
-        {busy ? <Loader2 className="absolute right-5 top-1/2 size-5 -translate-y-1/2 animate-spin text-ink" aria-hidden /> : null}
-      </div>
-      {q.trim().length >= 3 && results ? (
-        <ul className="grid max-h-[320px] gap-1.5 overflow-y-auto" aria-label="Places found">
-          {results.map((r) => (
-            <li key={r.id}>
-              <button
-                type="button"
-                onClick={() => onChange({ name: r.name, kind: r.kind, city: r.city, region: r.region, country: r.country, website: r.website, founded: r.founded, source: r.source, sourceUrl: r.sourceUrl, verified: true })}
-                className="flex w-full items-start gap-3 rounded-2xl bg-elevated/80 p-3 text-left ring-1 ring-line hover:ring-2 hover:ring-ink/50"
-              >
-                <MapPin className="mt-0.5 size-5 shrink-0 text-ink" aria-hidden />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-bold">{r.name}</span>
-                  <span className="block truncate text-caption font-semibold text-fg-2">{[r.city, r.region, r.country].filter(Boolean).join(", ") || r.description}</span>
-                </span>
-                <span className="shrink-0 rounded-full bg-subtle px-2 py-0.5 text-[10.5px] font-bold capitalize text-fg-2">{r.kind}</span>
-              </button>
-            </li>
-          ))}
-          <li>
-            <button type="button" onClick={() => onChange({ name: q.trim(), verified: false, country })} className="flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-line p-3 text-left text-small font-bold text-fg-2 hover:border-ink">
-              <Check className="size-5" aria-hidden /> {results.length ? "Not in the list? " : failed ? "Couldn't search right now. " : "Not found online. "}Use “{q.trim()}” as I typed it
-            </button>
-          </li>
-        </ul>
-      ) : null}
-    </div>
   );
 }
 

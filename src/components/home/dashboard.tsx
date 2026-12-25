@@ -160,7 +160,7 @@ export function HomeDashboard() {
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="flex min-w-0 flex-col gap-8">
-        <FestivalCard name={p.name} birthDate={p.birthDate} />
+        <FestivalCard name={p.name} birthDate={p.birthDate} country={p.country} />
         {/* Hero */}
         <section aria-labelledby="hello" className="glass relative overflow-hidden rounded-xl">
           <div className="pointer-events-none absolute inset-0" aria-hidden>

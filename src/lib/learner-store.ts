@@ -56,6 +56,17 @@ export interface AboutMe {
   year?: string;
   /** Main subject, stream or degree, e.g. "Science (PCM)", "Computer Science". */
   subject?: string;
+  /** Student or teacher at the institution. */
+  role?: "student" | "teacher";
+  /** School: section or division, e.g. "B". College/university: department or faculty. */
+  section?: string;
+  department?: string;
+  /** e.g. "2026–27". Not every system has one, so it's optional. */
+  academicYear?: string;
+  /** How the year is divided where they study (not every institution uses semesters). */
+  termSystem?: "semesters" | "trimesters" | "quarters" | "years" | "none";
+  term?: string;
+  graduationYear?: string;
   hobbies?: string[];
   /** Their dream, in a word ("Doctor") and in their own words. */
   dream?: string;

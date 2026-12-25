@@ -486,3 +486,11 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - **Card page**: /card without a shared link shows your own Wisdawn account card instead of "No account here".
 - **Interface language**: 11 more interface words (Campus, search, Settings and its sections, Close) in all 31 app languages; Settings explains that the app language is separate from the languages you learn.
 - Tested locally (fresh database, RUN_ME three times): an account asking for @naseem.livelypine gets a different ID and can't run make_owner; make_owner gives the owner the list entry and the ID; pause blocks friend requests; restore lifts it; non-owners get "owner only".
+
+## 2026-12-25 — Launch directive round
+- Speed: background helpers (weather engine, reminders, update notice, banners, offline cache) load after the page is ready; top menu panel no longer folds on scroll and the island no longer rotates by itself (fixes the panel opening/closing on its own).
+- Institutions: worldwide universities list (Hipo, 10k+), Wikidata schools and colleges with spelling tolerance and acronyms; "My school isn't listed" form (name, type, country, state, city, optional website shown as added by the learner, never as official); role (student / teacher or staff), year, course, section/department, academic year, term system and graduation year.
+- WisTalk: Wisdawn Connect card (copy/share ID, accept/decline requests), encrypted voice messages, typing and online status over private Realtime channels (migration 20261225040000_talk_live.sql).
+- Avatar: new Wisdawn Persona 3D-style portrait for every bust avatar; top-right avatar opens a centred account panel on tap and the avatar studio (/avatar) on triple tap.
+- Festivals: region-aware calendar (Christmas, New Year, Eid, Ramadan, Diwali, Holi, Lunar New Year, Onam, national days and more) with native-language greetings and original animated illustrations.
+- Calmer icon colours: one blue/indigo family instead of rainbow hues.

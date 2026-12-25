@@ -1630,8 +1630,8 @@ html[data-phase="night"] .desert-drift { opacity: 0.3; }
 .glass-icon { position: relative; display: grid; place-items: center; flex-shrink: 0; isolation: isolate; color: #fff; overflow: hidden;
   border-radius: 27%;
   background:
-    radial-gradient(75% 65% at 50% 48%, hsl(var(--h) 100% 90% / 0.5), transparent 72%),
-    linear-gradient(172deg, hsl(var(--h) 100% 78%) 0%, hsl(var(--h) 94% 62%) 46%, hsl(calc(var(--h) + 6) 96% 49%) 100%);
+    radial-gradient(75% 65% at 50% 48%, hsl(var(--h) 90% 90% / 0.5), transparent 72%),
+    linear-gradient(172deg, hsl(var(--h) 82% 76%) 0%, hsl(var(--h) 72% 58%) 46%, hsl(calc(var(--h) + 6) 70% 44%) 100%);
   box-shadow:
     inset 0 1.5px 0.5px rgb(255 255 255 / 0.95),
     inset 0 -1px 0.5px rgb(255 255 255 / 0.5),
@@ -1787,3 +1787,22 @@ html.smooth[data-clouds="many"] .cloud-puff { filter: none !important; }
 @keyframes sw-dust-move { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -300px, 0); } }
 html.smooth .desk-snow-far { animation: none; }
 @media (prefers-reduced-motion: reduce) { .desk-snow, .sw-dust { animation: none; } }
+
+/* Festival illustrations: gentle twinkle, sway, bloom and fall; still when motion is reduced or Smooth mode is on. */
+@keyframes fest-twinkle { 0%, 100% { opacity: 1 } 50% { opacity: 0.35 } }
+@keyframes fest-sway { 0%, 100% { transform: rotate(-3deg) } 50% { transform: rotate(3deg) } }
+@keyframes fest-bloom { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.06) } }
+@keyframes fest-flame { 0%, 100% { transform: scaleY(1) } 50% { transform: scaleY(1.15) } }
+@keyframes fest-burst { 0% { opacity: 0; transform: scale(0.3) } 30% { opacity: 1 } 70% { opacity: 1; transform: scale(1) } 100% { opacity: 0; transform: scale(1.08) } }
+@keyframes fest-fall { 0% { transform: translateY(-6px) } 100% { transform: translateY(6px) } }
+.fest-twinkle { animation: fest-twinkle 2.6s ease-in-out infinite; }
+.fest-twinkle > * { animation: fest-twinkle 2.6s ease-in-out infinite; }
+.fest-sway { transform-box: fill-box; transform-origin: 50% 0; animation: fest-sway 4s ease-in-out infinite; }
+.fest-bloom { transform-box: fill-box; transform-origin: center; animation: fest-bloom 3.2s ease-in-out infinite; }
+.fest-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: fest-flame 0.9s ease-in-out infinite; }
+.fest-burst { transform-box: fill-box; transform-origin: center; animation: fest-burst 2.4s ease-out infinite; }
+.fest-fall { animation: fest-fall 3s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .fest-twinkle, .fest-twinkle > *, .fest-sway, .fest-bloom, .fest-flame, .fest-burst, .fest-fall { animation: none; }
+}
+html.smooth .fest-twinkle, html.smooth .fest-twinkle > *, html.smooth .fest-sway, html.smooth .fest-bloom, html.smooth .fest-flame, html.smooth .fest-burst, html.smooth .fest-fall { animation: none; }
