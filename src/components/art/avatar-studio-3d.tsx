@@ -226,7 +226,7 @@ function Stage({ name, look, animate = true, transparent = false, variant = "ful
   );
 }
 
-/** Full-body Wismemoji character renderer. The same saved AvatarLook drives the 3D model in real time. */
+/** Full-body Wisdawn Avatar Studio character renderer. The same saved AvatarLook drives the 3D model in real time. */
 export function AvatarStudio3D({ name, look, className, height = 430, variant = "full", animate = true, transparent = false }: Props) {
   const portrait = variant === "portrait";
   return (
