@@ -97,6 +97,15 @@ export function CampusWatcher() {
         if (m.sender === uid || m.locked) return;
         if (window.location.pathname.startsWith("/campus") && document.visibilityState === "visible" && m.kind === "text") return;
         const go = (h: string) => router.push(h);
+        if (m.kind === "meeting" && m.call) {
+          if (!focusAllows("calls")) return;
+          const name = m.text || "WisMeeting";
+          const href = `/live?room=${m.call.room}&name=${encodeURIComponent(name)}`;
+          setActivity({ id: "call-in", icon: "📹", title: "WisMeeting invite", detail: `${name} · Tap to join`, href, priority: 3 });
+          window.setTimeout(() => clearActivity("call-in"), 60000);
+          if (!notify("WisMeeting invite", `${name}. Tap to join.`, href, `meet-${m.id}`, go)) toast({ title: "WisMeeting invite", body: `A friend invited you to "${name}".`, tone: "info", action: { label: "Join", run: () => go(href) } });
+          return;
+        }
         if (m.kind === "call" && m.call) {
           if (!focusAllows("calls")) return;
           const href = `/live?room=${m.call.room}&name=${encodeURIComponent(m.call.video ? "Video call" : "Voice call")}`;

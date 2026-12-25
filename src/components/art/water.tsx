@@ -140,7 +140,7 @@ export function WaterCanvas() {
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
       if (document.hidden || still) return;
-      if (now - last < 33) return;
+      if (now - last < (root.classList.contains("smooth") ? 50 : 33)) return;
       last = now;
       draw(now);
     };

@@ -18,6 +18,7 @@ export type WisAction =
   | { kind: "stop-focus" }
   | { kind: "help" }
   | { kind: "bye" }
+  | { kind: "thanks" }
   | { kind: "setting"; key: "sound" | "text" | "motion" | "wake" | "life"; on: boolean; label: string }
   | { kind: "weather"; to: "auto" | "clear" | "cloudy" | "rain" | "snow" | "storm" | "fog" }
   | { kind: "forecast" }
@@ -88,9 +89,11 @@ export function cleanCommand(raw: string) {
 
 export function understand(raw: string): WisAction {
   const t = cleanCommand(raw);
-  if (!t) return { kind: "help" };
-  if (/^(bye|goodbye|close|dismiss|stop listening|thank you|thanks)$/.test(t)) return { kind: "bye" };
-  if (/\b(what can you do|help|how do (i|you) use)\b/.test(t)) return { kind: "help" };
+  // Just "Hey Wis" is a hello, not a request for the help list.
+  if (!t) return { kind: "hello" };
+  if (/^(thank you|thanks|thank you so much|thanks a lot|thx)$/.test(t)) return { kind: "thanks" };
+  if (/^(bye|goodbye|close|dismiss|stop listening)$/.test(t)) return { kind: "bye" };
+  if (/\b(what (can|do) you do|help me use|how do (i|you) use|show me what you can do)\b|^help$/.test(raw.toLowerCase().replace(/[?!.]+$/, "").trim()) || /^help$/.test(t)) return { kind: "help" };
 
   // Time and date
   const inCity = /\btime\b.*\bin ([a-z ]+)$/.exec(t);

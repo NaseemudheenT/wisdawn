@@ -90,13 +90,19 @@ export function WeatherCanvas() {
       return { x, points };
     };
 
+    let windK = 1;
+    let windAt = -1e9;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       if (!drops.length && !flakes.length && !leaves.length) return;
       ctx.clearRect(0, 0, w, h);
-      const windK = Number(getComputedStyle(root).getPropertyValue("--wind")) || 1;
+      // Reading styles every frame forces the browser to recalculate them; the wind changes slowly, so read it twice a second.
+      if (now - windAt > 500) {
+        windAt = now;
+        windK = Number(getComputedStyle(root).getPropertyValue("--wind")) || 1;
+      }
       const night = root.classList.contains("dark");
 
       if (drops.length) {

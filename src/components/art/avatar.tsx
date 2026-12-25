@@ -929,16 +929,26 @@ export function PersonAvatar({
             <circle cx="50" cy="50" r="50" />
           </clipPath>
           {/* Light falls from the upper left: skin, hair, irises and lips are shaded for a real look. */}
-          <radialGradient id={`${id}f`} cx="0.42" cy="0.36" r="0.72">
-            <stop offset="0" stopColor={shade(skin, 0.07)} />
-            <stop offset="0.62" stopColor={skin} />
-            <stop offset="1" stopColor={shade(skin, -0.1)} />
+          {/* Soft 3D: rounded volume with a warm core, a gentle falloff to the edges and soft highlights. */}
+          <radialGradient id={`${id}f`} cx="0.4" cy="0.32" r="0.78">
+            <stop offset="0" stopColor={shade(skin, 0.13)} />
+            <stop offset="0.42" stopColor={shade(skin, 0.04)} />
+            <stop offset="0.78" stopColor={skin} />
+            <stop offset="1" stopColor={shade(skin, -0.17)} />
           </radialGradient>
           <linearGradient id={`${id}h`} x1="0.2" y1="0" x2="0.8" y2="1">
-            <stop offset="0" stopColor={shade(hair, 0.14)} />
-            <stop offset="0.55" stopColor={hair} />
-            <stop offset="1" stopColor={hairDark} />
+            <stop offset="0" stopColor={shade(hair, 0.2)} />
+            <stop offset="0.3" stopColor={shade(hair, 0.06)} />
+            <stop offset="0.62" stopColor={hair} />
+            <stop offset="1" stopColor={shade(hair, -0.3)} />
           </linearGradient>
+          <radialGradient id={`${id}g`} cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" stopColor="#ffffff" stopOpacity="0.75" />
+            <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+          </radialGradient>
+          <filter id={`${id}s`} x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="1.3" />
+          </filter>
           <radialGradient id={`${id}i`} cx="0.42" cy="0.38" r="0.62">
             <stop offset="0" stopColor={shade(iris, 0.35)} />
             <stop offset="0.7" stopColor={iris} />
@@ -974,6 +984,7 @@ export function PersonAvatar({
               fill={skin}
             />
             <path d="M43 61 H57 V66 C53 68.5 47 68.5 43 66 Z" fill={skinDark} />
+            <ellipse cx="50" cy="66.5" rx="8" ry="2.6" fill={shade(skin, -0.32)} opacity="0.35" filter={`url(#${id}s)`} />
             {scarf ? (
               <path
                 d="M24 50 C22 28 35 15 50 15 C65 15 78 28 76 50 L80 84 C70 90 30 90 20 84 Z"
@@ -1005,6 +1016,11 @@ export function PersonAvatar({
               fill={skinDark}
               opacity="0.6"
             />
+            {/* Soft 3D light: forehead and cheek highlights, a shine on the nose and a soft shadow under the chin. */}
+            <ellipse cx="45" cy="38" rx="12" ry="7.5" fill={`url(#${id}g)`} opacity="0.5" />
+            <ellipse cx="38.5" cy="52.5" rx="4.6" ry="2.8" fill={`url(#${id}g)`} opacity="0.32" />
+            <ellipse cx="61.5" cy="52.5" rx="4.2" ry="2.6" fill={`url(#${id}g)`} opacity="0.22" />
+            <ellipse cx="50.4" cy="55.6" rx="1.6" ry="1.2" fill={`url(#${id}g)`} opacity="0.55" />
             <ellipse
               cx="37"
               cy="55"
@@ -1067,6 +1083,12 @@ export function PersonAvatar({
               />
             ) : (
               <>
+                {/* The fringe casts a soft shadow on the forehead. */}
+                {front[L.style] ? (
+                  <g className="av-ao" style={{ ["--ao" as string]: shade(skin, -0.3) } as React.CSSProperties} transform="translate(0 2.2)" opacity="0.32" filter={`url(#${id}s)`}>
+                    {front[L.style]}
+                  </g>
+                ) : null}
                 {front[L.style]}
                 {L.style !== 4 && L.style !== 5 && L.style !== 10 ? (
                   <path d="M37 28.5 Q44 23.6 52 23.8" stroke="#fff" strokeOpacity="0.28" strokeWidth="1.8" strokeLinecap="round" fill="none" />

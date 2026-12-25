@@ -1,0 +1,107 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { CheckCircle2, CircleAlert, Loader2, RefreshCw } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+type Check = {
+  signIn: { anonymousSignIns: boolean; passkeys: boolean; emailSignIn: boolean };
+  database: null | {
+    tables: Record<string, boolean>;
+    columns: Record<string, boolean>;
+    functions: Record<string, boolean>;
+    filesBucket: boolean;
+    ownerSet: boolean;
+  };
+  note?: string;
+};
+type Services = { ai: boolean; payments: boolean; push: boolean; cloudAdmin: boolean };
+
+type Row = { name: string; ok: boolean; fix: string; optional?: boolean };
+
+export async function loadSetup(): Promise<{ check: Check | null; services: Services | null }> {
+  const [check, services] = await Promise.all([
+    fetch("/api/setup-check", { cache: "no-store" }).then((r) => (r.ok ? (r.json() as Promise<Check>) : null)).catch(() => null),
+    fetch("/api/services", { cache: "no-store" }).then((r) => (r.ok ? (r.json() as Promise<Services>) : null)).catch(() => null),
+  ]);
+  return { check, services };
+}
+
+/** The steps that make accounts, Face ID, friends and WisMessage work on every device, in plain words. */
+export function setupRows(check: Check | null, services: Services | null): Row[] {
+  if (!check) return [{ name: "Wisdawn cloud", ok: false, fix: "The setup check couldn't reach the server. Reload the page." }];
+  const db = check.database;
+  const missingDb = db ? [...Object.entries(db.tables), ...Object.entries(db.columns), ...Object.entries(db.functions)].filter(([, v]) => !v).map(([k]) => k) : [];
+  return [
+    {
+      name: "Accounts without email",
+      ok: check.signIn.anonymousSignIns,
+      fix: "Supabase → Authentication → Sign In / Providers → turn on “Allow anonymous sign-ins”. Wisdawn opens each account this way and locks it with Face ID or a passkey.",
+    },
+    {
+      name: "Face ID and passkeys on every device",
+      ok: check.signIn.passkeys,
+      fix: "Supabase → Authentication → Sign In / Providers → Passkeys → turn on, with wisdawn-mu.vercel.app as the site (relying party) and https://wisdawn-mu.vercel.app as the allowed address.",
+    },
+    {
+      name: "Database tables and rules",
+      ok: Boolean(db) && missingDb.length === 0,
+      fix: db ? `Supabase → SQL Editor → paste all of supabase/RUN_ME.sql → Run. Missing now: ${missingDb.join(", ")}.` : (check.note ?? "Add SUPABASE_SERVICE_ROLE_KEY in Vercel so the database can be checked."),
+    },
+    {
+      name: "Files in WisMessage",
+      ok: Boolean(db?.filesBucket),
+      fix: "Run supabase/RUN_ME.sql: it makes the private campus-files storage.",
+    },
+    {
+      name: "Owner account @naseem.livelypine",
+      ok: Boolean(db?.ownerSet),
+      fix: "Make the account @naseem.livelypine first (setup, with Face ID), then run supabase/RUN_ME.sql once more: it puts that account on the owner list.",
+    },
+    { name: "Wis conversations with AI", ok: Boolean(services?.ai), fix: "Vercel → Settings → Environment Variables → ANTHROPIC_API_KEY, then redeploy. Until then Wis talks with its on-device brain.", optional: true },
+    { name: "Notifications while Wisdawn is closed", ok: Boolean(services?.push), fix: "Run node scripts/make-vapid-keys.mjs on your computer and add the keys it prints in Vercel, then redeploy.", optional: true },
+    { name: "Wisdawn One payments", ok: Boolean(services?.payments), fix: "Add your Stripe keys and prices in Vercel (see docs/PROJECT_SPEC.md), then redeploy.", optional: true },
+    { name: "Email sign-in switched off", ok: !check.signIn.emailSignIn, fix: "Wisdawn never uses email. You can switch Email off in Supabase → Authentication → Sign In / Providers.", optional: true },
+  ];
+}
+
+export function SetupCheck({ compact }: { compact?: boolean }) {
+  const [data, setData] = useState<{ check: Check | null; services: Services | null } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = async () => {
+    setBusy(true);
+    setData(await loadSetup());
+    setBusy(false);
+  };
+  useEffect(() => {
+    void loadSetup().then(setData);
+  }, []);
+  const rows = data ? setupRows(data.check, data.services) : null;
+  const needed = rows?.filter((r) => !r.ok && !r.optional).length ?? 0;
+  return (
+    <section className={cn("glass grid gap-3 rounded-2xl p-5", compact && "text-left")} aria-label="Setup check">
+      <div className="flex items-center gap-3">
+        <p className="min-w-0 flex-1">
+          <span className="block font-display text-h3 font-[700]">Setup check</span>
+          <span className="block text-small font-semibold text-fg-2">
+            {!rows ? "Checking the Wisdawn cloud…" : needed ? `${needed} step${needed === 1 ? "" : "s"} left before accounts, Face ID, friends and WisMessage work on every device.` : "Everything needed is switched on."}
+          </span>
+        </p>
+        <button type="button" onClick={() => void load()} className="grid size-9 place-items-center rounded-full hover:bg-subtle" aria-label="Check again">
+          {busy || !rows ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <RefreshCw className="size-4" aria-hidden />}
+        </button>
+      </div>
+      {rows?.map((r) => (
+        <div key={r.name} className="flex items-start gap-3 rounded-xl bg-subtle/60 p-3">
+          {r.ok ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-good" aria-hidden /> : <CircleAlert className={cn("mt-0.5 size-5 shrink-0", r.optional ? "text-fg-3" : "text-warn")} aria-hidden />}
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold">
+              {r.name}: {r.ok ? "ready" : r.optional ? "not set up (optional)" : "needs one step"}
+            </span>
+            {!r.ok ? <span className="block text-caption font-semibold text-fg-2">{r.fix}</span> : null}
+          </span>
+        </div>
+      ))}
+    </section>
+  );
+}

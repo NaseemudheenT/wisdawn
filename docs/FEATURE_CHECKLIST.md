@@ -415,3 +415,13 @@ Design and animation (25)
 - [x] Writing Tools redesign: Describe your change (Wisdawn AI), change marks, Try again
 - [x] 15 new language courses with an A1 starter unit each (German, Italian, Portuguese, Arabic, Hindi, Malayalam, Tamil, Japanese, Chinese, Korean, Russian, Turkish, Indonesian, Swahili, Dutch)
 - [ ] More units for the new languages, painted cities for Brazil, China, Korea, Russia, Türkiye, Indonesia, East Africa and the Netherlands
+
+## Launch day (25 Dec 2026)
+
+- [x] Owner console for @naseem.livelypine (database-checked), People tab, Setup check, owner row in Settings
+- [x] RUN_ME.sql safe to re-run; people search fixed; owner, search and chat rules tested in a local Postgres
+- [x] Progress saved to the account automatically, no password; device remembers the last account
+- [x] WisMeeting: invite friends by Wisdawn ID or number, invites ring the friend; TURN relay support
+- [x] Wis talks like a friend (default mode), remembers name and likes; smart search in the top bar
+- [x] Smooth mode on by default; soft 3D avatars
+- [ ] Owner: switch on Supabase anonymous sign-ins and passkeys, run RUN_ME.sql (Setup check shows each step)

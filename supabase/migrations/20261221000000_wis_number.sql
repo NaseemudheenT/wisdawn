@@ -37,7 +37,7 @@ language sql stable security definer set search_path = public as $$
   where p.discoverable and p.handle is not null and p.id <> coalesce(auth.uid(), '00000000-0000-0000-0000-000000000000'::uuid)
     and (
       p.handle = lower(trim(leading '@' from trim(q)))
-      or (regexp_replace(q, '\s', '', 'g') ~ '^\d{10}$' and p.wis_number = regexp_replace(q, '\s', '', 'g')::bigint)
+      or p.wis_number = (case when regexp_replace(q, '\s', '', 'g') ~ '^\d{10}$' then regexp_replace(q, '\s', '', 'g')::bigint end)
     )
   limit 5;
 $$;

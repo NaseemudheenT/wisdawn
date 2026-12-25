@@ -32,7 +32,7 @@ const fromB64url = (s: string) => new Uint8Array(Buffer.from(s, "base64url"));
 export function siteOrigin(req: Request) {
   const pinned = process.env.NEXT_PUBLIC_SITE_URL;
   if (pinned && /^https?:\/\//.test(pinned)) return pinned.replace(/\/$/, "");
-  // The live site always signs as its own address (wisdawn.duckdns.org), whichever address the request came in on.
+  // The live site always signs as its own address (wisdawn-mu.vercel.app), whichever address the request came in on.
   if (process.env.VERCEL_ENV === "production") return SITE_URL;
   const u = new URL(req.url);
   const host = req.headers.get("x-forwarded-host") ?? u.host;

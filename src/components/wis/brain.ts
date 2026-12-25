@@ -1,6 +1,7 @@
 "use client";
 
 import { arithmetic, didntCatch, isKnowledgeQuestion, smallTalk } from "@/lib/wis-chat";
+import { friendTalk } from "@/lib/wis-friend";
 import type { GuideMode } from "@/lib/guide-modes";
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
@@ -72,7 +73,7 @@ export function useWisBrain() {
       } catch {}
       // Without the AI service, Wis still talks like a friend: everyday conversation and sums first, an
       // encyclopedia answer only for a real question about the world, and an honest "say that another way" otherwise.
-      const ctx = { name: s?.profile?.name, child };
+      const ctx = { name: s?.profile?.name, child, last: [...history].reverse().find((h) => h.role === "assistant")?.content };
       const talk = smallTalk(question, ctx);
       if (talk) return { text: talk };
       const sum = arithmetic(question);
@@ -131,7 +132,9 @@ export function useWisBrain() {
         case "help":
           return { text: WIS_HELP };
         case "hello":
-          return { text: `Hey${s?.profile?.name ? ` ${s.profile.name.split(" ")[0]}` : ""}! What are we doing today? I can open anything, explain anything, or just chat.` };
+          return { text: friendTalk(q.replace(/^(hey|hi|ok|okay|hello)?[,\s]*(wis+|wiz|whiz|wisdawn)[,\s]*/i, "") || "hello", { name: s?.profile?.name, child }) ?? "Hey! How's it going?" };
+        case "thanks":
+          return { text: friendTalk("thank you", { name: s?.profile?.name, child }) ?? "Anytime!", done: true };
         case "founder":
           return { text: "Wisdawn was founded by Naseem, NN to his friends. He built it so anyone, any age, anywhere, can learn almost anything." };
         case "setting":
@@ -170,7 +173,7 @@ export function useWisBrain() {
           setWorldChoice(a.to);
           return { text: a.to === "auto" ? "Back to your course's places." : `Welcome to ${a.to === "space" ? "space" : "the ocean"}.`, done: true };
         case "bye":
-          return { text: child ? "See you soon!" : "Okay.", done: true };
+          return { text: friendTalk("bye", { name: s?.profile?.name, child }) ?? "See you soon!", done: true };
         case "ask":
           return ask(a.question, a.topic, history, mode);
       }

@@ -4,6 +4,7 @@ import { useT } from "@/lib/i18n";
 import type { MessageKey } from "@/data/i18n";
 import Link from "next/link";
 import { useMembership } from "@/components/one/plan-button";
+import { searchTarget } from "@/lib/smart-search";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import {
@@ -642,12 +643,16 @@ function SearchPill({ open, setOpen }: { open: boolean; setOpen: (v: boolean) =>
       className="search-pill relative hidden items-center md:flex"
       onSubmit={(e) => {
         e.preventDefault();
-        router.push(`/dictionary${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+        // Smart search: a page, a course, a person, a question for Wis, or a word for the dictionary.
+        const to = searchTarget(q);
+        if (to.kind === "wis") openWis(to.text);
+        else router.push(to.href);
+        setQ("");
         setOpen(false);
       }}
     >
       <label htmlFor="global-search" className="sr-only">
-        Search words, lessons and rules
+        Search pages, courses, people and words, or ask Wis
       </label>
       <button
         type="button"
@@ -670,7 +675,7 @@ function SearchPill({ open, setOpen }: { open: boolean; setOpen: (v: boolean) =>
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
         onBlur={() => !q && setOpen(false)}
-        placeholder="Search words, lessons, rules…"
+        placeholder="Search anything or ask Wis…"
         className="search-pill-input dock-ask h-[38px] rounded-full px-4 text-small font-semibold text-fg placeholder:text-fg-2 focus:outline-none focus:ring-4 focus:ring-ink/20"
       />
     </form>

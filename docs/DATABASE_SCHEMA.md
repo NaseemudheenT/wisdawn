@@ -107,3 +107,13 @@ Private storage bucket `campus-files` (25 MB limit): read and upload only inside
 - `royal_customers` (table name kept so nothing breaks; it holds Wisdawn One members): adds `stripe_customer`, `stripe_subscription` (unique), `status`; the plan check allows `monthly`, `yearly`, `family`, `teams`. Rows are written only by the Stripe webhook on the server (service role); no email is stored.
 - `is_wisdawn_one()`: true when the signed-in user has an active or trialing membership that hasn't ended. Used by the app to raise the course limit to 5 and show the member banner.
 - `push_subscriptions` (endpoint primary key, user_id, p256dh, auth, created_at): one row per device that turned on "When Wisdawn is closed". RLS "push: own" lets a user add, read and delete only their own rows; the server sends with the service role and deletes endpoints the push service reports as gone.
+
+## Owner by account (migration `20261225000000_owner_by_account.sql`, also in `supabase/RUN_ME.sql`)
+
+- `app_owner_accounts (user_id uuid primary key → auth.users, added_at)`: RLS on with no policies (only the functions below read it). Holds the owner account @naseem.livelypine (added by the migration from `profiles.handle`).
+- `is_app_owner()`: the signed-in account is on that list (or, for older email accounts, its email is in `app_owners`). `is_wisdawn_owner()` now returns the same.
+- `owner_stats()`: adds `with_id` and `friendships`; active today counts sign-ins and progress saves.
+- `owner_people(q, lim)`: one row per account for the owner (handle, number, name, age group, country, level, joined, last seen, last progress save, Wisdawn One, friends, searchable). Returns nothing to anyone else.
+- `find_people(q)`: fixed so a name search never casts text to a number.
+- `chat_reports` "owners read" policy uses `is_app_owner()`.
+- `vaults.payload` may now be `{ kind: "progress", v: 2, data }` (saved automatically, readable only by its owner under RLS) or an older `{ kind: "encrypted-backup" }`.
