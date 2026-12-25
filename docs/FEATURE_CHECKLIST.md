@@ -425,3 +425,16 @@ Design and animation (25)
 - [x] Wis talks like a friend (default mode), remembers name and likes; smart search in the top bar
 - [x] Smooth mode on by default; soft 3D avatars
 - [ ] Owner: switch on Supabase anonymous sign-ins and passkeys, run RUN_ME.sql (Setup check shows each step)
+
+## Launch day, final round (25 Dec 2026)
+- [x] Automatic updates (switch over on the next page, never mid-lesson or mid-call); version and manual check in Settings > About
+- [x] Privacy policy, terms, child safety, help and feedback pages; robots, sitemap, share image, security headers
+- [x] Help and feedback without email; owner console Messages tab
+- [x] Delete account (Face ID + typed confirmation)
+- [x] One-tap account gate in WisTalk, friends, WisMeeting invites and card scans (no "Sign in" / "Create account")
+- [x] WisTalk: search anyone by Wisdawn ID or number, real profile card with Message, Voice, Video, Meet; Meet button and profile in chats; previews, times, unread counts and menu badge
+- [x] WisMovie theatre: library of real NASA films (Earth in 4K, deep space, the Sun, oceans), HD by default and 4K originals where NASA published them; Cinema and Planetarium; 4D effects
+- [x] Eight new country scenes; Arabian caravan and date palms redrawn; climate-aware weather
+- [x] Page transitions; guess-first lesson flow in subject lessons
+- [x] Rain drawn in four layers; Smooth mode pauses cloud billow and drops the cloud edge filter on cloudy days; WisWatch builds only nearby reels
+- [ ] Needs the owner: run supabase/RUN_ME.sql; switch on anonymous sign-ins and passkeys in Supabase (WisTalk, friends and cloud accounts stay off until then)

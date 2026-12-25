@@ -3,19 +3,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Download, File as FileIcon, Flag, Folder, Image as ImageIcon, Loader2, Lock, MessageCircle, Paperclip, Phone, Plus, Search, Send, ShieldCheck, Trash2, UserPlus, Users, Video } from "lucide-react";
+import { ArrowLeft, Download, File as FileIcon, Flag, Folder, Image as ImageIcon, Loader2, Lock, MessageCircle, Paperclip, Phone, Plus, Presentation, Search, Send, ShieldCheck, Trash2, UserPlus, Users, Video } from "lucide-react";
 import { PersonAvatar } from "@/components/art/avatar";
 import { Dialog, useToast } from "@/components/ui/overlays";
 import { cloud, myFriends, useCloud, type Friend } from "@/lib/cloud";
-import { createGroup, deleteMessage, dmRoom, ensureChatKey, groupRoom, leaveGroup, loadRoom, MAX_FILE, myGroups, onMessages, openFile, reportMessage, send, sendFile, type ChatFile, type ChatGroup, type ChatMessage, type KeyStatus, type ReportReason } from "@/lib/chat";
+import { createGroup, deleteMessage, dmRoom, ensureChatKey, groupRoom, inviteToMeeting, leaveGroup, loadRoom, MAX_FILE, myGroups, onMessages, openFile, reportMessage, send, sendFile, type ChatFile, type ChatGroup, type ChatMessage, type KeyStatus, type ReportReason } from "@/lib/chat";
 import { newRoomCode } from "@/lib/live-room";
 import { cn } from "@/lib/cn";
 import { checkMedia } from "@/lib/image-safety";
 import { WritingTools } from "@/components/ui/writing-tools";
 import { Btn, Empty, field, Pane, Tile } from "./ui";
+import { AccountGate } from "@/components/account/account-gate";
+import { TalkProfile, looksLikeWisdawnId, usePeopleSearch } from "./talk-profile";
 import { chatListMounted, noteMessage, readRecent, readUnread, saveUnread, when, type Recent } from "@/lib/chat-recent";
 
-type Thread = { room: string; name: string; look?: unknown; group?: ChatGroup };
+type Thread = { room: string; name: string; look?: unknown; group?: ChatGroup; person?: Friend };
 
 /** People: friends, private chats, voice and video calls, and groups. Every message is end-to-end encrypted. */
 /**
@@ -42,15 +44,9 @@ export function PeopleView({ mode = "talk" }: { mode?: "talk" | "study" }) {
     return () => window.clearTimeout(t);
   }, [c.ready, c.id, check]);
 
-  if (!c.configured || status === "no-cloud")
-    return <Empty icon={Users} title="Chats and calls are coming to this site" body="Private chats, groups and calls use the Wisdawn cloud, which isn't switched on for this site yet. Your desk, syllabus and planner work now." />;
+  if (!c.configured || (c.ready && !c.id) || status === "signed-out") return <AccountGate what={mode === "study" ? "Study groups" : "WisTalk"} />;
+  if (status === "no-cloud") return <Empty icon={Users} title="Chats are getting ready" body="WisTalk couldn't reach Wisdawn's cloud just now. Check your connection; it opens by itself when it's back." />;
   if (status === "checking") return <Pane><p className="text-small font-semibold text-fg-2">Opening your chats…</p></Pane>;
-  if (status === "signed-out")
-    return (
-      <Empty icon={Lock} title="Sign in to talk with friends" body="Chats and calls belong to your Wisdawn account. Sign in with Face ID or your passkey once on this device.">
-        <Link href="/settings#account" className="inline-flex h-10 items-center rounded-full bg-[#1f2fa8] px-4 text-small font-bold text-white">Sign in</Link>
-      </Empty>
-    );
   if (status === "not-set-up")
     return <Empty icon={Users} title="Chats are being switched on" body="The Wisdawn cloud is getting its private chat rooms ready. Check back soon. Meetings already work from the Meetings tab." />;
   if (status === "other-device")
@@ -147,7 +143,8 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
     })();
   }, [friends, groups, me]);
 
-  const needle = find.trim().toLowerCase().replace(/^@/, "");
+  const people = usePeopleSearch(find, mode === "talk");
+  const needle = looksLikeWisdawnId(find) ? "" : find.trim().toLowerCase().replace(/^@/, "");
   const accepted = (friends ?? []).filter((f) => f.status === "accepted");
   const shownFriends = accepted.filter((f) => !needle || (f.display_name ?? "").toLowerCase().includes(needle) || f.handle.includes(needle)).sort((a, b) => (Date.parse(recent[dmRoom(me, b.id)]?.at ?? "") || 0) - (Date.parse(recent[dmRoom(me, a.id)]?.at ?? "") || 0) || (unread[dmRoom(me, b.id)] ?? 0) - (unread[dmRoom(me, a.id)] ?? 0));
   const shownGroups = groups.filter((g) => !needle || g.name.toLowerCase().includes(needle)).sort((a, b) => (Date.parse(recent[groupRoom(b.id)]?.at ?? "") || 0) - (Date.parse(recent[groupRoom(a.id)]?.at ?? "") || 0));
@@ -165,7 +162,7 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
         <div className="grid gap-2">
           <label className="flex items-center gap-2 rounded-full bg-subtle/80 px-4">
             <Search className="size-4 text-fg-3" aria-hidden />
-            <input value={find} onChange={(e) => setFind(e.target.value)} placeholder={study ? "Search study groups" : "Search chats"} aria-label={study ? "Search study groups" : "Search chats"} className="h-11 min-w-0 flex-1 bg-transparent font-semibold outline-none" />
+            <input value={find} onChange={(e) => setFind(e.target.value)} placeholder={study ? "Search study groups" : "Search chats, a Wisdawn ID or number"} aria-label={study ? "Search study groups" : "Search chats, a Wisdawn ID or number"} className="h-11 min-w-0 flex-1 bg-transparent font-semibold outline-none" />
           </label>
           {!study ? (
             <div role="tablist" aria-label="WisTalk" className="grid grid-cols-2 gap-1 rounded-full bg-subtle/70 p-1">
@@ -181,6 +178,18 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
             </p>
           )}
         </div>
+        {!study && looksLikeWisdawnId(find) ? (
+          <div className="grid gap-2">
+            <p className="px-2 text-caption font-bold text-fg-3">On Wisdawn</p>
+            {people.found === null && !people.err ? <p className="px-2 text-small font-semibold text-fg-2">Looking…</p> : null}
+            {people.err ? <p className="px-2 text-small font-semibold text-bad">{people.err}</p> : null}
+            {people.found && !people.found.length ? <p className="px-2 text-small font-semibold text-fg-2">Nobody has that Wisdawn ID or number. Check it on their account card.</p> : null}
+            {(people.found ?? []).map((p) => {
+              const fr = (friends ?? []).find((f) => f.id === p.id);
+              return <TalkProfile key={p.id} me={me} person={p} friend={fr} onMessage={() => pick({ room: dmRoom(me, p.id), name: p.display_name ?? `@${p.handle}`, look: p.look, person: fr })} onChanged={() => void reload()} />;
+            })}
+          </div>
+        ) : null}
         {showFriends ? (
         <Pane
           title="Chats"
@@ -198,7 +207,7 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
                 const room = dmRoom(me, f.id);
                 return (
                   <li key={f.id}>
-                    <button type="button" onClick={() => pick({ room, name: f.display_name ?? `@${f.handle}`, look: f.look })} className={cn("flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors hover:bg-subtle", open?.room === room && "bg-ink-soft")}>
+                    <button type="button" onClick={() => pick({ room, name: f.display_name ?? `@${f.handle}`, look: f.look, person: f })} className={cn("flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors hover:bg-subtle", open?.room === room && "bg-ink-soft")}>
                       <PersonAvatar name={f.display_name ?? f.handle} look={f.look as never} size={44} />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline gap-2">
@@ -358,19 +367,36 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
       toast({ title: "Couldn't start the call", body: e instanceof Error ? e.message : "Try again.", tone: "warn" });
     }
   };
+  const [profile, setProfile] = useState(false);
+  const meet = async () => {
+    if (!thread.person) return;
+    const room = newRoomCode();
+    const title = `Meeting with ${thread.name}`;
+    try {
+      await inviteToMeeting([thread.person.id], room, title);
+      router.push(`/live?room=${room}&host=1&name=${encodeURIComponent(title)}`);
+    } catch (e) {
+      toast({ title: "Couldn't start the meeting", body: e instanceof Error ? e.message : "Try again.", tone: "warn" });
+    }
+  };
   const fmt = useMemo(() => new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }), []);
 
   return (
     <section className="glass flex h-[min(72dvh,720px)] flex-col overflow-hidden rounded-[26px]" aria-label={`Chat with ${thread.name}`}>
       <header className="flex items-center gap-3 border-b border-line px-4 py-3">
         <button type="button" onClick={onBack} className="grid size-9 place-items-center rounded-full hover:bg-subtle lg:hidden" aria-label="Back to chats"><ArrowLeft className="size-5" aria-hidden /></button>
-        {thread.group ? <Tile icon={Users} size={40} /> : <PersonAvatar name={thread.name} look={thread.look as never} size={40} />}
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-bold">{thread.name}</span>
-          <span className="flex items-center gap-1 text-caption font-semibold text-fg-3"><Lock className="size-3" aria-hidden /> End-to-end encrypted</span>
-        </span>
+        <button type="button" disabled={!thread.person} onClick={() => setProfile(true)} className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl text-left enabled:hover:bg-subtle/60" aria-label={thread.person ? `${thread.name}'s profile` : undefined}>
+          {thread.group ? <Tile icon={Users} size={40} /> : <PersonAvatar name={thread.name} look={thread.look as never} size={40} />}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-bold">{thread.name}</span>
+            <span className="flex items-center gap-1 text-caption font-semibold text-fg-3"><Lock className="size-3" aria-hidden /> End-to-end encrypted</span>
+          </span>
+        </button>
         <button type="button" onClick={() => void call(false)} className="grid size-10 place-items-center rounded-full bg-subtle hover:bg-muted" aria-label="Voice call"><Phone className="size-[18px]" aria-hidden /></button>
         <button type="button" onClick={() => void call(true)} className="grid size-10 place-items-center rounded-full bg-[#1f2fa8] text-white" aria-label="Video call"><Video className="size-[18px]" aria-hidden /></button>
+        {thread.person ? (
+          <button type="button" onClick={() => void meet()} className="hidden size-10 place-items-center rounded-full bg-subtle hover:bg-muted sm:grid" aria-label="Start a WisMeeting" title="Start a WisMeeting"><Presentation className="size-[18px]" aria-hidden /></button>
+        ) : null}
         {thread.group ? (
           <button
             type="button"
@@ -494,6 +520,9 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
       </form>
       <RulesSheet open={rules !== null} onClose={() => setRules(null)} onAgree={() => { try { localStorage.setItem("wisdawn-campus-rules", "1"); } catch {} const go = rules; setRules(null); go?.(); }} />
       <ReportSheet m={reporting} onClose={() => setReporting(null)} />
+      <Dialog open={profile && Boolean(thread.person)} onClose={() => setProfile(false)} title={thread.name} size="sm">
+        {thread.person ? <TalkProfile me={me} person={thread.person} friend={thread.person} onMessage={() => setProfile(false)} /> : null}
+      </Dialog>
     </section>
   );
 }

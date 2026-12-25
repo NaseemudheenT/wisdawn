@@ -57,6 +57,77 @@ export const Palm = ({ x, h, lean = 0 }: { x: number; h: number; lean?: number }
   </g>
 );
 
+/**
+ * A date palm (the Arabian oasis): a tall, gently curving trunk ringed with old leaf bases, a full crown of long
+ * arching fronds and hanging clusters of dates.
+ */
+export function DatePalm({ x, h, lean = 0, dates = true, seed = 1 }: { x: number; h: number; lean?: number; dates?: boolean; seed?: number }) {
+  const r = rng(seed * 977 + Math.round(x));
+  const tx = x + lean;
+  const ty = 300 - h;
+  const rings = Math.floor(h / 7);
+  const fronds = [-168, -150, -128, -108, -84, -62, -40, -18, 0, 18, -96, -140, -30].map((a) => a + (r() - 0.5) * 10);
+  return (
+    <g>
+      {/* trunk, wider at the foot */}
+      <path d={`M${x - 4.5} 300 Q${x + lean * 0.45 - 4} ${300 - h * 0.5} ${tx - 2.4} ${ty + 4} L${tx + 2.4} ${ty + 4} Q${x + lean * 0.45 + 4} ${300 - h * 0.5} ${x + 4.5} 300 Z`} />
+      <g opacity="0.32" fill="var(--w-haze, #000)">
+        {Array.from({ length: rings }, (_, k) => {
+          const t = (k + 0.5) / rings;
+          const cx = x + lean * (t * t * 0.55 + t * 0.45);
+          const w = 4.5 - t * 2;
+          return <path key={k} d={`M${cx - w} ${300 - h * t} q${w} 2.2 ${w * 2} 0 l0 1.2 q${-w} 2.2 ${-w * 2} 0 Z`} />;
+        })}
+      </g>
+      {/* fronds: long, arching, drooping at the tips */}
+      {fronds.map((a, k) => {
+        const rad = (a * Math.PI) / 180;
+        const len = 30 + r() * 14 + (Math.abs(a + 84) < 30 ? 4 : 0);
+        const ex = tx + Math.cos(rad) * len;
+        const ey = ty + Math.sin(rad) * len * 0.62 + len * 0.34;
+        const mx = tx + Math.cos(rad) * len * 0.55;
+        const my = ty + Math.sin(rad) * len * 0.62 - 6;
+        return <path key={k} d={`M${tx} ${ty} Q${mx} ${my - 2.6} ${ex} ${ey} Q${mx} ${my + 2.6} ${tx} ${ty + 2.4} Z`} />;
+      })}
+      {dates ? (
+        <g className="w-date">
+          {[-1, 1].map((side) =>
+            Array.from({ length: 7 }, (_, k) => (
+              <circle key={`${side}-${k}`} cx={tx + side * (3 + (k % 3) * 2.2)} cy={ty + 6 + Math.floor(k / 3) * 2.8 + (k % 2)} r="1.5" />
+            )),
+          )}
+        </g>
+      ) : null}
+    </g>
+  );
+}
+
+/** A dromedary walking right, optionally with a rider. 62 wide, standing on y=0. */
+export function Camel({ x, y, s = 1, rider = false, delay = 0 }: { x: number; y: number; s?: number; rider?: boolean; delay?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <g className="camel-walk" style={{ animationDelay: `${delay}s` }}>
+        <path d="M5 -25 C6 -32 12 -34 16 -34 C19 -42 28 -44 32 -36 C35 -33 38 -32 41 -31 C44 -33 47 -37 50 -39 C52 -41 56 -41 59 -39 L61 -37 C60 -35 57 -35 55 -35 C53 -32 51 -29 47 -24 C46 -22 45 -20 43 -19 L18 -19 C14 -19 9 -20 6 -22 Z" />
+        <path d="M5 -25 Q1.5 -20 3.6 -14 L4.8 -14 Q3.4 -20 6.4 -24 Z" />
+        {/* legs with knees, a little apart as it walks */}
+        <path d="M14 -20 L12.6 -10 L13.8 0 H16 L15.4 -10 L17 -20 Z" />
+        <path d="M20 -20 L21.4 -10 L20.2 0 H22.4 L23.8 -10 L23 -20 Z" />
+        <path d="M37 -20 L35.6 -10 L36.8 0 H39 L38.4 -10 L40 -20 Z" />
+        <path d="M42 -21 L43.6 -10 L42.6 0 H44.8 L46 -10 L45.2 -21 Z" />
+        {rider ? (
+          <g>
+            <path d="M19 -38 Q21 -52 27 -53 Q33 -52 35 -38 Z" />
+            <circle cx="27" cy="-56" r="3.6" />
+            <path d="M22.6 -57.4 Q27 -62.4 31.4 -57.4 L32.6 -54.6 Q27 -56.6 21.4 -54.6 Z" />
+          </g>
+        ) : (
+          <path d="M20 -38 Q26 -44 33 -38 L32 -35 Q26 -39 21 -35 Z" opacity="0.85" />
+        )}
+      </g>
+    </g>
+  );
+}
+
 /* ---------------------------------------------------------------------------------------------- */
 
 /** New Delhi: Rashtrapati Bhavan's dome, the Qutub Minar, India Gate on Kartavya Path, and the Lotus Temple. */
@@ -347,7 +418,7 @@ function star8(cx: number, cy: number, r: number) {
  */
 export function Arabia({ id }: P) {
   const r = rng(733);
-  const camels = [0, 1, 2, 3, 4].map((i) => ({ x: 980 + i * 46 + r() * 8, y: 214 - i * 3 }));
+  const camels = [0, 1, 2, 3, 4].map((i) => ({ x: 1090 - i * 52 + r() * 6, y: 216 + i * 2, s: i === 0 ? 0.78 : 0.72 - i * 0.02 }));
   return (
     <>
       <defs>
@@ -383,9 +454,24 @@ export function Arabia({ id }: P) {
       <g fill={`url(#${id}mid)`}>
         {/* Middle dunes and the caravan along the ridge */}
         <path d="M-300 300 C-60 262 160 244 420 266 C640 286 820 238 1040 222 C1220 210 1420 236 1800 258 V300 Z" />
+        {/* The caravan crossing the ridge: a rider leads, the others follow on a rope */}
         {camels.map((c, i) => (
-          <path key={i} d={`M${c.x} ${c.y} c4 -8 10 -12 14 -6 c3 -6 9 -8 12 -2 c2 -3 4 -9 8 -10 c3 0 4 2 2 4 l-3 2 c-1 5 -3 9 -6 10 v12 h-2 v-11 h-12 v11 h-2 v-12 c-4 0 -8 -2 -11 -6 Z`} />
+          <Camel key={i} x={c.x} y={c.y + 12} s={c.s} rider={i === 0 || i === 3} delay={i * 0.31} />
         ))}
+        <path
+          d={camels
+            .slice(1)
+            .map((c, k) => {
+              const a = camels[k];
+              return `M${a.x + 5 * a.s} ${a.y + 12 - 25 * a.s} Q${(a.x + c.x + 57 * c.s) / 2} ${a.y + 18 - 20 * a.s} ${c.x + 57 * c.s} ${c.y + 12 - 37 * c.s}`;
+            })
+            .join(" ")}
+          stroke="currentColor"
+          strokeWidth="0.8"
+          fill="none"
+          opacity="0.55"
+          style={{ color: "var(--w-near)" }}
+        />
         {/* The desert camp: tents of woven goat hair */}
         <path d="M140 300 L176 258 L196 268 L232 256 L262 300 Z" />
         <path d="M268 300 L296 266 L330 276 L352 300 Z" />
@@ -396,11 +482,13 @@ export function Arabia({ id }: P) {
         <rect x="1180" y="166" width="160" height="16" fill={`url(#${id}girih)`} />
         <path d="M1188 300 V196 H1204 V300 Z M1316 300 V196 H1332 V300 Z" fill={`url(#${id}girih)`} />
         {/* Date palms by the oasis */}
-        <g style={{ color: "var(--w-near)" }}>
-          <Palm x={430} h={96} lean={10} />
-          <Palm x={470} h={78} lean={-6} />
-          <Palm x={1440} h={104} lean={-12} />
-        </g>
+        <DatePalm x={400} h={92} lean={-8} seed={2} />
+        <DatePalm x={432} h={112} lean={9} seed={3} />
+        <DatePalm x={468} h={80} lean={-4} seed={4} dates={false} />
+        <DatePalm x={1410} h={98} lean={10} seed={5} />
+        <DatePalm x={1446} h={118} lean={-12} seed={6} />
+        {/* The oasis pool, catching the sky */}
+        <ellipse cx="448" cy="296" rx="70" ry="5" fill="var(--w-haze, #000)" opacity="0.18" />
         <path d="M-300 300 C-120 284 60 280 240 290 C380 296 520 286 640 292 C760 298 980 284 1160 290 V300 Z" />
       </g>
       <g className="w-win">

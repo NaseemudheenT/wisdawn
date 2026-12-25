@@ -703,7 +703,7 @@ function KeyCard({ icon, title, body, busy, disabled, onClick }: { icon: ReactNo
   return (
     <button type="button" onClick={onClick} disabled={disabled} className="group grid gap-2 rounded-[24px] border-2 border-line bg-elevated/80 p-5 text-left transition-[border-color,transform] hover:border-ink active:scale-[0.98] disabled:opacity-50">
       <span className="grid size-12 place-items-center rounded-2xl bg-[linear-gradient(160deg,#2234b8,#121a5c)] text-white">{busy ? <Loader2 className="size-6 animate-spin" aria-hidden /> : icon}</span>
-      <span className="font-display text-h3 font-[700]">Create with {title}</span>
+      <span className="font-display text-h3 font-[700]">Use {title}</span>
       <span className="text-small font-semibold text-fg-2">{body}</span>
     </button>
   );

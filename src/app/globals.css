@@ -1751,3 +1751,27 @@ html.smooth ::view-transition-new(.page-enter) { animation: wd-page-in-lite 280m
   ::view-transition-old(.page-exit), ::view-transition-new(.page-enter) { animation: wd-fade-out 120ms both; }
   ::view-transition-new(.page-enter) { animation-direction: reverse; }
 }
+
+/* WisTalk profile card: midnight glass with a soft dawn glow. */
+.talk-profile {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(124 140 255 / 0.45), transparent 60%),
+    radial-gradient(80% 70% at 0% 100%, rgb(255 196 120 / 0.22), transparent 60%),
+    linear-gradient(160deg, #1d2aa6, #0e1550 70%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 18px 40px -22px rgb(10 16 60 / 0.8);
+}
+
+/* The Arabian caravan walks with a gentle sway; dates are amber by day and dark against the night. */
+.camel-walk { animation: camel-sway 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes camel-sway { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-0.9px) rotate(-0.6deg); } }
+.w-date { fill: #b9651b; opacity: 0.85; }
+html.dark .w-date { fill: currentColor; opacity: 0.4; }
+html.smooth .camel-walk { animation: none; }
+@media (prefers-reduced-motion: reduce) { .camel-walk { animation: none; } }
+
+/* Smooth mode: clouds still sail across, but their slow billow (which redraws the soft cloud filters every
+   frame) is paused. This is the biggest saving on rainy, cloudy days. */
+html.smooth .sky-cloud > div { animation: none; }
+/* On cloudy and rainy days the sky holds many clouds; in Smooth mode their fluffy-edge filter is left off
+   (they stay soft and drifting), which removes the long stalls measured on slower iPads and laptops. */
+html.smooth[data-clouds="many"] .cloud-puff { filter: none !important; }

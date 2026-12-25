@@ -117,3 +117,8 @@ Private storage bucket `campus-files` (25 MB limit): read and upload only inside
 - `find_people(q)`: fixed so a name search never casts text to a number.
 - `chat_reports` "owners read" policy uses `is_app_owner()`.
 - `vaults.payload` may now be `{ kind: "progress", v: 2, data }` (saved automatically, readable only by its owner under RLS) or an older `{ kind: "encrypted-backup" }`.
+
+## Help and feedback, account deletion (25 Dec 2026)
+- `feedback` (id, created_at, user_id → auth.users on delete set null, handle, kind in feedback|problem|privacy|safety|idea, message 3–2000 chars, page, build, done). RLS on, no policies: written only by the server (/api/feedback, service key), read only through `owner_feedback(lim)`; `owner_feedback_done(fid, is_done)` marks a message handled. Both check `is_app_owner()`.
+- `account_files(uid)`: service-role only; lists the storage objects an account uploaded (reels folder, chat files it owns) so /api/account/delete can remove them before deleting the auth user (every table row cascades).
+- `assign_wisdawn_id(display, wanted default null)`: keeps the ID the device already shows when it is free and well-formed; otherwise a new one.

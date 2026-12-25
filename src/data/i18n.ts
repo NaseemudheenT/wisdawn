@@ -39,8 +39,8 @@ const en: Messages = {
   "login.welcome": "Welcome to Wisdawn",
   "login.sub": "Choose how to sign in, or create your free account.",
   "login.passkey": "Passkey",
-  "login.create": "Create my account",
-  "login.createNote": "Free. Takes about a minute.",
+  "login.create": "I'm new to Wisdawn",
+  "login.createNote": "Set up in two minutes. Your account and Wisdawn ID are made as you finish.",
   "cc.title": "Control Center",
   "more.title": "Everything in Wisdawn",
 };
