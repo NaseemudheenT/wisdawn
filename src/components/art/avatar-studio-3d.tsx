@@ -29,9 +29,9 @@ function Character({ name, look, animate = true }: { name: string; look?: Avatar
   const iris = eyeColors[L.eyeColor] ?? eyeColors[0];
   const child = L.age === 0;
   const headScale = child ? 1.08 : L.age === 3 ? 0.96 : 1;
-  const faceScale: [number, number] = [[1, 1], [1.04, 1.02], [1.05, 0.96], [0.98, 1.04], [0.95, 1.1]][L.face] ?? [1, 1];
-  const eyeScale: [number, number] = [[1, 1], [1.02, 0.82], [1.08, 1.12], [1, 0.78], [1, 1], [0.96, 0.72], [1.12, 0.62], [0.9, 1.12], [1, 0.42], [1.08, 0.9]][L.eyes] ?? [1, 1];
-  const noseScale: [number, number] = [[1, 1], [0.76, 0.78], [0.9, 1.15], [1.35, 0.95], [0.66, 0.75], [1.08, 1.22]][L.nose] ?? [1, 1];
+  const faceScale = ([[1, 1], [1.04, 1.02], [1.05, 0.96], [0.98, 1.04], [0.95, 1.1]][L.face] ?? [1, 1]) as [number, number];
+  const eyeScale = ([[1, 1], [1.02, 0.82], [1.08, 1.12], [1, 0.78], [1, 1], [0.96, 0.72], [1.12, 0.62], [0.9, 1.12], [1, 0.42], [1.08, 0.9]][L.eyes] ?? [1, 1]) as [number, number];
+  const noseScale = ([[1, 1], [0.76, 0.78], [0.9, 1.15], [1.35, 0.95], [0.66, 0.75], [1.08, 1.22]][L.nose] ?? [1, 1]) as [number, number];
   const browScale = L.brows === 2 ? 1.3 : L.brows === 3 ? 0.72 : 1;
   const outfit = L.top;
   const hairStyle = L.style;
