@@ -1,11 +1,11 @@
 /**
- * Setup check: is the Wisdawn cloud ready for accounts, Face ID, friends, WisMessage, WisMeeting, files and the
+ * Setup check: is the Wisdawn cloud ready for accounts, Face ID, friends, WisTalk, WisMeeting, files and the
  * owner console? Answers yes or no for each piece; never any data, key or value. The owner console and the sign-in
  * screens use it to say exactly which switch or SQL step is still missing.
  */
 import { connection } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase-config";
-import { admin, adminReady } from "@/lib/server/supabase-admin";
+import { admin, adminHeaders, adminReady } from "@/lib/server/supabase-admin";
 
 const TABLES = ["profiles", "vaults", "friendships", "chat_keys", "chat_groups", "chat_members", "chat_messages", "chat_reports", "push_subscriptions", "royal_customers", "app_owner_accounts"] as const;
 
@@ -39,6 +39,9 @@ export async function GET() {
   };
   if (!adminReady()) return Response.json({ signIn, database: null, note: "SUPABASE_SERVICE_ROLE_KEY is not set on the server, so the database can't be checked." }, { headers: { "cache-control": "no-store" } });
 
+  // Does the server's key open this project at all? (401 means the key is wrong or from another project.)
+  const keyStatus = await admin("").then((r) => r.status).catch(() => 0);
+  const keyWorks = keyStatus >= 200 && keyStatus < 300;
   const tables = Object.fromEntries(await Promise.all(TABLES.map(async (t) => [t, await table(t)] as const)));
   const columns = {
     wisNumber: await table("profiles", "wis_number"),
@@ -52,7 +55,7 @@ export async function GET() {
     isAppOwner: await fn("is_app_owner", {}),
     ownerPeople: await fn("owner_people", { q: "", lim: 1 }),
   };
-  const bucket = await fetch(`${SUPABASE_URL}/storage/v1/bucket/campus-files`, { headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY!, authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}` }, cache: "no-store" })
+  const bucket = await fetch(`${SUPABASE_URL}/storage/v1/bucket/campus-files`, { headers: adminHeaders(), cache: "no-store" })
     .then((r) => r.ok)
     .catch(() => false);
   let ownerSet = false;
@@ -60,5 +63,5 @@ export async function GET() {
     const r = await admin("app_owner_accounts?select=user_id&limit=1");
     ownerSet = r.ok && ((await r.json()) as unknown[]).length > 0;
   } catch {}
-  return Response.json({ signIn, database: { tables, columns, functions, filesBucket: bucket, ownerSet } }, { headers: { "cache-control": "no-store" } });
+  return Response.json({ signIn, keyWorks, database: { tables, columns, functions, filesBucket: bucket, ownerSet } }, { headers: { "cache-control": "no-store" } });
 }

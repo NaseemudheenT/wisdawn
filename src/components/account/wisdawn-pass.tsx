@@ -25,6 +25,8 @@ export type PassData = {
   since: string;
   serial: string;
   link: string;
+  /** Opens WisTalk with this person (find them by ID, then chat or call). */
+  talkLink?: string;
   /** The Wisdawn Score, shown on the owner's own card. */
   score?: number;
 };
@@ -304,13 +306,25 @@ export function WisdawnPass({ data, className }: { data: PassData; className?: s
 
           {/* Back: a clean scan code printed straight on the card (no box, no border), like a Snapcode. */}
           <span className="pass-face pass-back pass-back-pearl absolute inset-0 overflow-hidden rounded-[22px]">
-            <span className="relative flex size-full items-center gap-[5%] p-[6%]">
-              <QrMark text={data.link} name={data.name} look={data.look} plate={false} className="aspect-square h-full shrink-0" />
+            <span className="relative flex size-full items-center gap-[4%] p-[6%]">
+              <span className="grid h-full shrink-0 grid-cols-2 gap-[6%]" style={{ aspectRatio: "2 / 1.16" }}>
+                {(
+                  [
+                    [data.link, "ADD ME"],
+                    [data.talkLink ?? data.link, "WISTALK"],
+                  ] as const
+                ).map(([link, label]) => (
+                  <span key={label} className="grid min-h-0 content-start justify-items-center gap-[4%]">
+                    <QrMark text={link} name={data.name} look={data.look} plate={false} className="aspect-square w-full" />
+                    <span className="text-[8.5px] font-extrabold tracking-[0.14em] text-[#2234b8]">{label}</span>
+                  </span>
+                ))}
+              </span>
               <span className="flex min-w-0 flex-1 flex-col justify-between self-stretch py-[2%]">
                 <span>
                   <span className="block text-[10px] font-extrabold tracking-[0.2em] text-[#2234b8]">WISDAWN ID</span>
                   <span className="mt-1 block truncate font-display font-[700] text-[#121a5c]" style={{ fontSize: `calc(clamp(16px,6cqw,22px) * ${fitScale(data.handle ? `@${data.handle}` : data.name, 16)})` }}>{data.handle ? `@${data.handle}` : data.name}</span>
-                  <span className="mt-1 block text-[11px] font-semibold leading-snug text-[#121a5c]/70">Scan to add me, chat, call or join my meeting.</span>
+                  <span className="mt-1 block text-[11px] font-semibold leading-snug text-[#121a5c]/70">Scan to add me, or to chat and call on WisTalk.</span>
                 </span>
                 <span>
                   <span className="pass-sign block truncate font-serif-book italic text-[#121a5c]/85" style={{ fontSize: 20 * fitScale(data.name, 18) }}>{data.name}</span>
@@ -349,5 +363,6 @@ export function passFor(
   const q = new URLSearchParams({ n: p.name, s: since, id: serial.replace(/ /g, "") });
   if (extra.handle) q.set("h", extra.handle);
   if (p.country) q.set("c", p.country);
-  return { name: p.name, handle: extra.handle, look: p.look, country: p.country, since, serial, link: `${extra.origin}/card?${q.toString()}` };
+  const find = extra.handle ?? serial.replace(/ /g, "");
+  return { name: p.name, handle: extra.handle, look: p.look, country: p.country, since, serial, link: `${extra.origin}/card?${q.toString()}`, talkLink: `${extra.origin}/friends?find=${encodeURIComponent(find)}` };
 }

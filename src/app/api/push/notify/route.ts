@@ -1,5 +1,5 @@
 /**
- * Wakes the other people in a WisMessage room with a notification while Wisdawn is closed. The sender must be
+ * Wakes the other people in a WisTalk room with a notification while Wisdawn is closed. The sender must be
  * signed in and in the room (the database's own rule decides, with the sender's token). Notifications say only
  * "New message" or "Incoming call": message text never leaves the devices. Needs VAPID keys
  * (NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT) and the cloud's service key on the server.
@@ -28,8 +28,8 @@ export async function POST(req: Request) {
   webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:support@wisdawn.app", pub, priv);
   const payload = JSON.stringify(
     kind === "call"
-      ? { title: "Incoming call", body: "A friend is calling you on WisMessage", url: "/campus?tab=people", tag: "call", renotify: true }
-      : { title: "New message", body: "You have a new message on WisMessage", url: "/campus?tab=people", tag: `msg-${room}` },
+      ? { title: "Incoming call", body: "A friend is calling you on WisTalk", url: "/campus?tab=people", tag: "call", renotify: true }
+      : { title: "New message", body: "You have a new message on WisTalk", url: "/campus?tab=people", tag: `msg-${room}` },
   );
   let sent = 0;
   await Promise.all(

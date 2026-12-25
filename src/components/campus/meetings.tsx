@@ -121,7 +121,7 @@ export function MeetingsView() {
           )}
         </Pane>
       </div>
-      <Dialog open={inviteFor !== null} onClose={() => setInviteFor(null)} title={`Invite to ${inviteFor?.title ?? "the meeting"}`} description="Friends get a WisMeeting invite in WisMessage and their device rings when it arrives.">
+      <Dialog open={inviteFor !== null} onClose={() => setInviteFor(null)} title={`Invite to ${inviteFor?.title ?? "the meeting"}`} description="Friends get a WisMeeting invite in WisTalk and their device rings when it arrives.">
         <div className="grid gap-3">
           <InvitePeople picked={laterPicked} onPick={setLaterPicked} />
           <button

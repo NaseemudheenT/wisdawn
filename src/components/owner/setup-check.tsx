@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 
 type Check = {
   signIn: { anonymousSignIns: boolean; passkeys: boolean; emailSignIn: boolean };
+  keyWorks?: boolean;
   database: null | {
     tables: Record<string, boolean>;
     columns: Record<string, boolean>;
@@ -27,7 +28,7 @@ export async function loadSetup(): Promise<{ check: Check | null; services: Serv
   return { check, services };
 }
 
-/** The steps that make accounts, Face ID, friends and WisMessage work on every device, in plain words. */
+/** The steps that make accounts, Face ID, friends and WisTalk work on every device, in plain words. */
 export function setupRows(check: Check | null, services: Services | null): Row[] {
   if (!check) return [{ name: "Wisdawn cloud", ok: false, fix: "The setup check couldn't reach the server. Reload the page." }];
   const db = check.database;
@@ -43,13 +44,16 @@ export function setupRows(check: Check | null, services: Services | null): Row[]
       ok: check.signIn.passkeys,
       fix: "Supabase → Authentication → Sign In / Providers → Passkeys → turn on, with wisdawn-mu.vercel.app as the site (relying party) and https://wisdawn-mu.vercel.app as the allowed address.",
     },
+    ...(db && check.keyWorks === false
+      ? [{ name: "Server key for the database", ok: false, fix: "The SUPABASE_SERVICE_ROLE_KEY in Vercel doesn't open this Supabase project. Copy the service_role (secret) key from Supabase → Project Settings → API keys of project kayxcpcnsrpvswpbuybg into Vercel, then redeploy." }]
+      : []),
     {
       name: "Database tables and rules",
       ok: Boolean(db) && missingDb.length === 0,
       fix: db ? `Supabase → SQL Editor → paste all of supabase/RUN_ME.sql → Run. Missing now: ${missingDb.join(", ")}.` : (check.note ?? "Add SUPABASE_SERVICE_ROLE_KEY in Vercel so the database can be checked."),
     },
     {
-      name: "Files in WisMessage",
+      name: "Files in WisTalk",
       ok: Boolean(db?.filesBucket),
       fix: "Run supabase/RUN_ME.sql: it makes the private campus-files storage.",
     },
@@ -84,7 +88,7 @@ export function SetupCheck({ compact }: { compact?: boolean }) {
         <p className="min-w-0 flex-1">
           <span className="block font-display text-h3 font-[700]">Setup check</span>
           <span className="block text-small font-semibold text-fg-2">
-            {!rows ? "Checking the Wisdawn cloud…" : needed ? `${needed} step${needed === 1 ? "" : "s"} left before accounts, Face ID, friends and WisMessage work on every device.` : "Everything needed is switched on."}
+            {!rows ? "Checking the Wisdawn cloud…" : needed ? `${needed} step${needed === 1 ? "" : "s"} left before accounts, Face ID, friends and WisTalk work on every device.` : "Everything needed is switched on."}
           </span>
         </p>
         <button type="button" onClick={() => void load()} className="grid size-9 place-items-center rounded-full hover:bg-subtle" aria-label="Check again">

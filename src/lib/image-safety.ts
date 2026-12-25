@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Checks photos and videos for adult content on the device, before they're sent in WisMessage and again before
+ * Checks photos and videos for adult content on the device, before they're sent in WisTalk and again before
  * they're shown (so a picture that slipped past someone else's check is still hidden). Uses an open image model
  * (NSFWJS, MobileNet V2) that runs in the browser: nothing is uploaded for checking, which matters because chats are
  * end-to-end encrypted. No automatic check is perfect, so reporting stays one tap away.

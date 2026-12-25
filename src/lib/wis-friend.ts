@@ -163,7 +163,7 @@ export function friendTalk(raw: string, ctx: FriendContext = {}): string | null 
   if (/^what are you doing$|^what('?re| are) you up to$/.test(t)) return pick(["Just here, chatting with you. What are you doing?", "Waiting for a good conversation, and here you are! What are you up to?"], s);
   if (/^(are you busy|do you have time)$/.test(t)) return "Never too busy for you. What's up?";
   if (/^(can we talk|let'?s (talk|chat)|talk to me|i want to talk|chat with me|can you talk|wanna talk)$/.test(t)) return pick([`Of course${n}! What's on your mind?`, "Always. Tell me about your day?"], s);
-  if (/^(can you be my friend|will you be my friend|be my friend|are you my friend|do you have friends)$/.test(t)) return `I'm right here whenever you want to talk${n}. And real friends matter too: Wisdawn's WisMessage lets you chat with yours.`;
+  if (/^(can you be my friend|will you be my friend|be my friend|are you my friend|do you have friends)$/.test(t)) return `I'm right here whenever you want to talk${n}. And real friends matter too: Wisdawn's WisTalk lets you chat with yours.`;
   if (/^(are you happy|do you have feelings|do you feel)$/.test(t)) return "I don't feel things the way you do, but I really like our conversations.";
   if (/^(do you (sleep|eat|dream))$/.test(t)) return "No sleep, no snacks for me. But I hear biryani and a good night's sleep are both excellent.";
   const fav = t.match(/^what('?s| is) your fav(ou?rite)? (\w+( \w+)?)$/);
