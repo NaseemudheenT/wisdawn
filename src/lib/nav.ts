@@ -21,6 +21,7 @@ import {
   NotebookPen,
   RotateCcw,
   Settings,
+  Smile,
   SpellCheck,
   Trophy,
   Feather,
@@ -137,6 +138,7 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/profile/stats", label: "Progress", icon: BarChart3 },
       { href: "/profile/history", label: "History", icon: History },
+      { href: "/avatar", label: "Avatar Studio", icon: Smile, description: "Create and customise your 3D Wisdawn character" },
       { href: "/friends", label: "Wisdawn Connect", icon: Users, description: "Connect with anyone by Wisdawn ID" },
       { href: "/notifications", label: "Notifications", icon: Bell },
       { href: "/settings", label: "Settings", icon: Settings },
