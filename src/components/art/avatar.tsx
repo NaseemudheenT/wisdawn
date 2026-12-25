@@ -2,16 +2,15 @@
 
 import { Wismemoji3D } from "./wismemoji-3d";
 
-import { useId, useState, type ReactNode } from "react";
+import { useState } from "react";
 import { CalendarDays, Check, Crown, Dot, Droplets, Eye, Glasses, Image as ImageIcon, Laugh, MapPin, Minus, PaintBucket, Palette, Scissors, Shirt, Shuffle, Smile, Sparkles, Triangle, User } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { AvatarFigure } from "./avatar-figure";
 
 /**
- * Wisdawn avatars: friendly, flat, clean portraits in the spirit of Duolingo's.
- * Every part can be chosen: skin, eyes, eyebrows, mouth, hair style and colour,
- * facial hair, glasses, headwear, clothes and colour, and the background.
- * Unset parts come from the name, so every learner gets a consistent face.
+ * Wismemoji is Wisdawn's shared 3D character identity system.
+ * Appearance data stays in AvatarLook; the same 3D renderer is used in profile,
+ * onboarding, settings, friends, rankings and the character studio.
  */
 
 export type AvatarLook = {
