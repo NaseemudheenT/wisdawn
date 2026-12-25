@@ -9,7 +9,6 @@ export function AvatarFigure({
   look,
   height = 260,
   className,
-  halo = true,
 }: {
   name: string;
   look?: AvatarLook;
