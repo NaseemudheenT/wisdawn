@@ -12,6 +12,7 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber"
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { depthToY, lightPercent } from "@/data/ocean";
+import { AdaptiveResolution } from "../adaptive";
 import { PRESETS, type Preset, type Quality } from "@/lib/quality";
 import { displace, fbm, rng, timeUniform, tint, withCaustics, withSway, withTailWag } from "../three-utils";
 
@@ -30,6 +31,7 @@ export default function OceanScene({ ctl, quality, ...fns }: { ctl: Ctl; quality
       frameloop="always"
     >
       <World ctl={ctl} p={p} {...fns} />
+      <AdaptiveResolution max={p.dpr[1]} min={Math.min(0.5, p.dpr[0])} />
     </Canvas>
   );
 }

@@ -466,3 +466,14 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - **WisMovie library**: Earth in 4K, Deep space, The Sun, Oceans shelves from NASA's library; HD (~large) by default, 4K original when NASA published the film in 4K; the planetarium shows space only.
 - **Arabian desert**: dromedary caravan with riders on a lead rope, swaying as it walks; date palms with ringed trunks, arching fronds and date clusters; an oasis pool.
 - **Speed**: measured on a 4x slowed CPU, rainy Home went from 3 s stalls to a steady 100–133 ms worst frame; WisWatch from 234 running animations to 33.
+
+## 25 Dec 2026, speed pass (whole app)
+- Measured all 83 app pages on a 4x slower CPU in Smooth mode: median worst frame 67 ms, median 29 fps.
+- Fixed the slow ones:
+  - Study Desk: the full-screen snow repainted every frame; it now moves as a layer (6 → 27 fps).
+  - Profile: the glass logo re-measured the page every frame (31% of all work); it now uses a ResizeObserver and, in Smooth mode, plays once instead of looping. The account card's physics sleeps when at rest or off screen and wakes on touch, flip or resize (tested: flips to the QR side and swings after sleeping).
+  - Space and ocean worlds: automatic resolution control lowers sharpness when frames slow down and raises it again when there is room.
+  - Dust in section worlds moves as a layer too.
+- Navigation between main pages: about 0.2–0.3 s at normal speed.
+- Played the first lesson of all 19 language courses and English from start to finish: every one reaches its completion screen with no errors.
+- New-user wording translated: "I'm new to Wisdawn" in Hindi, Malayalam, Tamil, Arabic, Spanish and French.

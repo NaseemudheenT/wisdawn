@@ -13,6 +13,7 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber"
 import { useEffect, useMemo, useRef } from "react";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { BELT, PLANETS, periodDays, position, sceneRadius, sceneSize, centuries, type Planet } from "@/data/space";
+import { AdaptiveResolution } from "../adaptive";
 import { PRESETS, type Preset, type Quality } from "@/lib/quality";
 import { displace, fbm, noise3, rng } from "../three-utils";
 
@@ -34,6 +35,7 @@ export default function SpaceScene({ ctl, quality, onPick }: { ctl: Ctl; quality
   return (
     <Canvas dpr={p.dpr} gl={{ antialias: p.antialias, powerPreference: "high-performance" }} camera={{ fov: 50, near: 0.05, far: 3000, position: [0, 62, 108] }} frameloop="always">
       <World ctl={ctl} p={p} onPick={onPick} />
+      <AdaptiveResolution max={p.dpr[1]} min={Math.min(0.5, p.dpr[0])} />
     </Canvas>
   );
 }
