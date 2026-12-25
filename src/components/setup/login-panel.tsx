@@ -52,6 +52,12 @@ export function LoginPanel() {
   }, []);
   const faces: Account[] = ready ? faceIdAccounts() : [];
   const [canBio, setCanBio] = useState<boolean | null>(null);
+  // Opened inside another app's browser (WhatsApp, Instagram, Facebook, LinkedIn…), which can't use Face ID.
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setInApp(/FBAN|FBAV|Instagram|Line\/|LinkedInApp|Snapchat|TikTok|WhatsApp|; wv\)|GSA\//.test(navigator.userAgent)), 0);
+    return () => window.clearTimeout(t);
+  }, []);
   useEffect(() => {
     void passkeySupported().then(setCanBio);
   }, []);
@@ -134,14 +140,20 @@ export function LoginPanel() {
       >
         <Explain>
           {canBio === false
-            ? "This device has no Face ID, Touch ID, fingerprint or Windows Hello, so Wisdawn can recognise your face with the camera instead (you'll be asked to allow it first)."
-            : "Your device's own secure sensor checks it is you. Wisdawn never sees your face: the device only tells us yes or no. You can also use the camera."}
+            ? inApp
+              ? "You opened Wisdawn inside another app, which can't use your device's Face ID or fingerprint. Open wisdawn-mu.vercel.app in Safari or Chrome for one-touch sign-in, or use your passkey below."
+              : "This browser didn't find Face ID, a fingerprint or Windows Hello on this device. You can still sign in with your passkey below."
+            : "Your device's own secure sensor checks it is you. Wisdawn never sees your face: the device only tells us yes or no."}
         </Explain>
         {canBio === false ? (
-          <p className="rounded-xl bg-subtle px-3 py-2.5 text-small font-semibold text-fg-2">
-            This device has no Face ID, Touch ID, fingerprint or Windows Hello. Use your passkey below: your phone can sign
-            you in by scanning the code your browser shows.
-          </p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void passkeySignIn()}
+            className="h-12 rounded-xl bg-brand font-bold text-white transition-transform active:scale-[0.98] disabled:opacity-60"
+          >
+            {busy ? "Waiting for your passkey…" : "Sign in with your passkey"}
+          </button>
         ) : faces.length ? (
           <div className="grid gap-2">
             {faces.map((a) => (
