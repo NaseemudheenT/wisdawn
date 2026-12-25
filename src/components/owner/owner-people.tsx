@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { BadgeCheck, Download, Search } from "lucide-react";
-import { formatWisNumber, ownerPeople, ownerStats, type OwnerPerson, type OwnerStats } from "@/lib/cloud";
+import { formatWisNumber, ownerPeople, ownerRestore, ownerStats, ownerSuspend, type OwnerPerson, type OwnerStats } from "@/lib/cloud";
 import { cn } from "@/lib/cn";
 
 type Filter = "all" | "today" | "week" | "members";
@@ -35,6 +35,8 @@ export function PeoplePanel() {
   const [sort, setSort] = useState<Sort>("recent");
   const [now, setNow] = useState(0);
 
+  const [tick, setTick] = useState(0);
+  const reload = () => setTick((n) => n + 1);
   useEffect(() => {
     let live = true;
     const load = () =>
@@ -53,7 +55,7 @@ export function PeoplePanel() {
       live = false;
       window.clearInterval(t);
     };
-  }, []);
+  }, [tick]);
 
   const shown = useMemo(() => {
     if (!people) return [];
@@ -155,7 +157,7 @@ export function PeoplePanel() {
           <table className="w-full min-w-[760px] text-left text-small">
             <thead className="bg-subtle/80">
               <tr>
-                {["Person", "Wisdawn number", "Age group", "Country", "Last active", "Joined", "Friends"].map((h) => (
+                {["Person", "Wisdawn number", "Age group", "Country", "Last active", "Joined", "Friends", "Account"].map((h) => (
                   <th key={h} className="px-4 py-3 font-bold">
                     {h}
                   </th>
@@ -189,6 +191,9 @@ export function PeoplePanel() {
                     <td className="px-4 py-2.5">{ago(lastActive(p), now)}</td>
                     <td className="px-4 py-2.5">{new Date(p.joined).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</td>
                     <td className="px-4 py-2.5 tabular">{p.friends}</td>
+                    <td className="px-4 py-2.5">
+                      <AccountActions person={p} onChanged={reload} />
+                    </td>
                   </tr>
                 );
               })}
@@ -198,5 +203,66 @@ export function PeoplePanel() {
       )}
       <p className="text-caption font-semibold text-fg-3">Live from the Wisdawn cloud, refreshed every minute. Messages are end-to-end locked and learners&apos; progress is locked on their devices, so neither is shown here.</p>
     </div>
+  );
+}
+
+/** Pause or restore an account (the database blocks a paused account from messaging, friend requests, groups
+ *  and reels). Owner accounts can't be paused. */
+function AccountActions({ person, onChanged }: { person: OwnerPerson; onChanged: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [why, setWhy] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  if (!person.id) return <span className="text-fg-3">–</span>;
+  if (person.is_owner) return <span className="rounded-full bg-subtle px-2.5 py-1 text-caption font-bold">Owner</span>;
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    setErr("");
+    try {
+      await fn();
+      setOpen(false);
+      setWhy("");
+      onChanged();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (person.suspended)
+    return (
+      <span className="flex items-center gap-2">
+        <span className="rounded-full bg-bad-soft px-2.5 py-1 text-caption font-bold text-bad">
+          Paused{person.suspended_until ? ` to ${new Date(person.suspended_until).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}
+        </span>
+        <button type="button" disabled={busy} onClick={() => void run(() => ownerRestore(person.id!))} className="text-caption font-bold underline">
+          Restore
+        </button>
+      </span>
+    );
+  return (
+    <span className="relative inline-block">
+      <button type="button" onClick={() => setOpen((x) => !x)} className="rounded-full bg-subtle px-3 py-1 text-caption font-bold hover:bg-subtle/70">
+        Pause…
+      </button>
+      {open ? (
+        <span className="absolute right-0 top-9 z-20 grid w-64 gap-2 rounded-2xl border border-line bg-surface p-3 text-left shadow-xl">
+          <span className="text-caption font-bold">Pause @{person.handle ?? "account"}</span>
+          <input value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Reason (shown to them)" maxLength={300} className="h-9 rounded-xl border border-line bg-subtle px-3 text-small font-semibold outline-none" />
+          <span className="grid grid-cols-3 gap-1.5">
+            {[
+              ["7 days", 7],
+              ["30 days", 30],
+              ["Until restored", null],
+            ].map(([label, days]) => (
+              <button key={String(label)} type="button" disabled={busy} onClick={() => void run(() => ownerSuspend(person.id!, days as number | null, why || "Broke the community rules"))} className="rounded-xl bg-bad-soft px-2 py-1.5 text-caption font-bold text-bad">
+                {label}
+              </button>
+            ))}
+          </span>
+          {err ? <span className="text-caption font-bold text-bad">{err}</span> : null}
+        </span>
+      ) : null}
+    </span>
   );
 }

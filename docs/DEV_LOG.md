@@ -477,3 +477,12 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Navigation between main pages: about 0.2–0.3 s at normal speed.
 - Played the first lesson of all 19 language courses and English from start to finish: every one reaches its completion screen with no errors.
 - New-user wording translated: "I'm new to Wisdawn" in Hindi, Malayalam, Tamil, Arabic, Spanish and French.
+
+## 25 Dec 2026, after the database went live
+- The owner ran supabase/RUN_ME.sql on production (20 tables, RLS on all). Anonymous sign-ins and passkeys are still off in Supabase Auth.
+- **Security fix**: RUN_ME no longer makes the holder of @naseem.livelypine the owner (a public ID is not proof). The ID is reserved (reserved_handles; assign_wisdawn_id never grants it), and the owner is set with `select public.make_owner('<account code>');` in the Supabase SQL editor, which only the dashboard can run. The Owner console shows the code and the line to a signed-in person under "I am the owner"; everyone else sees only a locked page (no numbers, no setup details).
+- **Owner powers** (all checked by the database): Overview with 30-day growth chart (new accounts, last-seen, message counts), People with pause (7 days, 30 days, until restored) and restore, Reports (handled, delete message, pause sender), Announcements to everyone (banner in the app), Messages, Setup check. A paused account can still read but can't send messages, ask for friends, make groups or post reels (RLS); WisTalk tells them why.
+- **Message rules** on the device before sending: respectful romance between adults is fine; explicit sexual content, requests for intimate photos, threats and self-harm encouragement are stopped; under-18s also can't send flirting, phone numbers, addresses, other-app handles or meet-up requests. Terms and Child safety updated.
+- **Card page**: /card without a shared link shows your own Wisdawn account card instead of "No account here".
+- **Interface language**: 11 more interface words (Campus, search, Settings and its sections, Close) in all 31 app languages; Settings explains that the app language is separate from the languages you learn.
+- Tested locally (fresh database, RUN_ME three times): an account asking for @naseem.livelypine gets a different ID and can't run make_owner; make_owner gives the owner the list entry and the ID; pause blocks friend requests; restore lifts it; non-owners get "owner only".

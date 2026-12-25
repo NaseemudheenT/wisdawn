@@ -122,3 +122,12 @@ Private storage bucket `campus-files` (25 MB limit): read and upload only inside
 - `feedback` (id, created_at, user_id → auth.users on delete set null, handle, kind in feedback|problem|privacy|safety|idea, message 3–2000 chars, page, build, done). RLS on, no policies: written only by the server (/api/feedback, service key), read only through `owner_feedback(lim)`; `owner_feedback_done(fid, is_done)` marks a message handled. Both check `is_app_owner()`.
 - `account_files(uid)`: service-role only; lists the storage objects an account uploaded (reels folder, chat files it owns) so /api/account/delete can remove them before deleting the auth user (every table row cascades).
 - `assign_wisdawn_id(display, wanted default null)`: keeps the ID the device already shows when it is free and well-formed; otherwise a new one.
+
+## Owner powers (25 Dec 2026)
+- `reserved_handles(handle)`: IDs nobody can claim through assign_wisdawn_id (the owner's @naseem.livelypine).
+- `make_owner(account uuid, owner_handle default 'naseem.livelypine')`: dashboard only (no grant to anon/authenticated). Adds the account to `app_owner_accounts` and gives it the reserved ID.
+- `account_suspensions(user_id, until, reason, created_at, created_by)`, `is_suspended(uid)`, `my_suspension()`, `owner_suspend(target, days, why)`, `owner_restore(target)`. Insert policies on chat_messages, friendships, chat_groups and reels require `not is_suspended()`.
+- `owner_people` now also returns id, suspended_until, suspended, is_owner.
+- `chat_reports.handled`; `owner_reports(lim)`, `owner_report_done(rid, is_done)`, `owner_delete_message(mid)`.
+- `announcements(id, created_at, title, body, until, active)`: everyone reads the current one; `owner_announce(title, body, days)`, `owner_end_announcements()`.
+- `owner_growth(days)`: per day new accounts, last-seen accounts and message counts (never content).

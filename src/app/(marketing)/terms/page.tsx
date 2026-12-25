@@ -23,7 +23,7 @@ export default function TermsPage() {
 
       <H>WisTalk, WisMeeting and Campus</H>
       <ul className="grid list-disc gap-1.5 pl-5">
-        <li>Talk only with people you know or meet through learning. Be respectful: no bullying, threats, hate, adult content or spam.</li>
+        <li>Wisdawn is a professional, international community. Friendship, networking and respectful romance between adults are welcome; explicit sexual content, requests for intimate photos, bullying, threats, hate and spam are not. Messages that break these rules are stopped on your device before they are sent.</li>
         <li>People under 18 can only talk with other people under 18. Never ask a child to move to another app or to keep a secret.</li>
         <li>Campus is for learning: study groups, study meetings and class work.</li>
         <li>Report anything that breaks these rules. We may remove content and suspend or close accounts that break them, and we report child safety concerns to the authorities where the law requires it.</li>

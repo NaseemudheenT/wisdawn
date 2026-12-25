@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { MESSAGES, type MessageKey } from "@/data/i18n";
+import { MESSAGES, type ExtraKey, type MessageKey } from "@/data/i18n";
 import { languageByCode } from "./languages";
 import { readLearner, useLearner } from "./learner-store";
 
@@ -49,7 +49,7 @@ export function useAppLanguage(): string {
 export function useT() {
   const lang = useAppLanguage();
   const m = MESSAGES[lang] ?? MESSAGES.en;
-  return (key: MessageKey) => m[key] ?? MESSAGES.en[key];
+  return (key: MessageKey | ExtraKey) => m[key] ?? MESSAGES.en[key];
 }
 
 /**

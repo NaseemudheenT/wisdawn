@@ -290,6 +290,10 @@ export async function ownerStats() {
 }
 
 export type OwnerPerson = {
+  id?: string;
+  suspended?: boolean;
+  suspended_until?: string | null;
+  is_owner?: boolean;
   handle: string | null;
   wis_number: number | null;
   display_name: string | null;
@@ -321,6 +325,43 @@ export async function ownerFeedback(lim = 200) {
 export async function ownerFeedbackDone(id: number, done = true) {
   const { error } = await need().rpc("owner_feedback_done", { fid: id, is_done: done });
   if (error) throw new Error(error.message);
+}
+
+/* Owner powers (every one is checked by the database: owner only) ------------- */
+
+const rpcOrThrow = async <T>(fn: string, args: Record<string, unknown> = {}) => {
+  const { data, error } = await need().rpc(fn, args);
+  if (error) throw new Error(error.message);
+  return data as T;
+};
+export const ownerSuspend = (target: string, days: number | null, why: string) => rpcOrThrow<void>("owner_suspend", { target, days, why });
+export const ownerRestore = (target: string) => rpcOrThrow<void>("owner_restore", { target });
+export type OwnerReport = { id: string; created_at: string; reason: string; shown_text: string | null; room: string; handled: boolean; reporter_handle: string | null; sender_id: string | null; sender_handle: string | null; message_id: string | null };
+export const ownerReports = async () => (await rpcOrThrow<OwnerReport[] | null>("owner_reports", { lim: 200 })) ?? [];
+export const ownerReportDone = (rid: string, done = true) => rpcOrThrow<void>("owner_report_done", { rid, is_done: done });
+export const ownerDeleteMessage = (mid: string) => rpcOrThrow<void>("owner_delete_message", { mid });
+export const ownerAnnounce = (title: string, body: string, days: number) => rpcOrThrow<number>("owner_announce", { title, body, days });
+export const ownerEndAnnouncements = () => rpcOrThrow<void>("owner_end_announcements");
+export type GrowthDay = { day: string; signups: number; active: number; messages: number };
+export const ownerGrowth = async (days = 30) => (await rpcOrThrow<GrowthDay[] | null>("owner_growth", { days })) ?? [];
+
+/** The owner's current announcement, for everyone (read-only, no sign-in needed). */
+export type Announcement = { id: number; title: string; body: string | null; created_at: string };
+export async function currentAnnouncement(): Promise<Announcement | null> {
+  const c = cloud();
+  if (!c) return null;
+  const { data, error } = await c.from("announcements").select("id, title, body, created_at").order("created_at", { ascending: false }).limit(1);
+  if (error) return null;
+  return (data?.[0] as Announcement | undefined) ?? null;
+}
+
+/** Whether my own account is paused by the owner, and why. */
+export async function mySuspension(): Promise<{ until: string | null; reason: string | null } | null> {
+  const c = cloud();
+  if (!c) return null;
+  const { data, error } = await c.rpc("my_suspension");
+  if (error) return null;
+  return ((data as { until: string | null; reason: string | null }[] | null) ?? [])[0] ?? null;
 }
 
 /* Friends ------------------------------------------------------------------ */

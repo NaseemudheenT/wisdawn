@@ -7,8 +7,9 @@ import { type PassData } from "./wisdawn-pass";
 import { LanyardPass } from "./lanyard-pass";
 import { AddFromPass } from "./friends";
 import { MeetIntro } from "./meet-intro";
+import { MyPass } from "./my-pass";
 
-/** A Wisdawn Pass someone shared (from its QR code or link). Shows only what the link carries. */
+/** A Wisdawn account card someone shared (from its QR code or link), or your own card when there is no link. */
 const noop = () => () => {};
 const hrefNow = () => window.location.href;
 
@@ -16,11 +17,15 @@ export function SharedPass() {
   const q = useSearchParams();
   const href = useSyncExternalStore(noop, hrefNow, () => "");
   const name = (q.get("n") ?? "").slice(0, 40);
+  // Without a shared link, this is your own Wisdawn account card (everyone gets one in setup).
   if (!name) {
     return (
-      <div className="glass mx-auto max-w-md rounded-xl p-6 text-center">
-        <h1 className="font-display text-h2 font-[700]">No account here</h1>
-        <p className="mt-2 text-fg-2">This link does not carry a Wisdawn account. Ask the owner to share their card again.</p>
+      <div className="mx-auto flex max-w-xl flex-col items-center gap-4 py-4 text-center">
+        <div>
+          <h1 className="font-display text-h2 font-[700]">Your Wisdawn account</h1>
+          <p className="mt-1 text-small font-semibold text-fg-2">Your Wisdawn ID and number are yours alone. Friends scan the back of the card to connect.</p>
+        </div>
+        <MyPass />
       </div>
     );
   }

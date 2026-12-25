@@ -18,6 +18,7 @@ import { LanguageSync } from "@/lib/i18n";
 import { CourseSwitch } from "./course-switch";
 import { AutoCredentials } from "@/components/account/auto-credentials";
 import { UpdateNotice } from "./update-notice";
+import { AnnouncementBanner } from "./announcement";
 import { Wis } from "@/components/wis/wis";
 import { DeviceNotice } from "./device-notice";
 
@@ -41,6 +42,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <CourseSwitch />
       <AutoCredentials />
       <UpdateNotice />
+      <AnnouncementBanner />
       <Wis />
       <LockScreen />
       <DeviceNotice />

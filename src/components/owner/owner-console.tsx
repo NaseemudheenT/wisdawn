@@ -1,10 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Download,
   Inbox,
+  Activity,
+  ShieldAlert,
+  Radio,
   Lock,
   Megaphone,
   Palette,
@@ -18,6 +20,7 @@ import { FaceIdGlyph } from "@/components/account/face-id";
 import { cn } from "@/lib/cn";
 import { ownerStats, useCloud, useIsOwner, type OwnerStats } from "@/lib/cloud";
 import { MessagesPanel } from "./owner-messages";
+import { AnnouncePanel, OverviewPanel, ReportsPanel } from "./owner-powers";
 import { PeoplePanel } from "@/components/owner/owner-people";
 import { SetupCheck } from "@/components/owner/setup-check";
 
@@ -544,39 +547,16 @@ export function OwnerConsole() {
   // browser can open this console: no Wisdawn ID typed in and no saved flag.
   const owner = useIsOwner();
   const [checked, setChecked] = useState(false);
-  const [tab, setTab] = useState<"people" | "messages" | "setup" | "device" | "posters" | "brand" | "live">("people");
+  const [tab, setTab] = useState<"overview" | "people" | "reports" | "messages" | "announce" | "setup" | "device" | "posters" | "brand" | "live">("overview");
   useEffect(() => {
     ensureAccounts();
     const t = window.setTimeout(() => setChecked(true), c.id ? 2500 : 0);
     return () => window.clearTimeout(t);
   }, [c.id]);
 
-  if (!owner)
-    return (
-      <div className="grid gap-5">
-        <div className="mx-auto grid w-full max-w-xl justify-items-center gap-4 rounded-[32px] bg-[linear-gradient(160deg,#121a5c,#2234b8)] p-10 text-center text-white shadow-[0_30px_70px_-30px_rgb(0_0_0/0.7)]">
-          {c.id && !checked ? <FaceIdGlyph state="scanning" size={96} /> : <Lock className="size-10 text-white/85" aria-hidden />}
-          <div>
-            <p className="font-display text-h2 font-[700]">Owner console</p>
-            <p className="mt-1 text-white/80">
-              {c.id && !checked
-                ? "Checking the owner list…"
-                : c.id
-                  ? "This account isn't on the owner list. Only the owner account, @naseem.livelypine, opens the console."
-                  : "Sign in with Face ID or a passkey as @naseem.livelypine to open the console."}
-            </p>
-          </div>
-          {!c.id ? (
-            <Link href="/settings" className="inline-flex h-12 w-full items-center justify-center rounded-2xl bg-white font-bold text-[#121a5c]">
-              Sign in with Face ID
-            </Link>
-          ) : null}
-        </div>
-        <div className="mx-auto w-full max-w-3xl">
-          <SetupCheck compact />
-        </div>
-      </div>
-    );
+  // Everyone else sees only a locked door: no numbers, no settings. A signed-in owner who isn't on the list yet
+  // sees their account code and the one line to run in the Supabase SQL editor (only the dashboard can run it).
+  if (!owner) return <OwnerLocked signedIn={Boolean(c.id)} checking={Boolean(c.id) && !checked} code={c.id} />;
 
   return (
     <div className="grid gap-6">
@@ -587,8 +567,11 @@ export function OwnerConsole() {
       >
         {(
           [
+            ["overview", Activity, "Overview"],
             ["people", Users, "People"],
+            ["reports", ShieldAlert, "Reports"],
             ["messages", Inbox, "Messages"],
+            ["announce", Radio, "Announce"],
             ["setup", ShieldCheck, "Setup check"],
             ["live", ServerCog, "Services"],
             ["posters", Megaphone, "Poster studio"],
@@ -614,7 +597,10 @@ export function OwnerConsole() {
       {tab === "posters" ? <PosterStudio /> : null}
       {tab === "brand" ? <BrandKit /> : null}
       {tab === "device" ? <DeviceOverview /> : null}
+      {tab === "overview" ? <OverviewPanel /> : null}
       {tab === "people" ? <PeoplePanel /> : null}
+      {tab === "reports" ? <ReportsPanel /> : null}
+      {tab === "announce" ? <AnnouncePanel /> : null}
       {tab === "messages" ? <MessagesPanel /> : null}
       {tab === "setup" ? <SetupCheck /> : null}
       {tab === "live" ? (
@@ -622,6 +608,35 @@ export function OwnerConsole() {
           <ServicesPanel />
           <LivePanel />
         </>
+      ) : null}
+    </div>
+  );
+}
+
+function OwnerLocked({ signedIn, checking, code }: { signedIn: boolean; checking: boolean; code: string | null }) {
+  const [copied, setCopied] = useState(false);
+  const line = code ? `select public.make_owner('${code}');` : "";
+  return (
+    <div className="mx-auto grid w-full max-w-xl justify-items-center gap-4 rounded-[32px] bg-[linear-gradient(160deg,#121a5c,#2234b8)] p-10 text-center text-white shadow-[0_30px_70px_-30px_rgb(0_0_0/0.7)]">
+      {checking ? <FaceIdGlyph state="scanning" size={96} /> : <Lock className="size-10 text-white/85" aria-hidden />}
+      <div>
+        <p className="font-display text-h2 font-[700]">Owner console</p>
+        <p className="mt-1 text-white/80">{checking ? "Checking…" : "This page is only for the owner of Wisdawn."}</p>
+      </div>
+      {signedIn && !checking && code ? (
+        <details className="w-full rounded-2xl bg-white/10 p-4 text-left text-small">
+          <summary className="cursor-pointer font-bold">I am the owner</summary>
+          <p className="mt-2 text-white/80">Open Supabase, then SQL Editor, and run this line once. Only someone with access to the Wisdawn Supabase dashboard can do this.</p>
+          <code className="mt-2 block break-all rounded-xl bg-black/30 p-3 font-mono text-caption">{line}</code>
+          <button
+            type="button"
+            onClick={() => void navigator.clipboard?.writeText(line).then(() => setCopied(true))}
+            className="mt-2 inline-flex h-9 items-center rounded-full bg-white px-4 text-small font-bold text-[#121a5c]"
+          >
+            {copied ? "Copied" : "Copy the line"}
+          </button>
+          <p className="mt-2 text-white/70">Then reopen this page. Your account also receives its reserved Wisdawn ID.</p>
+        </details>
       ) : null}
     </div>
   );

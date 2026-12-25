@@ -10,6 +10,10 @@ export type MessageKey =
   | "lesson.check" | "lesson.continue" | "lesson.gotit" | "lesson.hint" | "lesson.anotherHint" | "lesson.showAnswer"
   | "login.welcome" | "login.sub" | "login.passkey" | "login.create" | "login.createNote"
   | "cc.title" | "more.title";
+/** Interface words added on 25 Dec 2026 (menus, search, Settings sections), in every app language below. */
+export type ExtraKey =
+  | "nav.campus" | "search.placeholder" | "settings.title" | "settings.account" | "settings.learning" | "settings.appearance"
+  | "settings.sound" | "settings.notifications" | "settings.privacy" | "settings.about" | "common.close";
 
 type Messages = Record<MessageKey, string>;
 
@@ -268,4 +272,47 @@ const MORE: Record<string, Messages> = {
   ms: pack(["Laman utama", "Belajar", "Latihan", "Bercakap", "Profil", "Perpustakaan", "Alatan", "Lagi", "Kursus", "Kelas", "WisWatch", "Hari ini", "Kemajuan", "Teroka", "Teruskan", "Mula", "Semak", "Teruskan", "Faham", "Petunjuk", "Petunjuk lain", "Tunjukkan jawapan", "Selamat datang ke Wisdawn", "Pilih cara log masuk, atau cipta akaun percuma anda.", "Kunci laluan", "Cipta akaun saya", "Percuma. Kira-kira seminit.", "Pusat Kawalan", "Semua dalam Wisdawn"]),
 };
 
-export const MESSAGES: Record<string, Messages> = { en, hi, ml, ta, ar, es, fr, ...MORE };
+
+/**
+ * The extra interface words, per app language, in the order of EXTRA_ORDER. Brand names (Wisdawn, Wis, WisTalk,
+ * WisWatch, WisMeeting) stay as they are in every language. This is the language of the app itself; the language
+ * someone is learning is a course and never changes these words.
+ */
+const EXTRA_ORDER: ExtraKey[] = ["nav.campus", "search.placeholder", "settings.title", "settings.account", "settings.learning", "settings.appearance", "settings.sound", "settings.notifications", "settings.privacy", "settings.about", "common.close"];
+const EXTRA: Record<string, string[]> = {
+  en: ["Campus", "Search anything or ask Wis…", "Settings", "Wisdawn Account", "Learning", "Appearance", "Sound", "Notifications", "Privacy and data", "About", "Close"],
+  hi: ["कैंपस", "कुछ भी खोजें या Wis से पूछें…", "सेटिंग्स", "Wisdawn खाता", "सीखना", "रूप-रंग", "ध्वनि", "सूचनाएँ", "गोपनीयता और डेटा", "परिचय", "बंद करें"],
+  ml: ["കാമ്പസ്", "എന്തും തിരയുക അല്ലെങ്കിൽ Wis-നോട് ചോദിക്കുക…", "ക്രമീകരണങ്ങൾ", "Wisdawn അക്കൗണ്ട്", "പഠനം", "രൂപഭംഗി", "ശബ്ദം", "അറിയിപ്പുകൾ", "സ്വകാര്യതയും ഡാറ്റയും", "വിവരങ്ങൾ", "അടയ്ക്കുക"],
+  ta: ["வளாகம்", "எதையும் தேடுங்கள் அல்லது Wis-இடம் கேளுங்கள்…", "அமைப்புகள்", "Wisdawn கணக்கு", "கற்றல்", "தோற்றம்", "ஒலி", "அறிவிப்புகள்", "தனியுரிமை மற்றும் தரவு", "பற்றி", "மூடு"],
+  ar: ["الحرم الجامعي", "ابحث عن أي شيء أو اسأل Wis…", "الإعدادات", "حساب Wisdawn", "التعلّم", "المظهر", "الصوت", "الإشعارات", "الخصوصية والبيانات", "حول", "إغلاق"],
+  es: ["Campus", "Busca lo que quieras o pregunta a Wis…", "Ajustes", "Cuenta Wisdawn", "Aprendizaje", "Apariencia", "Sonido", "Notificaciones", "Privacidad y datos", "Acerca de", "Cerrar"],
+  fr: ["Campus", "Cherchez ou demandez à Wis…", "Réglages", "Compte Wisdawn", "Apprentissage", "Apparence", "Son", "Notifications", "Confidentialité et données", "À propos", "Fermer"],
+  de: ["Campus", "Suchen oder Wis fragen…", "Einstellungen", "Wisdawn-Konto", "Lernen", "Erscheinungsbild", "Ton", "Mitteilungen", "Datenschutz und Daten", "Über", "Schließen"],
+  pt: ["Campus", "Pesquise ou pergunte ao Wis…", "Configurações", "Conta Wisdawn", "Aprendizagem", "Aparência", "Som", "Notificações", "Privacidade e dados", "Sobre", "Fechar"],
+  bn: ["ক্যাম্পাস", "যেকোনো কিছু খুঁজুন বা Wis-কে জিজ্ঞাসা করুন…", "সেটিংস", "Wisdawn অ্যাকাউন্ট", "শেখা", "চেহারা", "শব্দ", "বিজ্ঞপ্তি", "গোপনীয়তা ও ডেটা", "সম্পর্কে", "বন্ধ করুন"],
+  zh: ["校园", "搜索任何内容或问 Wis…", "设置", "Wisdawn 账户", "学习", "外观", "声音", "通知", "隐私与数据", "关于", "关闭"],
+  ja: ["キャンパス", "検索するか Wis に聞く…", "設定", "Wisdawn アカウント", "学習", "外観", "サウンド", "通知", "プライバシーとデータ", "情報", "閉じる"],
+  ko: ["캠퍼스", "검색하거나 Wis에게 물어보세요…", "설정", "Wisdawn 계정", "학습", "화면", "소리", "알림", "개인정보 및 데이터", "정보", "닫기"],
+  ru: ["Кампус", "Ищите или спросите Wis…", "Настройки", "Аккаунт Wisdawn", "Обучение", "Оформление", "Звук", "Уведомления", "Конфиденциальность и данные", "О приложении", "Закрыть"],
+  tr: ["Kampüs", "Bir şey arayın veya Wis'e sorun…", "Ayarlar", "Wisdawn hesabı", "Öğrenme", "Görünüm", "Ses", "Bildirimler", "Gizlilik ve veriler", "Hakkında", "Kapat"],
+  id: ["Kampus", "Cari apa saja atau tanya Wis…", "Pengaturan", "Akun Wisdawn", "Pembelajaran", "Tampilan", "Suara", "Notifikasi", "Privasi dan data", "Tentang", "Tutup"],
+  vi: ["Khuôn viên", "Tìm kiếm hoặc hỏi Wis…", "Cài đặt", "Tài khoản Wisdawn", "Học tập", "Giao diện", "Âm thanh", "Thông báo", "Quyền riêng tư và dữ liệu", "Giới thiệu", "Đóng"],
+  th: ["วิทยาเขต", "ค้นหาหรือถาม Wis…", "การตั้งค่า", "บัญชี Wisdawn", "การเรียนรู้", "รูปลักษณ์", "เสียง", "การแจ้งเตือน", "ความเป็นส่วนตัวและข้อมูล", "เกี่ยวกับ", "ปิด"],
+  ur: ["کیمپس", "کچھ بھی تلاش کریں یا Wis سے پوچھیں…", "ترتیبات", "Wisdawn اکاؤنٹ", "سیکھنا", "ظاہری شکل", "آواز", "اطلاعات", "رازداری اور ڈیٹا", "تعارف", "بند کریں"],
+  fa: ["پردیس", "جستجو کنید یا از Wis بپرسید…", "تنظیمات", "حساب Wisdawn", "یادگیری", "ظاهر", "صدا", "اعلان‌ها", "حریم خصوصی و داده‌ها", "درباره", "بستن"],
+  sw: ["Kampasi", "Tafuta chochote au uliza Wis…", "Mipangilio", "Akaunti ya Wisdawn", "Kujifunza", "Mwonekano", "Sauti", "Arifa", "Faragha na data", "Kuhusu", "Funga"],
+  it: ["Campus", "Cerca o chiedi a Wis…", "Impostazioni", "Account Wisdawn", "Apprendimento", "Aspetto", "Suono", "Notifiche", "Privacy e dati", "Informazioni", "Chiudi"],
+  nl: ["Campus", "Zoek of vraag het Wis…", "Instellingen", "Wisdawn-account", "Leren", "Weergave", "Geluid", "Meldingen", "Privacy en gegevens", "Over", "Sluiten"],
+  pl: ["Kampus", "Szukaj lub zapytaj Wis…", "Ustawienia", "Konto Wisdawn", "Nauka", "Wygląd", "Dźwięk", "Powiadomienia", "Prywatność i dane", "Informacje", "Zamknij"],
+  uk: ["Кампус", "Шукайте або запитайте Wis…", "Налаштування", "Обліковий запис Wisdawn", "Навчання", "Вигляд", "Звук", "Сповіщення", "Конфіденційність і дані", "Про застосунок", "Закрити"],
+  te: ["క్యాంపస్", "ఏదైనా వెతకండి లేదా Wis ని అడగండి…", "సెట్టింగ్‌లు", "Wisdawn ఖాతా", "నేర్చుకోవడం", "రూపం", "ధ్వని", "నోటిఫికేషన్‌లు", "గోప్యత మరియు డేటా", "గురించి", "మూసివేయి"],
+  kn: ["ಕ್ಯಾಂಪಸ್", "ಏನನ್ನಾದರೂ ಹುಡುಕಿ ಅಥವಾ Wis ಅನ್ನು ಕೇಳಿ…", "ಸೆಟ್ಟಿಂಗ್‌ಗಳು", "Wisdawn ಖಾತೆ", "ಕಲಿಕೆ", "ನೋಟ", "ಧ್ವನಿ", "ಅಧಿಸೂಚನೆಗಳು", "ಗೌಪ್ಯತೆ ಮತ್ತು ಡೇಟಾ", "ಕುರಿತು", "ಮುಚ್ಚಿ"],
+  mr: ["कॅम्पस", "काहीही शोधा किंवा Wis ला विचारा…", "सेटिंग्ज", "Wisdawn खाते", "शिकणे", "स्वरूप", "आवाज", "सूचना", "गोपनीयता आणि डेटा", "माहिती", "बंद करा"],
+  gu: ["કેમ્પસ", "કંઈપણ શોધો અથવા Wis ને પૂછો…", "સેટિંગ્સ", "Wisdawn ખાતું", "શીખવું", "દેખાવ", "અવાજ", "સૂચનાઓ", "ગોપનીયતા અને ડેટા", "વિશે", "બંધ કરો"],
+  pa: ["ਕੈਂਪਸ", "ਕੁਝ ਵੀ ਖੋਜੋ ਜਾਂ Wis ਨੂੰ ਪੁੱਛੋ…", "ਸੈਟਿੰਗਾਂ", "Wisdawn ਖਾਤਾ", "ਸਿੱਖਣਾ", "ਦਿੱਖ", "ਆਵਾਜ਼", "ਸੂਚਨਾਵਾਂ", "ਪਰਦੇਦਾਰੀ ਅਤੇ ਡਾਟਾ", "ਬਾਰੇ", "ਬੰਦ ਕਰੋ"],
+  ms: ["Kampus", "Cari apa sahaja atau tanya Wis…", "Tetapan", "Akaun Wisdawn", "Pembelajaran", "Penampilan", "Bunyi", "Pemberitahuan", "Privasi dan data", "Perihal", "Tutup"],
+};
+const extraFor = (lang: string): Record<ExtraKey, string> => Object.fromEntries(EXTRA_ORDER.map((k, i) => [k, (EXTRA[lang] ?? EXTRA.en)[i] ?? EXTRA.en[i]])) as Record<ExtraKey, string>;
+
+const BASE: Record<string, Messages> = { en, hi, ml, ta, ar, es, fr, ...MORE };
+export const MESSAGES: Record<string, Messages & Record<ExtraKey, string>> = Object.fromEntries(Object.entries(BASE).map(([k, m]) => [k, { ...m, ...extraFor(k) }]));

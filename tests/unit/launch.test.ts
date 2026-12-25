@@ -100,3 +100,21 @@ describe("First paint and the live sky agree", () => {
     }
   });
 });
+
+describe("WisTalk message rules", () => {
+  it("lets friendly talk and respectful romance between adults through", async () => {
+    const { checkMessage } = await import("@/lib/message-safety");
+    for (const m of ["Good morning! Ready for the French test?", "You looked lovely today", "I really like you, want to get coffee?", "I live in Essex and study in Sussex", "Biology: sex cells are called gametes"])
+      expect(checkMessage(m, { minor: false }).ok, m).toBe(true);
+  });
+  it("stops explicit content and threats for everyone", async () => {
+    const { checkMessage } = await import("@/lib/message-safety");
+    for (const m of ["send me nudes", "s3nd n00des", "let's have sex", "kys"]) expect(checkMessage(m, { minor: false }).ok, m).toBe(false);
+  });
+  it("is stricter for young learners", async () => {
+    const { checkMessage } = await import("@/lib/message-safety");
+    for (const m of ["be my girlfriend", "add me on snapchat", "my number is 98765 43210", "where do you live", "don't tell your parents"]) expect(checkMessage(m, { minor: true }).ok, m).toBe(false);
+    expect(checkMessage("be my girlfriend", { minor: false }).ok).toBe(true);
+    expect(checkMessage("Can you help with question 4?", { minor: true }).ok).toBe(true);
+  });
+});
