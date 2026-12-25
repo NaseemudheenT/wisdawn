@@ -9,7 +9,7 @@ export default function NotFound() {
         <Logo size={32} />
       </Link>
       <p className="font-display text-[5rem] font-[800] leading-none tracking-[-0.04em]">
-        4<span className="hl-mark">0</span>4
+        404
       </p>
       <h1 className="font-display text-h1 font-[750]">This page doesn&apos;t exist</h1>
       <p className="text-lead text-fg-2">The link may be old, or the address has a typo. Your progress is safe.</p>

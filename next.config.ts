@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import type { NextConfig } from "next";
 
 // Security headers for every page. Camera, microphone and screen sharing are only for Wisdawn itself
@@ -17,7 +19,11 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   cacheComponents: true,
   // The build this page runs, so open pages can tell when a newer Wisdawn is live (automatic updates).
-  env: { NEXT_PUBLIC_BUILD: (process.env.VERCEL_GIT_COMMIT_SHA || "local").slice(0, 12) },
+  env: {
+    NEXT_PUBLIC_BUILD: (process.env.VERCEL_GIT_COMMIT_SHA || "local").slice(0, 12),
+    // "1" when the founder's Avatar Studio models are in public/assets/avatars (see the README there).
+    NEXT_PUBLIC_AVATAR_MODELS: existsSync(join(process.cwd(), "public/assets/avatars/manifest.json")) ? "1" : "",
+  },
   poweredByHeader: false,
   async headers() {
     return [

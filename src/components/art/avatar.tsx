@@ -1,6 +1,6 @@
 "use client";
 
-import { AvatarStudio3D } from "./avatar-studio-3d";
+import { useAvatarPicture } from "./avatar-picture";
 
 import { useState } from "react";
 import { CalendarDays, Check, Crown, Dot, Droplets, Eye, Glasses, Image as ImageIcon, Laugh, MapPin, Minus, PaintBucket, Palette, Scissors, Shirt, Shuffle, Smile, Sparkles, Triangle, User } from "lucide-react";
@@ -39,6 +39,8 @@ export type AvatarLook = {
   eyeColor?: number;
   nose?: number;
   freckles?: number;
+  /** Base body for the studio's 3D models: 0 male, 1 female (when not set, it follows the hairstyle). */
+  body?: number;
 };
 
 export const skins = [
@@ -323,6 +325,7 @@ export function resolveLook(name: string, look?: AvatarLook) {
     eyeColor: pick(look?.eyeColor, 3, eyeColors.length, 25),
     nose: pick(look?.nose, 3, noseNames.length, 27),
     freckles: pick(look?.freckles ?? 0, 1, freckleNames.length, 0),
+    body: look?.body === 1 || (look?.body === undefined && [1, 2, 8, 9, 11].includes(look?.style ?? -1)) ? 1 : 0,
   };
 }
 
@@ -341,22 +344,28 @@ export function PersonAvatar({
   look?: AvatarLook;
   part?: "bust" | "head";
 }) {
+  void part;
+  // The Avatar Studio character, drawn once by the shared 3D renderer and shown as a picture (fast in long lists).
+  const url = useAvatarPicture(name, look, "portrait");
+  const L = resolveLook(name, look);
+  const bg = backgrounds[L.bg] ?? backgrounds[0];
   return (
     <span
       role="img"
-      aria-label={`${name}'s Avatar Studio`}
+      aria-label={`${name}'s avatar`}
       className={cn("relative inline-block shrink-0 overflow-hidden rounded-full", ring && "avatar-ring p-[3px]", className)}
       style={{ width: size, height: size }}
     >
-      <AvatarStudio3D
-        name={name}
-        look={look}
-        variant="portrait"
-        animate={false}
-        transparent
-        height={size}
-        className="size-full"
-      />
+      <span className="block size-full overflow-hidden rounded-full" style={{ background: `radial-gradient(circle at 50% 35%, color-mix(in srgb, ${bg} 55%, white), ${bg})` }}>
+        {url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={url} alt="" draggable={false} className="size-full object-cover" />
+        ) : (
+          <span className="grid size-full place-items-center font-display font-[800] text-[#1b2240]/55" style={{ fontSize: Math.max(10, size * 0.38) }}>
+            {name.trim().charAt(0).toUpperCase() || "?"}
+          </span>
+        )}
+      </span>
     </span>
   );
 }

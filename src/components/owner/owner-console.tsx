@@ -25,7 +25,7 @@ import { PeoplePanel } from "@/components/owner/owner-people";
 import { SetupCheck } from "@/components/owner/setup-check";
 
 /**
- * The owner console. Opens only for the owner account (@naseem.livelypine), checked by the database on every visit.
+ * The owner console. Opens only for the owner account (@wisdawn.founder), checked by the database on every visit.
  * - People: everyone who uses Wisdawn, live. Setup check: what the cloud still needs.
  * - This device: every account here and its progress.
  * - Poster studio: make promotion posters in the Wisdawn style and download them as PNG.
@@ -543,7 +543,7 @@ function ServicesPanel() {
 
 export function OwnerConsole() {
   const c = useCloud();
-  // The database decides who the owner is (is_app_owner: the owner account @naseem.livelypine). Nothing in the
+  // The database decides who the owner is (is_app_owner: the owner account @wisdawn.founder). Nothing in the
   // browser can open this console: no Wisdawn ID typed in and no saved flag.
   const owner = useIsOwner();
   const [checked, setChecked] = useState(false);
@@ -615,7 +615,7 @@ export function OwnerConsole() {
 
 function OwnerLocked({ signedIn, checking, code }: { signedIn: boolean; checking: boolean; code: string | null }) {
   const [copied, setCopied] = useState(false);
-  const line = code ? `select public.make_owner('${code}');` : "";
+  const line = code ? `select public.make_owner('${code}', 'wisdawn.founder');` : "";
   return (
     <div className="mx-auto grid w-full max-w-xl justify-items-center gap-4 rounded-[32px] bg-[linear-gradient(160deg,#121a5c,#2234b8)] p-10 text-center text-white shadow-[0_30px_70px_-30px_rgb(0_0_0/0.7)]">
       {checking ? <FaceIdGlyph state="scanning" size={96} /> : <Lock className="size-10 text-white/85" aria-hidden />}
@@ -635,7 +635,7 @@ function OwnerLocked({ signedIn, checking, code }: { signedIn: boolean; checking
           >
             {copied ? "Copied" : "Copy the line"}
           </button>
-          <p className="mt-2 text-white/70">Then reopen this page. Your account also receives its reserved Wisdawn ID.</p>
+          <p className="mt-2 text-white/70">Then reopen this page. Your account becomes the owner and receives the permanent Wisdawn ID @wisdawn.founder, which nobody else can ever take.</p>
         </details>
       ) : null}
     </div>

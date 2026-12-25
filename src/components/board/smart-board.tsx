@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { ChevronLeft, ChevronRight, Download, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
-import { applyOp, hit, type BoardDoc, type BoardOp, type Item } from "@/lib/board/doc";
+import { applyOp, eraseAt, hit, type BoardDoc, type BoardOp, type Item } from "@/lib/board/doc";
 import { compile } from "@/lib/board/expr";
 import { cn } from "@/lib/cn";
 import { PenTray } from "./pen-tray";
 
 /**
- * The smart board: pen with real stylus pressure, highlighter, eraser, lines, arrows, boxes, circles, text with
+ * The smart board: pen with real stylus pressure, highlighter, a precise eraser (it removes only the part of the
+ * ink it touches, or whole objects if you choose), lines, arrows, boxes, circles, text with
  * maths symbols, sticky notes and graphs of functions, on plain, squared, lined, dotted or chalkboard pages.
  * Undo and redo, pages, export as an image. Works with mouse, touch and stylus (with palm rejection while a pen
  * is in use). The same board is used on its own and, shared, in live classes.
@@ -216,19 +217,38 @@ export function SmartBoard({ doc, dispatch, readOnly, className, title }: { doc:
   const redo = useRef<{ undo: BoardOp; redo: BoardOp }[]>([]);
   const lastPen = useRef(0);
   const active = useRef<number | null>(null);
+  const [eraserSize, setEraserSize] = useState(22);
+  const [eraserMode, setEraserMode] = useState<"part" | "whole">("part");
+  const ring = useRef<HTMLDivElement>(null);
+  const cache = useRef<HTMLCanvasElement | null>(null);
+  // An eraser drag works on its own copy of the page and sends it at most every 50 ms; it undoes in one step.
+  const rub = useRef<{ before: Item[]; work: Item[]; last: { x: number; y: number }; sent: number; timer: number } | null>(null);
   const pg = Math.min(page, doc.pages.length - 1);
   const items = doc.pages[pg];
   const inks = paper === "chalk" ? CHALK : INKS;
 
-  // draw everything
+  // The paper and finished items are drawn once into a cache; while drawing, only the new stroke is added on top.
   useEffect(() => {
     const c = canvas.current;
     const g = c?.getContext("2d");
     if (!c || !g) return;
-    drawPaper(g, paper);
-    for (const it of items ?? []) drawItem(g, it);
+    const k = cache.current ?? document.createElement("canvas");
+    k.width = W;
+    k.height = H;
+    cache.current = k;
+    const kg = k.getContext("2d");
+    if (!kg) return;
+    drawPaper(kg, paper);
+    for (const it of items ?? []) drawItem(kg, it);
+    g.drawImage(k, 0, 0);
+  }, [items, paper]);
+  useEffect(() => {
+    const c = canvas.current;
+    const g = c?.getContext("2d");
+    if (!c || !g || !cache.current) return;
+    g.drawImage(cache.current, 0, 0);
     if (draft) drawItem(g, draft);
-  }, [items, draft, paper]);
+  }, [draft]);
 
   const doOp = (op: BoardOp, inverse: BoardOp) => {
     dispatch(op);
@@ -256,14 +276,22 @@ export function SmartBoard({ doc, dispatch, readOnly, className, title }: { doc:
     active.current = e.pointerId;
     const pr = e.pointerType === "pen" ? e.pressure || 0.5 : 0.5;
     if (tool === "pen" || tool === "mono" || tool === "pencil" || tool === "highlighter") setDraft({ k: "stroke", id: uid(), tool, color, w: tool === "highlighter" ? 22 : tool === "pencil" ? Math.max(2, width * 0.8) : width, pts: [p.x, p.y, pr] });
-    else if (tool === "eraser") erase(p.x, p.y);
+    else if (tool === "eraser") {
+      rub.current = { before: items ?? [], work: items ?? [], last: p, sent: 0, timer: 0 };
+      erase(p, p);
+    }
     else if (tool === "graph") setDraft({ k: "shape", id: uid(), shape: "rect", color: "#8e4ec6", w: 2, x1: p.x, y1: p.y, x2: p.x, y2: p.y });
     else setDraft({ k: "shape", id: uid(), shape: tool, color, w: width, x1: p.x, y1: p.y, x2: p.x, y2: p.y });
   };
   const onMove = (e: RPointerEvent<HTMLCanvasElement>) => {
+    if (tool === "eraser") moveRing(e);
     if (active.current !== e.pointerId) return;
     const p = pos(e);
-    if (tool === "eraser") return erase(p.x, p.y);
+    if (tool === "eraser" && rub.current) {
+      erase(rub.current.last, p);
+      rub.current.last = p;
+      return;
+    }
     if (!draft) return;
     if (draft.k === "stroke") {
       const pr = e.pointerType === "pen" ? e.pressure || 0.5 : 0.5;
@@ -275,6 +303,17 @@ export function SmartBoard({ doc, dispatch, readOnly, className, title }: { doc:
   const onUp = (e: RPointerEvent<HTMLCanvasElement>) => {
     if (active.current !== e.pointerId) return;
     active.current = null;
+    if (rub.current) {
+      const r = rub.current;
+      rub.current = null;
+      window.clearTimeout(r.timer);
+      if (r.work !== r.before) {
+        dispatch({ t: "setPage", page: pg, items: r.work });
+        undo.current = [...undo.current.slice(-99), { undo: { t: "setPage", page: pg, items: r.before }, redo: { t: "setPage", page: pg, items: r.work } }];
+        redo.current = [];
+      }
+      return;
+    }
     if (!draft) return;
     if (tool === "graph" && draft.k === "shape") {
       const big = Math.abs(draft.x2 - draft.x1) > 0.08 && Math.abs(draft.y2 - draft.y1) > 0.08;
@@ -282,12 +321,43 @@ export function SmartBoard({ doc, dispatch, readOnly, className, title }: { doc:
     } else if (draft.k !== "shape" || Math.hypot(draft.x2 - draft.x1, draft.y2 - draft.y1) > 0.005) add(draft);
     setDraft(null);
   };
-  const erase = (x: number, y: number) => {
-    for (const it of [...(items ?? [])].reverse())
-      if (hit(it, x, y)) {
-        doOp({ t: "remove", page: pg, id: it.id }, { t: "add", page: pg, item: it });
-        break;
+  /** Erases along the path from a to b (in steps, so a fast stroke leaves no gaps). */
+  const erase = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+    const r = rub.current;
+    if (!r) return;
+    const dist = Math.hypot((b.x - a.x) * W, (b.y - a.y) * H);
+    const n = Math.max(1, Math.ceil(dist / Math.max(2, eraserSize / 2)));
+    let work = r.work;
+    for (let i = 1; i <= n || (i === 1 && n === 0); i++) {
+      const x = a.x + ((b.x - a.x) * i) / n;
+      const y = a.y + ((b.y - a.y) * i) / n;
+      if (eraserMode === "part") work = eraseAt(work, x, y, eraserSize) ?? work;
+      else {
+        const hitOne = [...work].reverse().find((it) => hit(it, x, y, eraserSize / W));
+        if (hitOne) work = work.filter((it) => it.id !== hitOne.id);
       }
+    }
+    if (work === r.work) return;
+    r.work = work;
+    const send = () => {
+      if (!rub.current) return;
+      rub.current.sent = performance.now();
+      dispatch({ t: "setPage", page: pg, items: rub.current.work });
+    };
+    window.clearTimeout(r.timer);
+    if (performance.now() - r.sent > 50) send();
+    else r.timer = window.setTimeout(send, 50);
+  };
+  /** The round eraser preview follows the pointer, at the eraser's real size. */
+  const moveRing = (e: RPointerEvent<HTMLCanvasElement>) => {
+    const el = ring.current;
+    const c = canvas.current;
+    if (!el || !c) return;
+    const rect = c.getBoundingClientRect();
+    const d = ((eraserSize * 2) / W) * rect.width;
+    el.style.width = el.style.height = `${d}px`;
+    el.style.transform = `translate(${e.clientX - rect.left - d / 2}px, ${e.clientY - rect.top - d / 2}px)`;
+    el.style.opacity = "1";
   };
   const commitTyping = () => {
     if (!typing) return;
@@ -313,7 +383,7 @@ export function SmartBoard({ doc, dispatch, readOnly, className, title }: { doc:
   };
   const clearPage = () => {
     if (!items?.length) return;
-    doOp({ t: "clear", page: pg }, { t: "load", doc });
+    doOp({ t: "clear", page: pg }, { t: "setPage", page: pg, items });
   };
   const exportPng = () => {
     const c = canvas.current;
@@ -375,18 +445,22 @@ export function SmartBoard({ doc, dispatch, readOnly, className, title }: { doc:
           ref={canvas}
           width={W}
           height={H}
-          className={cn("block aspect-video w-full touch-none rounded-2xl shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08),0_12px_40px_-18px_rgba(0,0,0,0.45)]", tool === "eraser" ? "cursor-cell" : tool === "text" || tool === "note" ? "cursor-text" : "cursor-crosshair")}
+          className={cn("block aspect-video w-full touch-none rounded-2xl shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08),0_12px_40px_-18px_rgba(0,0,0,0.45)]", tool === "eraser" ? "cursor-none" : tool === "text" || tool === "note" ? "cursor-text" : "cursor-crosshair")}
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerCancel={onUp}
+          onPointerLeave={() => ring.current && (ring.current.style.opacity = "0")}
           aria-label={`${title ?? "Smart board"}, page ${pg + 1} of ${doc.pages.length}. ${items?.length ?? 0} items.`}
           role="img"
         />
+        {tool === "eraser" && !readOnly ? (
+          <div ref={ring} aria-hidden className="pointer-events-none absolute left-0 top-0 rounded-full border-2 border-[#1c1c28]/70 bg-white/35 opacity-0 shadow-[0_0_0_1px_rgba(255,255,255,0.8)] transition-opacity" />
+        ) : null}
         {!readOnly ? (
           <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
             <div className="pointer-events-auto">
-              <PenTray tool={tool} color={color} width={width} inks={inks} onTool={(t) => setTool(t)} onColor={setColor} onWidth={setWidth} />
+              <PenTray tool={tool} color={color} width={width} inks={inks} onTool={(t) => setTool(t)} onColor={setColor} onWidth={setWidth} eraserSize={eraserSize} eraserMode={eraserMode} onEraserSize={setEraserSize} onEraserMode={setEraserMode} />
             </div>
           </div>
         ) : null}

@@ -71,6 +71,7 @@ const PENS: { id: PenId; label: string }[] = [
   { id: "pencil", label: "Pencil" },
 ];
 const SIZES = [2, 4, 7, 12];
+const ERASER_SIZES = [{ r: 10, label: "Small" }, { r: 22, label: "Medium" }, { r: 46, label: "Large" }];
 const SHAPES: { id: ShapeId; label: string; icon: typeof Minus }[] = [
   { id: "text", label: "Text", icon: Type },
   { id: "note", label: "Sticky note", icon: StickyNote },
@@ -83,10 +84,35 @@ const SHAPES: { id: ShapeId; label: string; icon: typeof Minus }[] = [
 
 /**
  * The pen tray: a dark tray of real-looking tools (pen, fineliner, marker, eraser, pencil). The chosen tool rises;
- * tap it again for its thickness. The colour ring opens the colours, and + adds text, notes, shapes and graphs.
+ * tap it again for its thickness (for the eraser: its size, and whether it erases part of the ink or whole
+ * objects). The colour ring opens the colours, and + adds text, notes, shapes and graphs.
  */
-export function PenTray({ tool, color, width, inks, onTool, onColor, onWidth }: { tool: string; color: string; width: number; inks: string[]; onTool: (t: PenId | ShapeId) => void; onColor: (c: string) => void; onWidth: (w: number) => void }) {
-  const [menu, setMenu] = useState<"size" | "color" | "plus" | null>(null);
+export function PenTray({
+  tool,
+  color,
+  width,
+  inks,
+  onTool,
+  onColor,
+  onWidth,
+  eraserSize = 22,
+  eraserMode = "part",
+  onEraserSize,
+  onEraserMode,
+}: {
+  tool: string;
+  color: string;
+  width: number;
+  inks: string[];
+  onTool: (t: PenId | ShapeId) => void;
+  onColor: (c: string) => void;
+  onWidth: (w: number) => void;
+  eraserSize?: number;
+  eraserMode?: "part" | "whole";
+  onEraserSize?: (r: number) => void;
+  onEraserMode?: (m: "part" | "whole") => void;
+}) {
+  const [menu, setMenu] = useState<"size" | "eraser" | "color" | "plus" | null>(null);
   const toggle = (m: typeof menu) => setMenu((x) => (x === m ? null : m));
   return (
     <div className="relative mx-auto w-fit">
@@ -99,7 +125,30 @@ export function PenTray({ tool, color, width, inks, onTool, onColor, onWidth }: 
             transition={{ type: "spring", stiffness: 420, damping: 30 }}
             className="absolute bottom-[calc(100%+10px)] left-1/2 z-20 -translate-x-1/2 rounded-[22px] bg-[#1c1c21]/95 p-3 text-white shadow-[0_20px_50px_-20px_rgb(0_0_0/0.8)] ring-1 ring-white/10 backdrop-blur"
           >
-            {menu === "size" ? (
+            {menu === "eraser" ? (
+              <div className="grid gap-3">
+                <div className="flex gap-1.5" role="radiogroup" aria-label="What the eraser removes">
+                  {(
+                    [
+                      ["part", "Erase part", "Only the ink it touches"],
+                      ["whole", "Erase whole", "A whole stroke or object"],
+                    ] as const
+                  ).map(([m, label, hint]) => (
+                    <button key={m} type="button" role="radio" aria-checked={eraserMode === m} onClick={() => onEraserMode?.(m)} className={cn("w-[128px] rounded-2xl p-2 text-left", eraserMode === m ? "bg-white/20" : "hover:bg-white/10")}>
+                      <span className="block text-[12px] font-bold">{label}</span>
+                      <span className="block text-[10.5px] font-semibold text-white/65">{hint}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center justify-center gap-3" role="radiogroup" aria-label="Eraser size">
+                  {ERASER_SIZES.map((x) => (
+                    <button key={x.r} type="button" role="radio" aria-checked={eraserSize === x.r} aria-label={`${x.label} eraser`} onClick={() => { onEraserSize?.(x.r); setMenu(null); }} className={cn("grid size-12 place-items-center rounded-full", eraserSize === x.r ? "bg-white/20" : "hover:bg-white/10")}>
+                      <span className="rounded-full border-2 border-white" style={{ width: 8 + x.r * 0.6, height: 8 + x.r * 0.6 }} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : menu === "size" ? (
               <div className="flex items-center gap-3" role="radiogroup" aria-label="Thickness">
                 {SIZES.map((w) => (
                   <button key={w} type="button" role="radio" aria-checked={width === w} aria-label={`${w} pt`} onClick={() => { onWidth(w); setMenu(null); }} className={cn("grid size-10 place-items-center rounded-full", width === w ? "bg-white/20" : "hover:bg-white/10")}>
@@ -139,10 +188,10 @@ export function PenTray({ tool, color, width, inks, onTool, onColor, onWidth }: 
             <motion.button
               key={p.id}
               type="button"
-              aria-label={p.label}
+              aria-label={p.id === "eraser" ? `Eraser (${eraserMode === "part" ? "erases part" : "erases whole objects"}); tap again for options` : p.label}
               aria-pressed={on}
               title={p.label}
-              onClick={() => (on && p.id !== "eraser" ? toggle("size") : (onTool(p.id), setMenu(null)))}
+              onClick={() => (on ? toggle(p.id === "eraser" ? "eraser" : "size") : (onTool(p.id), setMenu(null)))}
               animate={{ y: on ? 6 : 34 }}
               transition={{ type: "spring", stiffness: 380, damping: 26 }}
               className="h-[110px] w-10 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"

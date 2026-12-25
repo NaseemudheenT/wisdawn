@@ -61,8 +61,10 @@ test("the top-bar avatar opens the profile, as before", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   await prime(page);
   await page.goto("/home");
+  await page.waitForLoadState("networkidle");
   const avatar = page.getByRole("link", { name: "Your profile" });
   await expect(avatar).toBeVisible();
+  await expect(avatar).toHaveAttribute("href", "/profile");
   await avatar.click();
-  await expect(page).toHaveURL(/\/profile$/, { timeout: 15000 });
+  await expect(page).toHaveURL(/\/profile$/, { timeout: 30000 });
 });

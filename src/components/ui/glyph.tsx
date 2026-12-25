@@ -312,7 +312,7 @@ const APP_HUES: Record<string, number> = {
   "/friends": 170,
   "/settings": 222,
   "/profile": 211,
-  "/leaderboard": 46,
+  "/leagues": 46,
   "/desk": 30,
 };
 

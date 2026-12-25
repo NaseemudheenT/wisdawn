@@ -502,3 +502,9 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Avatar: Wisdawn Voxel, a blocky 3D avatar of Wisdawn's own design, for every bust avatar (replaces the Persona drawing).
 - Payments: Wisdawn receipt printer; Stripe invoice.paid writes payment_receipts (migration 20261225060000) and Wisdawn One shows "Your receipts".
 - Icons: Apple-style colour for each part of Wisdawn. Time of day: changes play as a time-lapse through each phase, with blending colours.
+
+## 2026-12-25 — Evening: owner ID, smart board eraser, avatars at scale
+- Owner: the owner console's "I am the owner" line now gives the permanent ID @wisdawn.founder (make_owner already took the ID as its second value; tested locally: assigned, reserved, refused to others, not callable by app users).
+- Smart board: precise eraser (cuts only the touched ink; lines, arrows, boxes and circles become cuttable strokes; text, notes and graphs go whole), "Erase part / Erase whole" and three sizes, a round preview at the real size, one undo step per eraser drag, faster drawing (cached page). New page ops setPage and batch.
+- Avatars (founder's 3D Avatar Studio, merged from GitHub): every small avatar is now a picture drawn once by one shared hidden 3D renderer (was one WebGL canvas per avatar, which breaks after ~16 and slows pages); three.js loads only when needed. Avatar Studio adds undo/redo, Surprise me, reset, male/female base and front/side/back views, and loads the founder's GLB models from public/assets/avatars/manifest.json when they are uploaded (built-in character until then).
+- Verified: every database function call (31) matches RUN_ME.sql names, parameters and permissions; every table used has RLS and policies; both storage buckets exist.

@@ -16,7 +16,7 @@ type Check = {
   };
   note?: string;
 };
-type Services = { ai: boolean; payments: boolean; push: boolean; cloudAdmin: boolean };
+type Services = { ai: boolean; payments: boolean; push: boolean; cloudAdmin: boolean; models?: boolean };
 
 type Row = { name: string; ok: boolean; fix: string; optional?: boolean };
 
@@ -25,7 +25,8 @@ export async function loadSetup(): Promise<{ check: Check | null; services: Serv
     fetch("/api/setup-check", { cache: "no-store" }).then((r) => (r.ok ? (r.json() as Promise<Check>) : null)).catch(() => null),
     fetch("/api/services", { cache: "no-store" }).then((r) => (r.ok ? (r.json() as Promise<Services>) : null)).catch(() => null),
   ]);
-  return { check, services };
+  const models = process.env.NEXT_PUBLIC_AVATAR_MODELS === "1";
+  return { check, services: services ? { ...services, models } : null };
 }
 
 /** The steps that make accounts, Face ID, friends and WisTalk work on every device, in plain words. */
@@ -58,13 +59,14 @@ export function setupRows(check: Check | null, services: Services | null): Row[]
       fix: "Run supabase/RUN_ME.sql: it makes the private campus-files storage.",
     },
     {
-      name: "Owner account @naseem.livelypine",
+      name: "Owner account @wisdawn.founder",
       ok: Boolean(db?.ownerSet),
-      fix: "Sign in on your device with Face ID, open the Owner console page, choose \"I am the owner\" and run the line it shows in the Supabase SQL editor (select public.make_owner(...)). Your account then joins the owner list and receives @naseem.livelypine.",
+      fix: "Sign in on your device with Face ID, open the Owner console page, choose \"I am the owner\" and run the line it shows in the Supabase SQL editor (select public.make_owner(..., 'wisdawn.founder')). Your account then joins the owner list and receives the permanent ID @wisdawn.founder.",
     },
     { name: "Wis conversations with AI", ok: Boolean(services?.ai), fix: "Vercel → Settings → Environment Variables → ANTHROPIC_API_KEY, then redeploy. Until then Wis talks with its on-device brain.", optional: true },
     { name: "Notifications while Wisdawn is closed", ok: Boolean(services?.push), fix: "Run node scripts/make-vapid-keys.mjs on your computer and add the keys it prints in Vercel, then redeploy.", optional: true },
     { name: "Wisdawn One payments", ok: Boolean(services?.payments), fix: "Add your Stripe keys and prices in Vercel (see docs/PROJECT_SPEC.md), then redeploy.", optional: true },
+    { name: "Avatar Studio 3D models", ok: Boolean(services?.models), fix: "Upload the GLB models to public/assets/avatars and add manifest.json there (the README in that folder explains names, morph targets and compression). Until then Avatar Studio uses its built-in 3D character.", optional: true },
     { name: "Email sign-in switched off", ok: !check.signIn.emailSignIn, fix: "Wisdawn never uses email. You can switch Email off in Supabase → Authentication → Sign In / Providers.", optional: true },
   ];
 }

@@ -1,12 +1,170 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Suspense, useMemo, useRef } from "react";
+import { Canvas, useFrame, useLoader } from "@react-three/fiber";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import type { AvatarLook } from "./avatar";
 import { backgrounds, hairs, resolveLook, shirts, skins, eyeColors, LEGS } from "./avatar";
 
-type Props = { name: string; look?: AvatarLook; className?: string; height?: number; variant?: "full" | "portrait"; animate?: boolean; transparent?: boolean };
+export type StudioView = "front" | "side" | "back";
+type Props = { name: string; look?: AvatarLook; className?: string; height?: number; variant?: "full" | "portrait"; animate?: boolean; transparent?: boolean; view?: StudioView };
+
+/* ---------- Studio models (GLB) -------------------------------------------------------------------------- */
+/**
+ * The founder's studio models, listed in /assets/avatars/manifest.json (see the README there). When the list
+ * exists and has a base body, the studio builds the avatar from those models: the base for the chosen body,
+ * then the hair, facial hair, top and glasses for the look, tinted with the look's colours and shaped with the
+ * bases' morph targets. Until then (or if a model fails to load) the built-in 3D character is used.
+ */
+export type AvatarManifest = {
+  base: { male?: string; female?: string };
+  hair?: Record<string, string>;
+  facial?: Record<string, string>;
+  top?: Record<string, string>;
+  glasses?: Record<string, string>;
+};
+let manifestPromise: Promise<AvatarManifest | null> | null = null;
+export function loadAvatarManifest() {
+  if (process.env.NEXT_PUBLIC_AVATAR_MODELS !== "1") return Promise.resolve(null);
+  manifestPromise ??= fetch("/assets/avatars/manifest.json", { cache: "force-cache" })
+    .then((r) => (r.ok ? (r.json() as Promise<AvatarManifest>) : null))
+    .then((m) => (m && m.base && (m.base.male || m.base.female) ? m : null))
+    .catch(() => null);
+  return manifestPromise;
+}
+function useAvatarManifest() {
+  const [m, setM] = useState<AvatarManifest | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    void loadAvatarManifest().then((x) => live && setM(x));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return m;
+}
+const LONG_STYLES = [1, 2, 8, 9, 11];
+const bodyOf = (look?: AvatarLook) => (look?.body ?? (LONG_STYLES.includes(look?.style ?? 0) ? 1 : 0)) === 1 ? "female" : "male";
+const url = (file: string) => `/assets/avatars/${file}`;
+const extend = (loader: GLTFLoader) => {
+  const draco = new DRACOLoader();
+  draco.setDecoderPath("/draco/");
+  loader.setDRACOLoader(draco);
+};
+
+/** Morph targets from the look: face shape, nose and eyes shape the base body's blend shapes. */
+function morphsFor(L: ReturnType<typeof resolveLook>) {
+  const face = [
+    { jawWidth: 0.2, cheekboneHeight: 0.3 },
+    { jawWidth: 0.45, cheekboneHeight: 0.15 },
+    { jawWidth: 0.7, cheekboneHeight: 0.25 },
+    { jawWidth: 0.1, cheekboneHeight: 0.55 },
+    { jawWidth: 0.15, cheekboneHeight: 0.4 },
+  ][L.face] ?? { jawWidth: 0.2, cheekboneHeight: 0.3 };
+  const noseWidth = [0.1, 0, 0.05, 0.5, 0, 0.15][L.nose] ?? 0.1;
+  const eyeSize = [0.4, 0.3, 0.55, 0.3, 0.4, 0.25, 0.2, 0.6, 0.1, 0.45][L.eyes] ?? 0.4;
+  return { ...face, noseWidth, eyeSize, lipFullness: 0.2, shoulderWidth: 0.2, bodyWeight: 0.1 } as Record<string, number>;
+}
+
+function Part({ file, tint }: { file: string; tint: (o: THREE.Object3D) => void }) {
+  const gltf = useLoader(GLTFLoader, url(file), extend);
+  const scene = useMemo(() => {
+    const c = gltf.scene.clone(true);
+    tint(c);
+    return c;
+  }, [gltf.scene, tint]);
+  return <primitive object={scene} />;
+}
+
+function GlbCharacter({ name, look, manifest }: { name: string; look?: AvatarLook; manifest: AvatarManifest }) {
+  const L = resolveLook(name, look);
+  const body = bodyOf(look);
+  const base = manifest.base[body] ?? manifest.base.male ?? manifest.base.female!;
+  const skin = skins[L.skin] ?? skins[0];
+  const hair = hairs[L.hair] ?? hairs[0];
+  const iris = eyeColors[L.eyeColor] ?? eyeColors[0];
+  const top = shirts[L.shirt] ?? shirts[0];
+  const morphs = useMemo(() => morphsFor(L), [L]);
+  const tintBase = useMemo(
+    () => (o: THREE.Object3D) =>
+      o.traverse((n) => {
+        const m = n as THREE.Mesh;
+        if (!m.isMesh) return;
+        m.castShadow = m.receiveShadow = true;
+        if (m.morphTargetDictionary && m.morphTargetInfluences) for (const [k, v] of Object.entries(morphs)) {
+          const i = m.morphTargetDictionary[k];
+          if (i !== undefined) m.morphTargetInfluences[i] = v;
+        }
+        const nm = m.name.toLowerCase();
+        const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+        if (!(mat instanceof THREE.MeshStandardMaterial)) return;
+        const own = mat.clone();
+        if (nm.includes("skin") || nm.includes("body")) {
+          own.color.set(skin);
+          own.roughness = 0.58;
+          own.metalness = 0;
+          if (own instanceof THREE.MeshPhysicalMaterial) {
+            own.sheen = 0.35;
+            own.sheenColor = new THREE.Color("#ff9e80");
+          }
+        } else if (nm.includes("iris")) {
+          own.color.set(iris);
+          own.roughness = 0.08;
+          if (own instanceof THREE.MeshPhysicalMaterial) own.clearcoat = 1;
+        } else if (nm.includes("hair") || nm.includes("brow")) {
+          own.color.set(hair);
+          own.roughness = 0.45;
+        } else return;
+        m.material = own;
+      }),
+    [skin, iris, hair, morphs],
+  );
+  const tintHair = useMemo(
+    () => (o: THREE.Object3D) =>
+      o.traverse((n) => {
+        const m = n as THREE.Mesh;
+        if (!m.isMesh || !(m.material instanceof THREE.MeshStandardMaterial)) return;
+        m.material = m.material.clone();
+        (m.material as THREE.MeshStandardMaterial).color.set(hair);
+        (m.material as THREE.MeshStandardMaterial).roughness = 0.45;
+      }),
+    [hair],
+  );
+  const tintTop = useMemo(
+    () => (o: THREE.Object3D) =>
+      o.traverse((n) => {
+        const m = n as THREE.Mesh;
+        if (!m.isMesh || !(m.material instanceof THREE.MeshStandardMaterial)) return;
+        if (!m.name.toLowerCase().includes("main")) return; // only the part named "main" takes the chosen colour
+        m.material = m.material.clone();
+        (m.material as THREE.MeshStandardMaterial).color.set(top);
+      }),
+    [top],
+  );
+  const keep = useMemo(() => () => {}, []);
+  const pick = (list: Record<string, string> | undefined, v: number) => list?.[String(v)];
+  return (
+    <group position={[0, -1.6, 0]}>
+      <Part file={base} tint={tintBase} />
+      {pick(manifest.hair, L.style) ? <Part file={pick(manifest.hair, L.style)!} tint={tintHair} /> : null}
+      {pick(manifest.facial, L.facial) ? <Part file={pick(manifest.facial, L.facial)!} tint={tintHair} /> : null}
+      {pick(manifest.top, L.top) ? <Part file={pick(manifest.top, L.top)!} tint={tintTop} /> : null}
+      {pick(manifest.glasses, L.glasses) ? <Part file={pick(manifest.glasses, L.glasses)!} tint={keep} /> : null}
+    </group>
+  );
+}
+
+/** Turns the character to the chosen view (front, side or back), smoothly. */
+function Turn({ view = "front", children }: { view?: StudioView; children: React.ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  const target = view === "side" ? Math.PI / 2 : view === "back" ? Math.PI : 0;
+  useFrame((_, d) => {
+    if (g.current) g.current.rotation.y = THREE.MathUtils.damp(g.current.rotation.y, target, 6, d);
+  });
+  return <group ref={g}>{children}</group>;
+}
 
 function Capsule({ position, rotation, scale, color, roughness = 0.72 }: {
   position: [number, number, number]; rotation?: [number, number, number]; scale: [number, number, number]; color: string; roughness?: number;
@@ -216,7 +374,7 @@ function Character({ name, look, animate = true }: { name: string; look?: Avatar
   );
 }
 
-function Stage({ name, look, animate = true, transparent = false, variant = "full" }: { name: string; look?: AvatarLook; animate?: boolean; transparent?: boolean; variant?: "full" | "portrait" }) {
+export function Stage({ name, look, animate = true, transparent = false, variant = "full", view = "front", manifest }: { name: string; look?: AvatarLook; animate?: boolean; transparent?: boolean; variant?: "full" | "portrait"; view?: StudioView; manifest?: AvatarManifest | null }) {
   return (
     <>
       {!transparent ? <color attach="background" args={["#10152b"]} /> : null}
@@ -224,7 +382,15 @@ function Stage({ name, look, animate = true, transparent = false, variant = "ful
       <directionalLight position={[-3, 5, 5]} intensity={3.1} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
       <pointLight position={[3, 1, 3]} intensity={22} color="#83b9ff" />
       <pointLight position={[-3, 0, 1]} intensity={12} color="#ff9c83" />
-      <Character name={name} look={look} animate={animate} />
+      <Turn view={view}>
+        {manifest ? (
+          <Suspense fallback={<Character name={name} look={look} animate={animate} />}>
+            <GlbCharacter name={name} look={look} manifest={manifest} />
+          </Suspense>
+        ) : (
+          <Character name={name} look={look} animate={animate} />
+        )}
+      </Turn>
       {!transparent && variant === "full" ? (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.66, 0]} receiveShadow>
           <circleGeometry args={[1.45, 64]} />
@@ -236,8 +402,9 @@ function Stage({ name, look, animate = true, transparent = false, variant = "ful
 }
 
 /** Full-body Wisdawn Avatar Studio character renderer. The same saved AvatarLook drives the 3D model in real time. */
-export function AvatarStudio3D({ name, look, className, height = 430, variant = "full", animate = true, transparent = false }: Props) {
+export function AvatarStudio3D({ name, look, className, height = 430, variant = "full", animate = true, transparent = false, view = "front" }: Props) {
   const portrait = variant === "portrait";
+  const manifest = useAvatarManifest();
   return (
     <div className={className} style={{ height, width: "100%" }} aria-hidden="true">
       <Canvas
@@ -249,7 +416,7 @@ export function AvatarStudio3D({ name, look, className, height = 430, variant = 
         fallback={<div className="grid h-full place-items-center text-sm text-fg-2">3D avatar preview is unavailable on this device.</div>}
       >
         <Suspense fallback={null}>
-          <Stage name={name} look={look} animate={animate} transparent={transparent} variant={variant} />
+          <Stage name={name} look={look} animate={animate} transparent={transparent} variant={variant} view={view} manifest={manifest} />
         </Suspense>
       </Canvas>
     </div>

@@ -1,0 +1,7 @@
+{
+  "base": { "male": "base/male_base.glb", "female": "base/female_base.glb" },
+  "hair": { "0": "hair/short_swept.glb", "1": "hair/long_layered.glb", "3": "hair/curly_afro.glb", "6": "hair/short_swept.glb", "9": "hair/wavy_medium.glb" },
+  "facial": { "3": "facial_hair/full_trimmed_beard.glb", "1": "facial_hair/stubble.glb", "2": "facial_hair/moustache.glb" },
+  "top": { "4": "clothing/tops/jacket_layered_blue.glb", "0": "clothing/tops/tshirt_basic.glb", "1": "clothing/tops/hoodie_oversized.glb" },
+  "glasses": { "1": "accessories/glasses_round.glb" }
+}
