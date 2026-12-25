@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Download,
+  Inbox,
   Lock,
   Megaphone,
   Palette,
@@ -16,6 +17,7 @@ import { ensureAccounts, useAccounts } from "@/lib/accounts";
 import { FaceIdGlyph } from "@/components/account/face-id";
 import { cn } from "@/lib/cn";
 import { ownerStats, useCloud, useIsOwner, type OwnerStats } from "@/lib/cloud";
+import { MessagesPanel } from "./owner-messages";
 import { PeoplePanel } from "@/components/owner/owner-people";
 import { SetupCheck } from "@/components/owner/setup-check";
 
@@ -542,7 +544,7 @@ export function OwnerConsole() {
   // browser can open this console: no Wisdawn ID typed in and no saved flag.
   const owner = useIsOwner();
   const [checked, setChecked] = useState(false);
-  const [tab, setTab] = useState<"people" | "setup" | "device" | "posters" | "brand" | "live">("people");
+  const [tab, setTab] = useState<"people" | "messages" | "setup" | "device" | "posters" | "brand" | "live">("people");
   useEffect(() => {
     ensureAccounts();
     const t = window.setTimeout(() => setChecked(true), c.id ? 2500 : 0);
@@ -586,6 +588,7 @@ export function OwnerConsole() {
         {(
           [
             ["people", Users, "People"],
+            ["messages", Inbox, "Messages"],
             ["setup", ShieldCheck, "Setup check"],
             ["live", ServerCog, "Services"],
             ["posters", Megaphone, "Poster studio"],
@@ -612,6 +615,7 @@ export function OwnerConsole() {
       {tab === "brand" ? <BrandKit /> : null}
       {tab === "device" ? <DeviceOverview /> : null}
       {tab === "people" ? <PeoplePanel /> : null}
+      {tab === "messages" ? <MessagesPanel /> : null}
       {tab === "setup" ? <SetupCheck /> : null}
       {tab === "live" ? (
         <>

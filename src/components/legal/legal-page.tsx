@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Emblem, Wordmark } from "@/components/art/brand";
 
-/** A calm, readable page for the privacy policy and the terms. */
+/** A calm, readable page for the privacy policy, terms, child safety and help. */
 export function LegalPage({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
   return (
     <main className="relative z-10 mx-auto max-w-3xl px-5 py-10">
@@ -15,16 +15,12 @@ export function LegalPage({ title, updated, children }: { title: string; updated
         <p className="mt-1 text-small font-semibold text-fg-3">Last updated {updated}</p>
         <div className="mt-6 grid gap-5 leading-relaxed">{children}</div>
       </article>
-      <p className="mt-6 text-center text-small text-fg-3">
-        <Link href="/privacy" className="hover:underline">
-          Privacy
-        </Link>{" "}
-        ·{" "}
-        <Link href="/terms" className="hover:underline">
-          Terms
-        </Link>{" "}
-        · <a href="mailto:support@wisdawn.app">support@wisdawn.app</a>
-      </p>
+      <nav aria-label="Legal" className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-small font-semibold text-fg-3">
+        <Link href="/privacy" className="hover:underline">Privacy</Link>
+        <Link href="/terms" className="hover:underline">Terms</Link>
+        <Link href="/safety" className="hover:underline">Child safety</Link>
+        <Link href="/help" className="hover:underline">Help and feedback</Link>
+      </nav>
     </main>
   );
 }

@@ -20,11 +20,9 @@ import {
   Download,
   Gauge,
   Headphones,
-  HelpCircle,
   PlayCircle,
   Info,
   Keyboard,
-  LifeBuoy,
   MoveDiagonal,
   Music,
   Palette,
@@ -48,6 +46,7 @@ import { ageFrom } from "@/lib/audience";
 import { useAccounts } from "@/lib/accounts";
 import { NotificationsGroup, PrivacyGroup } from "./settings-extra";
 import { CloudGroup } from "./cloud-group";
+import { FeedbackRow, VersionRow } from "./help-feedback";
 import { useIsOwner } from "@/lib/cloud";
 import { PersonAvatar } from "@/components/art/avatar";
 import { ThemeToggle, useTheme } from "@/components/shell/preview";
@@ -65,7 +64,6 @@ import {
 } from "@/lib/learner-store";
 import {
   phaseNames,
-  weatherChangesOn,
   weatherNames,
   type WeatherChoice,
 } from "@/lib/theme";
@@ -316,12 +314,12 @@ function zoneName() {
     return "your time zone";
   }
 }
-const weatherUntil = () =>
-  weatherChangesOn(new Date()).toLocaleDateString("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
+/** Auto weather follows the place's climate in three-hour spells. */
+const weatherUntil = () => {
+  const n = new Date();
+  const next = new Date(n.getFullYear(), n.getMonth(), n.getDate(), Math.floor(n.getHours() / 3) * 3 + 3);
+  return next.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+};
 
 type PaneId = "account" | "learning" | "appearance" | "sound" | "notifications" | "privacy" | "library" | "about";
 const PANES: { id: PaneId; label: string; icon: typeof Info; keys: string }[] = [
@@ -599,7 +597,7 @@ export function SettingsView() {
               onChange={(w) => setWeather(w)}
             />
             <p className="text-caption font-semibold text-fg-3">
-              Auto changes every two days. This weather lasts until {until}.
+              Auto follows the climate of the place behind the page and changes every few hours. The next change is at {until}.
             </p>
           </div>
         </Row>
@@ -749,21 +747,8 @@ export function SettingsView() {
           <span className="flex-1">Watch the Wisdawn intro</span>
           <ChevronRight className="size-4 text-fg-3" aria-hidden />
         </a>
-        <a
-          href="mailto:support@wisdawn.app"
-          className="ios-cell ios-row flex min-h-[52px] items-center gap-3 px-4 py-2 font-semibold hover:bg-subtle"
-        >
-          <IconTile color="#34c759" icon={LifeBuoy} />
-          <span className="flex-1">Help and feedback</span>
-          <ChevronRight className="size-4 text-fg-3" aria-hidden />
-        </a>
-        <div className="ios-cell ios-row flex min-h-[52px] items-center gap-3 px-4 py-2 font-semibold">
-          <IconTile color="#3d5cff" icon={HelpCircle} />
-          <span className="flex-1">Version</span>
-          <span className="text-small font-semibold text-fg-3">
-            Wisdawn 1.0
-          </span>
-        </div>
+        <FeedbackRow />
+        <VersionRow />
       </Group>
 
             </>

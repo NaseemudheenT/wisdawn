@@ -141,6 +141,11 @@ export function PrivacyGroup() {
           <span className="flex-1">Terms of use</span>
           <ChevronRight className="size-4 text-fg-3" aria-hidden />
         </Link>
+        <Link href="/safety" className={`${cell} hover:bg-subtle`}>
+          <Tile color="#8e8e93" icon={ShieldCheck} />
+          <span className="flex-1">Child safety</span>
+          <ChevronRight className="size-4 text-fg-3" aria-hidden />
+        </Link>
       </div>
       <p className="px-4 text-caption text-fg-3">Backups are locked with AES-256 encryption and your own password before they leave this page.</p>
       <Dialog open={mode !== null} onClose={close} title={mode === "save" ? "Save an encrypted backup" : "Restore from a backup"} description={mode === "save" ? "Choose a password to lock the file. Without it, nobody can open the backup." : "Choose your backup file and enter its password."}>

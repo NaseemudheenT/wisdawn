@@ -21,7 +21,15 @@ export type Scene =
   | "tokyo"
   | "sydney"
   | "cairo"
-  | "rome";
+  | "rome"
+  | "rio"
+  | "beijing"
+  | "seoul"
+  | "moscow"
+  | "istanbul"
+  | "bali"
+  | "kilimanjaro"
+  | "amsterdam";
 
 /** Course categories, shown separately everywhere: languages, sciences, maths and computing, history and society, life and career skills, mind and strategy, creative arts. */
 export type CourseKind = "language" | "science" | "maths" | "humanities" | "skills" | "mind" | "creative";
@@ -107,19 +115,19 @@ export const courses: Course[] = [
   // World languages: an A1 starter unit each (src/data/world-languages.ts); more units follow language by language.
   { id: "german", flag: "🇩🇪", name: "German", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/german", scene: "castle", country: "Germany", kind: "language" },
   { id: "italian", flag: "🇮🇹", name: "Italian", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/italian", scene: "rome", country: "Italy", kind: "language" },
-  { id: "portuguese", flag: "🇧🇷", name: "Portuguese", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/portuguese", scene: "tech", country: "Brazil", kind: "language" },
+  { id: "portuguese", flag: "🇧🇷", name: "Portuguese", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/portuguese", scene: "rio", country: "Brazil", kind: "language" },
   { id: "arabic", flag: "🇦🇪", name: "Arabic", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/arabic", scene: "dubai", places: ["dubai", "arabia", "cairo"], country: "The Arab world", kind: "language" },
   { id: "hindi", flag: "🇮🇳", name: "Hindi", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/hindi", scene: "delhi", places: ["delhi", "agra"], country: "India", kind: "language" },
   { id: "malayalam", flag: "🇮🇳", name: "Malayalam", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/malayalam", scene: "kochi", country: "India (Kerala)", kind: "language" },
   { id: "tamil", flag: "🇮🇳", name: "Tamil", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/tamil", scene: "kochi", places: ["kochi", "delhi"], country: "India (Tamil Nadu)", kind: "language" },
   { id: "japanese", flag: "🇯🇵", name: "Japanese", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/japanese", scene: "tokyo", country: "Japan", kind: "language" },
-  { id: "chinese", flag: "🇨🇳", name: "Chinese", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/chinese", scene: "tech", country: "China", kind: "language" },
-  { id: "korean", flag: "🇰🇷", name: "Korean", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/korean", scene: "tech", country: "South Korea", kind: "language" },
-  { id: "russian", flag: "🇷🇺", name: "Russian", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/russian", scene: "tech", country: "Russia", kind: "language" },
-  { id: "turkish", flag: "🇹🇷", name: "Turkish", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/turkish", scene: "tech", country: "Türkiye", kind: "language" },
-  { id: "indonesian", flag: "🇮🇩", name: "Indonesian", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/indonesian", scene: "tech", country: "Indonesia", kind: "language" },
-  { id: "swahili", flag: "🇰🇪", name: "Swahili", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/swahili", scene: "tech", country: "East Africa", kind: "language" },
-  { id: "dutch", flag: "🇳🇱", name: "Dutch", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/dutch", scene: "tech", country: "The Netherlands", kind: "language" },
+  { id: "chinese", flag: "🇨🇳", name: "Chinese", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/chinese", scene: "beijing", country: "China", kind: "language" },
+  { id: "korean", flag: "🇰🇷", name: "Korean", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/korean", scene: "seoul", country: "South Korea", kind: "language" },
+  { id: "russian", flag: "🇷🇺", name: "Russian", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/russian", scene: "moscow", country: "Russia", kind: "language" },
+  { id: "turkish", flag: "🇹🇷", name: "Turkish", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/turkish", scene: "istanbul", country: "Türkiye", kind: "language" },
+  { id: "indonesian", flag: "🇮🇩", name: "Indonesian", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/indonesian", scene: "bali", country: "Indonesia", kind: "language" },
+  { id: "swahili", flag: "🇰🇪", name: "Swahili", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/swahili", scene: "kilimanjaro", country: "East Africa", kind: "language" },
+  { id: "dutch", flag: "🇳🇱", name: "Dutch", note: "A1 starter: greetings, names, numbers, café", live: true, href: "/languages/dutch", scene: "amsterdam", country: "The Netherlands", kind: "language" },
   {
     id: "coding",
     flag: "💻",

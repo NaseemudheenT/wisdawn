@@ -7,6 +7,7 @@ import { readLearner } from "@/lib/learner-store";
 import { dueReminders, KIND_LABEL } from "@/lib/planner";
 import { checkSchool } from "@/lib/school-updates";
 import { ensureChatKey, onMessages } from "@/lib/chat";
+import { noteInBackground } from "@/lib/chat-recent";
 import { cloud } from "@/lib/cloud";
 import { activeFocus, focusAllows, focusMode, untilLabel } from "@/lib/focus-modes";
 import { clearActivity, setActivity } from "@/lib/live-activity";
@@ -94,6 +95,7 @@ export function CampusWatcher() {
       if ((await ensureChatKey()) !== "ready" || !alive) return;
       const uid = data.user.id;
       stop = onMessages((m) => {
+        noteInBackground(m, uid);
         if (m.sender === uid || m.locked) return;
         if ((window.location.pathname.startsWith("/campus") || window.location.pathname.startsWith("/wistalk")) && document.visibilityState === "visible" && m.kind === "text") return;
         const go = (h: string) => router.push(h);

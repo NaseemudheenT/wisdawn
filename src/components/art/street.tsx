@@ -30,6 +30,14 @@ const STREET: Record<Scene, { lamp: Lamp; extras: [Extra, number][] }> = {
   sydney: { lamp: "victorian", extras: [["bench", 14], ["umbrella", 38], ["bench", 62], ["bike", 86]] },
   cairo: { lamp: "fernandina", extras: [["stall", 12], ["orange", 36], ["stall", 62], ["orange", 86]] },
   rome: { lamp: "lantern", extras: [["umbrella", 12], ["stall", 34], ["umbrella", 58], ["orange", 82]] },
+  rio: { lamp: "victorian", extras: [["umbrella", 12], ["bench", 34], ["umbrella", 58], ["bench", 82]] },
+  beijing: { lamp: "lantern", extras: [["bike", 14], ["bench", 38], ["bike", 62], ["stall", 86]] },
+  seoul: { lamp: "lantern", extras: [["bench", 14], ["bike", 36], ["bench", 60], ["stall", 84]] },
+  moscow: { lamp: "victorian", extras: [["bench", 14], ["postbox", 38], ["bench", 62], ["bench", 86]] },
+  istanbul: { lamp: "lantern", extras: [["stall", 12], ["bench", 36], ["stall", 62], ["umbrella", 86]] },
+  bali: { lamp: "lantern", extras: [["umbrella", 14], ["stall", 38], ["umbrella", 62], ["bench", 86]] },
+  kilimanjaro: { lamp: "lantern", extras: [["stall", 16], ["bench", 44], ["stall", 72]] },
+  amsterdam: { lamp: "victorian", extras: [["bike", 10], ["bike", 28], ["bench", 46], ["bike", 66], ["bike", 84]] },
 };
 
 const S = "var(--w-near)";
@@ -246,6 +254,14 @@ const TRAFFIC: Record<Scene, [Vehicle, string, number, number, "r" | "l"][]> = {
   sydney: [["bus", "#2f6fbf", 46, 0, "r"], ["car", "#f2f2f2", 30, 10, "l"], ["cyclist", "#2b3140", 40, 20, "r"], ["car", "#b8322f", 30, 32, "l"]],
   cairo: [["car", "#f2f2f2", 30, 0, "r"], ["bus", "#e0b24a", 50, 10, "l"], ["cab", "#1c1c24", 28, 22, "r"], ["carriage", "#7a3b1d", 70, 30, "l"]],
   rome: [["scooter", "#5aa0d8", 22, 0, "r"], ["car", "#b8322f", 28, 8, "l"], ["bus", "#c0392b", 48, 18, "r"], ["scooter", "#e0b24a", 22, 30, "l"]],
+  rio: [["bus", "#f2c94c", 46, 0, "r"], ["car", "#f2f2f2", 28, 10, "l"], ["cyclist", "#2b3140", 40, 20, "r"], ["cab", "#f5c518", 28, 30, "l"]],
+  beijing: [["bus", "#c0392b", 48, 0, "r"], ["cyclist", "#2b3140", 40, 8, "l"], ["car", "#1c1c24", 30, 18, "r"], ["scooter", "#2f6fbf", 24, 30, "l"]],
+  seoul: [["bus", "#2f9e44", 46, 0, "r"], ["car", "#f2f2f2", 28, 10, "l"], ["cab", "#e0782b", 28, 20, "r"], ["car", "#1c1c24", 30, 32, "l"]],
+  moscow: [["bus", "#2f6fbf", 48, 0, "r"], ["car", "#1c1c24", 30, 10, "l"], ["cab", "#f5c518", 28, 22, "r"], ["car", "#f2f2f2", 32, 34, "l"]],
+  istanbul: [["cab", "#f5c518", 26, 0, "r"], ["bus", "#c0392b", 48, 10, "l"], ["car", "#f2f2f2", 30, 20, "r"], ["cab", "#f5c518", 28, 32, "l"]],
+  bali: [["scooter", "#2f6fbf", 22, 0, "r"], ["scooter", "#f2c94c", 24, 7, "l"], ["car", "#f2f2f2", 30, 16, "r"], ["scooter", "#c0392b", 22, 26, "l"]],
+  kilimanjaro: [["bus", "#2f9e44", 52, 0, "r"], ["car", "#e9e2d0", 38, 16, "l"]],
+  amsterdam: [["cyclist", "#2b3140", 36, 0, "r"], ["cyclist", "#2b3140", 40, 8, "l"], ["cyclist", "#2b3140", 34, 16, "r"], ["bus", "#2f6fbf", 50, 24, "l"], ["cyclist", "#2b3140", 38, 32, "r"]],
 };
 
 function VehicleArt({ kind, colour }: { kind: Vehicle; colour: string }) {

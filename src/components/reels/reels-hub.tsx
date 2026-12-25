@@ -4,7 +4,8 @@ import { publicOrigin } from "@/lib/site";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Bookmark, BookOpen, Check, Flag, Heart, Pause, Play, Share2, Sparkles, Trash2, Upload, Volume2, VolumeX, X } from "lucide-react";
+import { Bookmark, BookOpen, Check, Clapperboard, Flag, Heart, Pause, Play, Share2, Sparkles, Trash2, Upload, Volume2, VolumeX, X } from "lucide-react";
+import { Theatre, type Film } from "./theatre";
 import { beatSpeech, courseReels, type Reel, type ReelBeat } from "@/data/reels";
 import { subjects } from "@/data/subjects";
 import { canSpeak, speak, stopSpeech } from "@/lib/speech";
@@ -42,6 +43,8 @@ export function ReelsHub() {
   const c = useCloud();
   const [videos, setVideos] = useState<NasaVideo[]>([]);
   const [people, setPeople] = useState<CloudReel[]>([]);
+  const [theatre, setTheatre] = useState<{ films: Film[]; start: number } | null>(null);
+  const films = useMemo<Film[]>(() => videos.map((v) => ({ id: v.id, title: v.title, src: v.src, poster: v.poster, credit: `NASA · ${v.center} · ${v.date}` })), [videos]);
   useEffect(() => {
     const r = new URLSearchParams(window.location.search).get("r") ?? "";
     if (r) {
@@ -96,6 +99,9 @@ export function ReelsHub() {
     <div className="grid grid-cols-1 gap-3">
       <div className="flex items-center gap-2">
         <h1 className="mr-auto font-display text-h2 font-[700]">WisWatch</h1>
+        <button type="button" disabled={!films.length} onClick={() => setTheatre({ films, start: 0 })} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-small font-bold text-white disabled:opacity-50" title={films.length ? "Watch in the WisMovie theatre" : "Films load when you're online"}>
+          <Clapperboard className="size-4" aria-hidden /> WisMovie
+        </button>
         <button type="button" aria-pressed={view === "saved"} onClick={() => setView((x) => (x === "saved" ? "feed" : "saved"))} className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-small font-bold", view === "saved" ? "bg-brand text-white" : "glass")}>
           <Bookmark className="size-4" aria-hidden /> Saved
         </button>
@@ -114,7 +120,7 @@ export function ReelsHub() {
             x.kind === "fact" ? (
               <ExplainerReel key={on ? `${x.id}-on` : x.id} reel={x.reel} active={on} onDone={next} />
             ) : x.kind === "video" ? (
-              <NasaReel v={x.v} active={on} onDone={next} />
+              <NasaReel v={x.v} active={on} onDone={next} onTheatre={() => setTheatre({ films, start: Math.max(0, films.findIndex((f) => f.id === x.v.id)) })} />
             ) : (
               <VideoReel reel={x.reel} active={on} onDone={next} />
             )
@@ -123,6 +129,7 @@ export function ReelsHub() {
       ) : (
         <Empty text={view === "saved" ? "Reels you save appear here." : "Nothing here yet."} />
       )}
+      <AnimatePresence>{theatre ? <Theatre films={theatre.films} start={theatre.start} onClose={() => setTheatre(null)} /> : null}</AnimatePresence>
       <p className="text-caption text-fg-3">Real footage from NASA&apos;s Image and Video Library, credited on each video. Community videos appear only after review.</p>
     </div>
   );
@@ -409,7 +416,7 @@ function ExplainerReel({ reel, active, onDone }: { reel: Reel; active: boolean; 
 
 type NasaVideo = { id: string; title: string; description: string; date: string; center: string; src: string; poster: string | null; page: string };
 
-function NasaReel({ v, active, onDone }: { v: NasaVideo; active: boolean; onDone: () => void }) {
+function NasaReel({ v, active, onDone, onTheatre }: { v: NasaVideo; active: boolean; onDone: () => void; onTheatre: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [sound, setSound] = useSound();
   const local = useReelsLocal();
@@ -432,6 +439,7 @@ function NasaReel({ v, active, onDone }: { v: NasaVideo; active: boolean; onDone
         <RailButton label={local.liked.includes(v.id) ? "Unlike" : "Like"} on={local.liked.includes(v.id)} onClick={() => toggleLike(v.id)} icon={Heart} />
         <RailButton label={local.saved.includes(v.id) ? "Remove from saved" : "Save"} on={local.saved.includes(v.id)} onClick={() => toggleSave(v.id)} icon={Bookmark} />
         <RailButton label="Share" onClick={() => share(v.id, v.title)} icon={Share2} />
+        <RailButton label="Watch in the WisMovie theatre" onClick={() => (ref.current?.pause(), onTheatre())} icon={Clapperboard} />
         <RailButton label={sound ? "Mute" : "Sound on"} onClick={() => setSound(!sound)} icon={sound ? Volume2 : VolumeX} />
       </Rail>
       <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-4 pr-16 text-white">

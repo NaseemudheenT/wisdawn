@@ -1,32 +1,84 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { H, LegalPage } from "@/components/legal/legal-page";
 
-export const metadata: Metadata = { title: "Privacy policy" };
+export const metadata: Metadata = { title: "Privacy policy", description: "What Wisdawn keeps, where it is kept, who can see it and the choices you have." };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="12 December 2026">
-      <p>Wisdawn is built so that your learning belongs to you. This policy explains what information the app uses, where it is kept and the choices you have.</p>
+    <LegalPage title="Privacy policy" updated="25 December 2026">
+      <p>Wisdawn is built so that your learning belongs to you. This policy explains what the app keeps, where it is kept, who can see it and the choices you have. It covers the Wisdawn app at wisdawn-mu.vercel.app.</p>
+
+      <H>Your Wisdawn account</H>
+      <p>
+        Wisdawn accounts use no email address and no password. You sign in with Face ID, a fingerprint, your device PIN or a passkey. That check happens on
+        your own device: your face or fingerprint never leaves it and Wisdawn never sees it. Our sign-in provider keeps only the public part of your
+        passkey, which lets your device prove it is you.
+      </p>
+      <p>Each account has a Wisdawn ID (a name such as @maya.silverfox) and a Wisdawn number. Neither can be changed, and they are how friends find you.</p>
+
       <H>What we keep, and where</H>
-      <p>Your profile (name, Wisdawn ID, date of birth, gender, language, country, goals and avatar), your progress, notes, saved words, books and music are stored in your browser on your own device. They are not sent to Wisdawn&apos;s servers. If you clear your browser data or delete the app, they are removed unless you have saved a backup.</p>
-      <H>Face ID, Touch ID and passkeys</H>
-      <p>When you sign in with Face ID, a fingerprint or a device PIN, the check happens on your device. Your face or fingerprint never leaves it and is never seen by Wisdawn. The app only keeps a passkey reference that lets your device confirm it is you.</p>
-      <H>Encrypted backups</H>
-      <p>Backups are encrypted on your device with AES-256 and a password that only you know. We cannot open them or recover a lost password.</p>
-      <H>Services that receive text</H>
       <ul className="grid list-disc gap-1.5 pl-5">
-        <li>Spelling and grammar checking sends the text you are checking to LanguageTool.</li>
-        <li>Word meanings are looked up in the open Free Dictionary API; only the word is sent.</li>
-        <li>When the AI tutor is switched on, your messages, first name, age group, language and level are sent to our AI provider to write the reply. They are not used to identify you.</li>
+        <li>On your device: your profile (name, date of birth, language, country, goals and avatar), lessons, notes, saved words, books and settings.</li>
+        <li>
+          In your Wisdawn account, when you sign in: your Wisdawn ID and number, display name, avatar, level, country and age group (child, teen or adult),
+          your friends list and when you were last active. A private copy of your progress and settings (including your profile) is also saved so it
+          follows you to every device. Only you can open that copy; other people never see it.
+        </li>
+        <li>Other people, and the owner&apos;s tools, see your age group only, never your date of birth.</li>
       </ul>
+
+      <H>WisTalk: messages and calls</H>
+      <p>
+        Messages in WisTalk are end-to-end encrypted: they are locked on your device and can only be opened by the people in the chat. Wisdawn&apos;s
+        servers store them locked and cannot read them. Voice and video calls connect your devices directly where possible; when a direct link is not
+        possible they pass through a relay server, still encrypted. Notifications never show message text.
+      </p>
+      <p>You can only talk with people who accepted your friend request. You can block and report anyone. A report sends us the message you reported and the reason you chose; nothing else from the chat.</p>
+
+      <H>Who can see what</H>
+      <ul className="grid list-disc gap-1.5 pl-5">
+        <li>Other people see your Wisdawn ID, name, avatar, level and country, and only if you are discoverable or already friends.</li>
+        <li>
+          The Wisdawn owner can see a list of accounts (Wisdawn ID, number, name, age group, country, level, when the account joined and was last active,
+          friend count and membership) to run and protect the service. The owner can never read your messages or see your face, fingerprint or passkey.
+        </li>
+        <li>We never sell your information and never show advertising based on it.</li>
+      </ul>
+
+      <H>Services that help run Wisdawn</H>
+      <ul className="grid list-disc gap-1.5 pl-5">
+        <li>Supabase stores accounts, progress, friends and locked messages. Vercel hosts the app.</li>
+        <li>When Wis answers with AI, your message, first name, age group, language and level are sent to our AI provider (Anthropic) to write the reply. They are not used to identify you or to train models.</li>
+        <li>Spelling and grammar checking sends the text you check to LanguageTool. Word meanings send only the word to the Free Dictionary API.</li>
+        <li>Wisdawn One payments are handled by Stripe. We never see or store your card number.</li>
+        <li>Call relays (when used) are provided by Cloudflare and carry only encrypted call data.</li>
+      </ul>
+
       <H>Children</H>
-      <p>Learners under 13 should set up Wisdawn with a parent or guardian. For children, the app offers age-appropriate content, hides grown-up words and keeps the tutor simple and safe. Their information stays on the family&apos;s device.</p>
-      <H>Notifications</H>
-      <p>Reminders only appear if you turn them on and allow notifications. You can turn them off at any time in Settings.</p>
+      <p>
+        Wisdawn is for all ages. Learners under 13 should set up Wisdawn with a parent or guardian. Children and teenagers can only talk with other people
+        under 18, never with adults they don&apos;t know; their reels stay in their class; Wis keeps its answers age-appropriate, and WisTalk hides adult images.
+        Read more on the <Link href="/safety" className="font-bold underline">child safety</Link> page.
+      </p>
+
+      <H>Notifications and permissions</H>
+      <p>Wisdawn only asks for the camera, microphone, location or notifications when you use a feature that needs them, and you can turn each one off at any time in your device settings.</p>
+
+      <H>Working offline</H>
+      <p>So Wisdawn works with no internet, pages you have opened, the app&apos;s code and pictures are kept on your device. Messages and account data are never stored this way.</p>
+
       <H>Your choices</H>
-      <p>In Settings you can download your progress, save or restore an encrypted backup, reset your progress or delete everything. Deleting removes all Wisdawn data from this device.</p>
+      <ul className="grid list-disc gap-1.5 pl-5">
+        <li>Settings lets you download your progress, turn discoverability off, block people, reset your progress or delete everything on this device.</li>
+        <li>Settings, Wisdawn account, Delete account removes your account and everything stored in it (profile, progress copy, friends, keys and messages you sent) straight away. It cannot be undone. Payment records, if any, are kept without the link to your account, as accounting law requires.</li>
+      </ul>
+
       <H>Contact</H>
-      <p>Questions about privacy: support@wisdawn.app. If this policy changes, we will show the new date at the top of this page.</p>
+      <p>
+        Questions about privacy go through <Link href="/help" className="font-bold underline">Help and feedback</Link> (choose Privacy); no email is
+        needed. If this policy changes, the new date appears at the top of this page.
+      </p>
     </LegalPage>
   );
 }
