@@ -1,26 +1,30 @@
 "use client";
 
 import { ProgressSync } from "@/components/account/progress-sync";
-import { OfflineReady } from "./offline-ready";
 import type { ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { Later } from "./later";
 import { MotionConfig } from "motion/react";
 import { ToastProvider } from "@/components/ui/overlays";
 import { SkyClock } from "./preview";
 import { AudienceSync } from "./audience-sync";
-import { AmbientEngine } from "@/components/studio/ambient";
 import { Shortcuts } from "./shortcuts";
-import { ReminderWatcher } from "./reminder-watcher";
-import { CampusWatcher } from "@/components/campus/campus-watcher";
 import { LockScreen } from "@/components/account/lock-screen";
-import { SpeechBar } from "./speech-bar";
-import { PermissionSheet } from "./permission-sheet";
 import { LanguageSync } from "@/lib/i18n";
 import { CourseSwitch } from "./course-switch";
-import { AutoCredentials } from "@/components/account/auto-credentials";
-import { UpdateNotice } from "./update-notice";
-import { AnnouncementBanner } from "./announcement";
-import { Wis } from "@/components/wis/wis";
-import { DeviceNotice } from "./device-notice";
+
+/* Helpers that aren't needed for the first screen load after the page is ready. */
+const AmbientEngine = dynamic(() => import("@/components/studio/ambient").then((m) => m.AmbientEngine), { ssr: false });
+const ReminderWatcher = dynamic(() => import("./reminder-watcher").then((m) => m.ReminderWatcher), { ssr: false });
+const CampusWatcher = dynamic(() => import("@/components/campus/campus-watcher").then((m) => m.CampusWatcher), { ssr: false });
+const SpeechBar = dynamic(() => import("./speech-bar").then((m) => m.SpeechBar), { ssr: false });
+const PermissionSheet = dynamic(() => import("./permission-sheet").then((m) => m.PermissionSheet), { ssr: false });
+const AutoCredentials = dynamic(() => import("@/components/account/auto-credentials").then((m) => m.AutoCredentials), { ssr: false });
+const UpdateNotice = dynamic(() => import("./update-notice").then((m) => m.UpdateNotice), { ssr: false });
+const AnnouncementBanner = dynamic(() => import("./announcement").then((m) => m.AnnouncementBanner), { ssr: false });
+const Wis = dynamic(() => import("@/components/wis/wis").then((m) => m.Wis), { ssr: false });
+const DeviceNotice = dynamic(() => import("./device-notice").then((m) => m.DeviceNotice), { ssr: false });
+const OfflineReady = dynamic(() => import("./offline-ready").then((m) => m.OfflineReady), { ssr: false });
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
@@ -30,22 +34,24 @@ export function Providers({ children }: { children: ReactNode }) {
       {children}
       <SkyClock />
       <AudienceSync />
-      <AmbientEngine />
       <Shortcuts />
-      <ReminderWatcher />
-      <CampusWatcher />
       <ProgressSync />
-      <OfflineReady />
-      <SpeechBar />
-      <PermissionSheet />
       <LanguageSync />
       <CourseSwitch />
-      <AutoCredentials />
-      <UpdateNotice />
-      <AnnouncementBanner />
-      <Wis />
       <LockScreen />
-      <DeviceNotice />
+      <SpeechBar />
+      <PermissionSheet />
+      <Wis />
+      <Later>
+        <AmbientEngine />
+        <ReminderWatcher />
+        <CampusWatcher />
+        <OfflineReady />
+        <AutoCredentials />
+        <UpdateNotice />
+        <AnnouncementBanner />
+        <DeviceNotice />
+      </Later>
     </ToastProvider>
     </MotionConfig>
   );

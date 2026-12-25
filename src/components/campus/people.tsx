@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Download, File as FileIcon, Flag, Folder, Image as ImageIcon, Loader2, Lock, MessageCircle, Paperclip, Phone, Plus, Presentation, Search, Send, ShieldCheck, Trash2, UserPlus, Users, Video } from "lucide-react";
 import { PersonAvatar } from "@/components/art/avatar";
 import { Dialog, useToast } from "@/components/ui/overlays";
-import { cloud, myFriends, mySuspension, useCloud, type Friend } from "@/lib/cloud";
+import { cloud, myFriends, mySuspension, myWisNumber, useCloud, type Friend } from "@/lib/cloud";
+import { ConnectCard } from "./connect-card";
 import { createGroup, deleteMessage, dmRoom, ensureChatKey, groupRoom, inviteToMeeting, leaveGroup, loadRoom, MAX_FILE, myGroups, onMessages, openFile, reportMessage, send, sendFile, type ChatFile, type ChatGroup, type ChatMessage, type KeyStatus, type ReportReason } from "@/lib/chat";
 import { newRoomCode } from "@/lib/live-room";
 import { cn } from "@/lib/cn";
@@ -15,6 +16,8 @@ import { WritingTools } from "@/components/ui/writing-tools";
 import { Btn, Empty, field, Pane, Tile } from "./ui";
 import { AccountGate } from "@/components/account/account-gate";
 import { TalkProfile, looksLikeWisdawnId, usePeopleSearch } from "./talk-profile";
+import { VoiceBubble, VoiceRecorder } from "./voice-note";
+import { useTalkLive } from "@/lib/talk-live";
 import { checkMessage, type MessageCheck } from "@/lib/message-safety";
 import { useLearner } from "@/lib/learner-store";
 import { audienceOf } from "@/lib/audience";
@@ -147,6 +150,24 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
   }, [friends, groups, me]);
 
   const people = usePeopleSearch(find, mode === "talk");
+  const [myNumber, setMyNumber] = useState<number | null>(null);
+  useEffect(() => {
+    if (mode !== "talk" || !me) return;
+    let live = true;
+    void myWisNumber().then((n) => live && setMyNumber(n));
+    return () => {
+      live = false;
+    };
+  }, [mode, me]);
+  // A shared Wisdawn Connect link (/wistalk?find=@id) opens straight on that person's profile.
+  useEffect(() => {
+    if (mode !== "talk") return;
+    const f = new URLSearchParams(window.location.search).get("find");
+    if (f) {
+      const t = window.setTimeout(() => setFind(f), 0);
+      return () => window.clearTimeout(t);
+    }
+  }, [mode]);
   const needle = looksLikeWisdawnId(find) ? "" : find.trim().toLowerCase().replace(/^@/, "");
   const accepted = (friends ?? []).filter((f) => f.status === "accepted");
   const shownFriends = accepted.filter((f) => !needle || (f.display_name ?? "").toLowerCase().includes(needle) || f.handle.includes(needle)).sort((a, b) => (Date.parse(recent[dmRoom(me, b.id)]?.at ?? "") || 0) - (Date.parse(recent[dmRoom(me, a.id)]?.at ?? "") || 0) || (unread[dmRoom(me, b.id)] ?? 0) - (unread[dmRoom(me, a.id)] ?? 0));
@@ -162,10 +183,11 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
   return (
     <div className="grid gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
       <div className={cn("grid content-start gap-5", open && "hidden lg:grid")}>
+        {!study ? <ConnectCard friends={friends} wisNumber={myNumber} onChanged={() => void reload()} /> : null}
         <div className="grid gap-2">
           <label className="flex items-center gap-2 rounded-full bg-subtle/80 px-4">
             <Search className="size-4 text-fg-3" aria-hidden />
-            <input value={find} onChange={(e) => setFind(e.target.value)} placeholder={study ? "Search study groups" : "Search chats, a Wisdawn ID or number"} aria-label={study ? "Search study groups" : "Search chats, a Wisdawn ID or number"} className="h-11 min-w-0 flex-1 bg-transparent font-semibold outline-none" />
+            <input value={find} onChange={(e) => setFind(e.target.value)} placeholder={study ? "Search study groups" : "Search chats, or connect by Wisdawn ID or number"} aria-label={study ? "Search study groups" : "Search chats, or connect by Wisdawn ID or number"} className="h-11 min-w-0 flex-1 bg-transparent font-semibold outline-none" />
           </label>
           {!study ? (
             <div role="tablist" aria-label="WisTalk" className="grid grid-cols-2 gap-1 rounded-full bg-subtle/70 p-1">
@@ -288,6 +310,7 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
   const audience = learner?.profile ? audienceOf(learner.profile) : "adult";
   const minor = audience === "child" || audience === "teen";
   const [sending, setSending] = useState(false);
+  const live = useTalkLive(thread.room, me);
   const [attach, setAttach] = useState(false);
   const [upload, setUpload] = useState<string>("");
   const [rules, setRules] = useState<null | (() => void)>(null);
@@ -408,7 +431,13 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
           {thread.group ? <Tile icon={Users} size={40} /> : <PersonAvatar name={thread.name} look={thread.look as never} size={40} />}
           <span className="min-w-0 flex-1">
             <span className="block truncate font-bold">{thread.name}</span>
-            <span className="flex items-center gap-1 text-caption font-semibold text-fg-3"><Lock className="size-3" aria-hidden /> End-to-end encrypted</span>
+            {live.typing ? (
+              <span className="text-caption font-bold text-[#1f2fa8] dark:text-[#9fb0ff]">typing…</span>
+            ) : live.online ? (
+              <span className="flex items-center gap-1.5 text-caption font-bold text-ok-strong"><span className="size-2 rounded-full bg-ok" aria-hidden /> Online</span>
+            ) : (
+              <span className="flex items-center gap-1 text-caption font-semibold text-fg-3"><Lock className="size-3" aria-hidden /> End-to-end encrypted</span>
+            )}
           </span>
         </button>
         <button type="button" onClick={() => void call(false)} className="grid size-10 place-items-center rounded-full bg-subtle hover:bg-muted" aria-label="Voice call"><Phone className="size-[18px]" aria-hidden /></button>
@@ -444,7 +473,9 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
               return (
                 <li key={m.id} className={cn("group flex", mine ? "justify-end" : "justify-start")}>
                   <div className={cn("max-w-[78%] rounded-[20px] px-3.5 py-2", mine ? "rounded-br-md bg-[#1f2fa8] text-white" : "rounded-bl-md bg-subtle", m.locked && "italic opacity-70")}>
-                    {m.kind === "file" && m.file ? (
+                    {m.kind === "file" && m.file && m.file.type.startsWith("audio/") ? (
+                      <VoiceBubble room={thread.room} f={m.file} mine={mine} />
+                    ) : m.kind === "file" && m.file ? (
                       <FileBubble room={thread.room} f={m.file} mine={mine} />
                     ) : m.kind === "meeting" && m.call ? (
                       <span className="flex flex-wrap items-center gap-2 font-bold">
@@ -531,7 +562,10 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
         </button>
         <textarea
           value={text}
-          onChange={(e) => setText(e.target.value.slice(0, 4000))}
+          onChange={(e) => {
+            setText(e.target.value.slice(0, 4000));
+            if (e.target.value.trim()) live.sayTyping();
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
@@ -543,9 +577,13 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
           aria-label="Message"
           className="max-h-32 min-h-11 flex-1 resize-none rounded-[20px] border border-line bg-elevated/80 px-4 py-2.5 font-semibold outline-none focus:border-ink"
         />
-        <button type="submit" disabled={sending || !text.trim()} className="grid size-11 shrink-0 place-items-center rounded-full bg-[#1f2fa8] text-white disabled:opacity-40" aria-label="Send">
-          <Send className="size-5" aria-hidden />
-        </button>
+        {text.trim() ? (
+          <button type="submit" disabled={sending} className="grid size-11 shrink-0 place-items-center rounded-full bg-[#1f2fa8] text-white disabled:opacity-40" aria-label="Send">
+            <Send className="size-5" aria-hidden />
+          </button>
+        ) : (
+          <VoiceRecorder disabled={sending} onSend={async (f) => { await sendFile(thread.room, f); }} />
+        )}
       </form>
       <RulesSheet open={rules !== null} onClose={() => setRules(null)} onAgree={() => { try { localStorage.setItem("wisdawn-campus-rules", "1"); } catch {} const go = rules; setRules(null); go?.(); }} />
       <ReportSheet m={reporting} onClose={() => setReporting(null)} />

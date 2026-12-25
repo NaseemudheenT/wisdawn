@@ -1,5 +1,7 @@
 "use client";
 
+import { Persona } from "./persona";
+
 import { useId, useState, type ReactNode } from "react";
 import { CalendarDays, Check, Crown, Dot, Droplets, Eye, Glasses, Image as ImageIcon, Laugh, MapPin, Minus, PaintBucket, Palette, Scissors, Shirt, Shuffle, Smile, Sparkles, Triangle, User } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -357,6 +359,18 @@ export function PersonAvatar({
   const iris = eyeColors[L.eyeColor];
   if (L.age === 0) L.facial = 0;
   if (L.age === 1 && L.facial > 1) L.facial = 1;
+  // Busts use Wisdawn Persona (the new 3D-style portrait); the full-body figure keeps this head drawing.
+  if (!headOnly)
+    return (
+      <span className={cn("inline-block shrink-0 overflow-hidden rounded-full", className)} style={{ width: size, height: size }}>
+        <Persona
+          size={size}
+          ring={ring}
+          title={name}
+          r={{ skin, hair, iris, top, bg, style: L.style, topKind: L.top, facial: L.facial, glasses: L.glasses, hat: L.hat, brows: L.brows, mouth: L.mouth, age: L.age, face: L.face, freckles: L.freckles, nose: L.nose ?? 0 }}
+        />
+      </span>
+    );
   /* Younger faces have bigger eyes and rosier cheeks; older faces have smile lines. */
   const eyeScale = [1.2, 1.08, 1, 1][L.age];
   const blush = [0.3, 0.2, 0.14, 0.1][L.age];

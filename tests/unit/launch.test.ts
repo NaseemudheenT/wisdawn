@@ -118,3 +118,28 @@ describe("WisTalk message rules", () => {
     expect(checkMessage("Can you help with question 4?", { minor: true }).ok).toBe(true);
   });
 });
+
+describe("Institution search matching", () => {
+  it("tolerates spelling mistakes, accents and prefixes", async () => {
+    const { matchScore } = await import("@/lib/institution-match");
+    expect(matchScore("Pondicherry Universty", "Pondicherry University")).toBeGreaterThan(0);
+    expect(matchScore("kendrya vidyalaya", "Kendriya Vidyalaya No. 1")).toBeGreaterThan(0);
+    expect(matchScore("Universidad Autonoma", "Universidad Autónoma de Madrid")).toBeGreaterThan(0);
+    expect(matchScore("Oxford", "University of Oxford")).toBeGreaterThan(0);
+    expect(matchScore("Oxford", "Harvard University")).toBe(0);
+    expect(matchScore("Sri Manakula", "Sri Manakula Vinayagar Engineering College")).toBeGreaterThan(matchScore("Sri", "Sri Manakula Vinayagar Engineering College") - 1);
+  });
+});
+
+describe("festival greetings", () => {
+  it("greets by the learner's country and day", async () => {
+    const { festivalOn, ALL_FESTIVALS } = await import("@/data/festivals");
+    expect(festivalOn(new Date(2026, 11, 25), undefined, "", "India")?.key).toBe("christmas");
+    expect(festivalOn(new Date(2027, 0, 26), undefined, "", "Australia")?.key).toBe("australia-day");
+    expect(festivalOn(new Date(2027, 0, 26), undefined, "", "India")?.key).toBe("republic");
+    expect(festivalOn(new Date(2027, 7, 15), undefined, "", "France")).toBeNull();
+    expect(festivalOn(new Date(2027, 2, 10), undefined, "", "United Arab Emirates")?.art).toBe("eid");
+    expect(festivalOn(new Date(2027, 4, 5), "2008-05-05", "Sam")?.art).toBe("birthday");
+    for (const f of ALL_FESTIVALS) expect(f.title.length).toBeGreaterThan(3);
+  });
+});

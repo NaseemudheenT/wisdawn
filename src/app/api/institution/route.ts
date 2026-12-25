@@ -1,9 +1,14 @@
 /**
  * Finds a real school, college or university by name, so setup can confirm where the learner studies.
  *
- * Sources (public, no key): Wikidata (schools and universities worldwide, with country, city, website and the
- * year founded), OpenStreetMap's Nominatim (local schools and colleges that Wikidata lacks, with the address) and
- * the open Universities list (Hipo). Results are merged, deduplicated and cached for a day.
+ * Sources (public, no key):
+ * - Wikidata: schools, colleges and universities worldwide, in many languages and aliases, with country, city,
+ *   official website and the year founded. Searched by name, then by fuzzy full-text search for misspellings.
+ * - OpenStreetMap (Nominatim): local schools and colleges that Wikidata lacks, with the address.
+ * - The open world universities list (Hipo, about 10,000 universities with their own websites), loaded once a day
+ *   and searched here with spelling tolerance and acronyms.
+ * Results are merged, deduplicated, ranked by how closely the name matches, and cached. Websites are only ever
+ * the ones these sources publish; nothing is guessed. Anyone not listed can add their institution by hand.
  *
  * GET /api/institution?q=<name>&kind=school|university&country=<country name, optional>
  */
@@ -22,8 +27,10 @@ export type Institution = {
   sourceUrl: string;
 };
 
+import { matchScore, norm } from "@/lib/institution-match";
+
 const UA = "Wisdawn/1.0 (learning app; https://wisdawn-mu.vercel.app)";
-const EDU = /universit|school|college|institut|academy|vidyalaya|vidyalayam|madrasa|lyc[eé]e|gymnasium|polytechnic|conservatoire|faculty|campus|escuela|colegio|instituto|universidad|universit[éà]|hochschule|kendriya|matriculation|cbse|icse/i;
+const EDU = /universit|school|college|institut|academy|education|educational|kindergarten|seminary|vidyalaya|vidyalayam|vidyapeeth|madrasa|madrassa|lyc[eé]e|gymnasium|polytechnic|conservatoire|faculty|campus|escuela|colegio|instituto|universidad|universit[éà]|hochschule|kendriya|matriculation|cbse|icse|secondary|primary|high school|liceo|scuola|école|ecole|schule|okul|üniversite|universitas|sekolah|trường|大学|学校|학교|대학|школа|университет|جامعة|مدرسة|विद्यालय|महाविद्यालय|വിദ്യാലയം|பள்ளி/i;
 
 async function getJSON(url: string, ms = 3500) {
   const ac = new AbortController();
@@ -52,8 +59,21 @@ const claimStr = (e: WdEntity, p: string) => {
 };
 
 async function wikidata(q: string, lang: string): Promise<Institution[]> {
-  const found = (await getJSON(`https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&type=item&limit=12&language=${lang}&uselang=${lang}&search=${encodeURIComponent(q)}`)) as { search?: { id: string; description?: string; label?: string }[] } | null;
-  const hits = (found?.search ?? []).filter((h) => EDU.test(`${h.description ?? ""} ${h.label ?? ""}`)).slice(0, 8);
+  const found = (await getJSON(`https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&type=item&limit=25&language=${lang}&uselang=${lang}&search=${encodeURIComponent(q)}`)) as { search?: { id: string; description?: string; label?: string }[] } | null;
+  let hits = (found?.search ?? []).filter((h) => EDU.test(`${h.description ?? ""} ${h.label ?? ""}`)).slice(0, 10);
+  // Spelling mistakes: full-text search with each word allowed to be slightly off ("kendrya~ vidyalya~").
+  if (hits.length < 4) {
+    const fuzzy = q.split(/\s+/).filter(Boolean).slice(0, 6).map((w) => (w.length >= 4 ? `${w}~` : w)).join(" ");
+    const more = (await getJSON(`https://www.wikidata.org/w/api.php?action=query&format=json&list=search&srnamespace=0&srlimit=20&srsearch=${encodeURIComponent(fuzzy)}`)) as { query?: { search?: { title: string; snippet?: string }[] } } | null;
+    const ids = (more?.query?.search ?? []).map((x) => x.title).filter((t) => /^Q\d+$/.test(t) && !hits.some((h) => h.id === t));
+    if (ids.length) {
+      const brief = (await getJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=labels|descriptions&languages=${lang}|en&ids=${ids.slice(0, 20).join("|")}`)) as { entities?: Record<string, WdEntity> } | null;
+      const extra = Object.values(brief?.entities ?? {})
+        .map((e) => ({ id: e.id, label: e.labels?.[lang]?.value ?? e.labels?.en?.value, description: e.descriptions?.[lang]?.value ?? e.descriptions?.en?.value }))
+        .filter((h) => EDU.test(`${h.description ?? ""} ${h.label ?? ""}`));
+      hits = [...hits, ...extra].slice(0, 10);
+    }
+  }
   if (!hits.length) return [];
   const ents = (await getJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=labels|descriptions|claims&languages=${lang}|en&ids=${hits.map((h) => h.id).join("|")}`)) as { entities?: Record<string, WdEntity> } | null;
   const list = Object.values(ents?.entities ?? {});
@@ -108,9 +128,32 @@ async function osm(q: string, lang: string): Promise<Institution[]> {
     });
 }
 
-async function hipo(q: string): Promise<Institution[]> {
-  const list = (await getJSON(`http://universities.hipolabs.com/search?name=${encodeURIComponent(q)}`, 2500)) as { name: string; country: string; web_pages?: string[]; "state-province"?: string | null }[] | null;
-  return (list ?? []).slice(0, 8).map((u) => ({
+type Uni = { name: string; country: string; web_pages?: string[]; "state-province"?: string | null };
+let uniCache: { at: number; list: (Uni & { n: string; words: string[]; acro: string })[] } | null = null;
+async function universities() {
+  if (uniCache && Date.now() - uniCache.at < 86_400_000) return uniCache.list;
+  const raw = (await getJSON("https://raw.githubusercontent.com/Hipo/university-domains-list/master/world_universities_and_domains.json", 8000)) as Uni[] | null;
+  if (!raw?.length) return uniCache?.list ?? [];
+  const list = raw.map((u) => {
+    const n = norm(u.name);
+    const words = n.split(" ").filter(Boolean);
+    const acro = words.filter((w) => !["of", "the", "and", "de", "la", "di", "du", "der", "des", "y", "e"].includes(w)).map((w) => w[0]).join("");
+    return { ...u, n, words, acro };
+  });
+  uniCache = { at: Date.now(), list };
+  return list;
+}
+
+async function hipo(q: string, country: string): Promise<Institution[]> {
+  const list = await universities();
+  const nq = norm(q);
+  const acroQ = nq.replace(/\s/g, "");
+  const scored = list
+    .map((u) => ({ u, s: acroQ.length >= 2 && acroQ.length <= 6 && u.acro === acroQ ? 3.5 : matchScore(q, u.name) }))
+    .filter((x) => x.s > 0)
+    .sort((a, b) => b.s - a.s + (country ? Number(norm(b.u.country) === norm(country)) - Number(norm(a.u.country) === norm(country)) : 0) * 0.5)
+    .slice(0, 10);
+  return scored.map(({ u }) => ({
     id: `hipo:${u.name}:${u.country}`,
     name: u.name,
     kind: kindOf(u.name),
@@ -122,7 +165,6 @@ async function hipo(q: string): Promise<Institution[]> {
   }));
 }
 
-const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -132,7 +174,7 @@ export async function GET(req: Request) {
   const lang = /^[a-z]{2}$/.test(url.searchParams.get("lang") ?? "") ? (url.searchParams.get("lang") as string) : "en";
   if (q.length < 3) return Response.json({ results: [] });
   const withCountry = country && !norm(q).includes(norm(country)) ? `${q} ${country}` : q;
-  const [a, b, c] = await Promise.all([wikidata(q, lang), osm(withCountry, lang), kind === "university" ? hipo(q) : Promise.resolve([])]);
+  const [a, b, c] = await Promise.all([wikidata(q, lang), osm(withCountry, lang), kind === "university" || q.length >= 4 ? hipo(q, country) : Promise.resolve([])]);
   const seen = new Set<string>();
   const results: Institution[] = [];
   // Wikidata first (richest), then the map, then the list; one entry per name and town.
@@ -143,7 +185,8 @@ export async function GET(req: Request) {
     seen.add(key);
     results.push(r);
   }
-  // Prefer places in the learner's country when they told us.
-  if (country) results.sort((x, y) => Number(norm(y.country ?? "") === norm(country)) - Number(norm(x.country ?? "") === norm(country)));
-  return Response.json({ results: results.slice(0, 10) }, { headers: { "cache-control": "public, s-maxage=86400, stale-while-revalidate=604800" } });
+  // Closest names first, then places in the learner's country when they told us.
+  const rank = (r: Institution) => matchScore(q, r.name) + (country && norm(r.country ?? "") === norm(country) ? 1.2 : 0) + (r.source === "Wikidata" ? 0.2 : 0);
+  results.sort((x, y) => rank(y) - rank(x));
+  return Response.json({ results: results.slice(0, 12) }, { headers: { "cache-control": "public, s-maxage=86400, stale-while-revalidate=604800" } });
 }

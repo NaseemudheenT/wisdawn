@@ -39,7 +39,7 @@ import { Logo } from "@/components/brand/logo";
 import { GlassLogo } from "@/components/brand/glass-logo";
 import { Wordmark } from "@/components/art/brand";
 import { Dialog } from "@/components/ui/overlays";
-import { PersonAvatar } from "@/components/art/objects";
+import { AvatarButton } from "./avatar-panel";
 import { ProgressBar } from "@/components/ui/primitives";
 import { ThemeToggle, useTheme } from "./preview";
 import { ControlCenter } from "./control-center";
@@ -623,22 +623,6 @@ function BackButton() {
 }
 
 /** The floating top bar slides away while you scroll down to read, and comes back when you scroll up. */
-function useHideOnScroll() {
-  const [hidden, setHidden] = useState(false);
-  useEffect(() => {
-    let last = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      if (Math.abs(y - last) < 8) return;
-      setHidden(y > last && y > 120);
-      last = y;
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-  return hidden;
-}
-
 /** Search folds into a round button and opens into a field inside the island, like a live activity. */
 function SearchPill({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => void }) {
   const t = useT();
@@ -692,15 +676,15 @@ function SearchPill({ open, setOpen }: { open: boolean; setOpen: (v: boolean) =>
 }
 
 /**
- * The top panel is one Dynamic Island in the middle of the page: it opens out of the island when the page loads,
- * folds back into the island while you scroll down to read, and opens again when you scroll up, point at it or
- * use the keyboard.
+ * The top panel is one Dynamic Island in the middle of the page, with search and your stats on the left and the
+ * controls on the right. It stays steady while you scroll and study.
  */
 function TopBar({ onMore }: { onMore: () => void }) {
-  const scrolledDown = useHideOnScroll();
-  const [hover, setHover] = useState(false);
+  // The top panel stays put: it no longer folds while you scroll (that opening and closing distracted people
+  // while reading and studying).
+  const [, setHover] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const compact = scrolledDown && !hover && !searchOpen;
+  const compact = false;
   const s = useLearner();
   const m = s ? missions(s) : null;
   const ready = m
@@ -779,22 +763,9 @@ function TopBar({ onMore }: { onMore: () => void }) {
               </span>
             ) : null}
           </Link>
-          <Link
-            href="/profile"
-            className="hidden rounded-full sm:block"
-            aria-label="Your profile"
-          >
-            {s?.profile ? (
-              <PersonAvatar
-                look={s.profile.look}
-                name={s.profile.name}
-                size={36}
-                ring
-              />
-            ) : (
-              <span className="block size-9 rounded-full bg-subtle" />
-            )}
-          </Link>
+          <span className="hidden sm:block">
+            <AvatarButton />
+          </span>
           <button
             type="button"
             onClick={onMore}

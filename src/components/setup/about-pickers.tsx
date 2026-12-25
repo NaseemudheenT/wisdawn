@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { BadgeCheck, Building2, ExternalLink, Loader2, MapPin, Plus, Search, X } from "lucide-react";
+import { PlaceSearch } from "./place-search";
+
+import { useState } from "react";
+import { BadgeCheck, ExternalLink, Plus, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import type { AboutMe, Institution } from "@/lib/learner-store";
+import type { AboutMe } from "@/lib/learner-store";
 import { Glyph } from "@/components/ui/glyph";
 
 /* The pieces of "about you" that setup and the profile editor share: hobbies, dream and where you study. */
@@ -125,37 +127,10 @@ export function HobbyPicker({ value, onChange }: { value: string[]; onChange: (v
 }
 
 /** Where you study: school, college or university, found in public records so Wisdawn knows it is real. */
-export function StudyPicker({ value, onChange, country, lang = "en", young = false }: { value: AboutMe; onChange: (v: AboutMe) => void; country?: string; lang?: string; young?: boolean }) {
+export function StudyPicker({ value, onChange, country, lang = "en" }: { value: AboutMe; onChange: (v: AboutMe) => void; country?: string; lang?: string; young?: boolean }) {
   const status = value.status;
   const kind = status === "university" || status === "college" ? "university" : "school";
-  const [q, setQ] = useState(value.institution?.name ?? "");
-  const [results, setResults] = useState<(Institution & { id: string; description?: string })[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [searched, setSearched] = useState("");
-  const timer = useRef(0);
   const studying = status === "school" || status === "college" || status === "university";
-
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const search = (text: string) => {
-    window.clearTimeout(timer.current);
-    if (text.trim().length < 3) {
-      setResults([]);
-      return;
-    }
-    timer.current = window.setTimeout(async () => {
-      setBusy(true);
-      try {
-        const r = await fetch(`/api/institution?q=${encodeURIComponent(text.trim())}&kind=${kind}&lang=${lang}${country ? `&country=${encodeURIComponent(country)}` : ""}`);
-        const j = (await r.json()) as { results?: (Institution & { id: string; source: string })[] };
-        setResults((j.results ?? []).map((x) => ({ ...x, verified: true })));
-      } catch {
-        setResults([]);
-      } finally {
-        setBusy(false);
-        setSearched(text.trim());
-      }
-    }, 450);
-  };
 
   const years = (() => {
     if (status === "university") return ["1st year", "2nd year", "3rd year", "4th year", "5th year", "Master's", "PhD"];
@@ -185,10 +160,6 @@ export function StudyPicker({ value, onChange, country, lang = "en", young = fal
             aria-checked={status === s.id}
             onClick={() => {
               onChange({ ...value, status: s.id, institution: s.id === value.status ? value.institution : undefined, year: s.id === value.status ? value.year : undefined });
-              if (s.id !== value.status) {
-                setQ("");
-                setResults([]);
-              }
             }}
             className={cn("inline-flex h-12 items-center gap-2 rounded-full border-2 px-5 font-bold", status === s.id ? "border-ink bg-ink-soft text-fg" : "border-line bg-subtle text-fg-2 hover:text-fg")}
           >
@@ -213,13 +184,14 @@ export function StudyPicker({ value, onChange, country, lang = "en", young = fal
                 <p className="text-small font-semibold text-fg-2">{[inst.city, inst.region, inst.country].filter(Boolean).join(", ") || (inst.verified ? "" : "As you typed it")}</p>
                 <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-caption font-semibold text-fg-3">
                   {inst.founded ? <span>Founded {inst.founded}</span> : null}
-                  {inst.website ? (
+                  {inst.website && !inst.verified ? <span>Website added by you: {inst.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</span> : null}
+                  {inst.website && inst.verified ? (
                     <a href={inst.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
                       {inst.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")} <ExternalLink className="size-3" aria-hidden />
                     </a>
                   ) : null}
                   {inst.verified && inst.source ? <span>Checked with {inst.source}</span> : null}
-                  {!inst.verified ? <span>Not found online, saved as you wrote it</span> : null}
+                  {!inst.verified ? <span>Added by you (not verified)</span> : null}
                 </p>
               </div>
               <button type="button" onClick={() => onChange({ ...value, institution: undefined })} aria-label="Change" className="grid size-9 place-items-center rounded-full hover:bg-subtle">
@@ -227,54 +199,7 @@ export function StudyPicker({ value, onChange, country, lang = "en", young = fal
               </button>
             </div>
           ) : (
-            <>
-              <label className="relative block">
-                <span className="sr-only">Name of your {status}</span>
-                <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-fg-3" aria-hidden />
-                <input
-                  value={q}
-                  onChange={(e) => {
-                    setQ(e.target.value);
-                    search(e.target.value);
-                  }}
-                  placeholder={status === "school" ? "Type your school's name and town" : status === "college" ? "Type your college's name" : "Type your university's name"}
-                  className="h-14 w-full rounded-2xl border-2 border-line bg-subtle pl-12 pr-12 text-body font-semibold outline-none focus:border-ink"
-                  autoComplete="off"
-                />
-                {busy ? <Loader2 className="absolute right-4 top-1/2 size-5 -translate-y-1/2 animate-spin text-fg-3" aria-label="Searching" /> : null}
-              </label>
-              {results.length ? (
-                <ul className="grid max-h-[300px] gap-1.5 overflow-y-auto rounded-2xl" aria-label="Found">
-                  {results.map((r) => (
-                    <li key={r.id}>
-                      <button
-                        type="button"
-                        onClick={() => onChange({ ...value, institution: { name: r.name, kind: r.kind, city: r.city, region: r.region, country: r.country, website: r.website, founded: r.founded, verified: true, source: r.source, sourceUrl: r.sourceUrl } })}
-                        className="flex w-full items-start gap-3 rounded-2xl bg-subtle p-3 text-left hover:bg-ink-soft"
-                      >
-                        <Building2 className="mt-0.5 size-5 shrink-0 text-ink" aria-hidden />
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-bold">{r.name}</span>
-                          <span className="flex items-center gap-1 text-caption font-semibold text-fg-2">
-                            <MapPin className="size-3 shrink-0" aria-hidden />
-                            <span className="truncate">{[r.city, r.region, r.country].filter(Boolean).join(", ") || r.description}</span>
-                          </span>
-                        </span>
-                        <span className="shrink-0 rounded-full bg-elevated px-2 py-0.5 text-[11px] font-bold text-fg-3">{r.source}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              {searched && !busy && q.trim().length >= 3 ? (
-                <button type="button" onClick={() => onChange({ ...value, institution: { name: q.trim().slice(0, 120), kind: status === "university" ? "university" : status === "college" ? "college" : "school", country, verified: false } })} className="justify-self-start rounded-full bg-subtle px-4 py-2 text-small font-bold">
-                  {results.length ? "Not in the list? " : "Not found online. "}Use “{q.trim().slice(0, 60)}” as I typed it
-                </button>
-              ) : null}
-              <p className="text-caption font-semibold text-fg-3">
-                {young ? "Only you and your grown-ups see this. Wisdawn never shows your school to other people." : "Wisdawn looks it up in public records (Wikidata, OpenStreetMap and the open universities list) to confirm it. Only you see it unless you choose to share it."}
-              </p>
-            </>
+            <PlaceSearch kind={kind} country={country ?? ""} lang={lang} value={null} onChange={(p) => onChange({ ...value, institution: p ?? undefined })} />
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1.5 text-small font-bold">

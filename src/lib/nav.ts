@@ -136,7 +136,7 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/profile/stats", label: "Progress", icon: BarChart3 },
       { href: "/profile/history", label: "History", icon: History },
-      { href: "/friends", label: "Add friends", icon: Users, description: "Find people by Wisdawn ID" },
+      { href: "/friends", label: "Wisdawn Connect", icon: Users, description: "Connect with anyone by Wisdawn ID" },
       { href: "/notifications", label: "Notifications", icon: Bell },
       { href: "/settings", label: "Settings", icon: Settings },
       { href: "/owner", label: "Owner console", icon: ShieldCheck, description: "For the Wisdawn owner", ownerOnly: true },

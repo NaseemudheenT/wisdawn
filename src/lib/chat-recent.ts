@@ -38,7 +38,7 @@ export function previewOf(m: ChatMessage): string {
   if (m.locked) return "Encrypted message";
   if (m.kind === "call") return m.call?.video ? "Video call" : "Voice call";
   if (m.kind === "meeting") return "WisMeeting invite";
-  if (m.kind === "file") return m.file?.type.startsWith("image/") ? "Photo" : m.file?.type.startsWith("video/") ? "Video" : `File: ${m.file?.name ?? "attachment"}`;
+  if (m.kind === "file") return m.file?.type.startsWith("image/") ? "Photo" : m.file?.type.startsWith("video/") ? "Video" : m.file?.type.startsWith("audio/") ? "Voice message" : `File: ${m.file?.name ?? "attachment"}`;
   return m.text.replace(/\s+/g, " ").trim().slice(0, 80);
 }
 
