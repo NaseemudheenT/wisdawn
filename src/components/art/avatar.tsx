@@ -1,6 +1,6 @@
 "use client";
 
-import { Wismemoji3D } from "./wismemoji-3d";
+import { AvatarStudio3D } from "./avatar-studio-3d";
 
 import { useState } from "react";
 import { CalendarDays, Check, Crown, Dot, Droplets, Eye, Glasses, Image as ImageIcon, Laugh, MapPin, Minus, PaintBucket, Palette, Scissors, Shirt, Shuffle, Smile, Sparkles, Triangle, User } from "lucide-react";
@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 import { AvatarFigure } from "./avatar-figure";
 
 /**
- * Wismemoji is Wisdawn's shared 3D character identity system.
+ * Avatar Studio is Wisdawn's shared 3D character identity system.
  * Appearance data stays in AvatarLook; the same 3D renderer is used in profile,
  * onboarding, settings, friends, rankings and the character studio.
  */
@@ -344,11 +344,11 @@ export function PersonAvatar({
   return (
     <span
       role="img"
-      aria-label={`${name}'s Wismemoji`}
+      aria-label={`${name}'s Avatar Studio`}
       className={cn("relative inline-block shrink-0 overflow-hidden rounded-full", ring && "avatar-ring p-[3px]", className)}
       style={{ width: size, height: size }}
     >
-      <Wismemoji3D
+      <AvatarStudio3D
         name={name}
         look={look}
         variant="portrait"
