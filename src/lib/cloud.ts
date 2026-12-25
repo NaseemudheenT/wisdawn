@@ -135,14 +135,18 @@ export async function signOutCloud() {
  * dashboard, once, and only while Wisdawn has no owner; otherwise this returns null and nothing changes.
  */
 export async function claimFounder(name: string): Promise<string | null> {
-  if (name.trim().toLowerCase() !== "wisdawn" || !user) return null;
-  const { data, error } = await need().rpc("claim_founder");
+  if (name.trim().toLowerCase() !== "wisdawn") return null;
+  const c = need();
+  // Read the session itself: right after the account is made, the signed-in user may not be announced yet.
+  const { data: s } = await c.auth.getSession();
+  if (!s.session) return null;
+  const { data, error } = await c.rpc("claim_founder");
   return error ? null : ((data as string | null) ?? null);
 }
 
 export async function assignWisdawnId(name: string, wanted?: string): Promise<string> {
   const c = need();
-  if (!user) throw new Error("Sign in first.");
+  if (!user && !(await c.auth.getSession()).data.session) throw new Error("Sign in first.");
   // The ID this device already shows is kept when the account moves to the cloud (if nobody else has it).
   let { data, error } = await c.rpc("assign_wisdawn_id", { display: name, wanted: wanted ?? null });
   if (error && /function|schema cache|argument/i.test(error.message)) ({ data, error } = await c.rpc("assign_wisdawn_id", { display: name }));
