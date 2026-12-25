@@ -1,6 +1,7 @@
 "use client";
 
 import { ProgressSync } from "@/components/account/progress-sync";
+import { OfflineReady } from "./offline-ready";
 import type { ReactNode } from "react";
 import { MotionConfig } from "motion/react";
 import { ToastProvider } from "@/components/ui/overlays";
@@ -33,6 +34,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <ReminderWatcher />
       <CampusWatcher />
       <ProgressSync />
+      <OfflineReady />
       <SpeechBar />
       <PermissionSheet />
       <LanguageSync />

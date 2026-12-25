@@ -28,5 +28,13 @@ export async function rpcAsUser<T>(req: Request, fn: string, args: Record<string
 export async function admin(path: string, init: RequestInit = {}) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) throw new Error("service key missing");
-  return fetch(`${SUPABASE_URL}/rest/v1/${path}`, { ...init, cache: "no-store", headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json", ...(init.headers ?? {}) } });
+  return fetch(`${SUPABASE_URL}/rest/v1/${path}`, { ...init, cache: "no-store", headers: { ...adminHeaders(key), "content-type": "application/json", ...(init.headers ?? {}) } });
+}
+
+/**
+ * Headers for the server key. New Supabase secret keys (sb_secret_…) go on the apikey header only (they are not
+ * JWTs); a legacy service_role key (a JWT) goes on both.
+ */
+export function adminHeaders(key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""): Record<string, string> {
+  return key.startsWith("sb_") ? { apikey: key } : { apikey: key, authorization: `Bearer ${key}` };
 }

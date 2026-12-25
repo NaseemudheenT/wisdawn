@@ -443,8 +443,10 @@ export function SettingsView() {
 
       <AccountsGroup />
       <CloudGroup />
-            <Row icon={IdCard} color="#1f2fa8" label="Wisdawn account card" href="/card" />
-            {owner ? <Row icon={ShieldCheck} color="#0f6d82" label="Owner console" value="Everyone who uses Wisdawn" href="/owner" /> : null}
+            <Group>
+              <Row icon={IdCard} color="#1f2fa8" label="Wisdawn account card" href="/card" />
+              {owner ? <Row icon={ShieldCheck} color="#0f6d82" label="Owner console" value="Everyone who uses Wisdawn" href="/owner" /> : null}
+            </Group>
             </>
           ) : null}
           {show === "learning" ? (

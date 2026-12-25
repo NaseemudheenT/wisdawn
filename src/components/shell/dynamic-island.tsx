@@ -321,7 +321,7 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
                         <Glyph e={a.icon} size={20} />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-small font-bold">{a.title}</span>
-                          <span className="block truncate text-[11.5px] text-white/65">WisMessage</span>
+                          <span className="block truncate text-[11.5px] text-white/65">WisTalk</span>
                         </span>
                         <button type="button" onClick={() => clearActivity("call-in")} className="grid size-10 place-items-center rounded-full bg-[#ff3b30] text-white" aria-label="Decline">
                           <PhoneOff className="size-[18px]" aria-hidden />

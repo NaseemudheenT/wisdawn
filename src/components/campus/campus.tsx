@@ -17,7 +17,7 @@ import { StudyDesk } from "@/components/desk/study-desk";
 export type CampusTab = "today" | "people" | "meetings" | "notes" | "desk" | "syllabus" | "planner";
 const TABS: { id: CampusTab; label: string; icon: typeof Sun }[] = [
   { id: "today", label: "Today", icon: Sun },
-  { id: "people", label: "WisMessage", icon: MessageCircle },
+  { id: "people", label: "WisTalk", icon: MessageCircle },
   { id: "meetings", label: "WisMeeting", icon: Video },
   { id: "notes", label: "Notes", icon: NotebookPen },
   { id: "desk", label: "Desk", icon: PenLine },

@@ -6,6 +6,7 @@ import LanyardBadge from "@/components/ui/lanyard-badge";
 import { PersonAvatar } from "@/components/art/avatar";
 import { Emblem } from "@/components/art/brand";
 import { QrMark, SealChip, type PassData } from "./wisdawn-pass";
+import { Nfc } from "lucide-react";
 
 /**
  * The Wisdawn account card, worn on a lanyard: the Lanyard Badge (strap physics, swing, spin and flip kept exactly as
@@ -73,9 +74,10 @@ export function LanyardPass({ data, height = "600px", cardWidth = 230 }: { data:
           )}
           <span className="font-mono font-bold tracking-[0.16em] text-white/55" style={{ fontSize: px(7) }}>{data.serial}</span>
         </span>
-        {/* the small scan code, in its own white tile */}
-        <span className="rounded-[10px] bg-white shadow-[0_6px_16px_-6px_rgb(0_0_0/0.6)]" style={{ width: px(62), padding: px(4) }}>
-          <QrMark text={data.link} name={data.name} look={data.look} plate={false} className="w-full" />
+        {/* The scan codes live on the back only; the front shows where to connect. */}
+        <span className="grid justify-items-end gap-1 text-right">
+          <Nfc className="text-[#f3d48b]" style={{ width: px(22), height: px(22) }} aria-hidden />
+          <span className="font-bold leading-tight text-white/70" style={{ fontSize: px(7) }}>Turn over<br />to connect</span>
         </span>
       </div>
     </div>
@@ -84,13 +86,25 @@ export function LanyardPass({ data, height = "600px", cardWidth = 230 }: { data:
   const back = (
     <div className="relative h-full w-full overflow-hidden" style={{ background: "radial-gradient(120% 80% at 0% 0%, #ffffff, transparent 60%), radial-gradient(110% 80% at 100% 100%, #dfe4ff, transparent 65%), linear-gradient(160deg, #f7f6ff, #e9ecff 55%, #f3efff)" }}>
       <div className="absolute inset-x-0 grid justify-items-center text-center text-[#121a5c]" style={{ top: px(34), paddingInline: px(18) }}>
-        <span className="font-extrabold tracking-[0.22em] text-[#2234b8]" style={{ fontSize: px(8) }}>SCAN TO ADD ME</span>
-        {/* the scan code printed straight on the card: no box, no border, the avatar in its centre */}
-        <span className="mt-3 block" style={{ width: px(170) }}>
-          <QrMark text={data.link} name={data.name} look={data.look} plate={false} className="w-full" />
+        <span className="font-extrabold tracking-[0.22em] text-[#2234b8]" style={{ fontSize: px(8) }}>SCAN TO CONNECT</span>
+        {/* Two scan codes printed straight on the card: one adds me as a friend, one opens WisTalk with me. */}
+        <span className="mt-3 grid w-full grid-cols-2" style={{ gap: px(10) }}>
+          {(
+            [
+              [data.link, "Add me"],
+              [data.talkLink ?? data.link, "WisTalk me"],
+            ] as const
+          ).map(([link, label]) => (
+            <span key={label} className="grid justify-items-center" style={{ gap: px(4) }}>
+              <span className="block w-full rounded-[10px] bg-white shadow-[0_6px_16px_-10px_rgb(18_26_92/0.5)]" style={{ padding: px(4) }}>
+                <QrMark text={link} name={data.name} look={data.look} plate={false} className="w-full" />
+              </span>
+              <span className="font-extrabold tracking-[0.12em] text-[#121a5c]/80" style={{ fontSize: px(7.5) }}>{label.toUpperCase()}</span>
+            </span>
+          ))}
         </span>
         <span className="mt-3 block max-w-full truncate font-display font-[700]" style={{ fontSize: px(17 * fitScale(data.handle ? `@${data.handle}` : data.name, 15)) }}>{data.handle ? `@${data.handle}` : data.name}</span>
-        <span className="block font-semibold text-[#121a5c]/65" style={{ fontSize: px(9) }}>Chat · Call · Join my meetings</span>
+        <span className="block font-semibold text-[#121a5c]/65" style={{ fontSize: px(9) }}>Chat, call and meet on WisTalk</span>
       </div>
       <div className="absolute inset-x-0 text-center" style={{ bottom: px(18), paddingInline: px(18) }}>
         <span className="block truncate font-serif-book italic text-[#121a5c]/85" style={{ fontSize: px(16 * fitScale(data.name, 17)) }}>{data.name}</span>

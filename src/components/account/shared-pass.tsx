@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import { type PassData } from "./wisdawn-pass";
 import { LanyardPass } from "./lanyard-pass";
 import { AddFromPass } from "./friends";
+import { MeetIntro } from "./meet-intro";
 
 /** A Wisdawn Pass someone shared (from its QR code or link). Shows only what the link carries. */
 const noop = () => () => {};
@@ -31,10 +32,12 @@ export function SharedPass() {
     country: q.get("c")?.slice(0, 60) || undefined,
     since: (q.get("s") ?? "").slice(0, 30),
     serial: /^\d{10}$/.test(id) ? `${id.slice(0, 3)} ${id.slice(3, 6)} ${id.slice(6)}` : id.replace(/\D/g, ""),
-    link: href || "https://wisdawn.app/card",
+    link: href || "https://wisdawn-mu.vercel.app/card",
+    talkLink: `${href ? new URL(href).origin : "https://wisdawn-mu.vercel.app"}/friends?find=${encodeURIComponent(handle ?? id)}`,
   };
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center gap-5 py-6 text-center">
+      <MeetIntro who={handle ?? id ?? name} name={name} handle={handle} />
       <LanyardPass data={data} height="620px" cardWidth={250} />
       <p className="text-fg-2">{name} learns with Wisdawn. Tap the card to turn it over.</p>
       <div className="flex flex-wrap items-center justify-center gap-2">
