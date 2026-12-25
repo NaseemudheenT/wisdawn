@@ -6,7 +6,7 @@ import * as THREE from "three";
 import type { AvatarLook } from "./avatar";
 import { backgrounds, hairs, resolveLook, shirts, skins, eyeColors, LEGS } from "./avatar";
 
-type Props = { name: string; look?: AvatarLook; className?: string; height?: number };
+type Props = { name: string; look?: AvatarLook; className?: string; height?: number; variant?: "full" | "portrait"; animate?: boolean; transparent?: boolean };
 
 function Capsule({ position, rotation, scale, color, roughness = 0.72 }: {
   position: [number, number, number]; rotation?: [number, number, number]; scale: [number, number, number]; color: string; roughness?: number;
@@ -19,7 +19,7 @@ function Capsule({ position, rotation, scale, color, roughness = 0.72 }: {
   );
 }
 
-function Character({ name, look }: { name: string; look?: AvatarLook }) {
+function Character({ name, look, animate = true }: { name: string; look?: AvatarLook; animate?: boolean }) {
   const root = useRef<THREE.Group>(null);
   const L = resolveLook(name, look);
   const skin = skins[L.skin] ?? skins[0];
@@ -45,7 +45,7 @@ function Character({ name, look }: { name: string; look?: AvatarLook }) {
   }, []);
 
   useFrame((state, delta) => {
-    if (root.current) {
+    if (animate && root.current) {
       root.current.rotation.y = THREE.MathUtils.damp(root.current.rotation.y, Math.sin(state.clock.elapsedTime * 0.28) * 0.13, 2.2, delta);
       root.current.position.y = Math.sin(state.clock.elapsedTime * 1.1) * 0.025;
     }
@@ -207,36 +207,40 @@ function Character({ name, look }: { name: string; look?: AvatarLook }) {
   );
 }
 
-function Stage({ name, look }: { name: string; look?: AvatarLook }) {
+function Stage({ name, look, animate = true, transparent = false, variant = "full" }: { name: string; look?: AvatarLook; animate?: boolean; transparent?: boolean; variant?: "full" | "portrait" }) {
   return (
     <>
-      <color attach="background" args={["#10152b"]} />
+      {!transparent ? <color attach="background" args={["#10152b"]} /> : null}
       <ambientLight intensity={1.15} />
       <directionalLight position={[-3, 5, 5]} intensity={3.1} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
       <pointLight position={[3, 1, 3]} intensity={22} color="#83b9ff" />
       <pointLight position={[-3, 0, 1]} intensity={12} color="#ff9c83" />
-      <Character name={name} look={look} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.66, 0]} receiveShadow>
-        <circleGeometry args={[1.45, 64]} />
-        <meshStandardMaterial color="#1b2340" roughness={0.82} />
-      </mesh>
+      <Character name={name} look={look} animate={animate} />
+      {!transparent && variant === "full" ? (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.66, 0]} receiveShadow>
+          <circleGeometry args={[1.45, 64]} />
+          <meshStandardMaterial color="#1b2340" roughness={0.82} />
+        </mesh>
+      ) : null}
     </>
   );
 }
 
 /** Full-body Wismemoji character renderer. The same saved AvatarLook drives the 3D model in real time. */
-export function Wismemoji3D({ name, look, className, height = 430 }: Props) {
+export function Wismemoji3D({ name, look, className, height = 430, variant = "full", animate = true, transparent = false }: Props) {
+  const portrait = variant === "portrait";
   return (
-    <div className={className} style={{ height, width: "100%" }} role="img" aria-label={`3D Wismemoji avatar for ${name}`}>
+    <div className={className} style={{ height, width: "100%" }} aria-hidden="true">
       <Canvas
-        shadows
-        dpr={[1, 1.5]}
-        camera={{ position: [0, -0.18, 5.4], fov: 36 }}
-        gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
+        shadows={!portrait}
+        dpr={portrait ? [1, 1] : [1, 1.5]}
+        frameloop={animate ? "always" : "demand"}
+        camera={portrait ? { position: [0, 0.22, 3.25], fov: 42 } : { position: [0, -0.18, 5.4], fov: 36 }}
+        gl={{ antialias: true, alpha: transparent, powerPreference: "high-performance" }}
         fallback={<div className="grid h-full place-items-center text-sm text-fg-2">3D avatar preview is unavailable on this device.</div>}
       >
         <Suspense fallback={null}>
-          <Stage name={name} look={look} />
+          <Stage name={name} look={look} animate={animate} transparent={transparent} variant={variant} />
         </Suspense>
       </Canvas>
     </div>
