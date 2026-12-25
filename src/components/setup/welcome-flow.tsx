@@ -258,7 +258,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     await step("id", async () => {
       if (made.where === "cloud") {
         try {
-          const id = await assignWisdawnId(first);
+          const id = await assignWisdawnId(first, handle || previewId(acct, first));
           setReservedId(acct, id);
           return `@${id}, yours on every device`;
         } catch {

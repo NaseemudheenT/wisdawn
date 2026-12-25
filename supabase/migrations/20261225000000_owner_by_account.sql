@@ -96,3 +96,48 @@ grant execute on function public.owner_people(text, int) to authenticated;
 -- Reports in WisMessage: owners read them through the same owner list.
 drop policy if exists "reports: owners read" on public.chat_reports;
 create policy "reports: owners read" on public.chat_reports for select to authenticated using (public.is_app_owner());
+
+-- Moving to the cloud keeps the Wisdawn ID the device already shows (if nobody else has it), so the owner keeps
+-- @naseem.livelypine. Otherwise the cloud makes a new one. IDs still can't be changed once given.
+drop function if exists public.assign_wisdawn_id(text);
+create or replace function public.assign_wisdawn_id(display text, wanted text default null)
+returns text language plpgsql volatile security definer set search_path = public as $$
+declare
+  me uuid := auth.uid();
+  is_owner boolean := exists (select 1 from public.app_owners where coalesce(auth.jwt() ->> 'email', '') <> '' and email = lower(auth.jwt() ->> 'email'));
+  current_id text;
+  owner_taken boolean;
+  w text := lower(trim(leading '@' from coalesce(wanted, '')));
+begin
+  if me is null then
+    raise exception 'Sign in first.';
+  end if;
+  perform set_config('wisdawn.assigning', '1', true);
+  insert into public.profiles (id, display_name) values (me, left(display, 60))
+    on conflict (id) do update set display_name = coalesce(public.profiles.display_name, excluded.display_name);
+  select handle into current_id from public.profiles where id = me;
+  if is_owner then
+    select exists (select 1 from public.profiles where handle = 'naseemudheen' and id <> me) into owner_taken;
+    if not owner_taken then
+      update public.profiles set handle = 'naseemudheen', updated_at = now() where id = me;
+      return 'naseemudheen';
+    end if;
+  end if;
+  if current_id is not null and current_id <> 'naseemudheen' and current_id ~ '^[a-z]{2,12}\.[a-z]{6,24}$' then
+    return current_id;
+  end if;
+  if w ~ '^[a-z]{2,12}\.[a-z]{6,24}$' and not exists (select 1 from public.profiles where handle = w) then
+    begin
+      update public.profiles set handle = w, updated_at = now() where id = me;
+      return w;
+    exception when unique_violation then
+      null;
+    end;
+  end if;
+  current_id := public.wisdawn_new_id(coalesce(display, ''));
+  update public.profiles set handle = current_id, updated_at = now() where id = me;
+  return current_id;
+end;
+$$;
+revoke all on function public.assign_wisdawn_id(text, text) from public, anon;
+grant execute on function public.assign_wisdawn_id(text, text) to authenticated;

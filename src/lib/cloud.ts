@@ -93,10 +93,12 @@ export async function signOutCloud() {
  * Asks the Wisdawn cloud for this account's Wisdawn ID. The server makes it (first name + two words, no
  * numbers), keeps it unique across every account and never lets it change; the owner gets the owner ID.
  */
-export async function assignWisdawnId(name: string): Promise<string> {
+export async function assignWisdawnId(name: string, wanted?: string): Promise<string> {
   const c = need();
   if (!user) throw new Error("Sign in first.");
-  const { data, error } = await c.rpc("assign_wisdawn_id", { display: name });
+  // The ID this device already shows is kept when the account moves to the cloud (if nobody else has it).
+  let { data, error } = await c.rpc("assign_wisdawn_id", { display: name, wanted: wanted ?? null });
+  if (error && /function|schema cache|argument/i.test(error.message)) ({ data, error } = await c.rpc("assign_wisdawn_id", { display: name }));
   if (error)
     throw new Error(
       /function .* does not exist|schema cache/i.test(error.message)
