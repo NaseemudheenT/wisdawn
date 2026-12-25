@@ -1630,8 +1630,8 @@ html[data-phase="night"] .desert-drift { opacity: 0.3; }
 .glass-icon { position: relative; display: grid; place-items: center; flex-shrink: 0; isolation: isolate; color: #fff; overflow: hidden;
   border-radius: 27%;
   background:
-    radial-gradient(75% 65% at 50% 48%, hsl(var(--h) 90% 90% / 0.5), transparent 72%),
-    linear-gradient(172deg, hsl(var(--h) 82% 76%) 0%, hsl(var(--h) 72% 58%) 46%, hsl(calc(var(--h) + 6) 70% 44%) 100%);
+    radial-gradient(75% 65% at 50% 48%, hsl(var(--h) 100% 90% / 0.5), transparent 72%),
+    linear-gradient(172deg, hsl(var(--h) 96% 70%) 0%, hsl(var(--h) 88% 55%) 46%, hsl(calc(var(--h) + 6) 90% 45%) 100%);
   box-shadow:
     inset 0 1.5px 0.5px rgb(255 255 255 / 0.95),
     inset 0 -1px 0.5px rgb(255 255 255 / 0.5),
@@ -1806,3 +1806,31 @@ html.smooth .desk-snow-far { animation: none; }
   .fest-twinkle, .fest-twinkle > *, .fest-sway, .fest-bloom, .fest-flame, .fest-burst, .fest-fall { animation: none; }
 }
 html.smooth .fest-twinkle, html.smooth .fest-twinkle > *, html.smooth .fest-sway, html.smooth .fest-bloom, html.smooth .fest-flame, html.smooth .fest-burst, html.smooth .fest-fall { animation: none; }
+
+/* Time-lapse between times of day: the world's colours blend (registered so they can animate), the sky layers
+   cross-fade faster while a time-lapse plays, and the sun and moon glide along their arcs. */
+@property --w-far-hi { syntax: "<color>"; inherits: true; initial-value: #d3dcf0; }
+@property --w-far { syntax: "<color>"; inherits: true; initial-value: #aebbd8; }
+@property --w-mid-hi { syntax: "<color>"; inherits: true; initial-value: #b0bfdf; }
+@property --w-mid { syntax: "<color>"; inherits: true; initial-value: #8798c3; }
+@property --w-near-hi { syntax: "<color>"; inherits: true; initial-value: #93a3cd; }
+@property --w-near { syntax: "<color>"; inherits: true; initial-value: #5f709f; }
+@property --w-trim { syntax: "<color>"; inherits: true; initial-value: #9fb0d6; }
+@property --w-win { syntax: "<color>"; inherits: true; initial-value: #fff4d6; }
+@property --w-glow { syntax: "<color>"; inherits: true; initial-value: #fff4d6; }
+@property --w-haze { syntax: "<color>"; inherits: true; initial-value: #ffe3cc; }
+@property --w-water-1 { syntax: "<color>"; inherits: true; initial-value: #a9c6ee; }
+@property --w-water-2 { syntax: "<color>"; inherits: true; initial-value: #5f82c0; }
+@property --cloud-top { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --w-win-op { syntax: "<number>"; inherits: true; initial-value: 0.35; }
+@property --w-glow-op { syntax: "<number>"; inherits: true; initial-value: 0.25; }
+@property --lamp-op { syntax: "<number>"; inherits: true; initial-value: 0; }
+html {
+  transition: --w-far-hi 1.6s ease, --w-far 1.6s ease, --w-mid-hi 1.6s ease, --w-mid 1.6s ease, --w-near-hi 1.6s ease, --w-near 1.6s ease,
+    --w-trim 1.6s ease, --w-win 1.6s ease, --w-glow 1.6s ease, --w-haze 1.6s ease, --w-water-1 1.6s ease, --w-water-2 1.6s ease,
+    --cloud-top 1.6s ease, --w-win-op 1.6s ease, --w-glow-op 1.6s ease, --lamp-op 1.6s ease;
+}
+html.timelapse :is(.sky-grad, .sun-glow, .stars) { transition-duration: 1.6s; }
+html.timelapse :is(.sun-pos, .moon-pos) { transition: opacity 1.4s ease, left 1.6s ease-in-out, top 1.6s ease-in-out; }
+html.timelapse .sun { transition: transform 1.6s ease; }
+@media (prefers-reduced-motion: reduce) { html { transition: none; } }

@@ -85,19 +85,40 @@ const need = () => {
   return c;
 };
 
-/** Deletes the signed-in Wisdawn account and everything stored in it (server checks the sign-in token). */
+/**
+ * Deletes the signed-in Wisdawn account and everything stored in it. The server does it when its key is set;
+ * otherwise the account deletes its own files and then itself through the database (delete_my_account), which
+ * only ever acts on the signed-in account. Afterwards the account is removed from this device as well.
+ */
 export async function deleteCloudAccount() {
   const c = need();
   const token = (await c.auth.getSession()).data.session?.access_token;
   if (!token) throw new Error("Sign in to your Wisdawn account first.");
-  const r = await fetch("/api/account/delete", { method: "POST", headers: { authorization: `Bearer ${token}` } });
-  const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-  if (!r.ok || !j.ok) throw new Error(j.error || "Your account couldn't be deleted right now.");
+  const r = await fetch("/api/account/delete", { method: "POST", headers: { authorization: `Bearer ${token}` } }).catch(() => null);
+  const j = (await r?.json().catch(() => ({}))) as { ok?: boolean; error?: string; code?: string } | undefined;
+  if (!r?.ok || !j?.ok) {
+    if (r?.status !== 503) throw new Error(j?.error || "Your account couldn't be deleted right now. Try again in a moment.");
+    // The server key isn't set: delete from the account itself.
+    const { data: files } = await c.rpc("my_files");
+    const byBucket = new Map<string, string[]>();
+    for (const f of (files ?? []) as { bucket_id: string; name: string }[]) byBucket.set(f.bucket_id, [...(byBucket.get(f.bucket_id) ?? []), f.name]);
+    for (const [bucket, names] of byBucket) {
+      for (let i = 0; i < names.length; i += 100) await c.storage.from(bucket).remove(names.slice(i, i + 100)).catch(() => null);
+    }
+    const { error } = await c.rpc("delete_my_account");
+    if (error) throw new Error(/delete_my_account/.test(error.message) ? "Account deletion needs the latest database update. The owner runs supabase/RUN_ME.sql once in Supabase." : error.message);
+  }
   await c.auth.signOut().catch(() => {});
-  try {
-    localStorage.removeItem("wisdawn-cloud-synced");
-    localStorage.removeItem("wisdawn-last-signin");
-  } catch {}
+}
+
+/** A payment Stripe confirmed for this account (no card details are ever stored). */
+export type Receipt = { id: string; number: string | null; description: string; plan: string | null; amount_cents: number; tax_cents: number; currency: string; paid_at: string; period_end: string | null };
+
+/** This account's receipts, newest first. */
+export async function myReceipts(): Promise<Receipt[]> {
+  const { data, error } = await need().from("payment_receipts").select("id, number, description, plan, amount_cents, tax_cents, currency, paid_at, period_end").order("paid_at", { ascending: false }).limit(50);
+  if (error) throw new Error(/payment_receipts/.test(error.message) ? "Receipts need the latest database update." : error.message);
+  return (data ?? []) as Receipt[];
 }
 
 export async function signOutCloud() {

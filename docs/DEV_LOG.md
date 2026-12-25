@@ -494,3 +494,11 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Avatar: new Wisdawn Persona 3D-style portrait for every bust avatar; top-right avatar opens a centred account panel on tap and the avatar studio (/avatar) on triple tap.
 - Festivals: region-aware calendar (Christmas, New Year, Eid, Ramadan, Diwali, Holi, Lunar New Year, Onam, national days and more) with native-language greetings and original animated illustrations.
 - Calmer icon colours: one blue/indigo family instead of rainbow hues.
+
+## 2026-12-25 — Launch fixes (afternoon)
+- WisTalk: added to the phone/iPad bottom bar (it was only in the desktop menu and More), the Friends page and the profile menu; clear "couldn't connect" and "database update needed" states with Try again.
+- Account deletion: the deleted account is now also removed from the device (progress, avatar, chat key), so it can't come back; deletion works without the server key through delete_my_account() (migration 20261225050000).
+- Top menu panel and the top-bar avatar restored exactly as before (scroll fold, island activities, avatar opens the profile); the avatar tap panel was removed. Avatar studio is reachable from the profile menu.
+- Avatar: Wisdawn Voxel, a blocky 3D avatar of Wisdawn's own design, for every bust avatar (replaces the Persona drawing).
+- Payments: Wisdawn receipt printer; Stripe invoice.paid writes payment_receipts (migration 20261225060000) and Wisdawn One shows "Your receipts".
+- Icons: Apple-style colour for each part of Wisdawn. Time of day: changes play as a time-lapse through each phase, with blending colours.

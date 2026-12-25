@@ -54,7 +54,8 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
   const [time, date] = now.split("|");
   const [clock, ampm] = (time ?? "").split(" ");
   const short = clock ?? "";
-  const index = 0;
+  const [index, setIndex] = useState(0);
+  const [hover, setHover] = useState(false);
   const [open, setOpen] = useState(false);
   const [burst, setBurst] = useState<{ xp: number; n: number } | null>(null);
   // Short device alerts: headphones connected or removed (the island keeps watching the outputs).
@@ -175,8 +176,14 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
     setOpen((o) => !o);
   };
 
-  // The island no longer cycles through activities by itself (it made the whole top panel resize every few
-  // seconds). It shows the most useful one; tap it to see everything.
+  // Move to the next activity every few seconds, unless the learner is looking at it.
+  useEffect(() => {
+    if (hover || open || burst) return;
+    const calm = document.documentElement.classList.contains("calm-motion") || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (calm) return;
+    const id = window.setInterval(() => setIndex((i) => i + 1), 6500);
+    return () => window.clearInterval(id);
+  }, [hover, open, burst]);
 
   // Points just earned: show them for a moment.
   const xp = s?.xp ?? null;
@@ -213,7 +220,7 @@ export function DynamicIsland({ className, embedded = false }: { className?: str
   if (!now) return <span className={cn("island block h-9", embedded ? "w-full" : "w-[124px] min-[420px]:w-[150px] sm:w-[184px]", className)} aria-hidden />;
 
   return (
-    <div ref={root} className={cn("relative", className)}>
+    <div ref={root} className={cn("relative", className)} onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
       <svg width="0" height="0" className="absolute" aria-hidden>
         <defs>
           <linearGradient id="island-ring" x1="0" y1="0" x2="1" y2="1">

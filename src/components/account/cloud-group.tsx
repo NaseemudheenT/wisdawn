@@ -21,7 +21,7 @@ import {
   useCloud,
   vaultInfo,
 } from "@/lib/cloud";
-import { confirmItsYou, currentAccountId, keyErrorMessage, setReservedId, useAccounts } from "@/lib/accounts";
+import { confirmItsYou, currentAccountId, keyErrorMessage, setReservedId, useAccounts, forgetCurrentAccount } from "@/lib/accounts";
 import { addCloudKey, prepare, prepareSignIn, signInOnce } from "@/lib/passkey-account";
 import { Dialog, useToast } from "@/components/ui/overlays";
 import { Button } from "@/components/ui/button";
@@ -272,7 +272,7 @@ export function CloudGroup() {
         open={deleting}
         onClose={() => (setDeleting(false), setTyped(""))}
         title="Delete your Wisdawn account?"
-        description={`${me?.handle ? `@${me.handle}` : "Your account"}, its progress copy, friends, chat keys and the messages and files you sent are deleted for good. This can't be undone. Lessons on this device stay until you delete them in Settings.`}
+        description={`${me?.handle ? `@${me.handle}` : "Your account"}, its progress, friends, chat keys and the messages and files you sent are deleted for good, and it's removed from this device too. This can't be undone.`}
         size="sm"
         footer={
           <>
@@ -288,7 +288,8 @@ export function CloudGroup() {
                   await deleteCloudAccount();
                   setDeleting(false);
                   setTyped("");
-                  toast({ title: "Account deleted", body: "Your Wisdawn account and everything in it are gone.", tone: "warn" });
+                  toast({ title: "Account deleted", body: "Your Wisdawn account and everything in it are gone, on this device too.", tone: "warn" });
+                  window.setTimeout(forgetCurrentAccount, 900);
                 })
               }
             >

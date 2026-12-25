@@ -298,15 +298,35 @@ export function CourseIcon({ id, size = 22, tile = true, className }: { id: stri
   );
 }
 
-/** A soft, stable hue (0–359) for a name, so each icon keeps its own light colour everywhere. */
+/** Apple-style app colours: each part of Wisdawn has its own clear colour (no pink). */
+const APP_HUES: Record<string, number> = {
+  "/home": 211,
+  "/learn": 186,
+  "/courses": 28,
+  "/campus": 238,
+  "/wistalk": 135,
+  "/practice": 4,
+  "/reels": 280,
+  "/books": 42,
+  "/wis": 198,
+  "/friends": 170,
+  "/settings": 222,
+  "/profile": 211,
+  "/leaderboard": 46,
+  "/desk": 30,
+};
+
+/** A stable colour for a name: the app's own colour when it has one, otherwise one from the same palette. */
 export function hueOf(name: string) {
+  const own = APP_HUES[name.split("?")[0]];
+  if (own !== undefined) return own;
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 9973;
   return GLASS_HUES[h % GLASS_HUES.length];
 }
 
-/** The glass colours: one calm family of Wisdawn blues and indigos (no rainbow, no pink). */
-export const GLASS_HUES = [214, 222, 206, 230, 218, 226, 210, 234];
+/** The palette, after Apple's system colours: blue, green, orange, red, purple, teal, indigo, yellow, cyan, mint. */
+export const GLASS_HUES = [211, 135, 28, 4, 280, 186, 238, 46, 198, 170];
 
 /** A Liquid Glass icon: light glass body, a frosted slab behind a crisp white symbol, bright rims. */
 export function GlassIcon({ icon: Icon, hue, size = 32, name }: { icon: React.ComponentType<{ className?: string; strokeWidth?: number; style?: React.CSSProperties }>; hue?: number; size?: number; name?: string }) {

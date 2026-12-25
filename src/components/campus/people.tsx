@@ -51,10 +51,19 @@ export function PeopleView({ mode = "talk" }: { mode?: "talk" | "study" }) {
   }, [c.ready, c.id, check]);
 
   if (!c.configured || (c.ready && !c.id) || status === "signed-out") return <AccountGate what={mode === "study" ? "Study groups" : "WisTalk"} />;
-  if (status === "no-cloud") return <Empty icon={Users} title="Chats are getting ready" body="WisTalk couldn't reach Wisdawn's cloud just now. Check your connection; it opens by itself when it's back." />;
+  if (status === "no-cloud")
+    return (
+      <Empty icon={Users} title="WisTalk couldn't connect" body="Wisdawn's cloud didn't answer just now. Check your internet connection, then try again.">
+        <Btn onClick={() => void check()} disabled={busy}>{busy ? "Trying…" : "Try again"}</Btn>
+      </Empty>
+    );
   if (status === "checking") return <Pane><p className="text-small font-semibold text-fg-2">Opening your chats…</p></Pane>;
   if (status === "not-set-up")
-    return <Empty icon={Users} title="Chats are being switched on" body="The Wisdawn cloud is getting its private chat rooms ready. Check back soon. Meetings already work from the Meetings tab." />;
+    return (
+      <Empty icon={Users} title="WisTalk needs its database update" body="The private chat tables aren't in Wisdawn's database yet. The owner runs supabase/RUN_ME.sql once in the Supabase SQL Editor; WisTalk opens right after.">
+        <Btn onClick={() => void check()} disabled={busy}>{busy ? "Checking…" : "Check again"}</Btn>
+      </Empty>
+    );
   if (status === "other-device")
     return (
       <Empty icon={Lock} title="Your chats are locked to another device" body="Messages are encrypted for the device where you first opened Campus. Bring them here with your backup (Settings, Bring my progress), or start fresh on this device: older messages stay locked here.">
