@@ -40,7 +40,7 @@ async function me() {
 }
 
 /** "ready": this device can read and send. "other-device": the account's chat key lives on another device. */
-export type KeyStatus = "ready" | "other-device" | "no-cloud" | "signed-out" | "not-set-up";
+export type KeyStatus = "ready" | "other-device" | "no-cloud" | "signed-out" | "not-set-up" | "no-access";
 
 /** Makes sure this device has the account's chat key, publishing a new one the first time. */
 export async function ensureChatKey(replace = false): Promise<KeyStatus> {
@@ -51,7 +51,8 @@ export async function ensureChatKey(replace = false): Promise<KeyStatus> {
   const uid = data.user.id;
   const local = KEYS.get();
   const { data: row, error } = await c.from("chat_keys").select("public_key").eq("user_id", uid).maybeSingle();
-  if (error) return /chat_keys/.test(error.message) ? "not-set-up" : "no-cloud";
+  // "permission denied": the tables exist but the app isn't allowed to use them yet (supabase/FIX_ACCESS.sql).
+  if (error) return /permission denied/i.test(error.message) ? "no-access" : /chat_keys/.test(error.message) ? "not-set-up" : "no-cloud";
   const server = row?.public_key as JsonWebKey | undefined;
   if (local?.uid === uid && server && server.x === local.pub.x && server.y === local.pub.y) return "ready";
   if (local?.uid === uid && !server) {

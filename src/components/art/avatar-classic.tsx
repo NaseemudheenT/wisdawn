@@ -396,13 +396,48 @@ export function PersonAvatar({
   };
 
   /* Hair in front of the head */
+  /**
+   * The reference hairstyle: short, close sides and a full top that lifts off the forehead and sweeps back in
+   * layered locks, each lit along its top edge, with dark partings between them. `drop` lowers the volume
+   * (the Short style); 0 is the full quiff.
+   */
+  const hairHi = shade(hair, 0.28);
+  const swept = (drop: number) => {
+    const y = (v: number) => v + drop * Math.max(0, 1 - (v - 13) / 22);
+    return (
+      <g>
+        {/* Close-cropped sides */}
+        <path d="M28.4 45 C27.8 48 27.9 51 28.5 54 L30.6 53.2 C30.3 50.2 30.5 47.2 31.2 44.2 Z" fill={hairDark} />
+        <path d="M71.6 45 C72.2 48 72.1 51 71.5 54 L69.4 53.2 C69.7 50.2 69.5 47.2 68.8 44.2 Z" fill={hairDark} />
+        {/* The full shape */}
+        <path
+          d={`M27.6 47 C26 37 27 ${y(28)} 32 ${y(22.5)} C36.5 ${y(17.5)} 43 ${y(14.5)} 50 ${y(14)} C57 ${y(13.5)} 64 ${y(15)} 68.5 ${y(19)} C72.5 ${y(22.5)} 74 ${y(28.5)} 73.5 35 C73.2 39 72.6 43 72 46.5 C70.8 41 68.6 37 65 34.5 C61 32 55.5 31.6 51 31.8 C46 32 41 31.6 37 33.2 C33 34.8 30 39 28.6 44 Z`}
+          fill={hairFill}
+        />
+        {/* Locks, lighter on top */}
+        <path d={`M31 38 C31.5 30 36 ${y(23)} 43 ${y(19.5)} C48 ${y(17)} 54 ${y(16.5)} 59 ${y(17.5)} C52 ${y(18.8)} 46 ${y(21.5)} 41.5 ${y(25.5)} C37.5 29 34.5 33.5 33 38.5 Z`} fill={hairHi} opacity="0.5" />
+        <path d={`M38 33 C40 ${y(26)} 46 ${y(20.5)} 53 ${y(18.6)} C59 ${y(17)} 65 ${y(18.5)} 69 ${y(22)} C63 ${y(20.8)} 57 ${y(21.5)} 52 ${y(23.6)} C46.5 ${y(26)} 42 29.5 39.6 33.5 Z`} fill={hairHi} opacity="0.36" />
+        <path d={`M47 32 C50 ${y(27)} 55 ${y(23.6)} 61 ${y(22.8)} C66 ${y(22.2)} 70.5 ${y(24.5)} 72.5 ${y(28.5)} C68 ${y(26.8)} 63 ${y(26.8)} 58.5 28.2 C54 29.6 50 31 47.8 32.4 Z`} fill={hairHi} opacity="0.26" />
+        {/* Partings between the locks */}
+        <g stroke={shade(hair, -0.45)} strokeWidth="0.75" fill="none" strokeLinecap="round" opacity="0.75">
+          <path d={`M33 38.5 C34.5 32 39 ${y(26.5)} 45 ${y(22.6)}`} />
+          <path d={`M39.6 33.5 C42.5 28.6 47.5 ${y(24.8)} 53.5 ${y(22.6)}`} />
+          <path d={`M47.8 32.4 C51.5 29 56.5 ${y(26.6)} 62 ${y(25.8)}`} />
+          <path d={`M57 32 C61 29.8 66 29.2 71 30.6`} />
+          <path d={`M30.4 40 C30.6 34 32.8 ${y(28)} 36.6 ${y(23.8)}`} />
+        </g>
+        {/* Sheen */}
+        <g stroke="#fff" fill="none" strokeLinecap="round">
+          <path d={`M34.5 33 C37 ${y(26.5)} 42 ${y(21.6)} 48 ${y(19.2)}`} strokeWidth="1.1" opacity="0.3" />
+          <path d={`M44 ${y(27)} C48 ${y(22.6)} 54 ${y(20.2)} 60 ${y(19.8)}`} strokeWidth="0.9" opacity="0.22" />
+          <path d={`M55 ${y(17.2)} C59 ${y(16.6)} 63 ${y(17.4)} 66 ${y(19.4)}`} strokeWidth="0.7" opacity="0.2" />
+        </g>
+      </g>
+    );
+  };
+
   const front: Record<number, ReactNode> = {
-    0: (
-      <path
-        d="M28 46 C27 30 37 19 51 19 C64 19 73 29 72 45 C70 37 66 32 59 30 C52 28 44 30 38 33 C33 36 30 40 28 46 Z"
-        fill={hairFill}
-      />
-    ),
+    0: swept(3),
     1: (
       <path
         d="M28 45 C28 30 38 20 50 20 C62 20 72 30 72 45 C66 34 58 30 50 31 C42 30 34 34 28 45 Z"
@@ -440,15 +475,7 @@ export function PersonAvatar({
         opacity="0.88"
       />
     ),
-    6: (
-      <>
-        <path
-          d="M28 46 C27 32 35 21 47 18 C56 15 66 17 70 23 C74 29 73 37 72 45 C70 38 65 33 58 31 C50 29 41 31 35 35 C31 38 29 42 28 46 Z"
-          fill={hairFill}
-        />
-        <path d="M42 20 C48 9 63 9 70 17 C61 14 51 15 42 20 Z" fill={hairFill} />
-      </>
-    ),
+    6: swept(0),
     7: (
       <path
         d="M28 47 C26 31 36 19 50 19 C63 19 73 28 72 44 C66 33 58 28 46 29 C40 30 36 34 34 40 C32 37 30 41 28 47 Z"
@@ -1092,7 +1119,7 @@ export function PersonAvatar({
                   </g>
                 ) : null}
                 {front[L.style]}
-                {L.style !== 4 && L.style !== 5 && L.style !== 10 ? (
+                {L.style !== 4 && L.style !== 5 && L.style !== 10 && L.style !== 0 && L.style !== 6 ? (
                   <path d="M37 28.5 Q44 23.6 52 23.8" stroke="#fff" strokeOpacity="0.28" strokeWidth="1.8" strokeLinecap="round" fill="none" />
                 ) : null}
               </>

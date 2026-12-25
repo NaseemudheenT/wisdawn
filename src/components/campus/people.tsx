@@ -51,6 +51,12 @@ export function PeopleView({ mode = "talk" }: { mode?: "talk" | "study" }) {
   }, [c.ready, c.id, check]);
 
   if (!c.configured || (c.ready && !c.id) || status === "signed-out") return <AccountGate what={mode === "study" ? "Study groups" : "WisTalk"} />;
+  if (status === "no-access")
+    return (
+      <Empty icon={Users} title="WisTalk needs database access switched on" body="The chat tables are there, but the app isn't allowed to use them yet. The owner runs supabase/FIX_ACCESS.sql once in the Supabase SQL Editor (a few lines; it keeps every privacy rule). WisTalk opens right after.">
+        <Btn onClick={() => void check()} disabled={busy}>{busy ? "Checking…" : "Check again"}</Btn>
+      </Empty>
+    );
   if (status === "no-cloud")
     return (
       <Empty icon={Users} title="WisTalk couldn't connect" body="Wisdawn's cloud didn't answer just now. Check your internet connection, then try again.">
