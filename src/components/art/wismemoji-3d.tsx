@@ -1,0 +1,244 @@
+"use client";
+
+import { Canvas, useFrame } from "@react-three/fiber";
+import { Suspense, useMemo, useRef } from "react";
+import * as THREE from "three";
+import type { AvatarLook } from "./avatar";
+import { backgrounds, hairs, resolveLook, shirts, skins, eyeColors, LEGS } from "./avatar";
+
+type Props = { name: string; look?: AvatarLook; className?: string; height?: number };
+
+function Capsule({ position, rotation, scale, color, roughness = 0.72 }: {
+  position: [number, number, number]; rotation?: [number, number, number]; scale: [number, number, number]; color: string; roughness?: number;
+}) {
+  return (
+    <mesh position={position} rotation={rotation} scale={scale} castShadow receiveShadow>
+      <sphereGeometry args={[1, 32, 24]} />
+      <meshStandardMaterial color={color} roughness={roughness} />
+    </mesh>
+  );
+}
+
+function Character({ name, look }: { name: string; look?: AvatarLook }) {
+  const root = useRef<THREE.Group>(null);
+  const L = resolveLook(name, look);
+  const skin = skins[L.skin] ?? skins[0];
+  const hair = hairs[L.hair] ?? hairs[0];
+  const top = shirts[L.shirt] ?? shirts[0];
+  const pants = LEGS[L.legs] ?? LEGS[0];
+  const iris = eyeColors[L.eyeColor] ?? eyeColors[0];
+  const child = L.age === 0;
+  const headScale = child ? 1.08 : L.age === 3 ? 0.96 : 1;
+  const outfit = L.top;
+  const hairStyle = L.style;
+  const bg = backgrounds[L.bg] ?? backgrounds[0];
+
+  const mouthGeometry = useMemo(() => {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.12, 0, 0),
+      new THREE.Vector3(-0.06, -0.035, 0.018),
+      new THREE.Vector3(0, -0.045, 0.025),
+      new THREE.Vector3(0.06, -0.035, 0.018),
+      new THREE.Vector3(0.12, 0, 0),
+    ]);
+    return new THREE.TubeGeometry(curve, 24, 0.012, 8, false);
+  }, []);
+
+  useFrame((state, delta) => {
+    if (root.current) {
+      root.current.rotation.y = THREE.MathUtils.damp(root.current.rotation.y, Math.sin(state.clock.elapsedTime * 0.28) * 0.13, 2.2, delta);
+      root.current.position.y = Math.sin(state.clock.elapsedTime * 1.1) * 0.025;
+    }
+  });
+
+  const jacket = outfit === 4;
+  const hoodie = outfit === 1;
+  const shirt = outfit === 2;
+  const jumper = outfit === 3;
+  const skirt = L.bottom === 2 || L.bottom === 3;
+  const dress = L.bottom === 3;
+
+  return (
+    <group ref={root} position={[0, -0.78, 0]}>
+      {/* Soft studio backdrop and ground */}
+      <mesh position={[0, 0.04, -0.82]} scale={[1.9, 2.2, 0.04]}>
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial color={bg} transparent opacity={0.18} />
+      </mesh>
+
+      {/* Legs and shoes */}
+      {L.bottom === 1 ? (
+        <>
+          <Capsule position={[-0.19, -0.42, 0]} scale={[0.115, 0.25, 0.13]} color={skin} />
+          <Capsule position={[0.19, -0.42, 0]} scale={[0.115, 0.25, 0.13]} color={skin} />
+          <Capsule position={[-0.19, -0.21, 0.015]} scale={[0.15, 0.12, 0.17]} color={pants} />
+          <Capsule position={[0.19, -0.21, 0.015]} scale={[0.15, 0.12, 0.17]} color={pants} />
+        </>
+      ) : skirt || dress ? (
+        <>
+          <Capsule position={[-0.18, -0.46, 0]} scale={[0.105, 0.29, 0.12]} color={skin} />
+          <Capsule position={[0.18, -0.46, 0]} scale={[0.105, 0.29, 0.12]} color={skin} />
+          <Capsule position={[0, -0.18, 0]} scale={dress ? [0.38, 0.36, 0.2] : [0.34, 0.22, 0.2]} color={dress ? top : pants} />
+        </>
+      ) : (
+        <>
+          <Capsule position={[-0.18, -0.43, 0]} scale={[0.115, 0.34, 0.13]} color={pants} />
+          <Capsule position={[0.18, -0.43, 0]} scale={[0.115, 0.34, 0.13]} color={pants} />
+        </>
+      )}
+      <Capsule position={[-0.18, -0.76, 0.07]} scale={[0.17, 0.09, 0.27]} color="#f4f3f1" />
+      <Capsule position={[0.18, -0.76, 0.07]} scale={[0.17, 0.09, 0.27]} color="#f4f3f1" />
+      <Capsule position={[-0.18, -0.83, 0.09]} scale={[0.17, 0.025, 0.27]} color="#5268e8" />
+      <Capsule position={[0.18, -0.83, 0.09]} scale={[0.17, 0.025, 0.27]} color="#5268e8" />
+
+      {/* Torso, with rounded silhouette */}
+      <Capsule position={[0, -0.02, 0]} scale={[0.39, 0.48, 0.23]} color={top} />
+      {jacket ? (
+        <>
+          <Capsule position={[-0.18, -0.02, 0.19]} scale={[0.19, 0.48, 0.075]} color="#263553" />
+          <Capsule position={[0.18, -0.02, 0.19]} scale={[0.19, 0.48, 0.075]} color="#263553" />
+          <Capsule position={[0, 0.19, 0.235]} scale={[0.09, 0.19, 0.035]} color="#f5f2eb" />
+          <Capsule position={[0, 0.07, 0.27]} scale={[0.025, 0.16, 0.018]} color="#d9b66f" />
+        </>
+      ) : null}
+      {hoodie ? (
+        <>
+          <Capsule position={[0, 0.35, -0.08]} scale={[0.28, 0.19, 0.15]} color={new THREE.Color(top).multiplyScalar(0.78).getStyle()} />
+          <Capsule position={[-0.075, -0.08, 0.22]} scale={[0.012, 0.19, 0.012]} color="#f5f1eb" />
+          <Capsule position={[0.075, -0.08, 0.22]} scale={[0.012, 0.19, 0.012]} color="#f5f1eb" />
+          <Capsule position={[0, -0.22, 0.22]} scale={[0.2, 0.085, 0.025]} color={new THREE.Color(top).multiplyScalar(0.78).getStyle()} />
+        </>
+      ) : null}
+      {shirt ? (
+        <>
+          <Capsule position={[-0.09, 0.32, 0.2]} rotation={[0, 0, -0.38]} scale={[0.12, 0.12, 0.035]} color="#f4f1e9" />
+          <Capsule position={[0.09, 0.32, 0.2]} rotation={[0, 0, 0.38]} scale={[0.12, 0.12, 0.035]} color="#f4f1e9" />
+          {[0.16, 0.04, -0.08].map((y) => <Capsule key={y} position={[0, y, 0.236]} scale={[0.018, 0.018, 0.01]} color="#f4f1e9" />)}
+        </>
+      ) : null}
+      {jumper ? <Capsule position={[0, 0.39, 0.12]} scale={[0.2, 0.075, 0.1]} color={new THREE.Color(top).multiplyScalar(0.78).getStyle()} /> : null}
+      {dress ? <Capsule position={[0, -0.18, 0.02]} scale={[0.36, 0.31, 0.2]} color={top} /> : null}
+
+      {/* Arms and hands */}
+      <Capsule position={[-0.42, 0.03, 0]} rotation={[0, 0, -0.2]} scale={[0.13, 0.37, 0.14]} color={top} />
+      <Capsule position={[0.42, 0.03, 0]} rotation={[0, 0, 0.2]} scale={[0.13, 0.37, 0.14]} color={top} />
+      <Capsule position={[-0.45, -0.31, 0.015]} scale={[0.105, 0.11, 0.11]} color={skin} />
+      <Capsule position={[0.45, -0.31, 0.015]} scale={[0.105, 0.11, 0.11]} color={skin} />
+      <Capsule position={[0, 0.43, 0]} scale={[0.13, 0.18, 0.13]} color={skin} />
+
+      {/* Head and ears */}
+      <group position={[0, 0.91, 0]} scale={[headScale, headScale, headScale]}>
+        <Capsule position={[-0.52, -0.05, 0]} scale={[0.13, 0.18, 0.11]} color={skin} />
+        <Capsule position={[0.52, -0.05, 0]} scale={[0.13, 0.18, 0.11]} color={skin} />
+        <Capsule position={[0, 0, 0]} scale={[0.57, 0.68, 0.48]} color={skin} roughness={0.48} />
+
+        {/* Cheeks and nose */}
+        <Capsule position={[-0.27, -0.2, 0.405]} scale={[0.15, 0.09, 0.035]} color="#e98b82" />
+        <Capsule position={[0.27, -0.2, 0.405]} scale={[0.15, 0.09, 0.035]} color="#e98b82" />
+        <Capsule position={[0, -0.11, 0.49]} scale={[0.085, 0.09, 0.09]} color={skin} roughness={0.42} />
+
+        {/* Eyes: white sclera, coloured iris, dark pupil, catchlights */}
+        {[-1, 1].map((side) => (
+          <group key={side} position={[side * 0.22, 0.09, 0.405]}>
+            <Capsule position={[0, 0, 0]} scale={[0.14, 0.105, 0.055]} color="#fffdf9" roughness={0.3} />
+            <Capsule position={[0, -0.005, 0.05]} scale={[0.072, 0.078, 0.026]} color={iris} roughness={0.25} />
+            <Capsule position={[0, -0.005, 0.071]} scale={[0.037, 0.05, 0.014]} color="#211a20" roughness={0.2} />
+            <Capsule position={[-0.025, 0.032, 0.085]} scale={[0.022, 0.022, 0.01]} color="#ffffff" roughness={0.15} />
+            <Capsule position={[0.025, -0.025, 0.084]} scale={[0.009, 0.009, 0.006]} color="#ffffff" roughness={0.15} />
+          </group>
+        ))}
+
+        {/* Eyebrows */}
+        <Capsule position={[-0.22, 0.255, 0.42]} rotation={[0, 0, 0.1]} scale={[0.15, 0.035, 0.035]} color={hair} />
+        <Capsule position={[0.22, 0.255, 0.42]} rotation={[0, 0, -0.1]} scale={[0.15, 0.035, 0.035]} color={hair} />
+
+        {/* Smile */}
+        <mesh position={[0, -0.32, 0.47]} geometry={mouthGeometry}>
+          <meshStandardMaterial color="#9b4f55" roughness={0.7} />
+        </mesh>
+
+        {/* Hair cap and style-specific silhouette */}
+        {hairStyle !== 4 ? <Capsule position={[0, 0.43, -0.01]} scale={[0.6, 0.32, 0.5]} color={hair} /> : null}
+        {hairStyle === 0 || hairStyle === 5 ? <Capsule position={[0, 0.45, 0.22]} scale={[0.48, 0.17, 0.28]} color={hair} /> : null}
+        {hairStyle === 1 || hairStyle === 8 || hairStyle === 9 ? (
+          <>
+            <Capsule position={[-0.48, 0.02, -0.03]} scale={[0.15, 0.53, 0.2]} color={hair} />
+            <Capsule position={[0.48, 0.02, -0.03]} scale={[0.15, 0.53, 0.2]} color={hair} />
+          </>
+        ) : null}
+        {hairStyle === 2 ? <Capsule position={[0, 0.7, -0.04]} scale={[0.2, 0.2, 0.19]} color={hair} /> : null}
+        {hairStyle === 3 || hairStyle === 10 ? (
+          [-0.4, -0.2, 0, 0.2, 0.4].map((x, i) => <Capsule key={x} position={[x, 0.43 + (i % 2) * 0.06, 0.08]} scale={[0.17, 0.19, 0.18]} color={hair} />)
+        ) : null}
+        {hairStyle === 6 || hairStyle === 7 ? <Capsule position={[0.18, 0.55, 0.13]} scale={[0.35, 0.16, 0.22]} color={hair} /> : null}
+        {hairStyle === 11 ? (
+          <>
+            <Capsule position={[0, 0.42, -0.04]} scale={[0.63, 0.48, 0.52]} color={hair} />
+            <Capsule position={[-0.52, -0.03, -0.02]} scale={[0.16, 0.57, 0.19]} color={hair} />
+            <Capsule position={[0.52, -0.03, -0.02]} scale={[0.16, 0.57, 0.19]} color={hair} />
+          </>
+        ) : null}
+        {hairStyle !== 4 && hairStyle !== 11 ? <Capsule position={[-0.23, 0.29, 0.36]} rotation={[0, 0, -0.28]} scale={[0.24, 0.13, 0.12]} color={hair} /> : null}
+
+        {/* Facial hair */}
+        {L.facial > 1 ? <Capsule position={[0, -0.47, 0.35]} scale={[0.34, 0.14, 0.12]} color={hair} /> : null}
+        {L.facial === 2 ? <Capsule position={[0, -0.32, 0.48]} scale={[0.22, 0.055, 0.04]} color={hair} /> : null}
+
+        {/* Glasses */}
+        {L.glasses > 0 ? (
+          <>
+            <mesh position={[-0.22, 0.09, 0.49]}>
+              <torusGeometry args={[0.15, 0.018, 8, 32]} />
+              <meshStandardMaterial color={L.glasses === 3 ? "#262a35" : "#4a5261"} metalness={0.55} roughness={0.28} />
+            </mesh>
+            <mesh position={[0.22, 0.09, 0.49]}>
+              <torusGeometry args={[0.15, 0.018, 8, 32]} />
+              <meshStandardMaterial color={L.glasses === 3 ? "#262a35" : "#4a5261"} metalness={0.55} roughness={0.28} />
+            </mesh>
+            <Capsule position={[0, 0.1, 0.49]} scale={[0.08, 0.015, 0.015]} color="#68758b" />
+          </>
+        ) : null}
+
+        {/* Headwear */}
+        {L.hat === 1 ? <Capsule position={[0, 0.68, 0]} scale={[0.56, 0.18, 0.47]} color={top} /> : null}
+        {L.hat === 2 ? <Capsule position={[0, 0.67, 0.08]} scale={[0.56, 0.12, 0.42]} color={top} /> : null}
+      </group>
+    </group>
+  );
+}
+
+function Stage({ name, look }: { name: string; look?: AvatarLook }) {
+  return (
+    <>
+      <color attach="background" args={["#10152b"]} />
+      <ambientLight intensity={1.15} />
+      <directionalLight position={[-3, 5, 5]} intensity={3.1} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
+      <pointLight position={[3, 1, 3]} intensity={22} color="#83b9ff" />
+      <pointLight position={[-3, 0, 1]} intensity={12} color="#ff9c83" />
+      <Character name={name} look={look} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.66, 0]} receiveShadow>
+        <circleGeometry args={[1.45, 64]} />
+        <meshStandardMaterial color="#1b2340" roughness={0.82} />
+      </mesh>
+    </>
+  );
+}
+
+/** Full-body Wismemoji character renderer. The same saved AvatarLook drives the 3D model in real time. */
+export function Wismemoji3D({ name, look, className, height = 430 }: Props) {
+  return (
+    <div className={className} style={{ height, width: "100%" }} role="img" aria-label={`3D Wismemoji avatar for ${name}`}>
+      <Canvas
+        shadows
+        dpr={[1, 1.5]}
+        camera={{ position: [0, 0.12, 4.2], fov: 34 }}
+        gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
+        fallback={<div className="grid h-full place-items-center text-sm text-fg-2">3D avatar preview is unavailable on this device.</div>}
+      >
+        <Suspense fallback={null}>
+          <Stage name={name} look={look} />
+        </Suspense>
+      </Canvas>
+    </div>
+  );
+}
