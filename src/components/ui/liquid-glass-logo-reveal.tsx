@@ -1002,7 +1002,8 @@ function startEngine(
         time += dt * speed
         if (time >= end) {
           time = end
-          if (loop) pauseLeft = Math.max(0.05, P.hold) + OUTRO
+          // Smooth mode plays the reveal once and holds the finished logo instead of looping it forever.
+          if (loop && !document.documentElement.classList.contains("smooth")) pauseLeft = Math.max(0.05, P.hold) + OUTRO
           else playing = false
         }
         dirty = true
@@ -1010,8 +1011,10 @@ function startEngine(
     }
     if (dirty && logo && renderer && !lost) {
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      const cw = canvas.clientWidth
-      const ch = canvas.clientHeight
+      // The size comes from the ResizeObserver: reading clientWidth here every frame forced a full page layout
+      // each frame (the biggest cost on the Profile page).
+      const cw = boxW || canvas.clientWidth
+      const ch = boxH || canvas.clientHeight
       const w = Math.max(1, Math.round(cw * dpr))
       const h = Math.max(1, Math.round(ch * dpr))
       if (canvas.width !== w || canvas.height !== h) {
@@ -1040,7 +1043,11 @@ function startEngine(
     }
   })
   io.observe(wrap)
-  const ro = new ResizeObserver(() => {
+  let boxW = 0
+  let boxH = 0
+  const ro = new ResizeObserver(([entry]) => {
+    boxW = entry?.contentRect.width ?? 0
+    boxH = entry?.contentRect.height ?? 0
     dirty = true
     kick()
   })

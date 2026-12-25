@@ -1775,3 +1775,15 @@ html.smooth .sky-cloud > div { animation: none; }
 /* On cloudy and rainy days the sky holds many clouds; in Smooth mode their fluffy-edge filter is left off
    (they stay soft and drifting), which removes the long stalls measured on slower iPads and laptops. */
 html.smooth[data-clouds="many"] .cloud-puff { filter: none !important; }
+
+/* Full-screen snow and dust move as layers (transform) instead of repainting the whole screen every frame
+   (background-position). Same look, a fraction of the work. Each layer is bigger than the screen by exactly
+   whole repeats of its pattern, so the loop has no seam. */
+.desk-snow { inset: -800px 0 0 -160px !important; will-change: transform; animation: desk-snow-move 18s linear infinite; }
+.desk-snow-far { inset: -840px 0 0 -180px !important; animation: desk-snow-far 30s linear infinite; }
+@keyframes desk-snow-move { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(160px, 800px, 0); } }
+@keyframes desk-snow-far { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(180px, 840px, 0); } }
+.sw-dust { inset: 0 0 -300px 0 !important; will-change: transform; animation: sw-dust-move 30s linear infinite; }
+@keyframes sw-dust-move { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -300px, 0); } }
+html.smooth .desk-snow-far { animation: none; }
+@media (prefers-reduced-motion: reduce) { .desk-snow, .sw-dust { animation: none; } }

@@ -496,10 +496,12 @@ export default function LanyardBadge({
     const flip = () => {
       spinTarget = spinTarget === 0 ? Math.PI : 0
       setShowBack(spinTarget !== 0)
+      wake()
     }
     flipRef.current = flip
     const onDown = (e: PointerEvent) => {
       if (e.button > 0) return
+      wake()
       const [x, y] = local(e)
       const T = pts[iT]
       drag = { id: e.pointerId, ox: T.x - x, oy: T.y - y, tx: T.x, ty: T.y, sx: x, sy: y, moved: false }
@@ -527,10 +529,21 @@ export default function LanyardBadge({
     card.addEventListener("pointercancel", onUp)
 
     // ---- loop --------------------------------------------------------------
+    // In Smooth mode (and with Reduce motion) there is no draught, and once the badge has come to rest the loop
+    // sleeps until it is touched, flipped or resized; it also sleeps while the badge is off screen.
     let raf = 0
     let acc = 0
     let last = performance.now()
     let t = 0
+    let still = 0
+    let onScreen = true
+    const calm = () => reduced || document.documentElement.classList.contains("smooth")
+    function wake() {
+      still = 0
+      if (raf || !onScreen) return
+      last = performance.now()
+      raf = requestAnimationFrame(tick)
+    }
     const tick = (now: number) => {
       acc += Math.min(0.05, (now - last) / 1000)
       last = now
@@ -547,17 +560,24 @@ export default function LanyardBadge({
           T.y += (drag.ty - T.y) * 0.35
         }
         const C = pts[iC]
-        if (!reduced && !drag) {
+        if (!calm() && !drag) {
           // a draught in the room, so the badge is never perfectly still
           C.x += (22 * Math.sin(t * 0.7) + 12 * Math.sin(t * 1.9)) * STEP * STEP
         }
         integrate(pts, STEP, GRAVITY, 0.992)
         solve(pts, links, ITER)
         const vx = (C.x - C.px) / STEP
-        spinStep(spin, spinTarget, STEP, vx * 0.03 + (reduced ? 0 : 0.6 * Math.sin(t * 0.5)))
+        spinStep(spin, spinTarget, STEP, vx * 0.03 + (calm() ? 0 : 0.6 * Math.sin(t * 0.5)))
       }
       draw()
       place()
+      const C = pts[iC]
+      const moving = drag || Math.abs(C.x - C.px) + Math.abs(C.y - C.py) > 0.02 || Math.abs(spin.v) > 0.01 || Math.abs(spin.a - spinTarget) > 0.002
+      still = moving ? 0 : still + 1
+      if (!onScreen || (calm() && !drag && still > 45)) {
+        raf = 0
+        return
+      }
       raf = requestAnimationFrame(tick)
     }
     build()
@@ -570,12 +590,19 @@ export default function LanyardBadge({
       build()
       draw()
       place()
+      wake()
     })
     observer.observe(root)
+    const seen = new IntersectionObserver(([e]) => {
+      onScreen = Boolean(e?.isIntersecting)
+      if (onScreen) wake()
+    })
+    seen.observe(root)
 
     return () => {
       cancelAnimationFrame(raf)
       observer.disconnect()
+      seen.disconnect()
       card.removeEventListener("pointerdown", onDown)
       card.removeEventListener("pointermove", onMove)
       card.removeEventListener("pointerup", onUp)
