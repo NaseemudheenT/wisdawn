@@ -38,7 +38,12 @@ const nextConfig: NextConfig = {
     return [{ source: "/royal", destination: "/one", permanent: true }];
   },
   async rewrites() {
-    return [{ source: "/.well-known/did.json", destination: "/api/did" }];
+    return [
+      { source: "/.well-known/did.json", destination: "/api/did" },
+      // The browser reaches the Wisdawn cloud (Supabase) through Wisdawn's own address, because some internet
+      // providers block *.supabase.co (see src/utils/supabase/client.ts).
+      { source: "/sb/:path*", destination: `${process.env.NEXT_PUBLIC_SUPABASE_URL || "https://kayxcpcnsrpvswpbuybg.supabase.co"}/:path*` },
+    ];
   },
   partialPrefetching: true,
   turbopack: {

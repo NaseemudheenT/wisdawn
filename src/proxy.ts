@@ -6,6 +6,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Pages only: not Next's own files, images, icons, sounds or the service worker.
-  matcher: ["/((?!_next/static|_next/image|favicon|icon|apple-icon|manifest|sw\\.js|sounds/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp3|wav|ogg|woff2?)$).*)"],
+  // Pages only: not Next's own files, images, icons, sounds, the service worker or the cloud's forwarded calls (/sb).
+  matcher: ["/((?!sb/|_next/static|_next/image|favicon|icon|apple-icon|manifest|sw\\.js|sounds/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp3|wav|ogg|woff2?)$).*)"],
 };

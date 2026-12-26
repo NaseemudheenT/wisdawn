@@ -584,3 +584,8 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Live check (/status, public, cached a minute): the Supabase sign-in service answers, passkeys are on, and the passkey site is wisdawn-mu.vercel.app (correct).
 - When the cloud refuses a new key, that same key now locks the account on this device (adoptKey, recognised by its user handle); before, Wisdawn asked for a second key right after a network wait, which Safari refuses.
 - The registration challenge is refreshed before it expires while setup stays open, so a late tap still makes the key in the cloud.
+
+## 26 Dec 2026: the real cause, Supabase blocked in India
+- The founder saw "connecting" everywhere in Safari and Chrome. Indian internet providers have DNS-blocked *.supabase.co since February 2026, so browser calls to the project hang; server calls from Vercel work (the /status page confirmed passkeys are on and made for wisdawn-mu.vercel.app).
+- The browser now reaches Supabase through Wisdawn's own address: /sb/* is rewritten to the project (next.config.ts) and the browser client's fetch sends every Supabase call there (src/utils/supabase/client.ts, viaWisdawn for signed file links). The session cookie name and passkeys are unchanged.
+- Still direct: realtime (WisTalk live messages, calls, meetings) uses a WebSocket that Vercel can't forward. Fix later with a Supabase custom domain or a WebSocket-capable proxy.

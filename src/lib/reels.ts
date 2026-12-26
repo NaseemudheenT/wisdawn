@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { viaWisdawn } from "@/utils/supabase/client";
 import { cloud } from "./cloud";
 import type { Reel } from "@/data/reels";
 
@@ -105,8 +106,9 @@ export async function reelVideoUrl(path: string) {
   if (hit && hit.until > performance.now()) return hit.url;
   const { data, error } = await db().storage.from("reels").createSignedUrl(path, 3600);
   if (error) throw error;
-  urls.set(path, { url: data.signedUrl, until: performance.now() + 50 * 60 * 1000 });
-  return data.signedUrl;
+  const url = viaWisdawn(data.signedUrl);
+  urls.set(path, { url, until: performance.now() + 50 * 60 * 1000 });
+  return url;
 }
 export async function postReel(uid: string, file: Blob, meta: { title: string; subject: string; description: string; classId: string; classOnly: boolean; seconds: number }) {
   const ext = file.type.includes("mp4") ? "mp4" : file.type.includes("quicktime") ? "mov" : "webm";
