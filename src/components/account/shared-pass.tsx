@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import { type PassData } from "./wisdawn-pass";
 import { LanyardPass } from "./lanyard-pass";
 import { AddFromPass } from "./friends";
@@ -17,6 +18,11 @@ export function SharedPass() {
   const q = useSearchParams();
   const href = useSyncExternalStore(noop, hrefNow, () => "");
   const name = (q.get("n") ?? "").slice(0, 40);
+  const router = useRouter();
+  // Card links now open the public connect page (it works on every device and for new visitors).
+  useEffect(() => {
+    if (name) router.replace(`/connect${window.location.search}`);
+  }, [name, router]);
   // Without a shared link, this is your own Wisdawn account card (everyone gets one in setup).
   if (!name) {
     return (

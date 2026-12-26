@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { useCloud, assignWisdawnId } from "@/lib/cloud";
@@ -83,6 +84,8 @@ export function AccountGate({ children = null, what = "WisTalk", compact = false
         const got = await signInOnce();
         if (got === "cloud") return;
         if (inCloud) throw new Error(got === "none" ? "No passkey was chosen. Tap again and pick your Wisdawn passkey." : "That passkey opened an account on this device. Tap again to open the cloud.");
+        // No account on this device and no passkey chosen: an account is made in setup (with a name), never here.
+        if (!me) throw new Error("No Wisdawn passkey was chosen. New to Wisdawn? Create your account first.");
       }
       // 2. Otherwise move this device's account to the cloud, keeping its Wisdawn ID.
       const made = await create(face ? "face" : "passkey");
@@ -116,8 +119,13 @@ export function AccountGate({ children = null, what = "WisTalk", compact = false
         className="inline-flex h-12 items-center gap-2.5 rounded-full bg-[linear-gradient(160deg,#2234b8,#121a5c)] px-6 font-bold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_10px_24px_-12px_rgb(18_26_92/0.8)] disabled:opacity-60"
       >
         {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <FaceIdGlyph state="idle" size={22} />}
-        {busy ? `Waiting for ${bio}…` : handle ? `Continue as @${handle}` : `Turn on ${what}`}
+        {busy ? `Waiting for ${bio}…` : handle ? `Continue as ${handle}` : me ? `Turn on ${what}` : "Sign in with my passkey"}
       </button>
+      {mounted && !me ? (
+        <Link href="/setup" className="text-small font-bold text-ink underline-offset-4 hover:underline">
+          New to Wisdawn? Create your account
+        </Link>
+      ) : null}
       {cloudReady === false ? (
         <p className="max-w-md text-caption font-semibold text-fg-3">
           {passkeyIssue() ?? `${what} opens as soon as Wisdawn's sign-in service is switched on.`} Your account and progress are safe on this device.

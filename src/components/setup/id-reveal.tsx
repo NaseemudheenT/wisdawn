@@ -66,7 +66,7 @@ export function IdReveal({ id, name, look, cloud, origin }: { id: string | null;
     py.set(0.5);
   };
 
-  const link = useMemo(() => (id ? `${origin}/card?${new URLSearchParams({ n: name, h: id }).toString()}` : ""), [id, name, origin]);
+  const link = useMemo(() => (id ? `${origin}/connect?${new URLSearchParams({ n: name, h: id }).toString()}` : ""), [id, name, origin]);
   const dot = shown.indexOf(".");
   const copy = async () => {
     if (!id) return;

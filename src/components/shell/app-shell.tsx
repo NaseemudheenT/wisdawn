@@ -36,6 +36,7 @@ import {
   today,
 } from "@/lib/progress";
 import { Logo } from "@/components/brand/logo";
+import { PendingConnectPrompt } from "@/components/account/pending-connect-prompt";
 import { GlassLogo } from "@/components/brand/glass-logo";
 import { Wordmark } from "@/components/art/brand";
 import { Dialog } from "@/components/ui/overlays";
@@ -860,13 +861,17 @@ export function AppShell({
   const pathname = usePathname();
   const needsSetup = s !== null && !s.profile;
   useEffect(() => {
-    if (needsSetup) router.replace("/setup");
+    if (!needsSetup) return;
+    // Someone scanned an older card link on a new device: show the person (the connect page), not setup.
+    if (window.location.pathname === "/card" && new URLSearchParams(window.location.search).get("n")) router.replace(`/connect${window.location.search}`);
+    else router.replace("/setup");
   }, [needsSetup, router]);
   return (
     <div className="flex min-h-dvh">
       <Sidebar onMore={() => setMore(true)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar onMore={() => setMore(true)} />
+        <PendingConnectPrompt />
         <main
           id="main"
           className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-14 lg:pt-8"

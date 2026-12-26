@@ -352,5 +352,5 @@ export function passFor(
   if (extra.handle) q.set("h", extra.handle);
   if (p.country) q.set("c", p.country);
   const find = extra.handle ?? serial.replace(/ /g, "");
-  return { name: p.name, handle: extra.handle, look: p.look, country: p.country, since, serial, link: `${extra.origin}/card?${q.toString()}`, talkLink: `${extra.origin}/friends?find=${encodeURIComponent(find)}` };
+  return { name: p.name, handle: extra.handle, look: p.look, country: p.country, since, serial, link: `${extra.origin}/connect?${q.toString()}`, talkLink: `${extra.origin}/friends?find=${encodeURIComponent(find)}` };
 }

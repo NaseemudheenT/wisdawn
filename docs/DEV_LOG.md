@@ -589,3 +589,10 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - The founder saw "connecting" everywhere in Safari and Chrome. Indian internet providers have DNS-blocked *.supabase.co since February 2026, so browser calls to the project hang; server calls from Vercel work (the /status page confirmed passkeys are on and made for wisdawn-mu.vercel.app).
 - The browser now reaches Supabase through Wisdawn's own address: /sb/* is rewritten to the project (next.config.ts) and the browser client's fetch sends every Supabase call there (src/utils/supabase/client.ts, viaWisdawn for signed file links). The session cookie name and passkeys are unchanged.
 - Still direct: realtime (WisTalk live messages, calls, meetings) uses a WebSocket that Vercel can't forward. Fix later with a Supabase custom domain or a WebSocket-capable proxy.
+
+## 26 Dec 2026: scanning an account card works everywhere
+- Every card's scan code now opens /connect (public, any device). Before, it opened /card, which phones blocked and which sent any device without an account straight to setup, losing the person who was scanned.
+- /connect shows the person's card. Signed in: add them. New here: "Create your Wisdawn" or "I already have a Wisdawn account"; Wisdawn remembers the card (lib/pending-connect.ts, a week) and offers "Connect with {name}?" once they're in (PendingConnectPrompt). On a phone: the card, the ID to copy, and where to open Wisdawn.
+- Old /card?n= links forward to /connect; the in-app scanner reads both.
+- The WisTalk/Friends gate never makes a nameless account on a device without one ("New to Wisdawn? Create your account"); "@" removed from its button.
+- The phone notice re-checks on every page change.

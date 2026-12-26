@@ -91,11 +91,11 @@ export function QrScanner({ title, hint, onResult, onClose }: { title: string; h
   );
 }
 
-/** The Wisdawn ID in a scanned Wisdawn Pass link (…/card?h=…&…), or null if it isn't one. */
+/** The Wisdawn ID in a scanned Wisdawn account card link (…/connect?h=…, or older …/card?h=…), or null if it isn't one. */
 export function handleFromPass(text: string): string | null {
   try {
     const u = new URL(text);
-    if (!u.pathname.endsWith("/card")) return null;
+    if (!u.pathname.endsWith("/card") && !u.pathname.endsWith("/connect")) return null;
     const h = (u.searchParams.get("h") ?? "").toLowerCase().replace(/^@/, "");
     return /^[a-z][a-z.-]{2,40}$/.test(h) ? h : null;
   } catch {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Laptop, Tablet } from "lucide-react";
 
 /**
@@ -9,13 +10,16 @@ import { Laptop, Tablet } from "lucide-react";
  */
 export function DeviceNotice() {
   const [show, setShow] = useState(false);
+  // checked again on every page change, so moving inside the app can't slip past it
+  const pathname = usePathname();
 
   useEffect(() => {
     const check = () => {
       try {
         const coarse = window.matchMedia("(pointer: coarse)").matches;
         const side = Math.min(window.screen.width, window.screen.height);
-        setShow(coarse && side < 600);
+        // A scanned account card (/connect) opens on phones too: that's where people scan it.
+        setShow(coarse && side < 600 && !(pathname ?? window.location.pathname).startsWith("/connect"));
       } catch {}
     };
     const t = window.setTimeout(check, 0);
@@ -24,7 +28,7 @@ export function DeviceNotice() {
       window.clearTimeout(t);
       window.removeEventListener("resize", check);
     };
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     if (!show) return;
