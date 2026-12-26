@@ -128,6 +128,18 @@ export interface LearnerState {
   claimed: string[];
   perfect: number;
   sound: boolean;
+  /** Games (the Speed Round): best score per course, and rounds played today and this week. */
+  games?: GameStats;
+}
+
+export interface GameStats {
+  best: Record<string, number>;
+  plays: number;
+  day: string;
+  dayPlays: number;
+  week: string;
+  weekPlays: number;
+  weekBest: number;
 }
 
 export const emptyState = (): LearnerState => ({
@@ -395,6 +407,53 @@ export function logActivity(o: { key: string; title: string; xp: number; seconds
     claimed: [...s.claimed, `act:${o.key}`],
   });
   return true;
+}
+
+/**
+ * A finished Speed Round: its XP (one per right answer, up to 30), its answers counted in today's log (so they
+ * count for the daily missions too), the streak kept, and the best score for that course saved.
+ */
+export function recordGame(o: { course: string; score: number; correct: number; answered: number; seconds: number; week: string }) {
+  const s = getSnapshot();
+  const today = dayKey();
+  const yesterday = addDays(today, -1);
+  const twoDaysAgo = addDays(today, -2);
+  let streak = s.streak;
+  let freezes = s.freezes;
+  const xp = Math.min(30, Math.max(0, o.correct));
+  if (xp > 0) {
+    if (s.lastActive === today) {
+      // already counted today
+    } else if (s.lastActive === yesterday) streak += 1;
+    else if (s.lastActive === twoDaysAgo && freezes > 0) {
+      freezes -= 1;
+      streak += 1;
+    } else streak = 1;
+  }
+  const before = s.days[today] ?? { xp: 0, seconds: 0, lessons: 0, correct: 0, answered: 0 };
+  const g: GameStats = s.games ?? { best: {}, plays: 0, day: "", dayPlays: 0, week: "", weekPlays: 0, weekBest: 0 };
+  const prevBest = g.best[o.course] ?? 0;
+  const games: GameStats = {
+    best: { ...g.best, [o.course]: Math.max(prevBest, o.score) },
+    plays: g.plays + 1,
+    day: today,
+    dayPlays: g.day === today ? g.dayPlays + 1 : 1,
+    week: o.week,
+    weekPlays: g.week === o.week ? g.weekPlays + 1 : 1,
+    weekBest: g.week === o.week ? Math.max(g.weekBest, o.score) : o.score,
+  };
+  commit({
+    ...s,
+    xp: s.xp + xp,
+    streak: xp > 0 ? streak : s.streak,
+    freezes,
+    longestStreak: Math.max(s.longestStreak, xp > 0 ? streak : s.streak),
+    lastActive: xp > 0 ? today : s.lastActive,
+    days: { ...s.days, [today]: { ...before, xp: before.xp + xp, seconds: before.seconds + o.seconds, correct: before.correct + o.correct, answered: before.answered + o.answered } },
+    history: xp > 0 ? [{ lessonId: `game-speed-${o.course}`, title: "Speed Round", date: today, xp, accuracy: o.answered ? Math.round((o.correct / o.answered) * 100) : 0 }, ...s.history].slice(0, 200) : s.history,
+    games,
+  });
+  return { xp, best: o.score > prevBest, prevBest };
 }
 
 /** Adds a word to "My words" from anywhere (reader, dictionary, word of the day). */

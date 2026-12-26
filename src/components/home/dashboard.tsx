@@ -1,5 +1,6 @@
 "use client";
 
+import { EventCard } from "@/components/learn/event-card";
 import { shortCourseForId } from "@/data/short-courses";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -337,6 +338,7 @@ export function HomeDashboard() {
       <aside className="flex h-fit flex-col gap-5 xl:sticky xl:top-24">
         <ScoreCard s={s} />
         <StreakCard s={s} />
+        <EventCard compact />
         <MissionsCard s={s} />
       </aside>
     </div>

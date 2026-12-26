@@ -1,5 +1,6 @@
 "use client";
 
+import { EventCard, SpeedRoundCard } from "./event-card";
 import { useState } from "react";
 
 import Link from "next/link";
@@ -25,6 +26,9 @@ function ChessPractice() {
   ];
   return (
     <>
+      <div className="mb-8">
+        <EventCard />
+      </div>
       <section className="mb-8 flex flex-col gap-5 overflow-hidden rounded-xl bg-[linear-gradient(120deg,#3a2a6e,#120c2e)] p-6 text-white sm:flex-row sm:items-center">
         <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-white/10" aria-hidden>
           <ChessKnight className="size-9" />
@@ -57,6 +61,10 @@ function CoursePractice({ id }: { id: string }) {
   const world = id === "oceans" ? { href: "/explore/ocean", label: "Dive the ocean in 3D" } : id === "space" ? { href: "/explore/space", label: "Explore the Solar System in 3D" } : null;
   return (
     <div className="grid gap-5">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <SpeedRoundCard />
+        <EventCard />
+      </div>
       <section className="glass rounded-3xl p-6">
         <h2 className="font-display text-h2 font-[700]">
           <span aria-hidden>{sub.icon} </span>
@@ -104,6 +112,10 @@ export function PracticeHub() {
   const courseLabs = labs.filter((lab) => has.some((e) => labFits(lab.skill, e)));
   return (
     <>
+      <div className="mb-8 grid gap-4 lg:grid-cols-2">
+        <SpeedRoundCard />
+        <EventCard />
+      </div>
       <section className="mb-8 flex flex-col gap-5 overflow-hidden rounded-xl bg-[linear-gradient(120deg,#ff8a1f,#ffb84d)] p-6 text-white shadow-[0_6px_0_#c4620a] sm:flex-row sm:items-center">
         <GlowIcon tone="gold" size={64}>
           <Dumbbell className="size-full" aria-hidden />

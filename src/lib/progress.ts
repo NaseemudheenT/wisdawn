@@ -241,6 +241,7 @@ export function missions(state: LearnerState) {
       make(t, "xp", `Earn ${goal} XP`, d.xp, goal, 10),
       make(t, "lessons", "Complete 2 lessons", d.lessons, 2, 10),
       make(t, "correct", "Get 15 answers right", d.correct, 15, 15),
+      make(t, "speed", "Play a Speed Round", state.games?.day === t ? state.games.dayPlays : 0, 1, 10),
     ],
     weekly: [
       make(wk, "xp", "Earn 250 XP this week", weekXp(state), 250, 40),
