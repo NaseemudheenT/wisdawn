@@ -5,6 +5,21 @@ export const PASSKEY_SITE = "wisdawn-mu.vercel.app";
 export type PasskeyStatus = { ok: boolean; status: number | null; rpId: string | null; matches: boolean; error: string | null };
 
 /**
+ * The route browsers use to reach the cloud (/sb on Wisdawn's own address, forwarded to Supabase), checked the way
+ * a browser would call it. Returns the status code and, when it fails, the first words of the answer.
+ */
+export async function proxyStatus(): Promise<{ status: number | null; note: string | null }> {
+  if (!SUPABASE_KEY) return { status: null, note: "not configured" };
+  try {
+    const r = await fetch(`https://${PASSKEY_SITE}/sb/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY }, cache: "no-store" });
+    const text = await r.text().catch(() => "");
+    return { status: r.status, note: r.ok ? (/passkeys_enabled"\s*:\s*true/.test(text) ? "passkeys on" : "answered") : text.slice(0, 160) };
+  } catch (e) {
+    return { status: null, note: e instanceof Error ? e.message : "no answer" };
+  }
+}
+
+/**
  * Asks the Wisdawn cloud for a passkey sign-in challenge (which creates nothing and expires on its own) and reports
  * only whether it answered and which site its passkeys are made for. A passkey works only on that site.
  */
