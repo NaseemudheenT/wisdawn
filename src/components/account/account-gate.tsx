@@ -3,8 +3,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { useCloud, assignWisdawnId } from "@/lib/cloud";
-import { setReservedId, useAccounts } from "@/lib/accounts";
-import { create, deviceKeyReady, prepare, prepareSignIn, signInOnce } from "@/lib/passkey-account";
+import { currentAccountId, ensureAccounts, keyErrorMessage, setReservedId, useAccounts } from "@/lib/accounts";
+import { create, deviceKeyReady, markCloudAccount, passkeyIssue, prepare, prepareSignIn, signInOnce } from "@/lib/passkey-account";
 import { FaceIdGlyph } from "./face-id";
 import { PersonAvatar } from "@/components/art/avatar";
 import { cn } from "@/lib/cn";
@@ -48,7 +48,13 @@ export function AccountGate({ children = null, what = "WisTalk", compact = false
     if (!c.configured || !c.ready || c.id) return;
     let live = true;
     void deviceKeyReady().then((k) => live && setFace(k.face));
-    void Promise.all([prepareSignIn(), prepare()]).then(([a, b]) => live && setCloudReady(Boolean(a || b)));
+    // An account already in the cloud only needs a sign-in challenge; opening a new cloud account in the
+    // background (prepare) is for moving a device-only account up, and would leave an empty account behind.
+    let cloudAcct = false;
+    try {
+      cloudAcct = Boolean(localStorage.getItem("wisdawn-last-signin")) || Boolean(ensureAccounts().find((a) => a.id === currentAccountId())?.idReserved);
+    } catch {}
+    void Promise.all([prepareSignIn(), cloudAcct ? Promise.resolve(null) : prepare()]).then(([a, b]) => live && setCloudReady(Boolean(a || b)));
     return () => {
       live = false;
     };
@@ -65,14 +71,18 @@ export function AccountGate({ children = null, what = "WisTalk", compact = false
 
   const handle = me?.handle;
   const name = me?.name?.split(" ")[0];
+  // An account whose ID was reserved in the cloud lives there: it signs in with its passkey, never starts again.
+  const inCloud = wasCloud || Boolean(me?.idReserved);
   const run = async () => {
     setBusy(true);
     setErr("");
     try {
-      // 1. The account may already be in the cloud: Face ID opens it.
-      if (wasCloud || !me) {
-        const got = await signInOnce().catch(() => "none" as const);
+      // 1. The account is already in the cloud (or none is on this device): its passkey opens it. A failed or
+      //    cancelled sign-in says why; it never makes a second account.
+      if (inCloud || !me) {
+        const got = await signInOnce();
         if (got === "cloud") return;
+        if (inCloud) throw new Error(got === "none" ? "No passkey was chosen. Tap again and pick your Wisdawn passkey." : "That passkey opened an account on this device. Tap again to open the cloud.");
       }
       // 2. Otherwise move this device's account to the cloud, keeping its Wisdawn ID.
       const made = await create(face ? "face" : "passkey");
@@ -80,12 +90,10 @@ export function AccountGate({ children = null, what = "WisTalk", compact = false
       if (me) {
         const id = await assignWisdawnId(me.name, me.handle).catch(() => null);
         if (id) setReservedId(me.id, id);
+        markCloudAccount(id ?? me.handle, me.name);
       }
-      try {
-        localStorage.setItem("wisdawn-last-signin", JSON.stringify({ handle: me?.handle, name: me?.name }));
-      } catch {}
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Face ID didn't finish. Tap again.");
+      setErr(keyErrorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -97,8 +105,8 @@ export function AccountGate({ children = null, what = "WisTalk", compact = false
       <div className="grid gap-1">
         <p className="font-display text-h3 font-[700]">{name ? `Hi ${name}, ${what} is one tap away` : `${what} is one tap away`}</p>
         <p className="mx-auto max-w-md text-small font-semibold text-fg-2">
-          {handle ? `Your account @${handle} is ready. ` : ""}
-          {wasCloud ? `Use ${bio} to open it on this device.` : `Use ${bio} once to turn on chats, calls and meetings for your account. Your Wisdawn ID stays the same.`}
+          {handle ? `Your account ${handle} is ready. ` : ""}
+          {inCloud ? `Use ${bio} to open it on this device.` : `Use ${bio} once to turn on chats, calls and meetings for your account. Your Wisdawn ID stays the same.`}
         </p>
       </div>
       <button
@@ -111,7 +119,9 @@ export function AccountGate({ children = null, what = "WisTalk", compact = false
         {busy ? `Waiting for ${bio}…` : handle ? `Continue as @${handle}` : `Turn on ${what}`}
       </button>
       {cloudReady === false ? (
-        <p className="max-w-md text-caption font-semibold text-fg-3">{what} opens as soon as Wisdawn&apos;s sign-in service is switched on. Your account and progress are safe on this device.</p>
+        <p className="max-w-md text-caption font-semibold text-fg-3">
+          {passkeyIssue() ?? `${what} opens as soon as Wisdawn's sign-in service is switched on.`} Your account and progress are safe on this device.
+        </p>
       ) : null}
       {err ? <p className="max-w-md text-small font-bold text-bad" role="alert">{err}</p> : null}
     </div>

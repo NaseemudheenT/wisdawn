@@ -561,3 +561,10 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Subjects: every lesson now checks at least four things (121 to 220 questions, src/data/subject-checks.ts).
 - Badges count lessons in every course (they counted English only); new: Explorer, Quick off the mark, Lightning, Speed regular.
 - Content checker no longer counts the ten extra subjects twice: the real catalogue is 19 subjects, 55 lessons.
+
+## 26 Dec 2026: passkeys fixed
+- Setup now saves the person's name on the device account in the cloud path (it stayed "Learner", which hid the account on the sign-in page); old accounts are repaired from the learner profile (IdSync).
+- The device remembers that its account lives in the cloud (markCloudAccount), so a signed-out account signs in with its passkey; the WisTalk/Friends gate never makes a second cloud account or a second passkey, and no longer opens empty anonymous accounts in the background.
+- Sign-in challenges refresh before they expire; an expired or missing challenge asks for one more tap instead of a wrong "not on this device" message.
+- Wrong Supabase passkey site (relying party ID) is detected before the device refuses, with the exact setting to change, shown on the sign-in page, the gate and the owner's setup check ("Passkeys on this address").
+- Tested against a stand-in for the Supabase passkey service with a Chrome virtual authenticator: setup creates the cloud key with the right ID, sign-out, then "Open with my passkey" opens Home.

@@ -23,7 +23,7 @@ import { WisOrb } from "@/components/wis/orb";
 import { setWisWake } from "@/components/wis/wis";
 import { AvatarEditor, fitToGender } from "@/components/art/avatar";
 import { FaceIdGlyph } from "@/components/account/face-id";
-import { currentAccountId, ensureAccounts, fixId, keyErrorMessage, previewId, setReservedId, useAccounts } from "@/lib/accounts";
+import { currentAccountId, ensureAccounts, fixId, keyErrorMessage, previewId, setAccountName, setReservedId, useAccounts } from "@/lib/accounts";
 import { idNamePart } from "@/lib/wisdawn-id";
 import { assignWisdawnId, claimFounder, cloud } from "@/lib/cloud";
 import { create, deviceKeyReady, prepare, type Created, type KeyKind } from "@/lib/passkey-account";
@@ -289,6 +289,9 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     onStart?.();
     setSteps(plan);
     await step("id", async () => {
+      // The account on this device takes the person's name with its ID (it was "Learner" until now), so the
+      // sign-in page, the account list and the card all show who it is.
+      setAccountName(acct, name.trim() || first);
       if (made.where === "cloud" && reserved) {
         setReservedId(acct, reserved);
         return `${reserved}, yours on every device`;
@@ -301,11 +304,11 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
           setReservedId(acct, id);
           return `${id}, yours on every device`;
         } catch {
-          fixId(acct, first, handle || previewId(acct, first));
+          fixId(acct, name.trim() || first, handle || previewId(acct, first));
           return `${handle}`;
         }
       }
-      fixId(acct, first, handle || previewId(acct, first));
+      fixId(acct, name.trim() || first, handle || previewId(acct, first));
       return `${handle}`;
     });
     const about: AboutMe = {

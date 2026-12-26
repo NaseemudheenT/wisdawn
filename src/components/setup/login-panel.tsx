@@ -1,6 +1,6 @@
 "use client";
 
-import { prepareSignIn, signInOnce } from "@/lib/passkey-account";
+import { passkeyIssue, prepareSignIn, signInOnce } from "@/lib/passkey-account";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -71,6 +71,7 @@ export function LoginPanel() {
   const [face, setFace] = useState<FaceState>("idle");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [cloudIssue, setCloudIssue] = useState<string | null>(null);
 
   /** Where to go once the device has confirmed it is you. */
   const next = () => {
@@ -114,7 +115,7 @@ export function LoginPanel() {
 
   // The cloud's sign-in challenge is fetched now, so a tap goes straight to Face ID.
   useEffect(() => {
-    void prepareSignIn();
+    void prepareSignIn().then((ok) => setCloudIssue(ok ? null : passkeyIssue()));
   }, []);
 
   // No prompt opens by itself: Safari (iPad, iPhone, Mac) only allows Face ID and passkeys straight from a tap,
@@ -232,6 +233,7 @@ export function LoginPanel() {
       <p className="min-h-5 text-center text-small font-semibold text-fg-2" aria-live="polite">
         {msg}
       </p>
+      {cloudIssue && !msg ? <p className="mx-auto max-w-md text-center text-caption font-semibold text-fg-3">Signing in on another device isn&apos;t available right now: {cloudIssue}</p> : null}
       <p className="glass no-card-in mx-auto flex w-fit items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-center text-caption font-semibold text-fg-2">
         <ShieldCheck className="size-3.5" aria-hidden />
         <span>

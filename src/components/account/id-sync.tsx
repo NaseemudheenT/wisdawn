@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 import { assignWisdawnId, myCloudHandle, useCloud } from "@/lib/cloud";
-import { currentAccountId, ensureAccounts, setReservedId } from "@/lib/accounts";
+import { currentAccountId, ensureAccounts, setAccountName, setReservedId } from "@/lib/accounts";
+import { readLearner } from "@/lib/learner-store";
 import { idNamePart } from "@/lib/wisdawn-id";
 
 /**
@@ -13,6 +14,18 @@ import { idNamePart } from "@/lib/wisdawn-id";
  */
 export function IdSync() {
   const c = useCloud();
+  // Repair: accounts made before setup saved the name with a cloud ID kept "Learner" on this device, which hid
+  // them on the sign-in page. Their real name is in the learner's own profile.
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        const me = ensureAccounts().find((a) => a.id === currentAccountId());
+        const real = readLearner()?.profile?.name?.trim();
+        if (me && real && !/^learner$/i.test(real) && (!me.name.trim() || /^learner$/i.test(me.name.trim()))) setAccountName(me.id, real);
+      } catch {}
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, []);
   useEffect(() => {
     if (!c.id) return;
     let live = true;

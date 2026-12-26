@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, CircleAlert, Loader2, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ownerToken } from "@/lib/cloud";
+import { passkeyIssue, prepareSignIn } from "@/lib/passkey-account";
 
 type Check = {
   signIn: { anonymousSignIns: boolean; passkeys: boolean; emailSignIn: boolean };
@@ -21,22 +22,25 @@ type Services = { ai: boolean; payments: boolean; push: boolean; cloudAdmin: boo
 
 type Row = { name: string; ok: boolean; fix: string; optional?: boolean };
 
-export async function loadSetup(): Promise<{ check: Check | null; services: Services | null }> {
-  const [check, services] = await Promise.all([
+export async function loadSetup(): Promise<{ check: Check | null; services: Services | null; site?: { ok: boolean; issue: string | null } }> {
+  const [check, services, site] = await Promise.all([
     // The owner's own sign-in token goes with the request; the server asks the database whether it is the owner.
     ownerToken()
       .then((t) => fetch("/api/setup-check", { cache: "no-store", headers: t ? { authorization: `Bearer ${t}` } : {} }))
       .then((r) => (r.ok ? (r.json() as Promise<Check>) : null))
       .catch(() => null),
     fetch("/api/services", { cache: "no-store" }).then((r) => (r.ok ? (r.json() as Promise<Services>) : null)).catch(() => null),
+    // From this browser, on this address: can the cloud start a passkey sign-in here? (Catches a wrong site setting.)
+    prepareSignIn().then((ok) => ({ ok, issue: ok ? null : passkeyIssue() })),
   ]);
   const models = process.env.NEXT_PUBLIC_AVATAR_MODELS === "1";
-  return { check, services: services ? { ...services, models } : null };
+  return { check, services: services ? { ...services, models } : null, site };
 }
 
 /** The steps that make accounts, Face ID, friends and WisTalk work on every device, in plain words. */
-export function setupRows(check: Check | null, services: Services | null): Row[] {
-  if (!check) return [{ name: "Wisdawn cloud", ok: false, fix: "The setup check couldn't reach the server. Reload the page." }];
+export function setupRows(check: Check | null, services: Services | null, site?: { ok: boolean; issue: string | null }): Row[] {
+  const siteRow: Row[] = site ? [{ name: "Passkeys on this address", ok: site.ok, fix: site.issue ?? "The Wisdawn cloud didn't answer a passkey sign-in request from this page." }] : [];
+  if (!check) return [{ name: "Wisdawn cloud", ok: false, fix: "The setup check couldn't reach the server. Reload the page." }, ...siteRow];
   const db = check.database;
   const missingDb = db ? [...Object.entries(db.tables), ...Object.entries(db.columns), ...Object.entries(db.functions)].filter(([, v]) => !v).map(([k]) => k) : [];
   return [
@@ -50,6 +54,7 @@ export function setupRows(check: Check | null, services: Services | null): Row[]
       ok: check.signIn.passkeys,
       fix: "Supabase → Authentication → Sign In / Providers → Passkeys → turn on, with wisdawn-mu.vercel.app as the site (relying party) and https://wisdawn-mu.vercel.app as the allowed address.",
     },
+    ...siteRow,
     ...(db && check.keyWorks === false
       ? [{ name: "Server key for the database", ok: false, fix: "The SUPABASE_SERVICE_ROLE_KEY in Vercel doesn't open this Supabase project. Copy the service_role (secret) key from Supabase → Project Settings → API keys of project kayxcpcnsrpvswpbuybg into Vercel, then redeploy." }]
       : []),
@@ -77,7 +82,7 @@ export function setupRows(check: Check | null, services: Services | null): Row[]
 }
 
 export function SetupCheck({ compact }: { compact?: boolean }) {
-  const [data, setData] = useState<{ check: Check | null; services: Services | null } | null>(null);
+  const [data, setData] = useState<Awaited<ReturnType<typeof loadSetup>> | null>(null);
   const [busy, setBusy] = useState(false);
   const load = async () => {
     setBusy(true);
@@ -87,7 +92,7 @@ export function SetupCheck({ compact }: { compact?: boolean }) {
   useEffect(() => {
     void loadSetup().then(setData);
   }, []);
-  const rows = data ? setupRows(data.check, data.services) : null;
+  const rows = data ? setupRows(data.check, data.services, data.site) : null;
   const needed = rows?.filter((r) => !r.ok && !r.optional).length ?? 0;
   return (
     <section className={cn("glass grid gap-3 rounded-2xl p-5", compact && "text-left")} aria-label="Setup check">

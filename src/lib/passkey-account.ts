@@ -48,6 +48,41 @@ export const OFFER_EVENT = "wisdawn-offer-device-key";
 let prepared: Prepared | null = null;
 let preparing: Promise<Prepared | null> | null = null;
 
+/**
+ * Why the Wisdawn cloud's passkeys can't be used on this site right now, in plain words with the cloud's own
+ * error, or null when they can. Shown under the sign-in buttons and in the owner's setup check, so a settings
+ * problem is never mistaken for "Face ID is broken".
+ */
+let issue: string | null = null;
+export const passkeyIssue = () => issue;
+
+/**
+ * A passkey only works on the site it was made for (its relying party). When the cloud's passkey settings name
+ * another site (often the address used while building the app), the device refuses every prompt with a
+ * SecurityError, so Wisdawn checks first and says exactly what to change.
+ */
+function wrongSite(rpId: unknown) {
+  if (typeof rpId !== "string" || !rpId || typeof location === "undefined") return null;
+  const host = location.hostname;
+  if (host === rpId || host.endsWith(`.${rpId}`)) return null;
+  return `The Wisdawn cloud's passkeys are set up for "${rpId}", but Wisdawn is open at "${host}". In Supabase's Authentication settings, set the passkey relying party ID to ${host} and its allowed origin to ${location.origin}.`;
+}
+
+/**
+ * Remembers on this device that its account lives in the Wisdawn cloud, so a later sign-in opens that same
+ * account with its passkey instead of making a new one.
+ */
+export function markCloudAccount(handle?: string | null, name?: string | null) {
+  try {
+    const me = ensureAccounts().find((a) => a.id === currentAccountId());
+    const prev = JSON.parse(localStorage.getItem("wisdawn-last-signin") ?? "null") as { handle?: string; name?: string } | null;
+    localStorage.setItem(
+      "wisdawn-last-signin",
+      JSON.stringify({ handle: handle ?? prev?.handle ?? me?.handle ?? null, name: name ?? prev?.name ?? me?.name ?? null, at: new Date().toISOString() }),
+    );
+  } catch {}
+}
+
 /** Opens the cloud account and fetches a passkey challenge, so the tap can go straight to Face ID. */
 export function prepare(): Promise<Prepared | null> {
   if (prepared && prepared.expires * 1000 > Date.now() + 20000) return Promise.resolve(prepared);
@@ -59,13 +94,26 @@ export function prepare(): Promise<Prepared | null> {
       const { data: s } = await c.auth.getSession();
       if (!s.session) {
         const { error } = await c.auth.signInAnonymously();
-        if (error) return null;
+        if (error) {
+          issue = `The Wisdawn cloud couldn't open a new account (${error.message}). In Supabase, anonymous sign-ins must be allowed.`;
+          return null;
+        }
       }
       const { data, error } = await c.auth.passkey.startRegistration();
-      if (error || !data) return null;
+      if (error || !data) {
+        issue = `The Wisdawn cloud couldn't start a passkey${error ? ` (${error.message})` : ""}. In Supabase, passkeys must be switched on.`;
+        return null;
+      }
+      const site = wrongSite((data.options as { rp?: { id?: string } }).rp?.id);
+      if (site) {
+        issue = site;
+        return null;
+      }
+      issue = null;
       prepared = { challengeId: data.challenge_id, options: data.options as unknown as Record<string, unknown>, expires: data.expires_at };
       return prepared;
-    } catch {
+    } catch (e) {
+      issue = `The Wisdawn cloud couldn't be reached (${e instanceof Error ? e.message : "no answer"}).`;
       return null;
     } finally {
       preparing = null;
@@ -143,13 +191,17 @@ export async function create(kind: KeyKind, label?: KeyLabel): Promise<Created> 
     const c = cloud()!;
     const { error } = await c.auth.passkey.verifyRegistration({ challengeId: p.challengeId, credential: toJSON(cred) as never });
     prepared = null;
-    if (!error) return { where: "cloud" };
-    // The key exists on the device but the cloud refused it: keep the account on this device.
+    if (!error) {
+      markCloudAccount(label?.id ?? null, label?.name ?? null);
+      return { where: "cloud" };
+    }
+    // The key exists on the device but the cloud refused it: keep the account on this device, and say why.
+    issue = `The Wisdawn cloud didn't accept the new key (${error.message}).`;
     await (kind === "face" ? addFaceId(local) : addPasskey(local));
-    return { where: "device", note: "Saved on this device. The Wisdawn cloud did not accept the key yet." };
+    return { where: "device", note: `Saved on this device. ${issue}` };
   }
   await (kind === "face" ? addFaceId(local) : addPasskey(local));
-  return { where: "device", note: "Saved on this device. Your account becomes permanent on every device when the Wisdawn cloud's passkeys are switched on." };
+  return { where: "device", note: `Saved on this device. ${issue ?? "Your account becomes permanent on every device when the Wisdawn cloud's passkeys are switched on."}` };
 }
 
 /**
@@ -160,13 +212,14 @@ export async function addCloudKey(kind: KeyKind, label?: KeyLabel) {
   const p = prepared && prepared.expires * 1000 > Date.now() ? prepared : null;
   if (!p) {
     void prepare();
-    throw new Error("Wisdawn is still getting ready. Tap again in a moment.");
+    throw new Error(issue ?? "Wisdawn is still getting ready. Tap again in a moment.");
   }
   const cred = (await navigator.credentials.create({ publicKey: creationOptions(p.options, kind, label) })) as PublicKeyCredential | null;
   if (!cred) throw new Error("No key was made. Tap again.");
   const { error } = await cloud()!.auth.passkey.verifyRegistration({ challengeId: p.challengeId, credential: toJSON(cred) as never });
   prepared = null;
   if (error) throw new Error(`The Wisdawn cloud didn't accept that key (${error.message}). Try again.`);
+  markCloudAccount();
 }
 
 /** Sign in to a Wisdawn account on any device with its passkey (cloud), one prompt. */
@@ -177,6 +230,7 @@ export async function signInEverywhere(): Promise<boolean> {
   return !error && Boolean(data?.session);
 }
 
+let signInRefresh: number | undefined;
 type SignInPrep = { challengeId: string; options: Record<string, unknown> & { challenge: string; rpId?: string; allowCredentials?: { id: string; type: "public-key"; transports?: AuthenticatorTransport[] }[] }; expires: number };
 let signInPrep: SignInPrep | null = null;
 
@@ -186,10 +240,26 @@ export async function prepareSignIn() {
   if (!c) return false;
   try {
     const { data, error } = await c.auth.passkey.startAuthentication();
-    if (error || !data) return false;
-    signInPrep = { challengeId: data.challenge_id, options: data.options as unknown as SignInPrep["options"], expires: data.expires_at };
+    if (error || !data) {
+      issue = `The Wisdawn cloud couldn't start a passkey sign-in${error ? ` (${error.message})` : ""}. In Supabase, passkeys must be switched on.`;
+      return false;
+    }
+    const opts = data.options as unknown as SignInPrep["options"];
+    const site = wrongSite(opts.rpId);
+    if (site) {
+      issue = site;
+      return false;
+    }
+    issue = null;
+    signInPrep = { challengeId: data.challenge_id, options: opts, expires: data.expires_at };
+    // Challenges last a few minutes: keep a fresh one ready while the page stays open, so a late tap still works.
+    if (typeof window !== "undefined") {
+      window.clearTimeout(signInRefresh);
+      signInRefresh = window.setTimeout(() => void prepareSignIn(), Math.max(30_000, data.expires_at * 1000 - Date.now() - 30_000));
+    }
     return true;
-  } catch {
+  } catch (e) {
+    issue = `The Wisdawn cloud couldn't be reached (${e instanceof Error ? e.message : "no answer"}).`;
     return false;
   }
 }
@@ -230,7 +300,11 @@ export async function signInOnce(): Promise<"cloud" | "device" | "none"> {
     openFromPasskey(r.userHandle);
     return "device";
   }
-  if (!prep) throw new Error("This passkey belongs to a Wisdawn account that isn't on this device.");
+  if (!prep) {
+    // The cloud's challenge wasn't ready (or had run out): get a fresh one for the next tap and say why.
+    const ok = await prepareSignIn();
+    throw new Error(ok ? "Wisdawn needed a fresh sign-in code. Tap once more." : (issue ?? "The Wisdawn cloud isn't answering. Check the connection and tap again."));
+  }
   const c = cloud()!;
   const { data, error } = await c.auth.passkey.verifyAuthentication({
     challengeId: prep.challengeId,
@@ -249,7 +323,12 @@ export async function signInOnce(): Promise<"cloud" | "device" | "none"> {
     } as never,
   });
   signInPrep = null;
-  if (error || !data?.session) throw new Error("Wisdawn couldn't confirm that passkey. Try again.");
+  void prepareSignIn();
+  if (error || !data?.session) {
+    const expired = /expired/i.test(error?.message ?? "");
+    throw new Error(expired ? "That sign-in code ran out. Tap once more." : `Wisdawn couldn't confirm that passkey${error ? ` (${error.message})` : ""}. Tap again.`);
+  }
+  markCloudAccount();
   return "cloud";
 }
 
