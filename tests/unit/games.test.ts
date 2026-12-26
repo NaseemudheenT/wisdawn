@@ -39,3 +39,37 @@ describe("weekly event", () => {
     expect(next.key).not.toBe(a.key);
   });
 });
+
+describe("badges count every course", () => {
+  it("counts language and subject lessons, not practice sessions", async () => {
+    const { lessonsAcrossCourses, achievements } = await import("@/lib/progress");
+    const s = emptyState();
+    const rec = { bestAccuracy: 100, attempts: 1, completedAt: "2026-12-26", xp: 10 } as never;
+    s.lessons = { "de-1-1": rec, "practice-german-mixed": rec };
+    s.claimed = ["act:subject-space-planets", "act:subject-maths-ratio"];
+    const all = lessonsAcrossCourses(s);
+    expect(all.count).toBe(3);
+    expect(all.courses).toBe(3);
+    const a = achievements(s);
+    expect(a.find((x) => x.id === "first")?.earned).toBe(true);
+    expect(a.find((x) => x.id === "explorer")?.earned).toBe(true);
+    expect(a.find((x) => x.id === "speed1")?.earned).toBe(false);
+  });
+});
+
+describe("language Speed Rounds", () => {
+  it("never asks a listening question without its sound", () => {
+    for (const id of ["english", "french", "german", "japanese"]) {
+      const quiet = speedQuestions(emptyState(), id, false);
+      expect(quiet.some((q) => q.q === "What do you hear?")).toBe(false);
+      const loud = speedQuestions(emptyState(), id, true);
+      for (const q of loud.filter((x) => x.q === "What do you hear?")) expect(q.audio).toBeTruthy();
+    }
+  });
+  it("gives every world language a full round of its own words", () => {
+    const qs = speedQuestions(emptyState(), "german");
+    expect(qs.length).toBeGreaterThanOrEqual(24);
+    const tschuss = qs.find((q) => q.q === 'How do you say "Bye"?');
+    expect(tschuss && tschuss.options[tschuss.answer]).toBe("Tschüss");
+  });
+});

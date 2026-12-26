@@ -553,3 +553,11 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Intro film: plays in silence (music pauses and comes back after; narrator optional). New opening: thousands of stars fly in from deep space across the whole screen and assemble into "Wisdawn" with a burst of light and a shockwave, then shimmer as a constellation (canvas, reduced motion shows the word). Drifting aurora and star field behind every scene; finale with the Wis orb in rings of light. The feature cards and the essay-writing scene are unchanged.
 - WisMovie: planetarium removed (requested). Modern cinema: screen powers on with a beam of light, WisMovie opening title with a cinematic whoosh and boom (Web Audio, follows the mute button), LED-lit recliner rows, "Up next" poster strip, shelves in the top bar: Earth in 4K, Space discovery, Black holes, Galaxies, the Sun, Mars, Oceans (real NASA films).
 - Checks: npm run check 0 errors, build OK, vitest 75, Playwright 12, crawl 92 pages (11 known 404s).
+
+## 26 Dec 2026: games, events and deeper subjects
+- Speed Round (/games/speed) for every course; subjects with few questions play a sprint with a time bonus scaled by right answers.
+- Weekly event (five themes, changes every Monday) and a daily "Play a Speed Round" mission; cards on Practice, chess Practice and Home.
+- Language rounds: listening questions play their sound (only when the device has a voice for the language), meaning questions are read, and every world language adds both directions of the words it teaches. Emoji in content render as Wisdawn icons.
+- Subjects: every lesson now checks at least four things (121 to 220 questions, src/data/subject-checks.ts).
+- Badges count lessons in every course (they counted English only); new: Explorer, Quick off the mark, Lightning, Speed regular.
+- Content checker no longer counts the ten extra subjects twice: the real catalogue is 19 subjects, 55 lessons.

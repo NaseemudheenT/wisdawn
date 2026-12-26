@@ -3,10 +3,11 @@ import { dayKey } from "@/lib/dates";
 import { weekStart, weekXp } from "@/lib/progress";
 import { subjectById } from "@/data/subjects";
 import { courseQuestions, practicePool } from "@/components/lesson/practice";
+import { shortCourseForId } from "@/data/short-courses";
 import type { Exercise } from "@/data/types";
 
-/** One Speed Round question: a prompt, its options and the right one. */
-export type SpeedQ = { q: string; options: string[]; answer: number; why?: string };
+/** One Speed Round question: a prompt, its options and the right one; a listening question carries its audio. */
+export type SpeedQ = { q: string; options: string[]; answer: number; why?: string; audio?: string; accent?: string };
 
 function shuffle<T>(list: T[]): T[] {
   const a = [...list];
@@ -17,8 +18,23 @@ function shuffle<T>(list: T[]): T[] {
   return a;
 }
 
-function fromExercise(e: Exercise): SpeedQ | null {
-  if (e.kind === "choice") return e.options.length >= 2 ? { q: e.prompt, options: e.options, answer: e.answer, why: e.explanation } : null;
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * A course exercise as a Speed Round question, or null when it can't be answered at speed. A listening question
+ * whose options are meanings ("What do you hear?" Hallo: Hello / Bye) becomes a reading one ("What does Hallo
+ * mean?"); one whose options are the words themselves stays a listening question, and only when this device can
+ * speak the language. Questions that lean on a reading passage are left to the lessons.
+ */
+function fromExercise(e: Exercise, accent: string, listen: boolean): SpeedQ | null {
+  if (e.kind === "choice") {
+    if (e.options.length < 2 || e.examples?.length) return null;
+    if (e.audio) {
+      if (!e.options.some((o) => same(o, e.audio!))) return { q: `What does "${e.audio}" mean?`, options: e.options, answer: e.answer, why: e.explanation };
+      return listen ? { q: "What do you hear?", options: e.options, answer: e.answer, why: e.explanation, audio: e.audio, accent } : null;
+    }
+    return { q: e.prompt, options: e.options, answer: e.answer, why: e.explanation };
+  }
   if (e.kind === "blank") {
     const at = e.options.indexOf(e.answer);
     return at >= 0 ? { q: `${e.before} ___ ${e.after}`.trim(), options: e.options, answer: at } : null;
@@ -26,22 +42,66 @@ function fromExercise(e: Exercise): SpeedQ | null {
   return null;
 }
 
+/** The course's own word list, read from its explanations ("Danke means \"Thank you\"."). */
+const MEANS = /^(.+?) means "(.+)"\.?$/;
+function glossary(list: Exercise[]): { term: string; meaning: string }[] {
+  const out: { term: string; meaning: string }[] = [];
+  for (const e of list) {
+    if (e.kind !== "choice" && e.kind !== "translate") continue;
+    const m = MEANS.exec((e.explanation ?? "").trim());
+    if (!m) continue;
+    const term = m[1].trim();
+    const meaning = m[2].trim().replace(/\.$/, "");
+    if (!term || !meaning || out.some((x) => same(x.term, term) || same(x.meaning, meaning))) continue;
+    out.push({ term, meaning });
+  }
+  return out;
+}
+
+/** Both directions for every word the course teaches, with the other words as the wrong answers. */
+function wordQuestions(words: { term: string; meaning: string }[]): SpeedQ[] {
+  if (words.length < 4) return [];
+  const isNum = (x: string) => /^\d+$/.test(x);
+  // wrong answers of the same sort: numbers with numbers, words and phrases with words and phrases
+  const others = (k: number, pick: (w: { term: string; meaning: string }) => string) => {
+    const pool = words.filter((w, j) => j !== k && !same(pick(w), pick(words[k])));
+    const like = pool.filter((w) => isNum(w.meaning) === isNum(words[k].meaning));
+    return shuffle(like.length >= 2 ? like : pool).slice(0, 2).map(pick);
+  };
+  return words.flatMap((w, k) => [
+    { q: `What does "${w.term}" mean?`, options: [w.meaning, ...others(k, (x) => x.meaning)], answer: 0, why: `${w.term} means "${w.meaning}".` },
+    { q: `How do you say "${w.meaning}"?`, options: [w.term, ...others(k, (x) => x.term)], answer: 0, why: `${w.term} means "${w.meaning}".` },
+  ]).filter((q) => q.options.length >= 3);
+}
+
 /**
  * The questions for a Speed Round in a course: the learner's own finished lessons first (enough of them for a
  * round), otherwise the course's opening lessons, so a new learner can play on day one. Subjects use their lesson
- * checks. Options are shuffled each round with the right answer kept.
+ * checks; language courses add both directions of the words they teach. Options are shuffled each round with the
+ * right answer kept. `listen` says whether this device can speak the course's language.
  */
-export function speedQuestions(s: LearnerState, courseId: string): SpeedQ[] {
+export function speedQuestions(s: LearnerState, courseId: string, listen = false): SpeedQ[] {
   const sub = subjectById(courseId);
+  const short = shortCourseForId(courseId);
+  const accent = short?.lang ?? "en-GB";
   let list: SpeedQ[];
   if (sub) {
     list = sub.units.flatMap((u) => u.lessons.flatMap((l) => l.check.map((c) => ({ q: c.q, options: c.options, answer: c.answer, why: c.why }))));
   } else {
-    const mine = practicePool(s, undefined, courseId).map(fromExercise).filter(Boolean) as SpeedQ[];
-    list = mine.length >= 12 ? mine : (courseQuestions(courseId).map(fromExercise).filter(Boolean) as SpeedQ[]).slice(0, 80);
+    const build = (ex: Exercise[]) => [
+      ...(ex.map((e) => fromExercise(e, accent, listen)).filter(Boolean) as SpeedQ[]),
+      ...(short && !short.code ? wordQuestions(glossary(ex)) : []),
+    ];
+    const mine = build(practicePool(s, undefined, courseId));
+    list = mine.length >= 12 ? mine : build(courseQuestions(courseId)).slice(0, 120);
   }
   const seen = new Set<string>();
-  return shuffle(list.filter((x) => (seen.has(x.q) ? false : (seen.add(x.q), true)))).map((x) => {
+  return shuffle(
+    list.filter((x) => {
+      const key = `${x.q}|${x.audio ?? ""}|${x.options[x.answer]}`;
+      return seen.has(key) ? false : (seen.add(key), true);
+    }),
+  ).map((x) => {
     const order = shuffle(x.options.map((_, k) => k));
     return { ...x, options: order.map((k) => x.options[k]), answer: order.indexOf(x.answer) };
   });

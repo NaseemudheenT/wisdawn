@@ -269,16 +269,38 @@ export interface LiveAchievement {
   tone: "gold" | "violet" | "blue" | "green" | "orange" | "indigo" | "cyan";
 }
 
+/**
+ * Lessons finished in every course the learner state records: English and the language and coding courses (their
+ * lesson records, not practice sessions) and the subject lessons (claimed when finished). With the courses they
+ * belong to, so badges can count courses explored.
+ */
+export function lessonsAcrossCourses(state: LearnerState) {
+  const english = new Set(course.map((l) => l.id));
+  const ids = Object.keys(state.lessons).filter((id) => !id.startsWith("practice"));
+  const subjectsDone = state.claimed.filter((c) => c.startsWith("act:subject-")).map((c) => c.slice("act:subject-".length));
+  const courses = new Set([
+    ...ids.map((id) => (english.has(id) ? "english" : id.split("-")[0])),
+    ...subjectsDone.map((id) => `subject:${id.split("-")[0]}`),
+  ]);
+  return { count: ids.length + subjectsDone.length, courses: courses.size };
+}
+
 export function achievements(state: LearnerState): LiveAchievement[] {
-  const lessonsDone = course.filter((l) => isDone(state, l)).length;
+  const all = lessonsAcrossCourses(state);
+  const g = state.games;
+  const topScore = g ? Math.max(0, ...Object.values(g.best)) : 0;
   const u = liveUnits(state);
   const unitDone = (id: string) => (u.find((x) => x.id === id)?.status === "done" ? 1 : 0);
   const preCount = course.filter((l) => l.unit.levelId === "pre-a1").length;
   const preDone = course.filter((l) => l.unit.levelId === "pre-a1" && isDone(state, l)).length;
   const a1Final = finalOf("a1");
   const list: Omit<LiveAchievement, "earned">[] = [
-    { id: "first", name: "First step", description: "Finish your first lesson", progress: lessonsDone, target: 1, tone: "violet" },
-    { id: "ten", name: "Getting going", description: "Finish 10 lessons", progress: lessonsDone, target: 10, tone: "blue" },
+    { id: "first", name: "First step", description: "Finish your first lesson", progress: all.count, target: 1, tone: "violet" },
+    { id: "ten", name: "Getting going", description: "Finish 10 lessons", progress: all.count, target: 10, tone: "blue" },
+    { id: "explorer", name: "Explorer", description: "Finish a lesson in 3 different courses", progress: all.courses, target: 3, tone: "cyan" },
+    { id: "speed1", name: "Quick off the mark", description: "Play your first Speed Round", progress: g?.plays ?? 0, target: 1, tone: "orange" },
+    { id: "speed20", name: "Lightning", description: "Score 20 in one Speed Round", progress: topScore, target: 20, tone: "gold" },
+    { id: "speed25", name: "Speed regular", description: "Play 25 Speed Rounds", progress: g?.plays ?? 0, target: 25, tone: "orange" },
     { id: "streak3", name: "On a roll", description: "Reach a 3-day streak", progress: state.longestStreak, target: 3, tone: "orange" },
     { id: "streak7", name: "Week one", description: "Reach a 7-day streak", progress: state.longestStreak, target: 7, tone: "orange" },
     { id: "streak30", name: "Unstoppable", description: "Reach a 30-day streak", progress: state.longestStreak, target: 30, tone: "orange" },

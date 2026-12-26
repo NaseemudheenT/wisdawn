@@ -5,7 +5,6 @@
  */
 import { shortCourses } from "../src/data/short-courses.ts";
 import { subjects } from "../src/data/subjects.ts";
-import { moreSubjects } from "../src/data/subjects-more.ts";
 import type { Exercise } from "../src/data/types.ts";
 
 let bad = 0;
@@ -60,7 +59,8 @@ for (const [key, c] of Object.entries(shortCourses)) {
 
 let subjectLessons = 0;
 let questions = 0;
-for (const s of [...subjects, ...moreSubjects]) {
+// `subjects` already includes moreSubjects (subjects.ts adds them), so each subject is checked once
+for (const s of subjects) {
   const ids = new Set<string>();
   if (!s.units.length) say("NO UNITS", s.id);
   for (const u of s.units) {
@@ -81,5 +81,5 @@ for (const s of [...subjects, ...moreSubjects]) {
   }
 }
 
-console.log(`${Object.keys(shortCourses).length} short courses, ${lessons} lessons, ${exercises} exercises; ${subjects.length + moreSubjects.length} subjects, ${subjectLessons} lessons, ${questions} questions; ${bad} problems`);
+console.log(`${Object.keys(shortCourses).length} short courses, ${lessons} lessons, ${exercises} exercises; ${subjects.length} subjects, ${subjectLessons} lessons, ${questions} questions; ${bad} problems`);
 process.exit(bad ? 1 : 0);

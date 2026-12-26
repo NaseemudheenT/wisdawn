@@ -7,6 +7,7 @@
  * Figures are rounded, widely published values (sources are named in the lesson where it matters).
  */
 import { moreSubjects } from "./subjects-more";
+import { MORE_CHECKS } from "./subject-checks";
 
 export type LabId = "compound" | "budget" | "breakeven" | "planets" | "lightspeed" | "dive" | "heart" | "carbon" | "binary" | "coins" | "powers";
 
@@ -649,6 +650,8 @@ export const subjects: Subject[] = [
 ];
 
 subjects.push(...moreSubjects);
+// every lesson's extra questions (see subject-checks.ts), added once
+for (const s of subjects) for (const u of s.units) for (const l of u.lessons) l.check.push(...(MORE_CHECKS[l.id] ?? []));
 
 export const subjectById = (id: string) => subjects.find((s) => s.id === id);
 export const allSubjectLessons = () => subjects.flatMap((s) => s.units.flatMap((u) => u.lessons.map((l) => ({ subject: s, unit: u, lesson: l }))));

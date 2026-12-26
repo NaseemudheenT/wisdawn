@@ -3,14 +3,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Flame, Play, RotateCcw, Timer, Trophy, Zap } from "lucide-react";
+import { Flame, Play, RotateCcw, Timer, Trophy, Volume2, Zap } from "lucide-react";
 import { useLearner, recordGame } from "@/lib/learner-store";
 import { useActiveCourse, learnHref } from "@/lib/active-course";
 import { speedQuestions, type SpeedQ } from "@/lib/games";
 import { dayKey } from "@/lib/dates";
 import { weekStart } from "@/lib/progress";
 import { playSfx } from "@/lib/sfx";
-import { CourseIcon } from "@/components/ui/glyph";
+import { canSpeak, pickVoice, speak, stopSpeech } from "@/lib/speech";
+import { shortCourseForId } from "@/data/short-courses";
+import { CourseIcon, RichText } from "@/components/ui/glyph";
 import { cn } from "@/lib/cn";
 
 const ROUND = 60;
@@ -46,12 +48,15 @@ export function SpeedRound() {
   const mult = combo >= 6 ? 3 : combo >= 3 ? 2 : 1;
   const best = s?.games?.best[course.id] ?? 0;
   const chess = course.id === "chess";
+  const accent = shortCourseForId(course.id)?.lang ?? "en-GB";
+  // listening questions only when this device has a voice for the course's language
+  const listen = () => canSpeak() && !!pickVoice(accent);
   const available = useMemo(() => (s && !chess ? speedQuestions(s, course.id).length : 0), [s, chess, course.id]);
   const sprint = available > 0 && available < SPRINT_UNDER;
 
   const begin = () => {
     if (!s) return;
-    setQs(speedQuestions(s, course.id));
+    setQs(speedQuestions(s, course.id, listen()));
     setK(0);
     setScore(0);
     setCombo(0);
@@ -139,15 +144,32 @@ export function SpeedRound() {
     [phase, picked, qs, k, combo, sprint],
   );
 
+  // a listening question says its word as it appears; Space says it again
+  const current = phase === "play" && qs.length ? qs[k % qs.length] : null;
+  const say = useCallback(() => {
+    if (current?.audio) speak(current.audio, { accent: current.accent ?? "en-GB", rate: 0.85, label: "Speed Round" });
+  }, [current]);
+  useEffect(() => {
+    if (!current?.audio) return;
+    const t = window.setTimeout(say, 120);
+    return () => window.clearTimeout(t);
+  }, [current, say]);
+  useEffect(() => () => stopSpeech(), []);
+
   useEffect(() => {
     if (phase !== "play") return;
     const on = (e: KeyboardEvent) => {
+      if (e.key === " " && current?.audio) {
+        e.preventDefault();
+        say();
+        return;
+      }
       const n = "1234".indexOf(e.key);
       if (n >= 0) answer(n);
     };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
-  }, [phase, answer]);
+  }, [phase, answer, current, say]);
 
   if (!s) return <div className="h-96 animate-pulse rounded-3xl bg-subtle" aria-busy="true" />;
 
@@ -251,7 +273,14 @@ export function SpeedRound() {
       <div className="relative">
         <AnimatePresence mode="popLayout">
           <motion.div key={k} className="glass grid gap-4 rounded-3xl p-5 sm:p-6" initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: -40, opacity: 0 }} transition={{ duration: 0.18 }}>
-            <p className="font-display text-[clamp(1.2rem,3vw,1.6rem)] font-[700] leading-snug">{q.q}</p>
+            <div className="flex items-center gap-3">
+              {q.audio ? (
+                <button type="button" onClick={say} aria-label="Hear it again (Space)" className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(145deg,#3552f0,#62a0ff)] text-white shadow-md active:scale-95">
+                  <Volume2 className="size-6" aria-hidden />
+                </button>
+              ) : null}
+              <p className="font-display text-[clamp(1.2rem,3vw,1.6rem)] font-[700] leading-snug"><RichText text={q.q} /></p>
+            </div>
             <div className="grid gap-2 sm:grid-cols-2">
               {q.options.slice(0, 4).map((o, i) => {
                 const show = picked !== null;
@@ -273,7 +302,7 @@ export function SpeedRound() {
                     )}
                   >
                     <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-subtle text-caption font-black">{i + 1}</span>
-                    <span className="min-w-0">{o}</span>
+                    <span className="min-w-0"><RichText text={o} /></span>
                   </motion.button>
                 );
               })}
