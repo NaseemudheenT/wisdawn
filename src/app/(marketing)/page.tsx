@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { brand } from "@/lib/brand";
-import { ButtonLink } from "@/components/ui/button";
+import { StartButton } from "@/components/setup/start-button";
 import { ArrowRight } from "lucide-react";
 import { GlassLogo } from "@/components/brand/glass-logo";
 
@@ -34,15 +34,9 @@ export default function StartPage() {
 
 
         <div className="mt-10 w-full max-w-xs animate-cine-up" style={{ animationDelay: "2.8s" }}>
-          <ButtonLink
-            href="/login"
-            size="lg"
-            block
-            iconRight={<ArrowRight aria-hidden />}
-            className="h-16 text-h3 shadow-[0_18px_50px_-12px_rgb(53_82_240/0.95)] hover:-translate-y-0.5"
-          >
+          <StartButton iconRight={<ArrowRight aria-hidden />} className="h-16 text-h3 shadow-[0_18px_50px_-12px_rgb(53_82_240/0.95)] hover:-translate-y-0.5">
             Start
-          </ButtonLink>
+          </StartButton>
         </div>
       </div>
 

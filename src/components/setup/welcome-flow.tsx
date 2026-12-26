@@ -17,6 +17,7 @@ import { setActiveCourse } from "@/lib/active-course";
 import { ENVIRONMENTS, envIdFor, lookFor, plateSrc } from "@/lib/environments";
 import { currentLight } from "@/lib/light-phase";
 import { SetupProgress, type SetupStep } from "./setup-progress";
+import { IdReveal } from "./id-reveal";
 import { RecCtor } from "@/components/wis/brain";
 import { WisOrb } from "@/components/wis/orb";
 import { setWisWake } from "@/components/wis/wis";
@@ -137,6 +138,10 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
   const [keyBusy, setKeyBusy] = useState<KeyKind | null>(null);
   const [keyError, setKeyError] = useState("");
   const [cloudReady, setCloudReady] = useState<boolean | null>(null);
+  // The Wisdawn ID, reserved in the cloud as the last step opens (before the face or passkey is made, so the key
+  // is made for, and named with, this exact ID).
+  const [reserved, setReserved] = useState<string | null>(null);
+  const [origin, setOrigin] = useState("");
   const [steps, setSteps] = useState<SetupStep[] | null>(null);
 
   useEffect(() => {
@@ -177,10 +182,29 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
   useEffect(() => {
     if (at !== "account" || account) return;
     let alive = true;
-    void prepare().then((p) => alive && setCloudReady(Boolean(p)));
+    void (async () => {
+      setOrigin(window.location.origin);
+      const p = await prepare().catch(() => null);
+      if (!alive) return;
+      setCloudReady(Boolean(p));
+      const acct = currentAccountId() || ensureAccounts()[0].id;
+      const session = (await cloud()?.auth.getSession().catch(() => null))?.data.session;
+      if (session) {
+        try {
+          // The founder (name "Wisdawn", while the founder claim is open) receives wisdawn.founder here.
+          const founder = await claimFounder(first).catch(() => null);
+          const id = founder ?? (await assignWisdawnId(first, handle || previewId(acct, first)));
+          if (alive) setReserved(id);
+          return;
+        } catch {}
+      }
+      if (alive) setReserved(handle || previewId(acct, first));
+    })();
     return () => {
       alive = false;
     };
+    // The step reserves once, with the name given earlier in setup.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, account]);
 
   // Fit the avatar to the age and gender until the learner changes it themselves.
@@ -227,7 +251,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     level: "How much do you know already?",
     rhythm: "How do you like to learn?",
     look: "Make your avatar. It's how friends will see you.",
-    account: "Last step: lock your account with Face ID or a passkey. No email, no password.",
+    account: reserved ? `This is your Wisdawn ID, ${first}. Now lock it with your face: no email, no password.` : "Making your Wisdawn ID…",
   };
 
   const finish = async (made: Created) => {
@@ -265,6 +289,10 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     onStart?.();
     setSteps(plan);
     await step("id", async () => {
+      if (made.where === "cloud" && reserved) {
+        setReservedId(acct, reserved);
+        return `${reserved}, yours on every device`;
+      }
       if (made.where === "cloud") {
         try {
           // The founder (name "Wisdawn", while the founder claim is open) receives wisdawn.founder here.
@@ -371,7 +399,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     setKeyBusy(kind);
     try {
       // The passkey is labelled with the Wisdawn ID shown on screen (the one the cloud keeps for this account).
-      const made = await create(kind, { id: handle || null, name: first || null });
+      const made = await create(kind, { id: reserved || handle || null, name: first || null });
       setAccount(made);
       void finish(made);
     } catch (e) {
@@ -668,13 +696,15 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     ),
     account: (
       <div className="grid gap-4">
+        <IdReveal id={reserved} name={name.trim() || first} look={look} cloud={Boolean(cloudReady)} origin={origin} />
+        <p className="text-center font-display text-[1.15rem] font-[700]">{reserved ? <>Lock {reserved} with your face</> : "Your ID is on its way"}</p>
         <div className="grid gap-3 sm:grid-cols-3">
           <KeyCard
             icon={<Camera className="size-7" aria-hidden />}
             title="Wisdawn Face"
             body="Look at the camera and blink. Works on any device with a camera: no phone, no code."
             busy={false}
-            disabled={Boolean(keyBusy) || Boolean(account)}
+            disabled={!reserved || Boolean(keyBusy) || Boolean(account)}
             onClick={() => setCamOpen(true)}
           />
           <KeyCard
@@ -682,7 +712,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
             title="Face ID"
             body={keyBusy === "face" ? "Look at your device…" : keys.face ? "Your face or fingerprint on this device is the key." : "This device has no face or fingerprint sensor here. Use a passkey instead."}
             busy={false}
-            disabled={!keys.face || Boolean(keyBusy) || Boolean(account)}
+            disabled={!reserved || !keys.face || Boolean(keyBusy) || Boolean(account)}
             onClick={() => void makeKey("face")}
           />
           <KeyCard
@@ -690,7 +720,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
             title="Passkey"
             body="Saved in your password manager, so you can sign in on your other devices too."
             busy={keyBusy === "passkey"}
-            disabled={!keys.passkey || Boolean(keyBusy) || Boolean(account)}
+            disabled={!reserved || !keys.passkey || Boolean(keyBusy) || Boolean(account)}
             onClick={() => void makeKey("passkey")}
           />
         </div>

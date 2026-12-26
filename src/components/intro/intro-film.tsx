@@ -2,12 +2,14 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { BookOpen, Bot, CalendarClock, Flame, Timer, Gamepad2, Mic, MonitorPlay, Music, PenLine, Play, Shield, SkipForward, Users, Video, Volume2, VolumeX, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { BookOpen, CalendarClock, Flame, Timer, Gamepad2, Mic, MonitorPlay, Music, PenLine, Play, Shield, SkipForward, Users, Video, Volume2, VolumeX, X } from "lucide-react";
 import { useLearner } from "@/lib/learner-store";
+import { cn } from "@/lib/cn";
 import { useActiveCourse } from "@/lib/active-course";
 import { courses } from "@/lib/courses";
 import { WisOrb } from "@/components/wis/orb";
+import { CosmicLogo } from "./cosmic-logo";
 import { PlaceSkyline } from "@/components/art/world";
 import { DREAMS, HOBBIES } from "@/components/setup/about-pickers";
 import { ambientSetting, setAmbient } from "@/components/studio/ambient";
@@ -16,14 +18,14 @@ import { speak, stopSpeech as stopSpeaking } from "@/lib/speech";
 /**
  * The Wisdawn intro film: shown once to every new learner after setup (and any time from Settings). Ten short
  * scenes, one after another, walk through the whole of Wisdawn, made for this learner (their name, course, world,
- * interests and dream), with Wisdawn's music and an optional narrator. Tap the sides to go back or forward, hold
+ * interests and dream), in silence with an optional narrator (no music). Tap the sides to go back or forward, hold
  * to pause, or skip. It is an animated film made in the app, not a downloaded video, so it is instant and private.
  */
 
 export const INTRO_KEY = "wisdawn-intro-seen";
 const SCENE_MS = 6200;
 
-type Scene = { id: string; title: string; line: string; say: string; art: ReactNode; tone: [string, string] };
+type Scene = { id: string; title: string; line: string; say: string; art: ReactNode; tone: [string, string]; ms?: number };
 
 export function IntroFilm() {
   const router = useRouter();
@@ -39,6 +41,7 @@ export function IntroFilm() {
   const [paused, setPaused] = useState(false);
   const [voice, setVoice] = useState(true);
   const prevMusic = useRef<ReturnType<typeof ambientSetting> | null>(null);
+  const spot = useRef<HTMLDivElement>(null);
   // The greeting follows the learner's own clock, so it is worked out in the browser.
   const [greeting, setGreeting] = useState("Hello");
   useEffect(() => {
@@ -55,8 +58,9 @@ export function IntroFilm() {
       title: `${greeting}, ${first}`,
       line: "Welcome to Wisdawn: your world of learning, made for you.",
       say: `${greeting}, ${first}. Welcome to Wisdawn, your world of learning, made for you.`,
-      tone: ["#ffb36b", "#3b2a8f"],
-      art: <Sunrise />,
+      tone: ["#6d5cff", "#0a0b2e"],
+      ms: 8600,
+      art: <Opening spot={spot} />,
     },
     {
       id: "world",
@@ -132,7 +136,7 @@ export function IntroFilm() {
       line: "Everything is yours to explore. Let's begin.",
       say: `Your Wisdawn is ready, ${first}. Let's begin.`,
       tone: ["#7a5cff", "#120a3a"],
-      art: <Bot className="size-24 text-white/90" aria-hidden />,
+      art: <Finale first={first} />,
     },
   ];
 
@@ -141,16 +145,18 @@ export function IntroFilm() {
       localStorage.setItem(INTRO_KEY, "1");
     } catch {}
     stopSpeaking();
-    if (prevMusic.current) setAmbient(prevMusic.current);
+    if (prevMusic.current?.on) setAmbient({ on: true });
+    prevMusic.current = null;
     router.push("/home");
   }, [router]);
 
+  const sceneMs = scenes[i]?.ms ?? SCENE_MS;
   // advance through the scenes
   useEffect(() => {
     if (!started || paused) return;
-    const t = window.setTimeout(() => (i < scenes.length - 1 ? setI(i + 1) : undefined), SCENE_MS);
+    const t = window.setTimeout(() => (i < scenes.length - 1 ? setI(i + 1) : undefined), sceneMs);
     return () => window.clearTimeout(t);
-  }, [started, paused, i, scenes.length]);
+  }, [started, paused, i, scenes.length, sceneMs]);
 
   // narrate each scene
   useEffect(() => {
@@ -162,21 +168,30 @@ export function IntroFilm() {
 
   useEffect(() => () => stopSpeaking(), []);
 
+  // The film plays in silence (only the optional narrator speaks): any music that was playing pauses for the film
+  // and comes back as it was afterwards.
   const begin = () => {
     prevMusic.current = ambientSetting();
-    setAmbient({ on: true, mood: "dawn", music: Math.max(0.35, prevMusic.current.music) });
+    if (prevMusic.current.on) setAmbient({ on: false });
     setStarted(true);
   };
+  useEffect(
+    () => () => {
+      if (prevMusic.current?.on) setAmbient({ on: true });
+    },
+    [],
+  );
 
   const sc = scenes[i];
   return (
-    <div className="intro-film fixed inset-0 z-[120] overflow-hidden text-white" style={{ background: `radial-gradient(120% 90% at 50% 0%, ${sc.tone[0]}55, transparent 60%), linear-gradient(180deg, ${sc.tone[1]}, #04040f)` }}>
+    <div className="intro-film fixed inset-0 z-[120] overflow-hidden text-white" style={{ background: `radial-gradient(120% 90% at 50% 0%, ${sc.tone[0]}55, transparent 60%), linear-gradient(180deg, ${sc.tone[1]}, #04040f)`, transition: "background 900ms ease" }}>
+      <IntroBackdrop a={sc.tone[0]} b={sc.tone[1]} live={started} />
       {!started ? (
         <div className="grid h-full place-items-center p-6 text-center">
           <div className="grid max-w-lg justify-items-center gap-5">
             <WisOrb state="idle" size={140} />
             <h1 className="font-display text-[40px] font-[700] leading-tight">Your Wisdawn intro</h1>
-            <p className="text-lead text-white/80">One minute, ten scenes, made for you, {first}. Sound on for music and a narrator.</p>
+            <p className="text-lead text-white/80">One minute, ten scenes, made for you, {first}. Turn the sound on if you&apos;d like the narrator.</p>
             <div className="flex flex-wrap justify-center gap-3">
               <button type="button" onClick={begin} className="inline-flex h-14 items-center gap-2 rounded-full bg-white px-8 text-lead font-bold text-[#1a1450] shadow-[0_20px_50px_-15px_rgb(255_255_255/0.6)]">
                 <Play className="size-5 fill-current" aria-hidden /> Play
@@ -189,11 +204,18 @@ export function IntroFilm() {
         </div>
       ) : (
         <>
+          <AnimatePresence>
+            {sc.id === "hello" ? (
+              <motion.div key="cosmic" className="pointer-events-none absolute inset-0 z-[1]" initial={{ opacity: 1 }} exit={{ opacity: 0, filter: "blur(8px)" }} transition={{ duration: 0.7 }}>
+                <CosmicLogo anchor={spot} className="block h-full w-full" />
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
           {/* story-style progress */}
           <div className="absolute inset-x-4 top-4 z-10 flex gap-1.5" aria-hidden>
             {scenes.map((x, k) => (
               <span key={x.id} className="h-1 flex-1 overflow-hidden rounded-full bg-white/25">
-                <span className="block h-full rounded-full bg-white" style={{ width: k < i ? "100%" : k > i ? "0%" : undefined, animation: k === i ? `intro-bar ${SCENE_MS}ms linear forwards` : undefined, animationPlayState: paused ? "paused" : "running" }} />
+                <span className="block h-full rounded-full bg-white" style={{ width: k < i ? "100%" : k > i ? "0%" : undefined, animation: k === i ? `intro-bar ${x.ms ?? SCENE_MS}ms linear forwards` : undefined, animationPlayState: paused ? "paused" : "running" }} />
               </span>
             ))}
           </div>
@@ -262,14 +284,48 @@ export function IntroFilm() {
   }
 }
 
-function Sunrise() {
+/** The opening's art spot: the full-screen star canvas (in IntroFilm) assembles the word Wisdawn right here. */
+function Opening({ spot }: { spot: RefObject<HTMLDivElement | null> }) {
+  return <div ref={spot} className="relative h-[clamp(200px,32vh,320px)] w-full max-w-4xl" aria-hidden />;
+}
+
+/** The last scene: the Wis orb inside rings of light, with the learner's name. */
+function Finale({ first }: { first: string }) {
   return (
-    <div className="relative h-[260px] w-full max-w-2xl overflow-hidden rounded-[28px]">
-      <motion.div className="absolute left-1/2 top-full size-56 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,#fff6d8,#ffc56b_45%,#ff8a3d_70%,transparent_72%)] blur-[1px]" initial={{ y: 40 }} animate={{ y: -190 }} transition={{ duration: 4, ease: "easeOut" }} />
-      <motion.div className="absolute inset-x-0 bottom-0 h-24 bg-[linear-gradient(180deg,transparent,#1a1450)]" />
-      <motion.div className="absolute inset-0 grid place-items-center font-display text-[56px] font-[700] tracking-tight" initial={{ opacity: 0, letterSpacing: "0.3em" }} animate={{ opacity: 1, letterSpacing: "0em" }} transition={{ delay: 1.2, duration: 1.6 }}>
-        Wisdawn
+    <div className="relative grid size-[300px] place-items-center">
+      {[0, 1, 2].map((k) => (
+        <motion.span
+          key={k}
+          aria-hidden
+          className="absolute inset-0 rounded-full border border-white/40"
+          initial={{ scale: 0.4, opacity: 0 }}
+          animate={{ scale: [0.4, 1.25], opacity: [0.8, 0] }}
+          transition={{ delay: 0.3 + k * 0.7, duration: 2.4, repeat: Infinity, repeatDelay: 0.2, ease: "easeOut" }}
+        />
+      ))}
+      <motion.span aria-hidden className="absolute inset-[18%] rounded-full bg-[radial-gradient(circle,rgb(154_134_255/0.55),transparent_70%)] blur-xl" animate={{ scale: [1, 1.12, 1] }} transition={{ duration: 3, repeat: Infinity }} />
+      <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.2, type: "spring", stiffness: 140, damping: 14 }}>
+        <WisOrb state="speaking" size={170} />
       </motion.div>
+      <motion.span className="absolute -bottom-2 rounded-full bg-white/12 px-4 py-1.5 text-small font-bold ring-1 ring-white/25 backdrop-blur" initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.9 }}>
+        Made for {first}
+      </motion.span>
+    </div>
+  );
+}
+
+/**
+ * Behind every scene: three soft lights in the scene's colours drift slowly, a fine field of stars twinkles, and
+ * the edges darken like a cinema screen. Still when the learner prefers reduced motion.
+ */
+function IntroBackdrop({ a, b, live }: { a: string; b: string; live: boolean }) {
+  return (
+    <div className="pointer-events-none absolute inset-0" aria-hidden>
+      <div className="intro-aurora absolute -left-[20%] -top-[30%] size-[70vmax] rounded-full blur-[90px]" style={{ background: a, opacity: 0.35, transition: "background 1.2s ease" }} />
+      <div className="intro-aurora intro-aurora-2 absolute -right-[25%] top-[10%] size-[60vmax] rounded-full blur-[100px]" style={{ background: b, opacity: 0.55, transition: "background 1.2s ease" }} />
+      <div className="intro-aurora intro-aurora-3 absolute -bottom-[35%] left-[20%] size-[55vmax] rounded-full blur-[110px]" style={{ background: "#5a5cff", opacity: 0.22 }} />
+      <div className={cn("intro-stars absolute inset-0", live && "intro-stars-on")} />
+      <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_45%,transparent_55%,rgb(0_0_0/0.55))]" />
     </div>
   );
 }

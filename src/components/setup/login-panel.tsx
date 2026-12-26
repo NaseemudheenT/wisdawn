@@ -28,9 +28,10 @@ const noop = () => () => {};
 type Open = null | "face" | "passkey";
 
 /**
- * The login page has exactly three ways in: Face ID, a passkey, or a new account. Each biometric step is
- * explained before the device asks, so nothing pops up by surprise. After it, a new learner goes to setup
- * and a returning learner goes Home.
+ * Sign in. One account per person: a device that holds its Wisdawn account shows that account with one button,
+ * "Open with Face ID" (or Touch ID, Windows Hello, or Wisdawn Face with the camera), and a small link for a passkey
+ * from another device. A new device offers "Create your Wisdawn" (setup makes the account and its ID at the end)
+ * or "I already have a Wisdawn account" (the passkey saved with the ID). Nothing pops up by surprise.
  */
 /** The login page's title, in the device's language when Wisdawn has it. */
 export function LoginHeading() {
@@ -48,7 +49,6 @@ export function LoginHeading() {
 export function LoginPanel() {
   const bio = useBiometricName();
   const router = useRouter();
-  const t = useT();
   const ready = useSyncExternalStore(noop, () => true, () => false);
   useEffect(() => {
     ensureAccounts();
@@ -126,130 +126,109 @@ export function LoginPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the accounts are known
   }, [ready]);
 
-  const toggle = (o: Exclude<Open, null>) => {
-    setMsg("");
-    setFace("idle");
-    setOpen((cur) => (cur === o ? null : o));
+  // One Wisdawn account per person: the account this device already holds (made at the end of setup).
+  const mine = ready ? ensureAccounts().filter((a) => a.name.trim() && !/^learner$/i.test(a.name.trim())) : [];
+  const me = mine[0];
+  const deviceFace = Boolean(me?.faceId) && canBio !== false;
+  const cameraFace = Boolean(me && camFaces.some((a) => a.id === me.id));
+  const handle = me?.handle;
+
+  const enter = () => {
+    if (!me) return;
+    if (deviceFace) void faceSignIn(me);
+    else if (cameraFace) setCamOpen(true);
+    else void passkeySignIn();
   };
 
   return (
     <div className="grid gap-3">
-      {/* Face ID */}
-      <Choice
-        delay={0.1}
-        active={open === "face"}
-        onClick={() => toggle("face")}
-        icon={<FaceIdGlyph state={open === "face" ? face : "idle"} size={34} />}
-        tone="bg-[linear-gradient(160deg,#2234b8,#121a5c)]"
-        title="Face ID"
-        note={faces.length ? `Open ${faces.length === 1 ? `${faces[0].name}'s Wisdawn` : "your Wisdawn"} with your face` : "Your face, fingerprint or Windows Hello"}
-      >
-        <Explain>
-          {canBio === false
-            ? inApp
-              ? "You opened Wisdawn inside another app, which can't use your device's Face ID or fingerprint. Open wisdawn-mu.vercel.app in Safari or Chrome for one-touch sign-in, or use your passkey below."
-              : camFaces.length
-                ? "This device has no Face ID sensor, so use Wisdawn Face: look at the camera and blink."
-                : "This browser didn't find Face ID, a fingerprint or Windows Hello on this device. Sign in with your passkey, then turn on Wisdawn Face (camera) in Settings for one-look sign-in here."
-            : "Your device's own secure sensor checks it is you. Wisdawn never sees your face: the device only tells us yes or no."}
-        </Explain>
-        {camFaces.length ? (
-          <button
-            type="button"
-            onClick={() => setCamOpen(true)}
-            className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[linear-gradient(160deg,#6a4bf0,#2a1f86)] font-bold text-white transition-transform active:scale-[0.98]"
-          >
-            <Camera className="size-5" aria-hidden /> Sign in with Wisdawn Face
-          </button>
-        ) : null}
-        <AnimatePresence>
-          {camOpen ? (
-            <CameraFace
-              mode={{ kind: "signin", accountIds: camFaces.map((a) => a.id) }}
-              onClose={() => setCamOpen(false)}
-              onDone={(id) => {
-                setCamOpen(false);
-                enterAccount(id);
-                setFace("success");
-                window.setTimeout(next, 450);
-              }}
-            />
-          ) : null}
-        </AnimatePresence>
-        {canBio === false ? (
+      {me ? (
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 160, damping: 18 }} className="glass grid justify-items-center gap-4 rounded-[28px] px-5 py-7 text-center">
+          <span className="relative">
+            <PersonAvatar name={me.name} size={96} ring look={readLearner()?.profile?.look} />
+            <span className="absolute -bottom-1 -right-1 grid size-10 place-items-center rounded-full bg-[linear-gradient(160deg,#2234b8,#121a5c)] ring-4 ring-[var(--elevated)]">
+              <FaceIdGlyph state={face} size={24} />
+            </span>
+          </span>
+          <div>
+            <p className="font-display text-h3 font-[700]">{me.name}</p>
+            {handle ? <p className="font-semibold text-fg-2">{handle}</p> : null}
+          </div>
           <button
             type="button"
             disabled={busy}
-            onClick={() => void passkeySignIn()}
-            className="h-12 rounded-xl bg-brand font-bold text-white transition-transform active:scale-[0.98] disabled:opacity-60"
+            onClick={enter}
+            className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[linear-gradient(160deg,#3552f0,#2234b8_55%,#121a5c)] text-lead font-bold text-white shadow-[0_18px_40px_-16px_rgb(53_82_240/0.9)] transition-transform active:scale-[0.98] disabled:opacity-60"
           >
-            {busy ? "Waiting for your passkey…" : "Sign in with your passkey"}
+            {busy ? "Look at your device…" : deviceFace ? `Open with ${bio}` : cameraFace ? "Open with Wisdawn Face" : "Open with my passkey"}
           </button>
-        ) : faces.length ? (
-          <div className="grid gap-2">
-            {faces.map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                disabled={busy}
-                onClick={() => void faceSignIn(a)}
-                className="flex h-14 items-center gap-3 rounded-xl bg-brand px-3 font-bold text-white transition-transform active:scale-[0.98] disabled:opacity-60"
-              >
-                <PersonAvatar name={a.name} size={36} ring />
-                <span className="min-w-0 flex-1 truncate text-left">{busy ? "Look at your device…" : `Open ${a.name}'s Wisdawn`}</span>
-                <ChevronRight className="size-5" aria-hidden />
-              </button>
-            ))}
-          </div>
-        ) : (
-          <button
-            type="button"
-            disabled={busy || canBio === null}
-            onClick={() => void passkeySignIn()}
-            className="h-12 rounded-xl bg-brand font-bold text-white transition-transform active:scale-[0.98] disabled:opacity-60"
+          {deviceFace && cameraFace ? (
+            <button type="button" onClick={() => setCamOpen(true)} className="inline-flex items-center gap-2 text-small font-bold text-fg-2 hover:text-fg">
+              <Camera className="size-4" aria-hidden /> Use Wisdawn Face (camera) instead
+            </button>
+          ) : null}
+          <Explain>
+            {deviceFace
+              ? "Your device's own sensor checks it is you. Wisdawn never sees your face."
+              : cameraFace
+                ? "Look at the camera and blink. Your face pattern stays on this device and is never uploaded."
+                : inApp
+                  ? "You opened Wisdawn inside another app, which can't use Face ID. Open it in Safari or Chrome for one-look sign-in."
+                  : "This device has no face sensor. Open with your passkey once, then turn on Wisdawn Face in Settings for one-look sign-in here."}
+          </Explain>
+        </motion.div>
+      ) : (
+        <>
+          <Choice
+            delay={0.1}
+            onClick={create}
+            icon={<UserPlus className="size-5 text-white" aria-hidden />}
+            tone="bg-[linear-gradient(160deg,#3552f0,#2234b8)]"
+            title="Create your Wisdawn"
+            note="Two minutes of setup. Your Wisdawn ID and face lock come at the end."
+            arrow
+          />
+          <Choice
+            delay={0.18}
+            active={open === "passkey"}
+            onClick={() => (setMsg(""), setOpen((o) => (o === "passkey" ? null : "passkey")))}
+            icon={<KeyRound className="size-5 text-white" aria-hidden />}
+            tone="bg-[linear-gradient(160deg,#2234b8,#121a5c)]"
+            title="I already have a Wisdawn account"
+            note="On a new device: open it with the passkey from your phone or password manager"
           >
-            {busy ? "Look at your device…" : `Sign in with ${bio}`}
-          </button>
-        )}
-      </Choice>
-
-
-      {/* Passkey */}
-      <Choice
-        delay={0.18}
-        active={open === "passkey"}
-        onClick={() => toggle("passkey")}
-        icon={<KeyRound className="size-5 text-white" aria-hidden />}
-        tone="bg-[linear-gradient(160deg,#2234b8,#121a5c)]"
-        title={t("login.passkey")}
-        note="Sign in from this device, your phone or a security key"
-      >
-        <Explain>
-          A passkey replaces a password. It is kept by your device&apos;s password manager, and you can use it from your
-          phone by scanning the code your browser shows.
-        </Explain>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void passkeySignIn()}
-          className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[linear-gradient(160deg,#2234b8,#121a5c)] font-bold text-white transition-transform active:scale-[0.98] disabled:opacity-60"
-        >
-          <Smartphone className="size-4" aria-hidden />
-          {busy ? "Waiting for your device…" : "Use my passkey"}
+            <Explain>Your passkey was saved with your Wisdawn ID when you made your account. Choose it, and your account opens here with all your progress.</Explain>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void passkeySignIn()}
+              className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[linear-gradient(160deg,#2234b8,#121a5c)] font-bold text-white transition-transform active:scale-[0.98] disabled:opacity-60"
+            >
+              <Smartphone className="size-4" aria-hidden />
+              {busy ? "Waiting for your device…" : "Open my account"}
+            </button>
+          </Choice>
+        </>
+      )}
+      <AnimatePresence>
+        {camOpen && camFaces.length ? (
+          <CameraFace
+            mode={{ kind: "signin", accountIds: camFaces.map((a) => a.id) }}
+            onClose={() => setCamOpen(false)}
+            onDone={(id) => {
+              setCamOpen(false);
+              enterAccount(id);
+              setFace("success");
+              window.setTimeout(next, 450);
+            }}
+          />
+        ) : null}
+      </AnimatePresence>
+      {me ? (
+        <button type="button" disabled={busy} onClick={() => void passkeySignIn()} className="mx-auto text-small font-bold text-fg-3 hover:text-fg-2">
+          Use a passkey from another device
         </button>
-      </Choice>
-
-      {/* New account */}
-      <Choice
-        delay={0.26}
-        onClick={create}
-        icon={<UserPlus className="size-5 text-white" aria-hidden />}
-        tone="bg-[linear-gradient(160deg,#ffb020,#f2711c)]"
-        title={t("login.create")}
-        note={t("login.createNote")}
-        arrow
-      />
-
+      ) : null}
       <p className="min-h-5 text-center text-small font-semibold text-fg-2" aria-live="polite">
         {msg}
       </p>

@@ -26,6 +26,8 @@ import { confirmItsYou, currentAccountId, keyErrorMessage, setReservedId, useAcc
 import { addCloudKey, prepare, prepareSignIn, signInOnce } from "@/lib/passkey-account";
 import { Dialog, useToast } from "@/components/ui/overlays";
 import { Button } from "@/components/ui/button";
+import { makeBackup } from "@/lib/backup";
+import { cn } from "@/lib/cn";
 
 /** The same midnight-blue tile as Face ID, like every Settings icon. */
 function Tile({ icon: Icon }: { color?: string; icon: typeof Cloud }) {
@@ -69,6 +71,24 @@ export function CloudGroup() {
   const [idNote, setIdNote] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [typed, setTyped] = useState("");
+  // An encrypted backup saved from the delete dialog, so a learner can start a new account and restore it.
+  const [backupPw, setBackupPw] = useState("");
+  const [backedUp, setBackedUp] = useState(false);
+  const saveBackup = async () => {
+    try {
+      const blob = await makeBackup(backupPw);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Wisdawn backup ${new Date().toISOString().slice(0, 10)}.wisdawn.json`;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 3000);
+      setBackedUp(true);
+      toast({ title: "Encrypted backup saved", body: "Keep the password safe. After you make your new account, restore it in Settings → Privacy.", tone: "ok" });
+    } catch (e) {
+      toast({ title: "Backup not saved", body: e instanceof Error ? e.message : "Try again.", tone: "warn" });
+    }
+  };
 
   // Once signed in: the Wisdawn cloud gives this account its worldwide Wisdawn ID, and we see when
   // the vault was last saved.
@@ -299,6 +319,16 @@ export function CloudGroup() {
           </>
         }
       >
+        <div className="mb-3 grid gap-2 rounded-2xl bg-subtle p-3">
+          <p className="text-small font-bold">Keep your progress? Save a backup first</p>
+          <p className="text-caption font-semibold text-fg-2">Wisdawn has one account per person. After deleting, you can make a new account and restore this backup into it (Settings → Privacy).</p>
+          <div className="flex gap-2">
+            <input type="password" value={backupPw} onChange={(e) => setBackupPw(e.target.value)} placeholder="Backup password (8+ characters)" aria-label="Backup password" className={cn(field, "min-w-0 flex-1")} autoComplete="new-password" />
+            <Button variant="secondary" disabled={backupPw.length < 8 || backedUp} onClick={() => void saveBackup()}>
+              {backedUp ? "Saved" : "Save backup"}
+            </Button>
+          </div>
+        </div>
         <label className="grid gap-1.5 pb-2 text-small font-bold">
           Type DELETE to confirm
           <input value={typed} onChange={(e) => setTyped(e.target.value)} className={field} autoComplete="off" />

@@ -2,15 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Orbit, Pause, Play, Sparkles, Tv, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { playCinemaIdent } from "@/lib/cinema-sound";
 
 /**
  * WisMovie: a theatre for real films (NASA footage, approved community videos).
  *
- * Two screens:
- * - Cinema: a wide screen in a dark hall, with curtains that open, rows of seats and the room lit by the film.
- * - Planetarium: the film projected onto a dome overhead, inside a slowly turning sky of stars.
+ * A modern cinema: a wide screen that powers on with a beam of light, sleek recliner rows lit by floor LEDs, the
+ * room lit by the film, and a WisMovie opening (title and a deep cinematic whoosh and boom) before each film.
+ * Shelves of real NASA films: Earth in 4K, Space discovery, Black holes, Galaxies, the Sun, Mars and Oceans.
  *
  * "4D" effects (switchable, and calm with Reduce motion):
  * - Room light: the walls glow with the colours on screen, left and right separately.
@@ -20,14 +21,16 @@ import { cn } from "@/lib/cn";
  * permits it. When it doesn't, the film plays normally and the theatre uses a calm glow instead.
  */
 export type Film = { id: string; title: string; src: string; hd?: string | null; uhd?: string | null; poster?: string | null; credit?: string };
-type Mode = "cinema" | "dome";
 
-/** The WisMovie library: real NASA films. The planetarium shows only space; oceans play on the cinema screen. */
+/** The WisMovie library: real NASA films, by shelf. */
 const SHELVES = [
-  { id: "earth-4k", label: "Earth in 4K", dome: true },
-  { id: "deep-space", label: "Deep space", dome: true },
-  { id: "sun", label: "The Sun", dome: true },
-  { id: "oceans", label: "Oceans", dome: false },
+  { id: "earth-4k", label: "Earth in 4K" },
+  { id: "deep-space", label: "Space discovery" },
+  { id: "black-holes", label: "Black holes" },
+  { id: "galaxies", label: "Galaxies" },
+  { id: "sun", label: "The Sun" },
+  { id: "mars", label: "Mars" },
+  { id: "oceans", label: "Oceans" },
 ] as const;
 type Shelf = (typeof SHELVES)[number]["id"];
 type NasaFilm = { id: string; title: string; date: string; center: string; src: string; hd?: string | null; uhd?: string | null; poster: string | null };
@@ -39,7 +42,6 @@ export function Theatre({ films: given, start = 0, library = false, onClose }: {
   const films = shelf && shelfFilms?.length ? shelfFilms : given;
   const [i, setI] = useState(start);
   const film = films[Math.min(i, films.length - 1)];
-  const [mode, setMode] = useState<Mode>(library ? "dome" : "cinema");
   const [uhd, setUhd] = useState(false);
   const [fx, setFx] = useState(true);
   const [sound, setSound] = useState(true);
@@ -55,7 +57,6 @@ export function Theatre({ films: given, start = 0, library = false, onClose }: {
   const left = useRef<HTMLDivElement>(null);
   const right = useRef<HTMLDivElement>(null);
   const motes = useRef<HTMLCanvasElement>(null);
-  const stars = useRef<HTMLCanvasElement>(null);
   const brightness = useRef(0.3);
   const resumeAt = useRef(0);
 
@@ -92,13 +93,24 @@ export function Theatre({ films: given, start = 0, library = false, onClose }: {
     } catch {}
   }, []);
 
-  // Curtains open a moment after the theatre appears, and again for each new film.
+  // Each film opens with the WisMovie title and its sound, then the screen powers on and the film plays.
+  const [ident, setIdent] = useState(false);
+  const soundRef = useRef(sound);
   useEffect(() => {
-    const a = window.setTimeout(() => setOpen(false), 0);
-    const b = window.setTimeout(() => setOpen(true), reduce ? 50 : 700);
+    soundRef.current = sound;
+  }, [sound]);
+  useEffect(() => {
+    const a = window.setTimeout(() => {
+      setOpen(false);
+      setIdent(!reduce);
+      if (!reduce && soundRef.current) playCinemaIdent(0.55);
+    }, 0);
+    const b = window.setTimeout(() => setIdent(false), reduce ? 0 : 2600);
+    const c = window.setTimeout(() => setOpen(true), reduce ? 50 : 2700);
     return () => {
       window.clearTimeout(a);
       window.clearTimeout(b);
+      window.clearTimeout(c);
     };
   }, [i, reduce]);
 
@@ -262,23 +274,18 @@ export function Theatre({ films: given, start = 0, library = false, onClose }: {
     };
   }, [cors, i]);
 
-  // Light in the air, and the planetarium's turning sky.
+  // Light in the air in front of the screen.
   useEffect(() => {
     const m = motes.current;
-    const s = stars.current;
-    if (!m || !s) return;
+    if (!m) return;
     const fit = () => {
-      for (const c of [m, s]) {
-        c.width = c.clientWidth;
-        c.height = c.clientHeight;
-      }
+      m.width = m.clientWidth;
+      m.height = m.clientHeight;
     };
     fit();
     window.addEventListener("resize", fit);
     const mg = m.getContext("2d");
-    const sg = s.getContext("2d");
     const dots = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.8, v: 0.02 + Math.random() * 0.05, p: Math.random() * 6.28 }));
-    const sky = Array.from({ length: 420 }, () => ({ a: Math.random() * 6.28, d: Math.sqrt(Math.random()), r: Math.random() < 0.08 ? 1.6 : 0.8, tw: Math.random() * 6.28 }));
     let raf = 0;
     let t0 = performance.now();
     const draw = (now: number) => {
@@ -306,24 +313,6 @@ export function Theatre({ films: given, start = 0, library = false, onClose }: {
           mg.globalAlpha = 1;
         }
       }
-      if (sg) {
-        sg.clearRect(0, 0, s.width, s.height);
-        if (mode === "dome") {
-          const cx = s.width / 2;
-          const cy = s.height * 0.95;
-          const R = Math.hypot(s.width, s.height);
-          const turn = reduce ? 0 : now / 1000 / 240;
-          for (const st of sky) {
-            const a = st.a + turn;
-            const x = cx + Math.cos(a) * st.d * R;
-            const y = cy + Math.sin(a) * st.d * R * 0.8;
-            sg.globalAlpha = 0.45 + 0.4 * Math.sin(st.tw + now / 900);
-            sg.fillStyle = "#e8eeff";
-            sg.fillRect(x, y, st.r, st.r);
-          }
-          sg.globalAlpha = 1;
-        }
-      }
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
@@ -331,10 +320,9 @@ export function Theatre({ films: given, start = 0, library = false, onClose }: {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", fit);
     };
-  }, [fx, mode, reduce]);
+  }, [fx, reduce]);
 
-  const dome = mode === "dome";
-  const shelves = SHELVES.filter((x) => !dome || x.dome);
+  const shelves = SHELVES;
   if (!film)
     return (
       <motion.div role="dialog" aria-modal="true" aria-label="WisMovie" className="fixed inset-0 z-[90] grid place-items-center bg-[#03040c] p-6 text-center text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -357,8 +345,6 @@ export function Theatre({ films: given, start = 0, library = false, onClose }: {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.35 }}
     >
-      {/* The planetarium's sky */}
-      <canvas ref={stars} className={cn("absolute inset-0 size-full transition-opacity duration-700", dome ? "opacity-100" : "opacity-0")} aria-hidden />
       {/* The room, lit by the film */}
       <div ref={left} className={cn("pointer-events-none absolute inset-0 transition-[background] duration-300", (!fx || !cors) && "theatre-calm-l")} aria-hidden />
       <div ref={right} className={cn("pointer-events-none absolute inset-0 transition-[background] duration-300", (!fx || !cors) && "theatre-calm-r")} aria-hidden />
@@ -367,14 +353,10 @@ export function Theatre({ films: given, start = 0, library = false, onClose }: {
       <div className="absolute inset-0 grid place-items-center [perspective:1100px]">
         <motion.div
           ref={screen}
-          initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.92, rotateX: dome ? 30 : 0 }}
-          animate={{ opacity: 1, scale: 1, rotateX: dome ? 34 : 0 }}
+          initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 14 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 90, damping: 18 }}
-          className={cn(
-            "relative overflow-hidden bg-black shadow-[0_0_120px_rgb(120_140_255/0.25)]",
-            dome ? "aspect-square w-[min(96vh,86vw)] -translate-y-[10vh] rounded-full" : "aspect-video w-[min(88vw,150vh)] rounded-[14px]",
-          )}
-          style={{ transformOrigin: "50% 100%" }}
+          className="relative aspect-[2.2/1] w-[min(92vw,190vh)] -translate-y-[4vh] overflow-hidden rounded-[10px] bg-black shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_0_140px_rgb(120_140_255/0.28)]"
         >
           <video
             key={`${film.id}-${cors ? "c" : "n"}-${uhd ? "4k" : "hd"}`}
@@ -397,35 +379,62 @@ export function Theatre({ films: given, start = 0, library = false, onClose }: {
               }
             }}
             onClick={toggle}
-            className={cn("size-full", dome ? "scale-[1.18] object-cover" : "object-contain")}
+            className="size-full object-cover"
           />
-          {dome ? <div className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_90px_40px_rgb(3_4_12/0.95)]" aria-hidden /> : null}
-          {/* Curtains */}
-          {!dome ? (
-            <>
-              <motion.div className="theatre-curtain absolute inset-y-0 left-0 w-1/2 origin-left" animate={{ scaleX: open ? 0.04 : 1 }} transition={{ duration: reduce ? 0 : 1.4, ease: [0.65, 0, 0.35, 1] }} aria-hidden />
-              <motion.div className="theatre-curtain absolute inset-y-0 right-0 w-1/2 origin-right" animate={{ scaleX: open ? 0.04 : 1 }} transition={{ duration: reduce ? 0 : 1.4, ease: [0.65, 0, 0.35, 1] }} aria-hidden />
-            </>
-          ) : null}
+          {/* The screen powers on: a beam of light opens across it, then the picture fills it. */}
+          <motion.div className="pointer-events-none absolute inset-0 bg-black" initial={false} animate={{ opacity: open ? 0 : 1 }} transition={{ delay: open && !reduce ? 0.55 : 0, duration: reduce ? 0 : 0.6 }} aria-hidden />
+          <motion.div
+            className="pointer-events-none absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 bg-[linear-gradient(90deg,transparent,#cfd8ff,#ffffff,#cfd8ff,transparent)] shadow-[0_0_30px_8px_rgb(160_180_255/0.6)]"
+            initial={false}
+            animate={open && !reduce ? { scaleX: [0, 1, 1], opacity: [1, 1, 0], scaleY: [1, 1, 60] } : { scaleX: 0, opacity: 0 }}
+            transition={{ duration: 1.1, times: [0, 0.45, 1], ease: "easeOut" }}
+            aria-hidden
+          />
+          {/* The WisMovie opening before each film. */}
+          <AnimatePresence>
+            {ident ? (
+              <motion.div key={`ident-${film.id}`} className="pointer-events-none absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_50%_50%,#1a1f5c,#03040c_70%)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, filter: "blur(10px)" }} transition={{ duration: 0.5 }} aria-hidden>
+                <div className="relative overflow-hidden px-6 py-2">
+                  <motion.p className="font-display text-[clamp(32px,6vw,84px)] font-[800] tracking-[0.18em] text-white" initial={{ letterSpacing: "0.6em", opacity: 0, filter: "blur(12px)" }} animate={{ letterSpacing: "0.18em", opacity: 1, filter: "blur(0px)" }} transition={{ duration: 1.3, ease: [0.2, 0.8, 0.2, 1] }}>
+                    WISMOVIE
+                  </motion.p>
+                  <motion.span className="absolute inset-y-0 w-1/4 bg-[linear-gradient(100deg,transparent,rgb(255_255_255/0.6),transparent)] mix-blend-overlay" initial={{ left: "-30%", opacity: 0 }} animate={{ left: ["-30%", "120%"], opacity: [0, 1, 0] }} transition={{ delay: 1.1, duration: 0.9 }} />
+                </div>
+                <motion.p className="absolute bottom-[14%] text-small font-bold tracking-wide text-white/70" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2 }}>
+                  {film.title}
+                </motion.p>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
         </motion.div>
       </div>
 
       {/* Light in the air */}
       <canvas ref={motes} className="pointer-events-none absolute inset-0 size-full" aria-hidden />
 
-      {/* Rows of seats */}
-      {!dome ? (
-        <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-[16vh] w-full" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden>
-          {[0, 1, 2].map((row) => (
-            <g key={row} fill={`rgb(8 10 26 / ${0.75 + row * 0.1})`}>
-              {Array.from({ length: 18 + row * 2 }, (_, k) => {
-                const w = 1440 / (18 + row * 2);
-                return <path key={k} d={`M${k * w + 6} 160 V${70 + row * 30} q0 -16 16 -16 h${w - 44} q16 0 16 16 V160 Z`} />;
-              })}
+      {/* Modern recliner rows, lit by blue floor LEDs */}
+      <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-[17vh] w-full" viewBox="0 0 1440 170" preserveAspectRatio="none" aria-hidden>
+        <defs>
+          <linearGradient id="wm-led" x1="0" x2="1">
+            <stop offset="0" stopColor="#3552f0" stopOpacity="0" />
+            <stop offset=".5" stopColor="#62e0ff" stopOpacity=".9" />
+            <stop offset="1" stopColor="#3552f0" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {[0, 1].map((row) => {
+          const n = 14 + row * 2;
+          const w = 1440 / n;
+          const top = 64 + row * 44;
+          return (
+            <g key={row}>
+              {Array.from({ length: n }, (_, k) => (
+                <path key={k} d={`M${k * w + 10} 170 V${top + 14} q0 -18 18 -18 h${w - 56} q18 0 18 18 V170 Z`} fill={`rgb(10 12 30 / ${0.82 + row * 0.1})`} />
+              ))}
+              <rect x="0" y={top + 30} width="1440" height="2" fill="url(#wm-led)" opacity={0.55 - row * 0.15} />
             </g>
-          ))}
-        </svg>
-      ) : null}
+          );
+        })}
+      </svg>
 
       {/* Title and controls */}
       <AnimatePresence>
@@ -437,15 +446,29 @@ export function Theatre({ films: given, start = 0, library = false, onClose }: {
                 <p className="truncate font-display text-h3 font-[700]">{film.title}</p>
                 {film.credit ? <p className="text-caption font-semibold text-white/60">{film.credit}</p> : null}
               </div>
+              {library ? (
+                <div role="tablist" aria-label="Films" className="hidden max-w-[60vw] flex-wrap justify-center gap-1 rounded-full bg-white/10 p-1 backdrop-blur-md md:flex">
+                  {shelves.map((x) => (
+                    <button key={x.id} type="button" role="tab" aria-selected={shelf === x.id} onClick={() => setShelf(x.id)} className={cn("h-9 rounded-full px-3.5 text-small font-bold", shelf === x.id ? "bg-white text-[#0a0f3d]" : "text-white/85 hover:bg-white/15")}>
+                      {x.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               <button type="button" onClick={onClose} aria-label="Leave the theatre" className="grid size-11 place-items-center rounded-full bg-white/10 backdrop-blur hover:bg-white/20">
                 <X className="size-5" aria-hidden />
               </button>
             </div>
-            {library ? (
-              <div role="tablist" aria-label="Films" className="mx-auto -mt-8 flex flex-wrap justify-center gap-1 rounded-full bg-white/10 p-1 backdrop-blur-md">
-                {shelves.map((x) => (
-                  <button key={x.id} type="button" role="tab" aria-selected={shelf === x.id} onClick={() => setShelf(x.id)} className={cn("h-9 rounded-full px-3.5 text-small font-bold", shelf === x.id ? "bg-white text-[#0a0f3d]" : "text-white/85 hover:bg-white/15")}>
-                    {x.label}
+            <div className="grid justify-items-center gap-3">
+            {films.length > 1 ? (
+              <div className="flex max-w-[min(92vw,1100px)] gap-2 overflow-x-auto rounded-2xl bg-white/5 p-2 backdrop-blur-md [scrollbar-width:none]" aria-label="Up next">
+                {films.slice(0, 14).map((f, k) => (
+                  <button key={f.id} type="button" onClick={() => setI(k)} aria-label={`Play ${f.title}`} aria-current={k === i} className={cn("relative h-16 w-28 shrink-0 overflow-hidden rounded-xl bg-white/10 ring-2 transition", k === i ? "ring-white" : "ring-transparent opacity-70 hover:opacity-100")}>
+                    {f.poster ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- NASA's own poster frames
+                      <img src={f.poster} alt="" className="size-full object-cover" loading="lazy" />
+                    ) : null}
+                    <span className="absolute inset-x-0 bottom-0 truncate bg-[linear-gradient(transparent,rgb(0_0_0/0.8))] px-1.5 pb-1 pt-3 text-left text-[10px] font-bold">{f.title}</span>
                   </button>
                 ))}
               </div>
@@ -455,16 +478,6 @@ export function Theatre({ films: given, start = 0, library = false, onClose }: {
               <Ctl label={playing ? "Pause" : "Play"} onClick={toggle} icon={playing ? Pause : Play} big />
               {films.length > 1 ? <Ctl label="Next film" onClick={next} icon={ChevronRight} /> : null}
               <span className="mx-1 h-6 w-px bg-white/20" aria-hidden />
-              <Seg on={!dome} onClick={() => setMode("cinema")} icon={Tv} label="Cinema" />
-              <Seg
-                on={dome}
-                onClick={() => {
-                  setMode("dome");
-                  if (shelf === "oceans") setShelf("earth-4k");
-                }}
-                icon={Orbit}
-                label="Planetarium"
-              />
               <Seg on={fx} onClick={() => setFx((x) => !x)} icon={Sparkles} label="4D effects" />
               <span className="mx-1 h-6 w-px bg-white/20" aria-hidden />
               {film.uhd ? (
@@ -480,6 +493,7 @@ export function Theatre({ films: given, start = 0, library = false, onClose }: {
                 onClick={() => (document.fullscreenElement ? void document.exitFullscreen() : void root.current?.requestFullscreen?.().catch(() => {}))}
                 icon={full ? Minimize2 : Maximize2}
               />
+            </div>
             </div>
           </motion.div>
         ) : null}

@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Camera, KeyRound, Lock, Plus, ScanFace, ShieldCheck, Trash2, UserRound, Users } from "lucide-react";
+import { Camera, KeyRound, Lock, ScanFace, ShieldCheck, Trash2, UserRound, Users } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { CameraFace } from "./camera-face";
 import { hasCameraFace, removeCameraFace } from "@/lib/face-sign-in";
-import { addFaceId, addPasskey, confirmItsYou, createAccount, ensureAccounts, hasLock, keyErrorMessage, lockNow, passkeySupported, removeAccount, removeFaceId, removePasskey, switchAccount, useAccounts } from "@/lib/accounts";
+import { addFaceId, addPasskey, confirmItsYou, ensureAccounts, hasLock, keyErrorMessage, lockNow, passkeySupported, removeAccount, removeFaceId, removePasskey, switchAccount, useAccounts } from "@/lib/accounts";
 import { useToast } from "@/components/ui/overlays";
 import { FaceIdGlyph, type FaceState } from "./face-id";
-import { cn } from "@/lib/cn";
 
 /**
  * Accounts on this device, Face ID and passkeys, in the style of the Settings page. Face ID (or Touch ID, a
@@ -18,8 +17,6 @@ export function AccountsGroup() {
   const { toast } = useToast();
   const { list, current } = useAccounts();
   const [supported, setSupported] = useState<boolean | null>(null);
-  const [name, setName] = useState("");
-  const [adding, setAdding] = useState(false);
   const [face, setFace] = useState<FaceState>("idle");
   const [keyBusy, setKeyBusy] = useState(false);
   useEffect(() => {
@@ -186,9 +183,10 @@ export function AccountsGroup() {
           </button>
         ) : null}
       </div>
+      {list.length > 1 ? (
       <div className="ios-group overflow-hidden rounded-2xl">
         <p className="flex items-center gap-2 px-4 pt-3 text-small font-bold text-fg-2">
-          <Users className="size-4" aria-hidden /> People on this device
+          <Users className="size-4" aria-hidden /> Older accounts on this device
         </p>
         <ul>
           {list.map((a) => (
@@ -222,26 +220,9 @@ export function AccountsGroup() {
             </li>
           ))}
         </ul>
-        {adding ? (
-          <form
-            className="ios-row flex items-center gap-2 px-4 py-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (name.trim()) createAccount(name);
-            }}
-          >
-            <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" maxLength={40} className="h-10 min-w-0 flex-1 rounded-xl border border-line bg-subtle px-3 font-semibold focus:border-ink focus:outline-none" />
-            <button type="submit" disabled={!name.trim()} className="h-10 rounded-xl bg-brand px-4 text-small font-bold text-white disabled:opacity-50">
-              Create
-            </button>
-          </form>
-        ) : (
-          <button type="button" onClick={() => setAdding(true)} className={cn("ios-row flex w-full items-center gap-3 px-4 py-3 text-left font-bold text-ink hover:bg-subtle")}>
-            <Plus className="size-5" aria-hidden /> Add an account
-          </button>
-        )}
       </div>
-      <p className="px-4 text-caption font-semibold text-fg-3">Each person gets their own progress, avatar and books. Accounts live on this device for now.</p>
+      ) : null}
+      <p className="px-4 text-caption font-semibold text-fg-3">One Wisdawn account per person. To start again, delete your account in Settings → Wisdawn account (save a backup first if you want your progress).</p>
     </section>
   );
 }

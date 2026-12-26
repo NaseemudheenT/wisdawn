@@ -6,9 +6,11 @@
 type Item = { href: string; data: { nasa_id: string; title: string; description?: string; date_created?: string; center?: string }[] };
 
 const TOPICS: Record<string, string> = {
-  // WisMovie (theatre and planetarium): the best real footage
+  // WisMovie (the theatre): the best real footage
   "earth-4k": "earth from space 4k",
   "deep-space": "james webb space telescope",
+  "black-holes": "black hole",
+  "galaxies": "hubble galaxy",
   "sun": "solar dynamics observatory sun",
   "oceans": "ocean earth science",
   space: "solar system",
