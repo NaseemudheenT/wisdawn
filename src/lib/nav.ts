@@ -1,4 +1,4 @@
-import {
+import { Gamepad2,
   PenLine,
   Orbit,
   Presentation,
@@ -72,6 +72,7 @@ export const sidebarNav: NavItem[] = [
   { href: "/campus", label: "Campus", icon: University },
   { href: "/wistalk", label: "WisTalk", icon: MessageCircle },
   { href: "/practice", label: "Practice", icon: Dumbbell },
+  { href: "/games", label: "Games", icon: Gamepad2 },
   { href: "/reels", label: "WisWatch", icon: Clapperboard },
   { href: "/books", label: "Library", icon: Library },
   { href: "/wis", label: "Wis AI", icon: AudioLines },

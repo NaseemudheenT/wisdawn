@@ -9,10 +9,10 @@ import type { Exercise } from "@/data/types";
 /** One Speed Round question: a prompt, its options and the right one; a listening question carries its audio. */
 export type SpeedQ = { q: string; options: string[]; answer: number; why?: string; audio?: string; accent?: string };
 
-function shuffle<T>(list: T[]): T[] {
+function shuffle<T>(list: T[], rand: () => number = Math.random): T[] {
   const a = [...list];
   for (let k = a.length - 1; k > 0; k--) {
-    const j = Math.floor(Math.random() * (k + 1));
+    const j = Math.floor(rand() * (k + 1));
     [a[k], a[j]] = [a[j], a[k]];
   }
   return a;
@@ -80,7 +80,7 @@ function wordQuestions(words: { term: string; meaning: string }[]): SpeedQ[] {
  * checks; language courses add both directions of the words they teach. Options are shuffled each round with the
  * right answer kept. `listen` says whether this device can speak the course's language.
  */
-export function speedQuestions(s: LearnerState, courseId: string, listen = false): SpeedQ[] {
+export function speedQuestions(s: LearnerState, courseId: string, listen = false, rand: () => number = Math.random): SpeedQ[] {
   const sub = subjectById(courseId);
   const short = shortCourseForId(courseId);
   const accent = short?.lang ?? "en-GB";
@@ -101,17 +101,72 @@ export function speedQuestions(s: LearnerState, courseId: string, listen = false
       const key = `${x.q}|${x.audio ?? ""}|${x.options[x.answer]}`;
       return seen.has(key) ? false : (seen.add(key), true);
     }),
+    rand,
   ).map((x) => {
-    const order = shuffle(x.options.map((_, k) => k));
+    const order = shuffle(
+      x.options.map((_, k) => k),
+      rand,
+    );
     return { ...x, options: order.map((k) => x.options[k]), answer: order.indexOf(x.answer) };
   });
+}
+
+/** A repeatable random sequence from a word (the same day and course always give the same questions). */
+export function seeded(word: string) {
+  let h = 1779033703 ^ word.length;
+  for (let k = 0; k < word.length; k++) h = Math.imul(h ^ word.charCodeAt(k), 3432918353);
+  let a = (h << 13) | (h >>> 19);
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Today's Daily Five for a course: five questions from the course's opening lessons, the same for everyone on the
+ * same day, in the same order with the same options.
+ */
+export function dailyFive(courseId: string, day: string): SpeedQ[] {
+  const fresh = { lessons: {}, claimed: [] } as unknown as LearnerState;
+  return speedQuestions(fresh, courseId, false, seeded(`${day}:${courseId}`)).slice(0, 5);
+}
+
+/** One Word Match pair: a short prompt and its answer. */
+export type MatchPair = { left: string; right: string };
+
+/**
+ * Six pairs for a Word Match from the learner's course: a word and its meaning in language courses, a short
+ * question and its answer elsewhere. Only short, unambiguous pairs (no two the same on either side).
+ */
+export function matchPairs(s: LearnerState, courseId: string, count = 6): MatchPair[] {
+  const out: MatchPair[] = [];
+  const used = new Set<string>();
+  for (const q of speedQuestions(s, courseId, false)) {
+    // questions that only make sense next to their own options ("Which word is spelled right?") can't be a pair
+    if (q.audio || /^How do you say /.test(q.q) || /\b(spell(ed|ing)?|correct|odd one|which sentence|which word|which is right|which one is right|choose)\b/i.test(q.q)) continue;
+    const word = /^What does "(.+)" mean\?$/.exec(q.q)?.[1];
+    const left = (word ?? q.q).trim();
+    const right = q.options[q.answer]?.trim() ?? "";
+    if (!left || !right || left.length > (word ? 40 : 64) || right.length > 32 || left.includes("___")) continue;
+    const kl = left.toLowerCase();
+    const kr = right.toLowerCase();
+    if (used.has(`l:${kl}`) || used.has(`r:${kr}`)) continue;
+    used.add(`l:${kl}`);
+    used.add(`r:${kr}`);
+    out.push({ left, right });
+    if (out.length === count) break;
+  }
+  return out;
 }
 
 /** This week's event: one themed challenge for everyone, the same all week, changing every Monday. */
 export type WeeklyEvent = { id: string; title: string; goal: string; progress: number; target: number; reward: number; key: string; claimed: boolean; done: boolean; endsIn: string; tone: [string, string] };
 
 const EVENTS = [
-  { id: "speed", title: "Speed Week", goal: "Play 5 Speed Rounds", target: 5, tone: ["#ff7a3d", "#ffb35c"] },
+  { id: "speed", title: "Game Week", goal: "Play 5 games", target: 5, tone: ["#ff7a3d", "#ffb35c"] },
   { id: "streak", title: "Streak Week", goal: "Learn on 5 different days", target: 5, tone: ["#ff9f0a", "#ffd166"] },
   { id: "perfect", title: "Sharp Mind Week", goal: "Get 80 answers right", target: 80, tone: ["#30d158", "#62e0ff"] },
   { id: "rush", title: "XP Rush", goal: "Earn 300 XP", target: 300, tone: ["#3552f0", "#7a4dff"] },

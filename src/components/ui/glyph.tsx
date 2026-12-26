@@ -306,6 +306,7 @@ const APP_HUES: Record<string, number> = {
   "/campus": 238,
   "/wistalk": 135,
   "/practice": 4,
+  "/games": 50,
   "/reels": 280,
   "/books": 42,
   "/wis": 198,

@@ -568,3 +568,8 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Sign-in challenges refresh before they expire; an expired or missing challenge asks for one more tap instead of a wrong "not on this device" message.
 - Wrong Supabase passkey site (relying party ID) is detected before the device refuses, with the exact setting to change, shown on the sign-in page, the gate and the owner's setup check ("Passkeys on this address").
 - Tested against a stand-in for the Supabase passkey service with a Chrome virtual authenticator: setup creates the cloud key with the right ID, sign-out, then "Open with my passkey" opens Home.
+
+## 26 Dec 2026: the games arcade
+- /games: Speed Round, Word Match (/games/match: six pairs from the course, against the clock, stars for no mistakes, fastest time kept) and Daily Five (/games/daily: five seeded questions, the same for everyone that day, one try, shareable result strip). Chess links to its own games. Games is in the main menu.
+- Records per game (learner-store GameStats: speedPlays, match, daily); every game counts for the streak, "Play a game" mission and Game Week.
+- New badges: Sharp eyes (Word Match in 30 seconds), Every day counts (Daily Five on 5 days).

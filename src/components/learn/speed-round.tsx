@@ -100,7 +100,7 @@ export function SpeedRound() {
   useEffect(() => {
     if (phase !== "done" || result) return;
     const t = window.setTimeout(() => {
-      const r = recordGame({ course: course.id, score: score + bonus, correct, answered, seconds: ROUND - left, week: weekStart(dayKey()) });
+      const r = recordGame({ game: "speed", course: course.id, score: score + bonus, correct, answered, seconds: ROUND - left, week: weekStart(dayKey()) });
       setResult(r);
       playSfx(r.best && score + bonus > 0 ? "levelup" : "complete");
     }, 0);
@@ -247,7 +247,7 @@ export function SpeedRound() {
           <button type="button" onClick={begin} className="inline-flex h-12 items-center gap-2 rounded-2xl bg-[linear-gradient(145deg,#ff7a3d,#f2551c)] px-6 font-bold text-white shadow-[0_6px_0_#b93a0b] active:translate-y-1 active:shadow-[0_3px_0_#b93a0b]">
             <RotateCcw className="size-4" aria-hidden /> Play again
           </button>
-          <Link href="/practice" className="inline-flex h-12 items-center rounded-2xl bg-subtle px-6 font-bold">Back to practice</Link>
+          <Link href="/games" className="inline-flex h-12 items-center rounded-2xl bg-subtle px-6 font-bold">All games</Link>
         </div>
       </Card>
     );

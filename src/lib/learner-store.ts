@@ -133,8 +133,16 @@ export interface LearnerState {
 }
 
 export interface GameStats {
+  /** Best Speed Round score per course. */
   best: Record<string, number>;
+  /** Games of every kind played (Speed Round, Word Match, Daily Five). */
   plays: number;
+  /** Speed Rounds played. */
+  speedPlays?: number;
+  /** Fastest Word Match per course, in seconds (lower is better). */
+  match?: Record<string, number>;
+  /** Daily Five results by "day:course": answers right, out of, and the right/wrong marks in order. */
+  daily?: Record<string, { right: number; of: number; marks: string }>;
   day: string;
   dayPlays: number;
   week: string;
@@ -413,14 +421,23 @@ export function logActivity(o: { key: string; title: string; xp: number; seconds
  * A finished Speed Round: its XP (one per right answer, up to 30), its answers counted in today's log (so they
  * count for the daily missions too), the streak kept, and the best score for that course saved.
  */
-export function recordGame(o: { course: string; score: number; correct: number; answered: number; seconds: number; week: string }) {
+export type GameKind = "speed" | "match" | "daily";
+const GAME_TITLE: Record<GameKind, string> = { speed: "Speed Round", match: "Word Match", daily: "Daily Five" };
+
+/**
+ * Saves one game: XP for the right answers (Speed Round up to 30, Word Match one per pair, Daily Five two per
+ * answer), the streak, today's numbers and the game's own record. `score` is points for a Speed Round, seconds
+ * for a Word Match (faster is better) and answers right for a Daily Five (which also keeps `marks`).
+ */
+export function recordGame(o: { course: string; score: number; correct: number; answered: number; seconds: number; week: string; game?: GameKind; marks?: string }) {
+  const kind: GameKind = o.game ?? "speed";
   const s = getSnapshot();
   const today = dayKey();
   const yesterday = addDays(today, -1);
   const twoDaysAgo = addDays(today, -2);
   let streak = s.streak;
   let freezes = s.freezes;
-  const xp = Math.min(30, Math.max(0, o.correct));
+  const xp = kind === "daily" ? Math.max(0, o.correct) * 2 : Math.min(30, Math.max(0, o.correct));
   if (xp > 0) {
     if (s.lastActive === today) {
       // already counted today
@@ -432,15 +449,23 @@ export function recordGame(o: { course: string; score: number; correct: number; 
   }
   const before = s.days[today] ?? { xp: 0, seconds: 0, lessons: 0, correct: 0, answered: 0 };
   const g: GameStats = s.games ?? { best: {}, plays: 0, day: "", dayPlays: 0, week: "", weekPlays: 0, weekBest: 0 };
-  const prevBest = g.best[o.course] ?? 0;
+  const sameWeek = g.week === o.week;
+  const prevBest = kind === "speed" ? (g.best[o.course] ?? 0) : kind === "match" ? (g.match?.[o.course] ?? 0) : 0;
+  const isBest = kind === "speed" ? o.score > prevBest : kind === "match" ? o.correct > 0 && (!prevBest || o.score < prevBest) : false;
+  const daily = kind === "daily" ? { ...(g.daily ?? {}), [`${today}:${o.course}`]: { right: o.correct, of: o.answered, marks: o.marks ?? "" } } : g.daily;
   const games: GameStats = {
-    best: { ...g.best, [o.course]: Math.max(prevBest, o.score) },
+    best: kind === "speed" ? { ...g.best, [o.course]: Math.max(prevBest, o.score) } : g.best,
     plays: g.plays + 1,
+    // before Word Match and Daily Five existed, every game played was a Speed Round
+    speedPlays: (g.speedPlays ?? g.plays) + (kind === "speed" ? 1 : 0),
+    match: kind === "match" && isBest ? { ...(g.match ?? {}), [o.course]: o.score } : g.match,
+    // keep the last 60 daily results
+    daily: daily ? Object.fromEntries(Object.entries(daily).sort(([a], [b]) => (a < b ? 1 : -1)).slice(0, 60)) : undefined,
     day: today,
     dayPlays: g.day === today ? g.dayPlays + 1 : 1,
     week: o.week,
-    weekPlays: g.week === o.week ? g.weekPlays + 1 : 1,
-    weekBest: g.week === o.week ? Math.max(g.weekBest, o.score) : o.score,
+    weekPlays: sameWeek ? g.weekPlays + 1 : 1,
+    weekBest: kind === "speed" ? (sameWeek ? Math.max(g.weekBest, o.score) : o.score) : sameWeek ? g.weekBest : 0,
   };
   commit({
     ...s,
@@ -450,10 +475,10 @@ export function recordGame(o: { course: string; score: number; correct: number; 
     longestStreak: Math.max(s.longestStreak, xp > 0 ? streak : s.streak),
     lastActive: xp > 0 ? today : s.lastActive,
     days: { ...s.days, [today]: { ...before, xp: before.xp + xp, seconds: before.seconds + o.seconds, correct: before.correct + o.correct, answered: before.answered + o.answered } },
-    history: xp > 0 ? [{ lessonId: `game-speed-${o.course}`, title: "Speed Round", date: today, xp, accuracy: o.answered ? Math.round((o.correct / o.answered) * 100) : 0 }, ...s.history].slice(0, 200) : s.history,
+    history: xp > 0 ? [{ lessonId: `game-${kind}-${o.course}`, title: GAME_TITLE[kind], date: today, xp, accuracy: o.answered ? Math.round((o.correct / o.answered) * 100) : 0 }, ...s.history].slice(0, 200) : s.history,
     games,
   });
-  return { xp, best: o.score > prevBest, prevBest };
+  return { xp, best: isBest, prevBest };
 }
 
 /** Adds a word to "My words" from anywhere (reader, dictionary, word of the day). */
