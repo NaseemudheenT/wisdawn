@@ -8,15 +8,33 @@ export type PasskeyStatus = { ok: boolean; status: number | null; rpId: string |
  * The route browsers use to reach the cloud (/sb on Wisdawn's own address, forwarded to Supabase), checked the way
  * a browser would call it. Returns the status code and, when it fails, the first words of the answer.
  */
-export async function proxyStatus(): Promise<{ status: number | null; note: string | null }> {
-  if (!SUPABASE_KEY) return { status: null, note: "not configured" };
+export async function proxyStatus(): Promise<{ status: number | null; note: string | null; post: number | null; postNote: string | null }> {
+  if (!SUPABASE_KEY) return { status: null, note: "not configured", post: null, postNote: null };
+  const out = { status: null as number | null, note: null as string | null, post: null as number | null, postNote: null as string | null };
   try {
     const r = await fetch(`https://${PASSKEY_SITE}/sb/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY }, cache: "no-store" });
     const text = await r.text().catch(() => "");
-    return { status: r.status, note: r.ok ? (/passkeys_enabled"\s*:\s*true/.test(text) ? "passkeys on" : "answered") : text.slice(0, 160) };
+    out.status = r.status;
+    out.note = r.ok ? (/passkeys_enabled"\s*:\s*true/.test(text) ? "passkeys on" : "answered") : text.slice(0, 160);
   } catch (e) {
-    return { status: null, note: e instanceof Error ? e.message : "no answer" };
+    out.note = e instanceof Error ? e.message : "no answer";
   }
+  // A passkey sign-in starts with a POST: the same call the sign-in page makes, through the same route.
+  try {
+    const r = await fetch(`https://${PASSKEY_SITE}/sb/auth/v1/passkeys/authentication/options`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_KEY, "content-type": "application/json", origin: `https://${PASSKEY_SITE}` },
+      body: "{}",
+      cache: "no-store",
+    });
+    const text = await r.text().catch(() => "");
+    out.post = r.status;
+    const rp = /"rpId"\s*:\s*"([^"]+)"/.exec(text)?.[1];
+    out.postNote = r.ok ? (rp ? `challenge for ${rp}` : "answered") : text.slice(0, 160);
+  } catch (e) {
+    out.postNote = e instanceof Error ? e.message : "no answer";
+  }
+  return out;
 }
 
 /**

@@ -2,9 +2,10 @@
    1. Works without a connection: pages you have opened, the app's code and pictures are kept on the device, so
       Wisdawn still opens and your lessons still run with no internet. Pages always come from the network first
       (so you never see an old version while online) and from the device only when the network is gone.
+   Calls to the Wisdawn cloud (/sb/) are never touched.
    2. Shows notifications while Wisdawn is closed (new messages, calls). Notifications never contain message text:
       chats are end-to-end encrypted. Nothing private is cached: no API answers, no chats, no account data. */
-const VERSION = "wisdawn-v3";
+const VERSION = "wisdawn-v4";
 const PAGES = `${VERSION}-pages`;
 const FILES = `${VERSION}-files`;
 const OFFLINE_HTML = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wisdawn</title><body style="margin:0;display:grid;place-items:center;min-height:100vh;font-family:system-ui,sans-serif;background:#0a0f3d;color:#fff;text-align:center"><div><h1 style="margin:0 0 8px">You're offline</h1><p style="opacity:.75;margin:0 0 18px">This page hasn't been opened on this device yet. Pages you've visited still work.</p><a href="/home" style="color:#9fd8ff;font-weight:700">Open Home</a></div></body>`;
@@ -28,7 +29,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   // Never cache live data, sign-in or private files.
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth") || req.headers.get("RSC") || url.searchParams.has("_rsc")) return;
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth") || url.pathname.startsWith("/sb/") || req.headers.get("RSC") || url.searchParams.has("_rsc")) return;
 
   // The app's code and fonts never change once published (their names carry a fingerprint): device first.
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/ocr/") || /\.(woff2?|ttf)$/.test(url.pathname)) {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import { PASSKEY_SITE, passkeyStatus, proxyStatus } from "@/lib/server/passkey-status";
+import { DeviceCheck } from "@/components/account/device-check";
 
 export const metadata: Metadata = { title: "Status" };
 
@@ -17,6 +18,7 @@ export default async function StatusPage() {
     { name: "Sign-in service", ok: p.status !== null && p.status < 500, line: p.status === null ? `Not reachable: ${p.error}` : `Answering (status ${p.status})` },
     { name: "Passkeys", ok: p.status === 200, line: p.status === 200 ? "Switched on" : `Not ready: ${p.error ?? "no answer"}` },
     { name: "Wisdawn route to the cloud", ok: route.status === 200, line: route.status === null ? `Not reachable: ${route.note}` : `Status ${route.status}${route.note ? `: ${route.note}` : ""}` },
+    { name: "Passkey sign-in through that route", ok: route.post === 200, line: route.post === null ? `Not reachable: ${route.postNote}` : `Status ${route.post}${route.postNote ? `: ${route.postNote}` : ""}` },
     { name: "Passkey site", ok: p.matches, line: p.rpId ? `Made for ${p.rpId}${p.matches ? "" : `, but Wisdawn runs at ${PASSKEY_SITE}`}` : "Not reported" },
   ];
   return (
@@ -33,6 +35,7 @@ export default async function StatusPage() {
         ))}
       </ul>
       <p className="text-caption font-semibold text-fg-3">Checked {checked} UTC. Refreshes every minute.</p>
+      <DeviceCheck />
     </main>
   );
 }
