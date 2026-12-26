@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import { Check, Copy, Globe2, ShieldCheck } from "lucide-react";
 import { QrMark } from "@/components/account/wisdawn-pass";
+import { Emblem } from "@/components/art/brand";
 import { PersonAvatar, type AvatarLook } from "@/components/art/avatar";
 
 const GLYPHS = "abcdefghijklmnopqrstuvwxyz";
@@ -113,7 +114,9 @@ export function IdReveal({ id, name, look, cloud, origin }: { id: string | null;
 
         <div className="relative grid gap-5">
           <div className="flex items-center justify-between">
-            <span className="font-display text-[1.15rem] font-[800] tracking-[-0.01em]">Wisdawn</span>
+            <span className="inline-flex items-center gap-2 font-display text-[1.15rem] font-[800] tracking-[-0.01em]">
+              <Emblem size={30} glow={false} /> Wisdawn
+            </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-caption font-bold ring-1 ring-white/20">
               <ShieldCheck className="size-3.5" aria-hidden /> {year ? `Member since ${year}` : "Member"}
             </span>

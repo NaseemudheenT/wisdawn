@@ -3,130 +3,31 @@ import { cn } from "@/lib/cn";
 import { brand } from "@/lib/brand";
 
 /**
- * The mark's artwork in a 64 × 64 box, shared by the emblem, the favicon and install icons.
- * Dawn over calm water: the last stars fading from a deep night sky that warms to rose and amber at the horizon,
- * a polished pearl W standing on it and mirrored in the sea, and the morning sun with its halo and glitter path,
- * under a glass sheen. Wisdom at dawn: Wisdawn.
+ * The Wisdawn logo: a glossy 3D W, ice-white at the top through blue to violet, with real depth, a polished gloss and
+ * bright glints, standing in a soft spotlight above a horizon lit by the dawn, under a drifting aurora in Wisdawn's
+ * cyan and violet, on a midnight tile with smooth corners and a fine double rim. It moves (globals.css, .wis-logo):
+ * the W pops in when it first appears, the aurora drifts, and pointing at it lifts the W and sends a shine across.
+ * The same drawing makes the favicon and every install icon (src/app/icon.svg, public/icons, src/app/apple-icon.png).
  */
-export function markParts(id: string) {
-  return {
-    defs: (
-      <>
-        {/* night sky warming to dawn at the horizon */}
-        <linearGradient id={`${id}bg`} x1="0" y1="2" x2="0" y2="44" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#070d3d" />
-          <stop offset="0.45" stopColor="#16228a" />
-          <stop offset="0.78" stopColor="#3b3fc2" />
-          <stop offset="0.92" stopColor="#7c6cd8" />
-          <stop offset="1" stopColor="#ffb07a" />
-        </linearGradient>
-        <radialGradient id={`${id}halo`} cx="50" cy="14" r="22" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#ffe9b0" stopOpacity="0.6" />
-          <stop offset="0.22" stopColor="#ffc070" stopOpacity="0.22" />
-          <stop offset="0.6" stopColor="#8fa0ff" stopOpacity="0.08" />
-          <stop offset="1" stopColor="#8fa0ff" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={`${id}bloom`} cx="40" cy="44" r="30" gradientTransform="matrix(1 0 0 0.28 0 31.7)" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#ffd7a0" stopOpacity="0.9" />
-          <stop offset="1" stopColor="#ff9f7a" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={`${id}sea`} x1="0" y1="44" x2="0" y2="62" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#4a4fc9" />
-          <stop offset="0.35" stopColor="#1f2b97" />
-          <stop offset="1" stopColor="#0a1150" />
-        </linearGradient>
-        <radialGradient id={`${id}sun`} cx="48.6" cy="12.2" r="6.2" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#fffbe8" />
-          <stop offset="0.35" stopColor="#ffe08a" />
-          <stop offset="0.75" stopColor="#ffb534" />
-          <stop offset="1" stopColor="#f28a1c" />
-        </radialGradient>
-        {/* the W as polished pearl: bright face, cooler underside */}
-        <linearGradient id={`${id}w`} x1="0" y1="21" x2="0" y2="44" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="0.55" stopColor="#eef1ff" />
-          <stop offset="1" stopColor="#c9d1ff" />
-        </linearGradient>
-        <linearGradient id={`${id}refl`} x1="0" y1="45" x2="0" y2="61" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.34" />
-          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id={`${id}sheen`} x1="0" y1="2" x2="0" y2="34" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.16" />
-          <stop offset="0.7" stopColor="#ffffff" stopOpacity="0.03" />
-          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id={`${id}rim`} x1="0" y1="2" x2="0" y2="62" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.42" />
-          <stop offset="0.5" stopColor="#ffffff" stopOpacity="0.06" />
-          <stop offset="1" stopColor="#ffffff" stopOpacity="0.2" />
-        </linearGradient>
-        <clipPath id={`${id}clip`}>
-          <rect x="2" y="2" width="60" height="60" rx="14.5" />
-        </clipPath>
-      </>
-    ),
-    body: (
-      <>
-        <rect x="2" y="2" width="60" height="60" rx="14.5" fill={`url(#${id}bg)`} />
-        <g clipPath={`url(#${id}clip)`}>
-          {/* last stars of the night */}
-          <g fill="#ffffff">
-            <circle cx="9" cy="9" r="0.55" opacity="0.8" />
-            <circle cx="17" cy="6.5" r="0.4" opacity="0.6" />
-            <circle cx="26" cy="11" r="0.45" opacity="0.55" />
-            <circle cx="12.5" cy="15.5" r="0.35" opacity="0.5" />
-            <circle cx="34" cy="6" r="0.35" opacity="0.45" />
-          </g>
-          <circle cx="50" cy="14" r="22" fill={`url(#${id}halo)`} />
-          <rect x="2" y="30" width="60" height="16" fill={`url(#${id}bloom)`} />
-          <rect x="2" y="44" width="60" height="18" fill={`url(#${id}sea)`} />
-          <path d="M2 44H62" stroke="#ffe2bd" strokeOpacity="0.8" strokeWidth="0.6" />
-          {/* the W mirrored in the water, fading with depth */}
-          <path d="M14 60 L22.5 46 L32 55.4 L41.5 46 L50 60" fill="none" stroke={`url(#${id}refl)`} strokeWidth="5.6" strokeLinecap="round" strokeLinejoin="round" />
-          {/* the sun's glitter path */}
-          <g fill="#ffd27a">
-            <ellipse cx="49.6" cy="46.6" rx="4.6" ry="0.55" opacity="0.85" />
-            <ellipse cx="49.2" cy="48.9" rx="3.6" ry="0.5" opacity="0.7" />
-            <ellipse cx="50" cy="51.2" rx="2.8" ry="0.45" opacity="0.55" />
-            <ellipse cx="49.4" cy="53.6" rx="2" ry="0.4" opacity="0.42" />
-            <ellipse cx="50.2" cy="56.1" rx="1.3" ry="0.35" opacity="0.3" />
-          </g>
-          <g stroke="#ffffff" strokeOpacity="0.14" strokeWidth="0.5" strokeLinecap="round">
-            <path d="M6 49.5h6M8 54.5h9M24 57h6M36 52.5h5M57 55h3" />
-          </g>
-          {/* soft shadow under the W, then the W, then its top highlight */}
-          <path d="M14 24.4 L22.5 43.4 L32 30.4 L41.5 43.4 L50 24.4" fill="none" stroke="#050a33" strokeOpacity="0.35" strokeWidth="6.6" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M14 23 L22.5 42 L32 29 L41.5 42 L50 23" fill="none" stroke={`url(#${id}w)`} strokeWidth="6.6" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M13.8 22.6 L21.6 39.8 M31.8 28.6 L39.6 39.4" fill="none" stroke="#ffffff" strokeOpacity="0.55" strokeWidth="0.8" strokeLinecap="round" />
-          <circle cx="50" cy="13.6" r="4.9" fill={`url(#${id}sun)`} />
-          <circle cx="50" cy="13.6" r="4.9" fill="none" stroke="#fff3c4" strokeOpacity="0.55" strokeWidth="0.5" />
-          <ellipse cx="48.3" cy="11.6" rx="1.9" ry="1.2" fill="#ffffff" opacity="0.55" transform="rotate(-30 48.3 11.6)" />
-          {/* glass sheen over the top of the tile */}
-          <path d="M2 2 H62 V24 C44 30 22 31 2 27 Z" fill={`url(#${id}sheen)`} />
-        </g>
-        <rect x="2.4" y="2.4" width="59.2" height="59.2" rx="14.1" fill="none" stroke={`url(#${id}rim)`} strokeWidth="0.8" />
-      </>
-    ),
-  };
-}
+const ART = `<defs><radialGradient id="__ID__bg" cx="256" cy="140" r="440" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2a3580"/><stop offset="0.5" stop-color="#10164a"/><stop offset="1" stop-color="#05071c"/></radialGradient><linearGradient id="__ID__auroraA" x1="0" y1="0" x2="512" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5ff0ff" stop-opacity="0"/><stop offset="0.4" stop-color="#5ff0ff" stop-opacity="0.7"/><stop offset="1" stop-color="#7a6bff" stop-opacity="0"/></linearGradient><linearGradient id="__ID__auroraB" x1="0" y1="0" x2="512" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8f75ff" stop-opacity="0"/><stop offset="0.6" stop-color="#8f75ff" stop-opacity="0.65"/><stop offset="1" stop-color="#3f8cff" stop-opacity="0"/></linearGradient><radialGradient id="__ID__dawn" cx="256" cy="398" r="200" gradientTransform="matrix(1 0 0 0.3 0 278.6)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8fe8ff" stop-opacity="0.75"/><stop offset="0.45" stop-color="#5b6cff" stop-opacity="0.3"/><stop offset="1" stop-color="#5b6cff" stop-opacity="0"/></radialGradient><linearGradient id="__ID__face" x1="0" y1="152" x2="0" y2="372" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff"/><stop offset="0.22" stop-color="#c8f3ff"/><stop offset="0.5" stop-color="#76b6ff"/><stop offset="0.78" stop-color="#5a6cff"/><stop offset="1" stop-color="#6d4cf0"/></linearGradient><linearGradient id="__ID__gloss" x1="0" y1="160" x2="0" y2="280" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient><linearGradient id="__ID__refl" x1="0" y1="376" x2="0" y2="470" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8fb8ff" stop-opacity="0.32"/><stop offset="1" stop-color="#8fb8ff" stop-opacity="0"/></linearGradient><linearGradient id="__ID__rim" x1="0" y1="16" x2="0" y2="496" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#cfe8ff" stop-opacity="0.55"/><stop offset="0.5" stop-color="#8f75ff" stop-opacity="0.12"/><stop offset="1" stop-color="#5ff0ff" stop-opacity="0.35"/></linearGradient><linearGradient id="__ID__shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><radialGradient id="__ID__spot" cx="256" cy="236" r="200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9fb4ff" stop-opacity="0.42"/><stop offset="1" stop-color="#9fb4ff" stop-opacity="0"/></radialGradient><filter id="__ID__blur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="14"/></filter><filter id="__ID__soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter><clipPath id="__ID__clip"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath><clipPath id="__ID__wclip"><path d="M144 182 L202 336 L256 230 L310 336 L368 182" stroke="#000" stroke-width="60"/><rect x="110" y="150" width="292" height="200"/></clipPath></defs><g clip-path="url(#__ID__clip)"><rect width="512" height="512" fill="url(#__ID__bg)"/><rect width="512" height="512" fill="url(#__ID__spot)"/><g class="wl-aurora" filter="url(#__ID__blur)"><path d="M-20 150 C 90 90, 200 170, 300 110 S 470 70, 540 120" fill="none" stroke="url(#__ID__auroraA)" stroke-width="36" stroke-linecap="round" opacity="0.7"/><path d="M-20 200 C 120 150, 230 220, 340 160 S 480 140, 540 180" fill="none" stroke="url(#__ID__auroraB)" stroke-width="28" stroke-linecap="round" opacity="0.65"/></g><rect width="512" height="512" fill="url(#__ID__dawn)"/><path d="M70 398 H442" stroke="#bfefff" stroke-opacity="0.35" stroke-width="1.5"/><ellipse cx="256" cy="392" rx="140" ry="14" fill="#02030f" opacity="0.5" filter="url(#__ID__soft)"/><g class="wl-lift"><g class="wl-w" transform="translate(0 -10)"><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#150f52" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 25.5)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#150f52" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 23.8)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#150f52" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 22.1)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#150f52" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 20.4)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#150f52" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 18.7)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#231a7a" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 17.0)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#231a7a" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 15.3)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#231a7a" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 13.6)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#231a7a" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 11.9)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#231a7a" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 10.2)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#3a2fb8" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 8.5)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#3a2fb8" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 6.8)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#3a2fb8" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 5.1)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#3a2fb8" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 3.4)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#3a2fb8" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 1.7)"/><path class="wl-face" d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="url(#__ID__face)" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="url(#__ID__gloss)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" transform="translate(-7 -11)" opacity="0.75"/><circle cx="138" cy="176" r="6" fill="#fff"/><circle cx="152" cy="168" r="2.6" fill="#fff" opacity="0.9"/><path d="M306 322 L313 334" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.55"/><rect class="wl-shine" x="-120" y="140" width="70" height="240" fill="url(#__ID__shine)" clip-path="url(#__ID__wclip)"/></g></g><path d="M16 16 H496 V190 C 380 226, 132 226, 16 186 Z" fill="#fff" opacity="0.06"/></g><rect x="17" y="17" width="478" height="478" rx="111" fill="none" stroke="url(#__ID__rim)" stroke-width="3"/><rect x="34" y="34" width="444" height="444" rx="96" fill="none" stroke="#cfe8ff" stroke-opacity="0.12" stroke-width="2"/>`;
 
-/** The Wisdawn emblem: the sunlit W on a deep-blue tile. */
+/**
+ * The Wisdawn logo on its rounded tile. Every gradient id is unique to this copy, so many can share a page. From 36 px
+ * up it pops in when it appears and responds to the pointer; smaller copies stay still.
+ */
 export function Emblem({ size = 48, className, glow = true }: { size?: number; className?: string; glow?: boolean }) {
-  const id = useId().replace(/:/g, "");
-  const m = markParts(id);
+  const id = `w${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" className={cn("shrink-0 overflow-visible", className)} aria-hidden focusable="false">
-      <defs>
-        {m.defs}
-        {glow ? (
-          <filter id={`${id}f`} x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="3" stdDeviation="3.5" floodColor="#1c2a9e" floodOpacity="0.35" />
-          </filter>
-        ) : null}
-      </defs>
-      <g filter={glow ? `url(#${id}f)` : undefined}>{m.body}</g>
-    </svg>
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 512 512"
+      className={cn("shrink-0", size >= 36 && "wis-logo wl-play", className)}
+      style={glow ? { filter: "drop-shadow(0 4px 12px rgb(90 108 255 / 0.35))" } : undefined}
+      aria-hidden
+      focusable="false"
+      dangerouslySetInnerHTML={{ __html: ART.replace(/__ID__/g, id) }}
+    />
   );
 }
 
@@ -135,7 +36,7 @@ export function AppIcon({ size = 64, className }: { size?: number; className?: s
   return <Emblem size={size} glow={false} className={className} />;
 }
 
-/** The wordmark, set in Bricolage Grotesque; the dot of the "i" is the rising sun. */
+/** The wordmark, set in Bricolage Grotesque; the dot of the "i" is a small diamond of light in the logo's colours. */
 export function Wordmark({ size = 28, className }: { size?: number; className?: string }) {
   return (
     <span

@@ -596,3 +596,9 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Old /card?n= links forward to /connect; the in-app scanner reads both.
 - The WisTalk/Friends gate never makes a nameless account on a device without one ("New to Wisdawn? Create your account"); "@" removed from its button.
 - The phone notice re-checks on every page change.
+
+## 26 Dec 2026: the new Wisdawn logo
+- Chosen by the founder from five options (option 5, "3D animated, blue"), then polished: a glossy 3D W (ice-white through blue to violet, real depth, gloss and glints) in a soft spotlight above a dawn-lit horizon, under a drifting aurora, on a midnight squircle with a fine double rim.
+- One logo everywhere: the shared Emblem (components/art/brand.tsx), the favicon (src/app/icon.svg, favicon.ico), install icons (public/icons, maskable full-bleed), the Apple icon, the share picture, the menu's glass animation and the account card in setup.
+- Motion (globals.css .wis-logo, 36 px and up): pops in with a small bounce, the aurora drifts, pointing lifts it and sends a shine across; still with reduced motion.
+- Replaced: the old W app icon (two interlocking V's on blue) and the dawn-over-the-sea emblem; the wordmark's sun dot is now a small diamond of light.

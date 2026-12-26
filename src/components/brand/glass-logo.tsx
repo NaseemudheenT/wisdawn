@@ -3,11 +3,10 @@
 import { GlassIconReveal } from "@/components/ui/liquid-glass-logo-reveal";
 
 /**
- * The Wisdawn mark forming inside a drop of liquid glass that spreads into our app-icon tile: the W and the sun
- * are bent by the glass rim into colour, then the glass settles into a clear plate. Slow and calm on purpose.
+ * The Wisdawn mark forming inside a drop of liquid glass that spreads into our app-icon tile: the glossy 3D W is bent by the glass rim into colour, then the glass settles into a clear plate. Slow and calm on purpose.
  * Draws on a clear background, so the sky shows around it. Falls back to a plain mark without WebGL 2.
  */
-const MARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 6 48 42"><path d="M14 23 L22.5 42 L32 29 L41.5 42 L50 23" fill="none" stroke="#ffffff" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="13.6" r="4.9" fill="#ffc43a"/></svg>`;
+const MARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="104 140 304 250"><defs><linearGradient id="face" x1="0" y1="152" x2="0" y2="372" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff"/><stop offset="0.22" stop-color="#c8f3ff"/><stop offset="0.5" stop-color="#76b6ff"/><stop offset="0.78" stop-color="#5a6cff"/><stop offset="1" stop-color="#6d4cf0"/></linearGradient><linearGradient id="gloss" x1="0" y1="160" x2="0" y2="280" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#150f52" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 25.5)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#150f52" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 23.8)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#150f52" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 22.1)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#150f52" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 20.4)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#150f52" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 18.7)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#231a7a" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 17.0)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#231a7a" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 15.3)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#231a7a" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 13.6)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#231a7a" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 11.9)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#231a7a" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 10.2)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#3a2fb8" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 8.5)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#3a2fb8" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 6.8)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#3a2fb8" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 5.1)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#3a2fb8" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 3.4)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="#3a2fb8" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 1.7)"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="url(#face)" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/><path d="M144 182 L202 336 L256 230 L310 336 L368 182" fill="none" stroke="url(#gloss)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" transform="translate(-7 -11)" opacity="0.75"/></svg>`;
 
 export function GlassLogo({
   tile = 150,
@@ -31,8 +30,8 @@ export function GlassLogo({
       iconPlate
       keepPlate
       originalColors
-      plateColor="#16207a"
-      background="#1b2580"
+      plateColor="#070a26"
+      background="#05071c"
       tileSize={tile}
       logoScale={0.66}
       finalScale={1}
