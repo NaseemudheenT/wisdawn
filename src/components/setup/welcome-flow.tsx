@@ -4,7 +4,7 @@ import { WisdawnIdChip } from "@/components/account/wisdawn-id-chip";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Camera, KeyRound, Loader2, Lock, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, Check, KeyRound, Loader2, Lock, ShieldCheck, Sparkles } from "lucide-react";
 import { CameraFace } from "@/components/account/camera-face";
 import { ageFrom, ageGroupFor } from "@/lib/audience";
 import { COMBOS, courses, FREE_COURSE_LIMIT, KIND_INFO, ROYAL_COURSE_LIMIT } from "@/lib/courses";
@@ -434,8 +434,8 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
           </select>
         </label>
         <ul className="grid gap-2 text-small font-semibold text-fg-2">
-          <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-good" aria-hidden /> No email and no password: your face, fingerprint or device PIN is your key.</li>
-          <li className="flex items-center gap-2"><Lock className="size-4 text-good" aria-hidden /> Your details stay private. Wisdawn never sells or shows them.</li>
+          <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-ok" aria-hidden /> No email and no password: your face, fingerprint or device PIN is your key.</li>
+          <li className="flex items-center gap-2"><Lock className="size-4 text-ok" aria-hidden /> Your details stay private. Wisdawn never sells or shows them.</li>
         </ul>
       </div>
     ),
@@ -700,33 +700,48 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     account: (
       <div className="grid gap-4">
         <IdReveal id={reserved} name={name.trim() || first} look={look} cloud={Boolean(cloudReady)} origin={origin} />
-        <p className="text-center font-display text-[1.15rem] font-[700]">{reserved ? <>Lock {reserved} with your face</> : "Your ID is on its way"}</p>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <KeyCard
-            icon={<Camera className="size-7" aria-hidden />}
-            title="Wisdawn Face"
-            body="Look at the camera and blink. Works on any device with a camera: no phone, no code."
-            busy={false}
-            disabled={!reserved || Boolean(keyBusy) || Boolean(account)}
-            onClick={() => setCamOpen(true)}
-          />
-          <KeyCard
-            icon={<FaceIdGlyph state={keyBusy === "face" ? "scanning" : account ? "success" : keyError ? "error" : "idle"} size={30} />}
-            title="Face ID"
-            body={keyBusy === "face" ? "Look at your device…" : keys.face ? "Your face or fingerprint on this device is the key." : "This device has no face or fingerprint sensor here. Use a passkey instead."}
-            busy={false}
-            disabled={!reserved || !keys.face || Boolean(keyBusy) || Boolean(account)}
-            onClick={() => void makeKey("face")}
-          />
-          <KeyCard
-            icon={<KeyRound className="size-7" aria-hidden />}
-            title="Passkey"
-            body="Saved in your password manager, so you can sign in on your other devices too."
-            busy={keyBusy === "passkey"}
-            disabled={!reserved || !keys.passkey || Boolean(keyBusy) || Boolean(account)}
-            onClick={() => void makeKey("passkey")}
-          />
-        </div>
+        <LockSteps reserved={Boolean(reserved)} locked={Boolean(account)} />
+        {(() => {
+          const off = !reserved || Boolean(keyBusy) || Boolean(account);
+          const face = {
+            key: "face",
+            icon: <FaceIdGlyph state={keyBusy === "face" ? "scanning" : account ? "success" : keyError ? "error" : "idle"} size={30} />,
+            title: "Face ID",
+            body: keyBusy === "face" ? "Look at your device…" : keys.face ? "Your face or fingerprint on this device is the key. Fastest every time." : "This device has no face or fingerprint sensor here. Use a passkey instead.",
+            busy: false,
+            disabled: off || !keys.face,
+            run: () => void makeKey("face"),
+          };
+          const pass = {
+            key: "passkey",
+            icon: <KeyRound className="size-7" aria-hidden />,
+            title: "Passkey",
+            body: "Saved in your password manager, so you can also sign in on your other devices.",
+            busy: keyBusy === "passkey",
+            disabled: off || !keys.passkey,
+            run: () => void makeKey("passkey"),
+          };
+          const cam = {
+            key: "camera",
+            icon: <Camera className="size-7" aria-hidden />,
+            title: "Wisdawn Face",
+            body: "Look at the camera and blink. Works on any device with a camera.",
+            busy: false,
+            disabled: off,
+            run: () => setCamOpen(true),
+          };
+          const [main, ...rest] = keys.face ? [face, pass, cam] : [pass, cam, face];
+          return (
+            <div className="grid gap-3">
+              <BigKey {...main} recommended={Boolean(reserved) && !account} />
+              <div className="grid gap-2 sm:grid-cols-2">
+                {rest.map((k) => (
+                  <KeyCard key={k.key} icon={k.icon} title={k.title} body={k.body} busy={k.busy} disabled={k.disabled} onClick={k.run} />
+                ))}
+              </div>
+            </div>
+          );
+        })()}
         {keyError ? <p className="text-small font-bold text-bad" role="alert">{keyError}</p> : null}
         <AnimatePresence>
           {camOpen ? (
@@ -734,7 +749,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
           ) : null}
         </AnimatePresence>
         <p className="flex items-start gap-2 rounded-2xl bg-subtle px-4 py-3 text-small font-semibold text-fg-2">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden />
           {cloudReady === null
             ? "Getting your account ready…"
             : cloudReady
@@ -820,11 +835,59 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
 
 function KeyCard({ icon, title, body, busy, disabled, onClick }: { icon: ReactNode; title: string; body: string; busy: boolean; disabled: boolean; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className="group grid gap-2 rounded-[24px] border-2 border-line bg-elevated/80 p-5 text-left transition-[border-color,transform] hover:border-ink active:scale-[0.98] disabled:opacity-50">
-      <span className="grid size-12 place-items-center rounded-2xl bg-[linear-gradient(160deg,#2234b8,#121a5c)] text-white">{busy ? <Loader2 className="size-6 animate-spin" aria-hidden /> : icon}</span>
-      <span className="font-display text-h3 font-[700]">Use {title}</span>
-      <span className="text-small font-semibold text-fg-2">{body}</span>
+    <button type="button" onClick={onClick} disabled={disabled} className="group flex items-start gap-3 rounded-[22px] border-2 border-line bg-elevated/80 p-4 text-left transition-[border-color,transform] hover:border-ink active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
+      <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(160deg,#2234b8,#121a5c)] text-white">{busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : icon}</span>
+      <span className="min-w-0">
+        <span className="block font-display text-[1.05rem] font-[700]">Use {title}</span>
+        <span className="block text-caption font-semibold text-fg-2">{body}</span>
+      </span>
     </button>
+  );
+}
+
+/** The way to lock the account that suits this device best: one big, clear button. */
+function BigKey({ icon, title, body, busy, disabled, run, recommended }: { icon: ReactNode; title: string; body: string; busy: boolean; disabled: boolean; run: () => void; recommended: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={run}
+      disabled={disabled}
+      className="group relative flex items-center gap-4 overflow-hidden rounded-[26px] bg-[linear-gradient(135deg,#2a3be0,#151c7a_60%,#0d1150)] p-5 text-left text-white shadow-[0_18px_40px_-18px_rgb(21_28_122/0.9),inset_0_1px_0_rgb(255_255_255/0.25)] transition-transform hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-[#62e0ff]/25 blur-2xl transition-transform duration-500 group-hover:scale-125" />
+      <span className="relative grid size-16 shrink-0 place-items-center rounded-[20px] bg-white/14 ring-1 ring-white/25">
+        {busy ? <Loader2 className="size-7 animate-spin" aria-hidden /> : icon}
+        {recommended && !disabled ? <span aria-hidden className="absolute inset-0 animate-ping rounded-[20px] ring-2 ring-[#62e0ff]/60 [animation-duration:2.4s]" /> : null}
+      </span>
+      <span className="relative min-w-0 flex-1">
+        {recommended ? <span className="mb-1 inline-block rounded-full bg-[#62e0ff]/20 px-2.5 py-0.5 text-caption font-bold text-[#bff3ff]">Best for this device</span> : null}
+        <span className="block font-display text-[1.35rem] font-[750] leading-tight">Lock with {title}</span>
+        <span className="block text-small font-semibold text-white/80">{body}</span>
+      </span>
+    </button>
+  );
+}
+
+/** Where the learner is in making their account: ID reserved, locked with their face, ready to learn. */
+function LockSteps({ reserved, locked }: { reserved: boolean; locked: boolean }) {
+  const steps = [
+    { label: "ID reserved", done: reserved },
+    { label: "Locked with your face", done: locked },
+    { label: "Ready to learn", done: locked },
+  ];
+  const at = steps.findIndex((x) => !x.done);
+  return (
+    <ol className="flex items-center gap-2" aria-label="Making your account">
+      {steps.map((x, i) => (
+        <li key={x.label} className="flex min-w-0 flex-1 items-center gap-2">
+          <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-caption font-black transition-colors", x.done ? "bg-ok text-white" : i === at ? "bg-[#2a3be0] text-white ring-4 ring-[#2a3be0]/25" : "bg-subtle text-fg-3")}>
+            {x.done ? <Check className="size-4" strokeWidth={3} aria-hidden /> : i + 1}
+          </span>
+          <span className={cn("truncate text-caption font-bold", x.done || i === at ? "text-fg" : "text-fg-3")}>{x.label}</span>
+          {i < steps.length - 1 ? <span aria-hidden className={cn("h-0.5 min-w-3 flex-1 rounded-full", x.done ? "bg-ok" : "bg-line")} /> : null}
+        </li>
+      ))}
+    </ol>
   );
 }
 

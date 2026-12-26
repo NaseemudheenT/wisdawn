@@ -130,7 +130,11 @@ export interface LearnerState {
   sound: boolean;
   /** Games (the Speed Round): best score per course, and rounds played today and this week. */
   games?: GameStats;
+  /** The learner's own work for "Do it" tasks, by lesson: what they wrote, the steps they ticked, when they finished. */
+  work?: Record<string, LessonWork>;
 }
+
+export type LessonWork = { text: string; steps: number[]; done?: string };
 
 export interface GameStats {
   /** Best Speed Round score per course. */
@@ -479,6 +483,13 @@ export function recordGame(o: { course: string; score: number; correct: number; 
     games,
   });
   return { xp, best: isBest, prevBest };
+}
+
+/** Saves the learner's work on a lesson's real task (kept with their account, so it follows them). */
+export function saveWork(lessonId: string, patch: Partial<LessonWork>) {
+  const s = getSnapshot();
+  const prev: LessonWork = s.work?.[lessonId] ?? { text: "", steps: [] };
+  commit({ ...s, work: { ...(s.work ?? {}), [lessonId]: { ...prev, ...patch, text: (patch.text ?? prev.text).slice(0, 4000) } } });
 }
 
 /** Adds a word to "My words" from anywhere (reader, dictionary, word of the day). */

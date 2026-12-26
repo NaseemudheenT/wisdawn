@@ -218,7 +218,7 @@ export function WordMatch() {
         aria-pressed={picked}
         className={cn(
           "flex min-h-16 items-center gap-2 rounded-2xl border-2 px-4 py-3 text-left font-bold transition-colors",
-          done && "border-good bg-good-soft text-good-strong opacity-70",
+          done && "border-ok bg-ok-soft text-ok-strong opacity-70",
           !done && bad && "border-bad bg-bad-soft text-bad-strong",
           !done && !bad && picked && "border-[#2f6bff] bg-[#eaf1ff] text-[#16389a] dark:bg-[#2f6bff]/20 dark:text-white",
           !done && !bad && !picked && "border-line bg-elevated hover:border-[#2f6bff]",

@@ -526,7 +526,7 @@ function ServicesPanel() {
       <h2 className="font-display text-h3 font-[700]">Services</h2>
       {rows.map(([name, on, need]) => (
         <div key={name} className="flex items-start gap-3 rounded-xl bg-subtle/60 p-3">
-          <span className={on ? "mt-1 size-2.5 shrink-0 rounded-full bg-good" : "mt-1 size-2.5 shrink-0 rounded-full bg-warn"} aria-hidden />
+          <span className={on ? "mt-1 size-2.5 shrink-0 rounded-full bg-ok" : "mt-1 size-2.5 shrink-0 rounded-full bg-warn"} aria-hidden />
           <span className="min-w-0 flex-1">
             <span className="block font-bold">{name}: {s ? (on ? "on" : "not set up") : "checking…"}</span>
             {s && !on ? <span className="block text-caption font-semibold text-fg-2">{need}</span> : null}

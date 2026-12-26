@@ -178,7 +178,7 @@ export function PeoplePanel() {
                       <span className="flex items-center gap-3">
                         <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-[linear-gradient(160deg,#3b82f6,#2445c8)] text-small font-bold text-white">
                           {name.slice(0, 1).toUpperCase()}
-                          {active ? <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-[var(--bg)] bg-good" aria-label="Active now" /> : null}
+                          {active ? <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-[var(--bg)] bg-ok" aria-label="Active now" /> : null}
                         </span>
                         <span className="min-w-0">
                           <span className="flex items-center gap-1.5 font-bold">
@@ -373,7 +373,7 @@ function PersonSheet({ person, onClose, onChanged }: { person: OwnerPerson | nul
         <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-[linear-gradient(135deg,#3552f0,#5a5cff_55%,#7a4dff)] p-4 text-white">
           <span className="relative">
             <PersonAvatar name={name} size={64} look={(d?.look ?? undefined) as AvatarLook | undefined} ring />
-            {activeNow ? <span className="absolute bottom-0 right-0 size-4 rounded-full border-2 border-white bg-good" aria-label="Active now" /> : null}
+            {activeNow ? <span className="absolute bottom-0 right-0 size-4 rounded-full border-2 border-white bg-ok" aria-label="Active now" /> : null}
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-h3 font-[700]">{name}</p>

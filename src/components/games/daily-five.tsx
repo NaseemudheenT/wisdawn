@@ -150,7 +150,7 @@ export function DailyFive() {
     <div className="mx-auto grid w-full max-w-2xl gap-4">
       <div className="flex items-center justify-center gap-2" aria-label={`Question ${k + 1} of ${qs.length}`}>
         {qs.map((_, i) => (
-          <span key={i} className={cn("h-2.5 w-10 rounded-full", i < marks.length ? (marks[i] === "1" ? "bg-good" : "bg-bad") : i === k ? "bg-[#1fa64a]/50" : "bg-subtle")} />
+          <span key={i} className={cn("h-2.5 w-10 rounded-full", i < marks.length ? (marks[i] === "1" ? "bg-ok" : "bg-bad") : i === k ? "bg-[#1fa64a]/50" : "bg-subtle")} />
         ))}
       </div>
       <AnimatePresence mode="wait">
@@ -173,7 +173,7 @@ export function DailyFive() {
                   className={cn(
                     "flex min-h-14 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left font-bold transition-colors",
                     !show && "border-line bg-elevated hover:border-[#1fa64a]",
-                    show && right && "border-good bg-good-soft text-good-strong",
+                    show && right && "border-ok bg-ok-soft text-ok-strong",
                     show && picked === i && !right && "border-bad bg-bad-soft text-bad-strong",
                     show && !right && picked !== i && "border-line opacity-50",
                   )}
@@ -188,7 +188,7 @@ export function DailyFive() {
           </div>
           {picked !== null ? (
             <div className="flex flex-wrap items-center gap-3">
-              <p className={cn("min-w-0 flex-1 text-small font-semibold", picked === q.answer ? "text-good-strong" : "text-bad-strong")}>
+              <p className={cn("min-w-0 flex-1 text-small font-semibold", picked === q.answer ? "text-ok-strong" : "text-bad-strong")}>
                 {picked === q.answer ? "Right. " : `The answer is "${q.options[q.answer]}". `}
                 {q.why ? <span className="text-fg-2">{q.why}</span> : null}
               </p>

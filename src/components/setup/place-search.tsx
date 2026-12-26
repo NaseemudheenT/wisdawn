@@ -47,12 +47,12 @@ export function PlaceSearch({ kind, country, lang, value, onChange }: { kind: "s
 
   if (value) {
     return (
-      <div className="flex items-start gap-3 rounded-2xl border-2 border-good/60 bg-good/10 p-4">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-good text-white">{value.verified ? <BadgeCheck className="size-6" aria-hidden /> : <Building2 className="size-6" aria-hidden />}</span>
+      <div className="flex items-start gap-3 rounded-2xl border-2 border-ok/60 bg-ok/10 p-4">
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ok text-white">{value.verified ? <BadgeCheck className="size-6" aria-hidden /> : <Building2 className="size-6" aria-hidden />}</span>
         <span className="min-w-0 flex-1">
           <span className="block font-bold">{value.name}</span>
           <span className="block text-small font-semibold text-fg-2">{[value.city, value.region, value.country].filter(Boolean).join(", ") || "Location not listed"}{value.founded ? ` · founded ${value.founded}` : ""}</span>
-          <span className="mt-1 block text-caption font-bold text-good">{value.verified ? `Found on ${value.source}` : "Added by you (not verified yet)"}</span>
+          <span className="mt-1 block text-caption font-bold text-ok">{value.verified ? `Found on ${value.source}` : "Added by you (not verified yet)"}</span>
           {value.website ? <span className="block truncate text-caption text-fg-3">{value.verified ? "Website: " : "Website you added: "}{value.website.replace(/^https?:\/\//, "")}</span> : null}
         </span>
         <button type="button" onClick={() => onChange(null)} className="rounded-full px-3 py-1.5 text-small font-bold text-fg-2 hover:bg-subtle">Change</button>

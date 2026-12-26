@@ -314,7 +314,7 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
         </Pane>
         ) : null}
         <p className="flex items-start gap-2 px-2 text-caption font-semibold text-fg-3">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden /> Messages are end-to-end encrypted on your device. Only accepted friends can message you, and young learners only talk with other young learners.
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden /> Messages are end-to-end encrypted on your device. Only accepted friends can message you, and young learners only talk with other young learners.
         </p>
       </div>
       <div className={cn(!open && "hidden lg:block")}>
@@ -635,7 +635,7 @@ function RulesSheet({ open, onClose, onAgree }: { open: boolean; onClose: () => 
     <Dialog open={open} onClose={onClose} title="Campus rules" description="Wisdawn is for learners of every age, all over the world. Before you send photos, videos or files:">
       <ul className="grid gap-2">
         {RULES.map((r) => (
-          <li key={r} className="flex items-start gap-2 rounded-2xl bg-subtle/70 p-3 text-small font-semibold"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />{r}</li>
+          <li key={r} className="flex items-start gap-2 rounded-2xl bg-subtle/70 p-3 text-small font-semibold"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden />{r}</li>
         ))}
       </ul>
       <p className="mt-3 text-caption font-semibold text-fg-3">Anyone can report a message. Breaking these rules can close an account, and illegal content is reported to the authorities.</p>

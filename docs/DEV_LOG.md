@@ -573,3 +573,9 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - /games: Speed Round, Word Match (/games/match: six pairs from the course, against the clock, stars for no mistakes, fastest time kept) and Daily Five (/games/daily: five seeded questions, the same for everyone that day, one try, shareable result strip). Chess links to its own games. Games is in the main menu.
 - Records per game (learner-store GameStats: speedPlays, match, daily); every game counts for the streak, "Play a game" mission and Game Week.
 - New badges: Sharp eyes (Word Match in 30 seconds), Every day counts (Daily Five on 5 days).
+
+## 26 Dec 2026: learning by doing, and the account card
+- Every subject lesson has a "Do it" step: a real task (steps to tick, notes saved with the account in LearnerState.work, +15 XP once). Tasks in src/data/subject-practice.ts; heat or tools always "with an adult".
+- Ten new hands-on labs (src/components/subjects/labs-more.tsx): percent, ratio, motion, forces, Ohm's law and cost, pH scale, supply and demand, longitude and time zones, rule of thirds, inflation. 22 of 55 lessons now have a lab (was 11). Shared lab parts in lab-parts.tsx.
+- Setup's account step: a tilting account card with foil light, avatar, name, decoding ID and scan code; a three-step strip; one big recommended lock for this device (Face ID, else passkey) with the other two below.
+- Fixed a missing colour token: "good" classes (right answers, ticks) did nothing; they use "ok" now (29 places).

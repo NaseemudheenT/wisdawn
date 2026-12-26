@@ -109,7 +109,7 @@ export function SetupCheck({ compact }: { compact?: boolean }) {
       </div>
       {rows?.map((r) => (
         <div key={r.name} className="flex items-start gap-3 rounded-xl bg-subtle/60 p-3">
-          {r.ok ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-good" aria-hidden /> : <CircleAlert className={cn("mt-0.5 size-5 shrink-0", r.optional ? "text-fg-3" : "text-warn")} aria-hidden />}
+          {r.ok ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-ok" aria-hidden /> : <CircleAlert className={cn("mt-0.5 size-5 shrink-0", r.optional ? "text-fg-3" : "text-warn")} aria-hidden />}
           <span className="min-w-0 flex-1">
             <span className="block font-bold">
               {r.name}: {r.ok ? "ready" : r.optional ? "not set up (optional)" : "needs one step"}

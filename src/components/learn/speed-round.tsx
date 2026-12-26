@@ -296,7 +296,7 @@ export function SpeedRound() {
                     className={cn(
                       "flex min-h-14 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left font-bold transition-colors",
                       !show && "border-line bg-elevated hover:border-[#ff7a3d] hover:bg-[#fff4ec] dark:hover:bg-white/5",
-                      show && right && "border-good bg-good-soft text-good-strong",
+                      show && right && "border-ok bg-ok-soft text-ok-strong",
                       show && picked === i && !right && "border-bad bg-bad-soft text-bad-strong",
                       show && !right && picked !== i && "border-line opacity-50",
                     )}
@@ -311,7 +311,7 @@ export function SpeedRound() {
         </AnimatePresence>
         <AnimatePresence>
           {pop ? (
-            <motion.span key={pop.id} className={cn("pointer-events-none absolute -top-3 right-4 rounded-full px-3 py-1 font-display font-[800] shadow-md", pop.good ? "bg-good text-white" : "bg-bad text-white")} initial={{ y: 10, opacity: 0, scale: 0.7 }} animate={{ y: -18, opacity: 1, scale: 1 }} exit={{ y: -40, opacity: 0 }} transition={{ duration: 0.45 }} onAnimationComplete={() => setPop((p) => (p?.id === pop.id ? null : p))}>
+            <motion.span key={pop.id} className={cn("pointer-events-none absolute -top-3 right-4 rounded-full px-3 py-1 font-display font-[800] shadow-md", pop.good ? "bg-ok text-white" : "bg-bad text-white")} initial={{ y: 10, opacity: 0, scale: 0.7 }} animate={{ y: -18, opacity: 1, scale: 1 }} exit={{ y: -40, opacity: 0 }} transition={{ duration: 0.45 }} onAnimationComplete={() => setPop((p) => (p?.id === pop.id ? null : p))}>
               {pop.text}
             </motion.span>
           ) : null}

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { clearActivity, setActivity } from "@/lib/live-activity";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, ArrowRight, BookOpen, Check, FlaskConical, Globe2, Zap } from "lucide-react";
+import { Hammer, ArrowLeft, ArrowRight, BookOpen, Check, FlaskConical, Globe2, Zap } from "lucide-react";
+import { DoIt } from "./do-it";
 import { ChallengeRound, type ChallengeResult } from "./challenge";
 import { allSubjectLessons, subjectLessonKey } from "@/data/subjects";
 import { logActivity, useLearner } from "@/lib/learner-store";
@@ -20,18 +21,19 @@ const STEPS = [
   { id: "learn", label: "Learn", icon: BookOpen },
   { id: "lab", label: "Try it", icon: FlaskConical },
   { id: "check", label: "Challenge", icon: Zap },
+  { id: "do", label: "Do it", icon: Hammer },
   { id: "world", label: "Real world", icon: Globe2 },
 ] as const;
 
 /**
- * A subject lesson in four steps, like a good teacher runs a class: learn the idea with real examples,
+ * A subject lesson in steps, like a good teacher runs a class: learn the idea with real examples,
  * try it yourself in the lab, check your understanding (each answer explained), then see where it is used in
  * real life. Finishing it earns XP once and feeds the learning brain.
  */
 export function SubjectLessonView({ subjectId, lessonId }: { subjectId: string; lessonId: string }) {
   const found = allSubjectLessons().find((x) => x.subject.id === subjectId && x.lesson.id === lessonId)!;
   const { subject, lesson } = found;
-  const steps = STEPS.filter((s) => s.id !== "lab" || lesson.lab);
+  const steps = STEPS.filter((s) => (s.id !== "lab" || lesson.lab) && (s.id !== "do" || lesson.task));
   const [step, setStep] = useState(0);
   const [result, setResult] = useState<ChallengeResult | null>(null);
   const startedAt = useRef(0);
@@ -82,7 +84,7 @@ export function SubjectLessonView({ subjectId, lessonId }: { subjectId: string; 
       </div>
 
       {/* The four steps */}
-      <ol className="glass no-card-in grid grid-cols-4 gap-1 rounded-full p-1" aria-label="Lesson steps">
+      <ol className="glass no-card-in grid gap-1 rounded-full p-1" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }} aria-label="Lesson steps">
         {steps.map((st, i) => (
           <li key={st.id}>
             <button
@@ -109,6 +111,8 @@ export function SubjectLessonView({ subjectId, lessonId }: { subjectId: string; 
               <p className="text-small font-semibold text-fg-2">Change the numbers and watch what happens. There are no wrong moves in the lab.</p>
               <Lab id={lesson.lab} />
             </div>
+          ) : id === "do" && lesson.task ? (
+            <DoIt lessonKey={subjectLessonKey(lesson.id)} lessonId={lesson.id} title={lesson.title} task={lesson.task} />
           ) : id === "check" ? (
             <div className="grid gap-4">
               <div>

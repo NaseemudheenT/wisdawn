@@ -8,8 +8,10 @@
  */
 import { moreSubjects } from "./subjects-more";
 import { MORE_CHECKS } from "./subject-checks";
+import { LESSON_LABS, LESSON_TASKS } from "./subject-practice";
 
-export type LabId = "compound" | "budget" | "breakeven" | "planets" | "lightspeed" | "dive" | "heart" | "carbon" | "binary" | "coins" | "powers";
+export type LabId = "compound" | "budget" | "breakeven" | "planets" | "lightspeed" | "dive" | "heart" | "carbon" | "binary" | "coins" | "powers" | MoreLabId;
+export type MoreLabId = "percent" | "ratio" | "motion" | "forces" | "ohm" | "ph" | "market" | "timezone" | "thirds" | "inflation";
 
 export type SubjectQuestion = { q: string; options: string[]; answer: number; why: string };
 
@@ -25,7 +27,12 @@ export type SubjectLesson = {
   check: SubjectQuestion[];
   /** Where this shows up in life and work. */
   realWorld: string;
+  /** A real task to carry out, so the lesson ends in something the learner has made (the "Do it" step). */
+  task?: SubjectTask;
 };
+
+/** A real task: what to do, step by step, and what the learner ends up with. */
+export type SubjectTask = { title: string; steps: string[]; make: string };
 
 export type SubjectProject = { title: string; brief: string; makes: string; rubric: string[] };
 
@@ -651,7 +658,14 @@ export const subjects: Subject[] = [
 
 subjects.push(...moreSubjects);
 // every lesson's extra questions (see subject-checks.ts), added once
-for (const s of subjects) for (const u of s.units) for (const l of u.lessons) l.check.push(...(MORE_CHECKS[l.id] ?? []));
+for (const s of subjects)
+  for (const u of s.units)
+    for (const l of u.lessons) {
+      l.check.push(...(MORE_CHECKS[l.id] ?? []));
+      // the hands-on lab and the real task for each lesson (see subject-practice.ts)
+      if (!l.lab && LESSON_LABS[l.id]) l.lab = LESSON_LABS[l.id];
+      if (!l.task && LESSON_TASKS[l.id]) l.task = LESSON_TASKS[l.id];
+    }
 
 export const subjectById = (id: string) => subjects.find((s) => s.id === id);
 export const allSubjectLessons = () => subjects.flatMap((s) => s.units.flatMap((u) => u.lessons.map((l) => ({ subject: s, unit: u, lesson: l }))));

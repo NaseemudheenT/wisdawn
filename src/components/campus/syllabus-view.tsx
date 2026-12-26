@@ -83,7 +83,7 @@ function SubjectCard({ id }: { id: string }) {
         {shown.map((t) => (
           <li key={t.id} className="group flex items-center gap-2">
             <button type="button" onClick={() => setTopic(sub.id, t.id, NEXT[t.state])} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-subtle" aria-label={`${t.name}: ${LABEL[t.state]}. Tap to change`}>
-              <span className={cn("grid size-6 shrink-0 place-items-center rounded-full", t.state === "revised" ? "bg-good text-white" : t.state === "studied" ? "bg-[#1f2fa8] text-white" : "border-2 border-line text-transparent")}>
+              <span className={cn("grid size-6 shrink-0 place-items-center rounded-full", t.state === "revised" ? "bg-ok text-white" : t.state === "studied" ? "bg-[#1f2fa8] text-white" : "border-2 border-line text-transparent")}>
                 {t.state === "revised" ? <Check className="size-4" strokeWidth={3} aria-hidden /> : t.state === "studied" ? <BookOpenCheck className="size-3.5" aria-hidden /> : <CircleDashed className="size-3" aria-hidden />}
               </span>
               <span className={cn("min-w-0 flex-1 text-small font-semibold", t.state === "revised" && "text-fg-2")}>{t.name}</span>

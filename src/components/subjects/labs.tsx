@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
+import { inr, Result, Slider } from "./lab-parts";
+import { MoreLab, isMoreLab } from "./labs-more";
 import { motion } from "motion/react";
 import type { LabId } from "@/data/subjects";
 import { cn } from "@/lib/cn";
@@ -11,6 +13,7 @@ import { Glyph } from "@/components/ui/glyph";
  * honest about its assumptions, and works without the internet.
  */
 export function Lab({ id }: { id: LabId }) {
+  if (isMoreLab(id)) return <MoreLab id={id} />;
   switch (id) {
     case "compound":
       return <Compound />;
@@ -35,24 +38,6 @@ export function Lab({ id }: { id: LabId }) {
     case "powers":
       return <Powers />;
   }
-}
-
-const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
-
-function Slider({ label, value, min, max, step = 1, onChange, show }: { label: string; value: number; min: number; max: number; step?: number; onChange: (v: number) => void; show: string }) {
-  return (
-    <label className="grid gap-1.5">
-      <span className="flex items-center justify-between text-small font-bold">
-        {label}
-        <span className="tabular rounded-full bg-ink-soft px-2.5 py-0.5 text-ink">{show}</span>
-      </span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-[var(--ink)]" />
-    </label>
-  );
-}
-
-function Result({ children }: { children: ReactNode }) {
-  return <div className="rounded-xl bg-[linear-gradient(135deg,var(--ink),color-mix(in_oklab,var(--ink)_60%,#000))] p-4 text-white">{children}</div>;
 }
 
 /* Money: compound interest, with a growing bar for each year. */

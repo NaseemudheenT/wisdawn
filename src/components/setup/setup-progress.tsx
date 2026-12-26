@@ -41,7 +41,7 @@ export function SetupProgress({ steps, name, handle, onStart }: { steps: SetupSt
         <ol className="mt-5 grid gap-2.5" aria-live="polite">
           {steps.map((s) => (
             <li key={s.id} className={cn("flex items-start gap-3 text-small font-semibold", s.state === "todo" ? "text-fg-3" : "text-fg")}>
-              <span className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full", s.state === "done" ? "bg-good text-white" : s.state === "doing" ? "text-ink" : "bg-muted")} aria-hidden>
+              <span className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full", s.state === "done" ? "bg-ok text-white" : s.state === "doing" ? "text-ink" : "bg-muted")} aria-hidden>
                 {s.state === "done" ? <Check className="size-3.5" strokeWidth={3} /> : s.state === "doing" ? <Loader2 className="size-4 animate-spin" /> : null}
               </span>
               <span className="min-w-0 flex-1">
