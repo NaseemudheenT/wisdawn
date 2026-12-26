@@ -47,6 +47,7 @@ export const OFFER_EVENT = "wisdawn-offer-device-key";
 
 let prepared: Prepared | null = null;
 let preparing: Promise<Prepared | null> | null = null;
+let prepRefresh: number | undefined;
 
 /**
  * Why the Wisdawn cloud's passkeys can't be used on this site right now, in plain words with the cloud's own
@@ -111,6 +112,12 @@ export function prepare(): Promise<Prepared | null> {
       }
       issue = null;
       prepared = { challengeId: data.challenge_id, options: data.options as unknown as Record<string, unknown>, expires: data.expires_at };
+      // The challenge lasts a few minutes: fetch a fresh one shortly before it runs out, so a tap after a long look
+      // at the account card still makes the key in the cloud (and not only on this device).
+      if (typeof window !== "undefined") {
+        window.clearTimeout(prepRefresh);
+        prepRefresh = window.setTimeout(() => void prepare(), Math.max(30_000, data.expires_at * 1000 - Date.now() - 15_000));
+      }
       return prepared;
     } catch (e) {
       issue = `The Wisdawn cloud couldn't be reached (${e instanceof Error ? e.message : "no answer"}).`;
@@ -192,6 +199,7 @@ export async function create(kind: KeyKind, label?: KeyLabel): Promise<Created> 
     const c = cloud()!;
     const { error } = await c.auth.passkey.verifyRegistration({ challengeId: p.challengeId, credential: toJSON(cred) as never });
     prepared = null;
+    if (typeof window !== "undefined") window.clearTimeout(prepRefresh);
     if (!error) {
       markCloudAccount(label?.id ?? null, label?.name ?? null);
       return { where: "cloud" };
@@ -220,6 +228,7 @@ export async function addCloudKey(kind: KeyKind, label?: KeyLabel) {
   if (!cred) throw new Error("No key was made. Tap again.");
   const { error } = await cloud()!.auth.passkey.verifyRegistration({ challengeId: p.challengeId, credential: toJSON(cred) as never });
   prepared = null;
+  window.clearTimeout(prepRefresh);
   if (error) throw new Error(`The Wisdawn cloud didn't accept that key (${error.message}). Try again.`);
   markCloudAccount();
 }

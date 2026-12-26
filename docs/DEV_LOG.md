@@ -579,3 +579,8 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Ten new hands-on labs (src/components/subjects/labs-more.tsx): percent, ratio, motion, forces, Ohm's law and cost, pH scale, supply and demand, longitude and time zones, rule of thirds, inflation. 22 of 55 lessons now have a lab (was 11). Shared lab parts in lab-parts.tsx.
 - Setup's account step: a tilting account card with foil light, avatar, name, decoding ID and scan code; a three-step strip; one big recommended lock for this device (Face ID, else passkey) with the other two below.
 - Fixed a missing colour token: "good" classes (right answers, ticks) did nothing; they use "ok" now (29 places).
+
+## 26 Dec 2026: passkeys, second pass
+- Live check (/status, public, cached a minute): the Supabase sign-in service answers, passkeys are on, and the passkey site is wisdawn-mu.vercel.app (correct).
+- When the cloud refuses a new key, that same key now locks the account on this device (adoptKey, recognised by its user handle); before, Wisdawn asked for a second key right after a network wait, which Safari refuses.
+- The registration challenge is refreshed before it expires while setup stays open, so a late tap still makes the key in the cloud.
