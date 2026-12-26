@@ -22,6 +22,8 @@ export type Account = {
   handle?: string;
   /** True once the Wisdawn cloud has confirmed this ID is reserved for this account worldwide. */
   idReserved?: boolean;
+  /** The user handle of a key first made for the cloud and kept on this device when the cloud refused it. */
+  keyHandle?: string;
 };
 
 const LIST = "wisdawn-accounts";
@@ -358,7 +360,18 @@ export async function signInWithPasskey() {
 /** Which account on this device a passkey belongs to (from its user handle), or null. */
 export function localAccountForHandle(handle: ArrayBuffer) {
   const id = new TextDecoder().decode(handle).replace(/:(owner|face)$/, "");
-  return ensureAccounts().find((a) => a.id === id) ?? null;
+  const raw = b64(handle);
+  return ensureAccounts().find((a) => a.id === id || a.keyHandle === raw) ?? null;
+}
+
+/**
+ * Keeps a key the person has just made as this device's lock for the account, without asking the device for a
+ * second key (a second prompt straight after a network wait is refused by Safari and confuses everyone). Used when
+ * the key was made for the Wisdawn cloud but the cloud didn't accept it.
+ */
+export function adoptKey(accountId: string, kind: "face" | "passkey", rawId: ArrayBuffer, userHandle: ArrayBuffer) {
+  write(ensureAccounts().map((a) => (a.id === accountId ? { ...a, ...(kind === "face" ? { faceId: b64(rawId) } : { passkey: b64(rawId) }), keyHandle: b64(userHandle) } : a)));
+  sessionStorage.setItem(`wisdawn-unlocked-${accountId}`, "1");
 }
 
 /** Opens the device account a verified passkey belongs to. Returns false if it isn't on this device. */

@@ -18,7 +18,7 @@
  * account step opens) and `create()` goes straight to the prompt.
  */
 import { cloud, cloudConfigured } from "./cloud";
-import { addFaceId, addPasskey, currentAccountId, ensureAccounts, localAccountForHandle, openFromPasskey } from "./accounts";
+import { addFaceId, addPasskey, adoptKey, currentAccountId, ensureAccounts, localAccountForHandle, openFromPasskey } from "./accounts";
 
 export type KeyKind = "face" | "passkey";
 type Prepared = { challengeId: string; options: Record<string, unknown>; expires: number };
@@ -186,7 +186,8 @@ export async function create(kind: KeyKind, label?: KeyLabel): Promise<Created> 
   const p = prepared && prepared.expires * 1000 > Date.now() ? prepared : null;
   const local = currentAccountId() || ensureAccounts()[0].id;
   if (p) {
-    const cred = (await navigator.credentials.create({ publicKey: creationOptions(p.options, kind, label) })) as PublicKeyCredential | null;
+    const publicKey = creationOptions(p.options, kind, label);
+    const cred = (await navigator.credentials.create({ publicKey })) as PublicKeyCredential | null;
     if (!cred) throw new Error("No key was made");
     const c = cloud()!;
     const { error } = await c.auth.passkey.verifyRegistration({ challengeId: p.challengeId, credential: toJSON(cred) as never });
@@ -195,9 +196,10 @@ export async function create(kind: KeyKind, label?: KeyLabel): Promise<Created> 
       markCloudAccount(label?.id ?? null, label?.name ?? null);
       return { where: "cloud" };
     }
-    // The key exists on the device but the cloud refused it: keep the account on this device, and say why.
+    // The key exists on the device but the cloud refused it: that same key locks the account on this device (no
+    // second prompt), and Wisdawn says why the cloud refused.
     issue = `The Wisdawn cloud didn't accept the new key (${error.message}).`;
-    await (kind === "face" ? addFaceId(local) : addPasskey(local));
+    adoptKey(local, kind, cred.rawId, publicKey.user.id as ArrayBuffer);
     return { where: "device", note: `Saved on this device. ${issue}` };
   }
   await (kind === "face" ? addFaceId(local) : addPasskey(local));
