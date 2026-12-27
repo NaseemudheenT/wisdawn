@@ -3,6 +3,8 @@
 import { IdText } from "@/components/account/wisdawn-id-chip";
 import { useEffect, useState } from "react";
 import { LockKeyhole,
+  LifeBuoy,
+  Smartphone,
   ChevronRight,
   Cloud,
   CloudDownload,
@@ -25,6 +27,7 @@ import {
 import { confirmItsYou, currentAccountId, keyErrorMessage, setReservedId, useAccounts, forgetCurrentAccount } from "@/lib/accounts";
 import { addCloudKey, prepare, prepareSignIn, signInOnce } from "@/lib/passkey-account";
 import { SetPasswordForm } from "./password-forms";
+import { DeviceCodeCard, RecoveryCodeCard } from "./recovery";
 import { Dialog, useToast } from "@/components/ui/overlays";
 import { Button } from "@/components/ui/button";
 import { makeBackup } from "@/lib/backup";
@@ -51,6 +54,8 @@ const field =
  */
 export function CloudGroup() {
   const [pwOpen, setPwOpen] = useState(false);
+  const [devOpen, setDevOpen] = useState(false);
+  const [recOpen, setRecOpen] = useState(false);
   const c = useCloud();
   const { toast } = useToast();
   const { list, current } = useAccounts();
@@ -230,6 +235,32 @@ export function CloudGroup() {
                     toast({ title: "Password saved", body: `Sign in on any device with ${id} and your password.`, tone: "ok" });
                   }}
                 />
+              </div>
+            ) : null}
+            <button type="button" className={`${cell} hover:bg-subtle`} onClick={() => setDevOpen((o) => !o)} aria-expanded={devOpen}>
+              <Tile color="#1f6fd6" icon={Smartphone} />
+              <span className="flex-1">
+                Sign in on another device
+                <span className="block text-caption font-semibold text-fg-3">A one-time code or QR code that opens your account on a new phone or computer</span>
+              </span>
+              <ChevronRight className={`size-4 text-fg-3 transition-transform ${devOpen ? "rotate-90" : ""}`} aria-hidden />
+            </button>
+            {devOpen ? (
+              <div className="px-4 pb-4 pt-1">
+                <DeviceCodeCard />
+              </div>
+            ) : null}
+            <button type="button" className={`${cell} hover:bg-subtle`} onClick={() => setRecOpen((o) => !o)} aria-expanded={recOpen}>
+              <Tile color="#0e2f7a" icon={LifeBuoy} />
+              <span className="flex-1">
+                Recovery code
+                <span className="block text-caption font-semibold text-fg-3">Gets you back in if you forget your password and can&apos;t use your passkey</span>
+              </span>
+              <ChevronRight className={`size-4 text-fg-3 transition-transform ${recOpen ? "rotate-90" : ""}`} aria-hidden />
+            </button>
+            {recOpen ? (
+              <div className="px-4 pb-4 pt-1">
+                <RecoveryCodeCard intro="Make a code and keep it safe. It works once; making a new one cancels the old one." />
               </div>
             ) : null}
             <button

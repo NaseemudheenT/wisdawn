@@ -452,3 +452,7 @@ Design and animation (25)
 ## Razorpay (27 Dec 2026)
 - [x] Order, checkout, server confirmation and webhook for Wisdawn One; signature and amount checks; idempotent receipts — 3 tests pass
 - [ ] Live payments (needs the owner's Razorpay account, KYC, keys and prices on Vercel)
+
+## Getting back in (27 Dec 2026)
+- [x] One-time code / QR from a signed-in device, recovery codes, owner-made code, then a new password — tests pass with the cloud mocked
+- [ ] Tried against the real Wisdawn cloud (first real use)

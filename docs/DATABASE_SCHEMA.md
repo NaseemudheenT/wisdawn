@@ -142,3 +142,8 @@ is stored. The owner diagnostics reuse the existing `is_app_owner` database func
 Razorpay memberships use the existing tables: a `royal_customers` row with `source = 'razorpay'`, `status = 'active'`
 and `ends_at` (31 days, or 366 for yearly; an early payment extends from the current end), and a `payment_receipts`
 row whose `id` is the Razorpay payment id (so a payment is never counted twice) and `amount_cents` holds paise.
+
+## 27 Dec 2026: account recovery — no schema change
+
+A recovery code is kept only as a SHA-256 hash in the account's Supabase `app_metadata.recovery_hash` (set with the
+server key; users can't edit app_metadata) and is cleared when used. One-time sign-in codes are the cloud's own OTPs.

@@ -1,12 +1,14 @@
 "use client";
 
 import { passkeyIssue, prepareSignIn, signInOnce } from "@/lib/passkey-account";
+import { GetBackIn } from "@/components/account/recovery";
+import { signInWithToken } from "@/lib/account-recovery";
 import { PasswordSignIn } from "@/components/account/password-forms";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { LockKeyhole, Camera, ChevronRight, KeyRound, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
+import { LifeBuoy, LockKeyhole, Camera, ChevronRight, KeyRound, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
 import {
   ensureAccounts,
   faceIdAccounts,
@@ -26,7 +28,7 @@ import { enterAccount } from "@/lib/accounts";
 import { useT } from "@/lib/i18n";
 
 const noop = () => () => {};
-type Open = null | "face" | "passkey" | "password";
+type Open = null | "face" | "passkey" | "password" | "recover";
 
 /**
  * Sign in. One account per person: a device that holds its Wisdawn account shows that account with one button,
@@ -116,6 +118,16 @@ export function LoginPanel() {
 
   // Each person has one Wisdawn account, made at the end of setup with Face ID or a passkey.
   const create = () => router.push("/setup");
+
+  // A scanned "sign in on another device" QR code lands here as /login?signin=<one-time token>.
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get("signin");
+    if (!token) return;
+    window.history.replaceState(null, "", "/login");
+    void signInWithToken(token)
+      .then(() => afterPassword())
+      .catch((e: unknown) => setMsg(e instanceof Error ? e.message : "That sign-in code didn't work. Make a new one."));
+  }, []);
 
   // The cloud's sign-in challenge is fetched now, so a tap goes straight to Face ID.
   useEffect(() => {
@@ -224,6 +236,17 @@ export function LoginPanel() {
           >
             <PasswordSignIn onSignedIn={afterPassword} />
           </Choice>
+          <Choice
+            delay={0.32}
+            active={open === "recover"}
+            onClick={() => (setMsg(""), setOpen((o) => (o === "recover" ? null : "recover")))}
+            icon={<LifeBuoy className="size-5 text-white" aria-hidden />}
+            tone="bg-[linear-gradient(160deg,#1f6fd6,#0e2f7a)]"
+            title="Forgot your password or passkey not working?"
+            note="Get back in with a code from another device or your recovery code"
+          >
+            <GetBackIn onSignedIn={afterPassword} />
+          </Choice>
         </>
       )}
       <AnimatePresence>
@@ -249,7 +272,15 @@ export function LoginPanel() {
             <button type="button" onClick={() => (setMsg(""), setOpen((o) => (o === "password" ? null : "password")))} className="text-small font-bold text-fg-3 hover:text-fg-2">
               Use my Wisdawn ID and password
             </button>
+            <button type="button" onClick={() => (setMsg(""), setOpen((o) => (o === "recover" ? null : "recover")))} className="text-small font-bold text-fg-3 hover:text-fg-2">
+              Forgot your password or passkey not working?
+            </button>
           </div>
+          {open === "recover" ? (
+            <div className="glass no-card-in w-full max-w-md rounded-3xl p-4">
+              <GetBackIn onSignedIn={afterPassword} defaultId={me.handle ?? ""} />
+            </div>
+          ) : null}
           {open === "password" ? (
             <div className="glass no-card-in w-full max-w-md rounded-3xl p-4">
               <PasswordSignIn onSignedIn={afterPassword} defaultId={me.handle ?? ""} />

@@ -32,6 +32,7 @@ import { AnnouncePanel, OverviewPanel, ReportsPanel } from "./owner-powers";
 import { PeoplePanel } from "@/components/owner/owner-people";
 import { SetupCheck } from "@/components/owner/setup-check";
 import { AiProvidersPanel } from "@/components/owner/ai-providers";
+import { OwnerSignInHelp } from "@/components/owner/signin-help";
 
 /**
  * The owner console. Opens only for the owner account (@wisdawn.founder), checked by the database on every visit.
@@ -658,6 +659,7 @@ export function OwnerConsole() {
           <>
             <ServicesPanel />
             <AiProvidersPanel />
+            <OwnerSignInHelp />
             <LivePanel />
           </>
         ) : null}
