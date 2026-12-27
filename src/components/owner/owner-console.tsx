@@ -513,13 +513,14 @@ function LivePanel() {
 
 /** Which services are switched on (yes or no only: no key is ever shown) and what each one still needs. */
 function ServicesPanel() {
-  const [s, setS] = useState<{ ai: boolean; payments: boolean; push: boolean; cloudAdmin: boolean } | null>(null);
+  const [s, setS] = useState<{ ai: boolean; payments: boolean; razorpay?: boolean; push: boolean; cloudAdmin: boolean } | null>(null);
   useEffect(() => {
     void fetch("/api/services").then((r) => r.json()).then(setS).catch(() => {});
   }, []);
   const rows: [string, boolean | undefined, string][] = [
     ["Wis AI, Writing Tools, timetable photos", s?.ai, "Add GEMINI_API_KEY or OPENROUTER_API_KEY (or GROQ_API_KEY / ANTHROPIC_API_KEY) in Vercel, Settings, Environment Variables."],
     ["Wisdawn One payments", s?.payments, "Add STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, a STRIPE_PRICE_ for each plan, and SUPABASE_SERVICE_ROLE_KEY. Point Stripe's webhook at /api/one/webhook."],
+    ["Razorpay payments (UPI, cards in India)", s?.razorpay, "Add RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET and a price in paise per plan (RAZORPAY_AMOUNT_MONTHLY=19900 is ₹199), plus SUPABASE_SERVICE_ROLE_KEY. Point Razorpay's webhook (payment.captured, order.paid) at /api/one/razorpay/webhook."],
     ["Notifications while Wisdawn is closed", s?.push, "Run node scripts/make-vapid-keys.mjs on your computer, then add NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and SUPABASE_SERVICE_ROLE_KEY."],
   ];
   return (

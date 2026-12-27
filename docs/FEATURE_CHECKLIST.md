@@ -448,3 +448,7 @@ Design and animation (25)
 - [x] Owner-only AI diagnostics (`/api/ai/health`, owner console Live tab); public status without provider names
 - [x] Per-visitor request limits on AI routes
 - [ ] Verified in production with real keys (needs the owner's keys on Vercel)
+
+## Razorpay (27 Dec 2026)
+- [x] Order, checkout, server confirmation and webhook for Wisdawn One; signature and amount checks; idempotent receipts — 3 tests pass
+- [ ] Live payments (needs the owner's Razorpay account, KYC, keys and prices on Vercel)

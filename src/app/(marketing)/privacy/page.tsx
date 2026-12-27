@@ -64,7 +64,7 @@ export default function PrivacyPage() {
         </li>
         <li>Learners under 18 (and anyone whose age Wisdawn doesn&apos;t know) are never sent to Google&apos;s Gemini API, because Google&apos;s terms don&apos;t allow it for under-18s.</li>
         <li>Spelling and grammar checking sends the text you check to LanguageTool. Word meanings send only the word to the Free Dictionary API.</li>
-        <li>Wisdawn One payments are handled by Stripe. We never see or store your card number.</li>
+        <li>Wisdawn One payments are handled by Stripe or Razorpay. We never see or store your card number or UPI PIN.</li>
         <li>Call relays (when used) are provided by Cloudflare and carry only encrypted call data.</li>
       </ul>
 

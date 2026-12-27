@@ -141,3 +141,11 @@ Wis is one assistant over several AI providers: Gemini first, then Groq, OpenRou
 with sequential fallback before the first word only. Gemini is used for adults only (Google's terms exclude under-18
 use); free-tier providers never receive personal context. Architecture, variables, privacy rules, tests and limits:
 `docs/AI_GATEWAY.md`.
+
+## Razorpay (27 Dec 2026)
+
+Wisdawn One can be paid with Razorpay (UPI, cards, netbanking, wallets) next to Stripe, which is unchanged. The server
+makes an order at the owner's price, Razorpay's checkout takes the payment, and the membership turns on only after the
+signature checks out and Razorpay confirms the captured payment (browser confirmation and webhook, idempotent).
+Variables: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_AMOUNT_MONTHLY` / `_YEARLY` /
+`_FAMILY` / `_TEAMS` (paise), and `SUPABASE_SERVICE_ROLE_KEY`. Webhook URL: `/api/one/razorpay/webhook`.
