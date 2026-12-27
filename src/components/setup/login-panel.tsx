@@ -1,14 +1,13 @@
 "use client";
 
 import { passkeyIssue, prepareSignIn, signInOnce } from "@/lib/passkey-account";
-import { GetBackIn } from "@/components/account/recovery";
+import { PasswordOrRecover } from "@/components/account/recovery";
 import { signInWithToken } from "@/lib/account-recovery";
-import { PasswordSignIn } from "@/components/account/password-forms";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { LifeBuoy, LockKeyhole, Camera, ChevronRight, KeyRound, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
+import { LockKeyhole, Camera, ChevronRight, KeyRound, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
 import {
   ensureAccounts,
   faceIdAccounts,
@@ -28,7 +27,7 @@ import { enterAccount } from "@/lib/accounts";
 import { useT } from "@/lib/i18n";
 
 const noop = () => () => {};
-type Open = null | "face" | "passkey" | "password" | "recover";
+type Open = null | "face" | "passkey" | "password";
 
 /**
  * Sign in. One account per person: a device that holds its Wisdawn account shows that account with one button,
@@ -234,18 +233,7 @@ export function LoginPanel() {
             title="Sign in with my Wisdawn ID and password"
             note="Works on any device, if you set a password"
           >
-            <PasswordSignIn onSignedIn={afterPassword} />
-          </Choice>
-          <Choice
-            delay={0.32}
-            active={open === "recover"}
-            onClick={() => (setMsg(""), setOpen((o) => (o === "recover" ? null : "recover")))}
-            icon={<LifeBuoy className="size-5 text-white" aria-hidden />}
-            tone="bg-[linear-gradient(160deg,#1f6fd6,#0e2f7a)]"
-            title="Forgot your password or passkey not working?"
-            note="Get back in with a code from another device or your recovery code"
-          >
-            <GetBackIn onSignedIn={afterPassword} />
+            <PasswordOrRecover onSignedIn={afterPassword} />
           </Choice>
         </>
       )}
@@ -272,18 +260,10 @@ export function LoginPanel() {
             <button type="button" onClick={() => (setMsg(""), setOpen((o) => (o === "password" ? null : "password")))} className="text-small font-bold text-fg-3 hover:text-fg-2">
               Use my Wisdawn ID and password
             </button>
-            <button type="button" onClick={() => (setMsg(""), setOpen((o) => (o === "recover" ? null : "recover")))} className="text-small font-bold text-fg-3 hover:text-fg-2">
-              Forgot your password or passkey not working?
-            </button>
           </div>
-          {open === "recover" ? (
-            <div className="glass no-card-in w-full max-w-md rounded-3xl p-4">
-              <GetBackIn onSignedIn={afterPassword} defaultId={me.handle ?? ""} />
-            </div>
-          ) : null}
           {open === "password" ? (
             <div className="glass no-card-in w-full max-w-md rounded-3xl p-4">
-              <PasswordSignIn onSignedIn={afterPassword} defaultId={me.handle ?? ""} />
+              <PasswordOrRecover onSignedIn={afterPassword} defaultId={me.handle ?? ""} />
             </div>
           ) : null}
         </div>

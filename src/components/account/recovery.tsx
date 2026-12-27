@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { Copy, Download, KeyRound, Loader2, Smartphone } from "lucide-react";
 import { makeDeviceCode, makeRecoveryCode, recoverWithCode, signInWithCode } from "@/lib/account-recovery";
 import { markCloudAccount } from "@/lib/passkey-account";
-import { SetPasswordForm } from "./password-forms";
+import { PasswordSignIn, SetPasswordForm } from "./password-forms";
 import { cn } from "@/lib/cn";
 
 const field = "h-12 w-full rounded-xl border-2 border-line bg-elevated px-4 font-semibold outline-none focus:border-ink";
@@ -52,14 +52,7 @@ export function GetBackIn({ onSignedIn, defaultId = "" }: { onSignedIn: () => vo
       </div>
     );
   if (step === "save")
-    return (
-      <div className="grid gap-3">
-        <RecoveryCodeCard intro="Last step: save a recovery code. If you ever forget your password and can't use your passkey, it gets you back in." />
-        <button type="button" onClick={onSignedIn} className={primary}>
-          Continue to Wisdawn
-        </button>
-      </div>
-    );
+    return <AfterReset handle={handle} onContinue={onSignedIn} />;
 
   return (
     <div className="grid gap-3">
@@ -212,6 +205,46 @@ export function DeviceCodeCard() {
         </button>
       )}
       {msg ? <p className="text-small font-semibold text-bad" aria-live="polite">{msg}</p> : null}
+    </div>
+  );
+}
+
+/** After a reset: straight on into Wisdawn, with a recovery code only if the person wants one. */
+function AfterReset({ handle, onContinue }: { handle: string; onContinue: () => void }) {
+  const [save, setSave] = useState(false);
+  return (
+    <div className="grid gap-3">
+      <p className="text-small font-bold text-ok-strong">All set, {handle}. Next time, sign in with your Wisdawn ID and your new password.</p>
+      <button type="button" autoFocus onClick={onContinue} className={primary}>
+        Continue to Wisdawn
+      </button>
+      {save ? (
+        <RecoveryCodeCard />
+      ) : (
+        <button type="button" onClick={() => setSave(true)} className="text-small font-bold text-fg-3 hover:text-fg-2">
+          Also save a recovery code (optional)
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Sign in with Wisdawn ID and password; "Forgot password?" under the password field opens the way back in only when
+ * someone needs it, like any professional app.
+ */
+export function PasswordOrRecover({ onSignedIn, defaultId = "" }: { onSignedIn: () => void; defaultId?: string }) {
+  const [forgot, setForgot] = useState(false);
+  if (!forgot) return <PasswordSignIn onSignedIn={onSignedIn} defaultId={defaultId} onForgot={() => setForgot(true)} />;
+  return (
+    <div className="grid gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-bold">Reset your password</p>
+        <button type="button" onClick={() => setForgot(false)} className="text-small font-bold text-fg-3 hover:text-fg-2">
+          Back to sign in
+        </button>
+      </div>
+      <GetBackIn onSignedIn={onSignedIn} defaultId={defaultId} />
     </div>
   );
 }

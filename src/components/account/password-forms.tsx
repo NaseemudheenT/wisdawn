@@ -80,7 +80,7 @@ export function SetPasswordForm({ id, submitLabel = "Save my password", before, 
 }
 
 /** Sign in with a Wisdawn ID and password, on any device. */
-export function PasswordSignIn({ onSignedIn, defaultId = "" }: { onSignedIn: () => void; defaultId?: string }) {
+export function PasswordSignIn({ onSignedIn, defaultId = "", onForgot }: { onSignedIn: () => void; defaultId?: string; onForgot?: () => void }) {
   const [id, setId] = useState(defaultId);
   const [pw, setPw] = useState("");
   const [show, setShow] = useState(false);
@@ -104,6 +104,11 @@ export function PasswordSignIn({ onSignedIn, defaultId = "" }: { onSignedIn: () 
     <form onSubmit={(e) => void submit(e)} className="grid gap-3">
       <Field label="Wisdawn ID" value={id} onChange={setId} autoComplete="username" autoFocus={!defaultId} />
       <Field label="Password" value={pw} onChange={setPw} autoComplete="current-password" show={show} onToggle={() => setShow((s) => !s)} autoFocus={Boolean(defaultId)} />
+      {onForgot ? (
+        <button type="button" onClick={onForgot} className="-mt-1 justify-self-end text-small font-bold text-fg-3 underline-offset-4 hover:text-fg-2 hover:underline">
+          Forgot password?
+        </button>
+      ) : null}
       {err ? (
         <p className="text-small font-bold text-bad" role="alert">
           {err}
