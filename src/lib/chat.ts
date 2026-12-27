@@ -22,7 +22,11 @@ const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const ECDH = { name: "ECDH", namedCurve: "P-256" } as const;
 
 export type ChatFile = { path: string; name: string; type: string; size: number; iv: string; folder?: string };
-export type ChatMessage = { id: string; room: string; sender: string; kind: "text" | "call" | "meeting" | "file"; created_at: string; text: string; call?: { room: string; video: boolean }; file?: ChatFile; locked?: boolean };
+/** A reply quotes the start of the message it answers; a reaction is a small sealed message pointing at another one. */
+export type ChatReply = { id: string; by: string; text: string };
+export const REACTIONS = ["heart", "thumbs", "laugh", "wow", "clap", "sad"] as const;
+export type Reaction = (typeof REACTIONS)[number];
+export type ChatMessage = { id: string; room: string; sender: string; kind: "text" | "call" | "meeting" | "file"; created_at: string; text: string; call?: { room: string; video: boolean }; file?: ChatFile; locked?: boolean; re?: ChatReply; react?: { to: string; r: Reaction | null } };
 export type ChatGroup = { id: string; name: string; created_by: string };
 
 export const dmRoom = (a: string, b: string) => `dm:${[a, b].sort().join(":")}`;
@@ -128,8 +132,10 @@ async function open(uid: string, r: Row): Promise<ChatMessage> {
   try {
     const key = await roomKey(uid, r.room);
     const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(r.iv) }, key, unb64(r.body));
-    const p = JSON.parse(new TextDecoder().decode(pt)) as { t?: string; call?: { room: string; video: boolean }; file?: ChatFile };
-    return { id: r.id, room: r.room, sender: r.sender, kind: r.kind, created_at: r.created_at, text: (p.t ?? "").slice(0, 4000), call: p.call, file: p.file };
+    const p = JSON.parse(new TextDecoder().decode(pt)) as { t?: string; call?: { room: string; video: boolean }; file?: ChatFile; re?: ChatReply; react?: { to: string; r: Reaction | null } };
+    const re = p.re && typeof p.re.id === "string" ? { id: p.re.id, by: String(p.re.by ?? ""), text: String(p.re.text ?? "").slice(0, 160) } : undefined;
+    const react = p.react && typeof p.react.to === "string" ? { to: p.react.to, r: (REACTIONS as readonly string[]).includes(String(p.react.r)) ? (p.react.r as Reaction) : null } : undefined;
+    return { id: r.id, room: r.room, sender: r.sender, kind: r.kind, created_at: r.created_at, text: (p.t ?? "").slice(0, 4000), call: p.call, file: p.file, re, react };
   } catch {
     return { id: r.id, room: r.room, sender: r.sender, kind: r.kind, created_at: r.created_at, text: "Locked message: it was sent to another device's key.", locked: true };
   }
@@ -143,14 +149,22 @@ export async function loadRoom(room: string, limit = 60): Promise<ChatMessage[]>
   return Promise.all(rows.map((r) => open(uid, r)));
 }
 
-export async function send(room: string, text: string, kind: ChatMessage["kind"] = "text", call?: { room: string; video: boolean }) {
+export async function send(room: string, text: string, kind: ChatMessage["kind"] = "text", call?: { room: string; video: boolean }, re?: ChatReply) {
   const t = text.trim().slice(0, 4000);
   if (!t && !call) return;
   const uid = await me();
-  const sealed = await seal(await roomKey(uid, room), { t, call });
+  const sealed = await seal(await roomKey(uid, room), { t, call, ...(re ? { re: { id: re.id, by: re.by, text: re.text.slice(0, 160) } } : {}) });
   const { error } = await need().from("chat_messages").insert({ room, sender: uid, kind, ...sealed });
   if (error) throw new Error(/row-level|policy/i.test(error.message) ? "You can only message accepted friends (and young learners only other young learners)." : error.message);
   void notifyRoom(room, kind === "call" || kind === "meeting" ? "call" : "message");
+}
+
+/** Reacts to a message (or takes the reaction back with null): end-to-end locked like every message, no ping. */
+export async function react(room: string, to: string, r: Reaction | null) {
+  const uid = await me();
+  const sealed = await seal(await roomKey(uid, room), { t: "", react: { to, r } });
+  const { error } = await need().from("chat_messages").insert({ room, sender: uid, kind: "text", ...sealed });
+  if (error) throw new Error(/row-level|policy/i.test(error.message) ? "You can only react in chats with accepted friends." : error.message);
 }
 
 /** Invites friends into a WisMeeting: an end-to-end locked invite in each private chat, which rings their device. */
@@ -264,4 +278,22 @@ export function onMessages(cb: (m: ChatMessage) => void): () => void {
     alive = false;
     void c.removeChannel(ch);
   };
+}
+
+/**
+ * Reactions travel as messages of their own. This gathers each person's latest reaction onto the message it points
+ * at (a null reaction takes it back) and leaves out the reaction rows and empty texts from what is shown.
+ */
+export function gatherReactions(msgs: ChatMessage[]): { shown: ChatMessage[]; reactions: Map<string, Map<string, Reaction>> } {
+  const reactions = new Map<string, Map<string, Reaction>>();
+  const shown: ChatMessage[] = [];
+  for (const m of msgs) {
+    if (m.react) {
+      const by = reactions.get(m.react.to) ?? new Map<string, Reaction>();
+      if (m.react.r) by.set(m.sender, m.react.r);
+      else by.delete(m.sender);
+      reactions.set(m.react.to, by);
+    } else if (!(m.kind === "text" && !m.text && !m.locked)) shown.push(m);
+  }
+  return { shown, reactions };
 }

@@ -470,7 +470,7 @@ Design and animation (25)
 - [x] Opening film: ray-traced black hole, slow documentary planet shots on 4K/2K maps, sunrise over Earth, slow-motion big bang; then the start screen on soft dark navy; floor-break finale and electric orb removed at the owner's request
 - [x] Recorded narration (Kokoro-82M) and orchestral score (MuseScore General) with the sound effects baked into one file (`public/audio/intro-film.m4a`); starts once the opening shots and sound are ready; animated "Put on your headphones" after the tap; moons drift slowly; carries on to setup by itself 3.6 s after the logo
 - [x] Logo: platinum ribbon W on a deep royal tile; a gold light roams round the W on the start screen and the in-app emblem (36 px and up); static icons without it; one generator (`scripts/brand/make-logo.py`)
-- [x] Setup opens on "Meet Wis"; Wis flies beside every setup step as a glowing orb; voice setup understood on the device (6 tests); scripted-voice browser run from "Talk to Wis" to the account step
+- [x] ~~Setup opens on "Meet Wis"; Wis flies beside every setup step~~ removed later the same night at the owner's request; setup is the step-by-step pages again
 - [x] Wis Films: a new film on the 1st of each month in WisWatch, drawn live by the film engine from a script (12 stories), recorded score and narration for Dec 2026 to Nov 2027 (3 tests); monthly recording workflow `.github/workflows/wis-films.yml`
 - [ ] Wis Films workflow's first run on GitHub (needs "Read and write permissions" for workflows if the repository restricts them)
 - [x] Sign-in on any device (password, passkey from another device, sign-in code) restores the account's profile and progress first, then Home (browser run with the cloud mocked: Home in about 1 s); the automatic sync never writes over a saved profile with an empty or someone else's device (4 tests)
@@ -478,3 +478,15 @@ Design and animation (25)
 - [x] Wisdawn Face: models preloaded and cached, three readings then an immediate match, quick blink detection; face numbers kept on the device only (no longer in the cloud progress copy or sealed backups)
 - [x] Permanent Wisdawn ID shown under the name as it is typed
 - [ ] Face ID, passkeys and Wisdawn Face tried on the owner's real devices after these changes
+
+## Owner's order, 27 Dec 2026, 21:37
+- [x] "permission denied for table profiles": profile reads and writes, friend requests and suggestions go through server routes (3 tests)
+- [x] "People you might know": real, recently active, discoverable people in the same age circle only; children get none
+- [x] Owner console: every real account with country (city for adults), device, last visit and who is on now; swipe left to delete an account or a feedback message; clear unfinished sign-ups older than a week
+- [x] Chat and WisTalk: replies, reactions (icons), copy, date dividers, grouped bubbles, swipe right to reply
+- [x] Time-lapse: slower steps, colours and the evening sun on the water blend in; dark only from evening
+- [x] Lock screen and sign-in page unlock with Wisdawn Face (camera) automatically; Wisdawn Face offered first on laptops and tablets
+- [x] WisWatch: subject chips (Space, Earth, Mars, Moon, Black holes, the Sun, Deep space, Oceans, Technology), real footage first, loading state and "Try again"
+- [x] Setup back to the step-by-step pages (Wis guide removed)
+- [ ] Owner console and presence seen with real visitors on the live site
+- [ ] Wisdawn Face tried on the owner's own laptop and tablet

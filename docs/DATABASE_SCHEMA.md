@@ -151,3 +151,8 @@ server key; users can't edit app_metadata) and is cleared when used. One-time si
 ## 27 Dec 2026 (night): film, Wis setup, Wis Films, sign-in — no schema change
 - `vaults.payload` (`kind: "progress"`) no longer carries Wisdawn Face's face numbers (`wisdawn-face-*`) or the device lock (`wisdawn-locked-*`): both stay on the device. Older copies are replaced on each device's next save.
 - Wis Films are files (`public/audio/films/*.m4a`) and code (`src/lib/wis-films.ts`); nothing is stored in the database.
+
+## 27 Dec 2026 (late night): presence, friends through the server — no schema change
+- Presence lives in the auth user's `app_metadata` (written only with the server key from `/api/presence`): `wd_seen` (time), `wd_country`, `wd_city` (adults only), `wd_device`. Only the owner console reads it.
+- `profiles` and `friendships` are read and written by server routes with the server key after checking the signed-in user, so the browser no longer needs table grants on `profiles`. Row rules are unchanged.
+- Chat replies and reactions are inside the sealed message payload (`re`, `react`); `messages` is unchanged.

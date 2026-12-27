@@ -12,7 +12,7 @@ import { Check, ScanLine, Search, UserPlus, UserRoundX, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PersonAvatar, type AvatarLook } from "@/components/art/avatar";
 import { Switch } from "@/components/ui/fields";
-import { acceptFriend, addFriend, findPeople, myFriends, publishProfile, removeFriend, useCloud, type Friend, type Person } from "@/lib/cloud";
+import { acceptFriend, addFriend, findPeople, myFriends, publishProfile, removeFriend, suggestPeople, useCloud, type Friend, type Person } from "@/lib/cloud";
 import { useLearner } from "@/lib/learner-store";
 import { estimatedLevel } from "@/lib/progress";
 
@@ -28,6 +28,7 @@ function say(e: unknown) {
   const m = e instanceof Error ? e.message : String(e);
   if (/does not exist|schema cache|function .* not found|relation/i.test(m)) return "Friends are not switched on yet: the Wisdawn database setup still needs to be run.";
   if (/fetch|network/i.test(m)) return "No connection. Check the internet and try again.";
+  if (/permission denied|row-level security|not allowed/i.test(m)) return "Friends couldn't load just now. Pull down to refresh, or try again in a moment.";
   return m;
 }
 
@@ -65,10 +66,18 @@ export function FriendsPanel() {
   // Passkey and Face ID accounts have no email: being signed in is having a cloud account id.
   const signedIn = Boolean(cloud.id);
 
+  // People you might know: real learners of your own age circle, picked by Wisdawn's server.
+  const [suggested, setSuggested] = useState<Person[]>([]);
+  const [asked, setAsked] = useState<Set<string>>(new Set());
   const refresh = () =>
-    myFriends()
-      .then(setFriends)
-      .catch((e) => setError(say(e)));
+    Promise.all([
+      myFriends()
+        .then(setFriends)
+        .catch((e) => setError(say(e))),
+      suggestPeople()
+        .then(setSuggested)
+        .catch(() => setSuggested([])),
+    ]);
 
   // Show your name, avatar, level and country to people who search (if you allow it), then load your friends.
   useEffect(() => {
@@ -189,6 +198,39 @@ export function FriendsPanel() {
                 </button>
               </Row>
             ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {suggested.filter((p) => !friends.some((f) => f.id === p.id)).length ? (
+        <section>
+          <h3 className="mb-1 text-small font-bold text-fg-3">People you might know</h3>
+          <p className="mb-2 text-caption font-semibold text-fg-3">Real Wisdawn learners of your own age who let others find them, nearest first.</p>
+          <ul className="flex gap-3 overflow-x-auto pb-2">
+            {suggested
+              .filter((p) => !friends.some((f) => f.id === p.id))
+              .map((p) => (
+                <li key={p.id} className="grid w-36 shrink-0 justify-items-center gap-1.5 rounded-2xl border border-line bg-elevated/70 p-3 text-center">
+                  <button type="button" onClick={() => setViewing(p)} className="grid justify-items-center gap-1.5" aria-label={`Open ${p.display_name ?? p.handle}'s card`}>
+                    <PersonAvatar name={p.display_name ?? p.handle} look={(p.look ?? undefined) as AvatarLook | undefined} size={56} />
+                    <span className="w-full truncate text-small font-bold">{p.display_name ?? p.handle}</span>
+                    <span className="w-full truncate text-caption text-fg-3">{p.country ?? p.level ?? ""}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={asked.has(p.id)}
+                    onClick={() =>
+                      act(async () => {
+                        await addFriend(p.id);
+                        setAsked((set) => new Set(set).add(p.id));
+                      })
+                    }
+                    className="liquid-btn liquid-brand inline-flex h-8 items-center gap-1 rounded-full px-3 text-caption font-bold text-white disabled:opacity-60"
+                  >
+                    {asked.has(p.id) ? "Asked" : "Add friend"}
+                  </button>
+                </li>
+              ))}
           </ul>
         </section>
       ) : null}

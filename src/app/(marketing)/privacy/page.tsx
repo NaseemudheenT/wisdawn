@@ -41,7 +41,10 @@ export default function PrivacyPage() {
         <li>Other people see your Wisdawn ID, name, avatar, level and country, and only if you are discoverable or already friends.</li>
         <li>
           The Wisdawn owner can see a list of accounts (Wisdawn ID, number, name, age group, country, level, when the account joined and was last active,
-          friend count and membership) to run and protect the service. The owner can never read your messages or see your face, fingerprint or passkey.
+          friend count and membership) to run and protect the service. While you use Wisdawn signed in, the app tells
+          Wisdawn every few minutes that you are here, so the owner can also see when you were last on Wisdawn, the kind of
+          device (for example &ldquo;iPad, Safari&rdquo;) and where your connection comes from: the country for everyone, and the city
+          for adults (worked out from your internet address, never from GPS). The owner can never read your messages or see your face, fingerprint or passkey.
         </li>
         <li>We never sell your information and never show advertising based on it.</li>
       </ul>

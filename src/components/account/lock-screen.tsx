@@ -2,7 +2,10 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { ensureAccounts, hasLock, isUnlocked, keyErrorMessage, switchAccount, unlockAccount, useAccounts } from "@/lib/accounts";
+import { AnimatePresence } from "motion/react";
+import { enterAccount, ensureAccounts, hasLock, isUnlocked, keyErrorMessage, switchAccount, unlockAccount, useAccounts } from "@/lib/accounts";
+import { CameraFace } from "./camera-face";
+import { hasCameraFace } from "@/lib/face-sign-in";
 import { Logo } from "@/components/brand/logo";
 import { FaceIdGlyph, type FaceState } from "./face-id";
 
@@ -21,10 +24,14 @@ export function LockScreen() {
   const [state, setState] = useState<FaceState>("idle");
   const [why, setWhy] = useState("");
   const [, force] = useState(0);
+  const [cam, setCam] = useState(false);
   const acct = list.find((a) => a.id === current);
-  if (!ready || !hasLock(acct) || !acct || isUnlocked(acct.id) || pathname === "/" || pathname === "/login" || pathname.startsWith("/verify")) return null;
-  const how = acct.faceId ? "Face ID" : "your passkey";
+  const camFace = Boolean(acct && ready && hasCameraFace(acct.id));
+  if (!ready || !acct || !(hasLock(acct) || camFace) || isUnlocked(acct.id) || pathname === "/" || pathname === "/login" || pathname.startsWith("/verify")) return null;
+  const how = acct.faceId ? "Face ID" : camFace && !acct.passkey ? "Wisdawn Face" : "your passkey";
   const unlock = async () => {
+    // Wisdawn Face (the camera) when that's this account's lock on this device.
+    if (camFace && !acct.faceId) return setCam(true);
     setState("scanning");
     setWhy("");
     try {
@@ -50,6 +57,11 @@ export function LockScreen() {
         <button type="button" onClick={unlock} className="h-12 w-full rounded-2xl bg-white font-bold text-[#1c1f5e]">
           Unlock
         </button>
+        {camFace && acct.faceId ? (
+          <button type="button" onClick={() => setCam(true)} className="text-small font-bold text-white/80 hover:text-white">
+            Use Wisdawn Face (camera) instead
+          </button>
+        ) : null}
         {list.length > 1 ? (
           <div className="grid w-full gap-2">
             <p className="text-small font-bold text-white/70">Someone else?</p>
@@ -63,6 +75,22 @@ export function LockScreen() {
           </div>
         ) : null}
       </div>
+      <AnimatePresence>
+        {cam ? (
+          <CameraFace
+            auto
+            mode={{ kind: "signin", accountIds: [acct.id] }}
+            onClose={() => setCam(false)}
+            onDone={(id) => {
+              setCam(false);
+              localStorage.removeItem(`wisdawn-locked-${id}`);
+              enterAccount(id);
+              setState("success");
+              window.setTimeout(() => force((n) => n + 1), 300);
+            }}
+          />
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

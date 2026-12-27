@@ -205,8 +205,14 @@ function paintSky(s: SkyState) {
 }
 
 const PHASE_ORDER: Phase[] = ["morning", "day", "evening", "night"];
-const LAPSE_STEP = 1700;
+/** Fired on window at every step of a time-lapse. */
+export const SKY_STEP = "wisdawn-sky-step";
+/** Each phase of a time-lapse holds this long (ms): slow enough to enjoy, never sluggish. Night arrives slowest. */
+const LAPSE_STEP = 2600;
+const LAPSE_NIGHT = 3400;
 let lapseTimer = 0;
+/** Where a running time-lapse is heading (the clock, the weather or the scene may refresh the sky meanwhile). */
+let lapseTo: SkyState | null = null;
 
 /**
  * Applies the sky. When the time of day changes (by the clock or by the learner's choice), the change plays as a
@@ -216,7 +222,15 @@ let lapseTimer = 0;
 export function applySky(s: SkyState) {
   const root = document.documentElement;
   const from = root.dataset.phase as Phase | undefined;
+  // A refresh that arrives while a time-lapse is already heading to this time of day doesn't cut it short: the
+  // newest sky (weather, place) is simply what the last step shows.
+  if (lapseTo && lapseTo.phase === s.phase && root.classList.contains("timelapse")) {
+    lapseTo = s;
+    return;
+  }
   window.clearTimeout(lapseTimer);
+  lapseTo = null;
+  delete root.dataset.phaseTo;
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   if (!from || from === s.phase || !PHASE_ORDER.includes(from) || reduce) {
     root.classList.remove("timelapse");
@@ -230,12 +244,25 @@ export function applySky(s: SkyState) {
     steps.push(PHASE_ORDER[i]);
   }
   root.classList.add("timelapse");
+  lapseTo = s;
+  // Controls (the Sky Dial) show where the sky is going, not the phase it is passing through.
+  root.dataset.phaseTo = s.phase;
   const run = (k: number) => {
     const ph = steps[k];
     const last = k === steps.length - 1;
-    // The app itself switches light/dark once, right away (as before); only the sky passes through each phase.
-    paintSky(last ? s : { ...s, phase: ph, pos: celestial(ph), rainbow: false });
-    lapseTimer = window.setTimeout(last ? () => root.classList.remove("timelapse") : () => run(k + 1), LAPSE_STEP);
+    // The app turns dark (or light) with the sky, at evening, not all at once at the start.
+    paintSky(last ? (lapseTo ?? s) : { ...s, phase: ph, pos: celestial(ph), rainbow: false, dark: ph === "evening" || ph === "night" });
+    // The dial and anything else showing the time of day follow each step.
+    window.dispatchEvent(new Event(SKY_STEP));
+    const end = () => {
+      root.classList.remove("timelapse");
+      delete root.dataset.phaseTo;
+      const latest = lapseTo;
+      lapseTo = null;
+      // Anything that changed while the last step was blending (the weather, say) is shown now.
+      if (latest && latest !== s) paintSky(latest);
+    };
+    lapseTimer = window.setTimeout(last ? end : () => run(k + 1), ph === "night" ? LAPSE_NIGHT : LAPSE_STEP);
   };
   run(0);
 }

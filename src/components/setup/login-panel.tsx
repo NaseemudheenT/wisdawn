@@ -267,13 +267,15 @@ export function LoginPanel() {
       <AnimatePresence>
         {camOpen && camFaces.length ? (
           <CameraFace
+            auto
             mode={{ kind: "signin", accountIds: camFaces.map((a) => a.id) }}
             onClose={() => setCamOpen(false)}
             onDone={(id) => {
               setCamOpen(false);
               enterAccount(id);
+              localStorage.removeItem(`wisdawn-locked-${id}`);
               setFace("success");
-              window.setTimeout(next, 450);
+              window.setTimeout(next, 150);
             }}
           />
         ) : null}

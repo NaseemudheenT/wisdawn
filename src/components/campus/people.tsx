@@ -3,12 +3,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Download, File as FileIcon, Flag, Folder, Image as ImageIcon, Loader2, Lock, MessageCircle, Paperclip, Phone, Plus, Presentation, Search, Send, ShieldCheck, Trash2, UserPlus, Users, Video } from "lucide-react";
+import { ArrowLeft, Copy, CornerUpLeft, Download, File as FileIcon, Flag, Folder, Frown, Heart, Image as ImageIcon, Laugh, Loader2, Lock, MessageCircle, Paperclip, PartyPopper, Phone, Plus, Presentation, Search, Send, ShieldCheck, SmilePlus, Sparkles, ThumbsUp, Trash2, UserPlus, Users, Video, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { PersonAvatar } from "@/components/art/avatar";
 import { Dialog, useToast } from "@/components/ui/overlays";
 import { cloud, myFriends, mySuspension, myWisNumber, useCloud, type Friend, type Person } from "@/lib/cloud";
 import { ConnectCard } from "./connect-card";
-import { createGroup, deleteMessage, dmRoom, ensureChatKey, groupRoom, inviteToMeeting, leaveGroup, loadRoom, MAX_FILE, myGroups, onMessages, openFile, reportMessage, send, sendFile, type ChatFile, type ChatGroup, type ChatMessage, type KeyStatus, type ReportReason } from "@/lib/chat";
+import { createGroup, deleteMessage, dmRoom, ensureChatKey, gatherReactions, groupRoom, inviteToMeeting, leaveGroup, loadRoom, MAX_FILE, myGroups, onMessages, openFile, react, REACTIONS, reportMessage, send, sendFile, type ChatFile, type ChatGroup, type ChatMessage, type KeyStatus, type Reaction, type ReportReason } from "@/lib/chat";
+
+/** The six reactions, as icons (Wisdawn uses no emoji). */
+const REACT_ICON: Record<Reaction, typeof Heart> = { heart: Heart, thumbs: ThumbsUp, laugh: Laugh, wow: Sparkles, clap: PartyPopper, sad: Frown };
+const REACT_LABEL: Record<Reaction, string> = { heart: "Love", thumbs: "Like", laugh: "Funny", wow: "Wow", clap: "Well done", sad: "Sad" };
+const dayLabel = (d: Date) => {
+  const today = new Date();
+  const y = new Date(today);
+  y.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return "Today";
+  if (d.toDateString() === y.toDateString()) return "Yesterday";
+  return d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", ...(d.getFullYear() !== today.getFullYear() ? { year: "numeric" } : {}) });
+};
 import { newRoomCode } from "@/lib/live-room";
 import { cn } from "@/lib/cn";
 import { checkMedia } from "@/lib/image-safety";
@@ -134,7 +147,7 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
     const stop = onMessages((m) => {
       setRecent({ ...noteMessage(m, me) });
       setNow(Date.now());
-      if (m.room !== openRef.current && m.sender !== me) setUnread((u) => ({ ...u, [m.room]: (u[m.room] ?? 0) + 1 }));
+      if (m.room !== openRef.current && m.sender !== me && !m.react) setUnread((u) => ({ ...u, [m.room]: (u[m.room] ?? 0) + 1 }));
       if (m.room.startsWith("g:") && !groups.some((g) => `g:${g.id}` === m.room)) void reload();
     });
     return () => {
@@ -344,6 +357,12 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
   const [upload, setUpload] = useState<string>("");
   const [rules, setRules] = useState<null | (() => void)>(null);
   const [reporting, setReporting] = useState<ChatMessage | null>(null);
+  // Replying to a message (swipe it to the right, or tap Reply), and the message whose reaction picker is open.
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [picker, setPicker] = useState<string | null>(null);
+  const holdTimer = useRef(0);
+  const localSeq = useRef(0);
+  const input = useRef<HTMLTextAreaElement>(null);
   const media = useRef<HTMLInputElement>(null);
   const files = useRef<HTMLInputElement>(null);
   const folder = useRef<HTMLInputElement>(null);
@@ -414,8 +433,9 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
     setBlocked(null);
     setSending(true);
     try {
-      await send(thread.room, text);
+      await send(thread.room, text, "text", undefined, replyTo ? { id: replyTo.id, by: replyTo.sender === me ? "You" : thread.name, text: replyTo.text } : undefined);
       setText("");
+      setReplyTo(null);
       // The live feed adds it; load once more in case Realtime is slow.
       void loadRoom(thread.room).then(setMsgs).catch(() => {});
     } catch (e) {
@@ -451,6 +471,29 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
     }
   };
   const fmt = useMemo(() => new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }), []);
+  // Reactions are messages of their own: gather each person's latest reaction onto the message it points at.
+  const { shown, reactions } = useMemo(() => gatherReactions(msgs ?? []), [msgs]);
+  const toggleReaction = async (m: ChatMessage, r: Reaction) => {
+    setPicker(null);
+    const mine = reactions.get(m.id)?.get(me);
+    const next = mine === r ? null : r;
+    // Shown at once; the locked reaction follows.
+    localSeq.current += 1;
+    const last = msgs?.at(-1)?.created_at ?? m.created_at;
+    const local: ChatMessage = { id: `local-${localSeq.current}`, room: thread.room, sender: me, kind: "text", created_at: last, text: "", react: { to: m.id, r: next } };
+    setMsgs((l) => [...(l ?? []), local]);
+    try {
+      await react(thread.room, m.id, next);
+    } catch (e) {
+      setMsgs((l) => (l ?? []).filter((x) => x.id !== local.id));
+      toast({ title: "Not sent", body: e instanceof Error ? e.message : "Try again.", tone: "warn" });
+    }
+  };
+  const startReply = (m: ChatMessage) => {
+    setPicker(null);
+    setReplyTo(m);
+    window.setTimeout(() => input.current?.focus(), 0);
+  };
 
   return (
     <section className="glass flex h-[min(72dvh,720px)] flex-col overflow-hidden rounded-[26px]" aria-label={`Chat with ${thread.name}`}>
@@ -495,49 +538,134 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
       <div className="flex-1 overflow-y-auto px-4 py-3">
         {msgs === null ? (
           <p className="text-small font-semibold text-fg-2">Opening…</p>
-        ) : msgs.length ? (
-          <ul className="grid gap-1.5">
-            {msgs.map((m) => {
+        ) : shown.length ? (
+          <ul className="grid gap-1">
+            {shown.map((m, i) => {
               const mine = m.sender === me;
+              const prev = shown[i - 1];
+              const next = shown[i + 1];
+              const day = new Date(m.created_at);
+              const newDay = !prev || new Date(prev.created_at).toDateString() !== day.toDateString();
+              // Messages close together from the same person sit as one group; the last one gets the tail.
+              const joinPrev = prev && !newDay && prev.sender === m.sender && day.getTime() - Date.parse(prev.created_at) < 3 * 60_000;
+              const joinNext = next && next.sender === m.sender && new Date(next.created_at).toDateString() === day.toDateString() && Date.parse(next.created_at) - day.getTime() < 3 * 60_000;
+              const rx = reactions.get(m.id);
+              const counts = rx ? REACTIONS.map((r) => [r, [...rx.values()].filter((x) => x === r).length] as const).filter(([, n]) => n > 0) : [];
+              const plain = m.kind === "text" && !m.locked;
               return (
-                <li key={m.id} className={cn("group flex", mine ? "justify-end" : "justify-start")}>
-                  <div className={cn("max-w-[78%] rounded-[20px] px-3.5 py-2", mine ? "rounded-br-md bg-[#1f2fa8] text-white" : "rounded-bl-md bg-subtle", m.locked && "italic opacity-70")}>
-                    {m.kind === "file" && m.file && m.file.type.startsWith("audio/") ? (
-                      <VoiceBubble room={thread.room} f={m.file} mine={mine} />
-                    ) : m.kind === "file" && m.file ? (
-                      <FileBubble room={thread.room} f={m.file} mine={mine} />
-                    ) : m.kind === "meeting" && m.call ? (
-                      <span className="flex flex-wrap items-center gap-2 font-bold">
-                        <Video className="size-4" aria-hidden />
-                        WisMeeting: {m.text || "Meeting"}
-                        <a href={`/live?room=${m.call.room}&name=${encodeURIComponent(m.text || "WisMeeting")}`} className={cn("ml-1 rounded-full px-2.5 py-1 text-caption", mine ? "bg-white/20 text-white" : "bg-[#1f2fa8] text-white")}>
-                          {mine ? "Open" : "Join"}
-                        </a>
-                      </span>
-                    ) : m.kind === "call" && m.call ? (
-                      <span className="flex items-center gap-2 font-bold">
-                        {m.call.video ? <Video className="size-4" aria-hidden /> : <Phone className="size-4" aria-hidden />}
-                        {m.call.video ? "Video call" : "Voice call"}
-                        {!mine ? (
-                          <a href={`/live?room=${m.call.room}&name=${encodeURIComponent(`Call with ${thread.name}`)}`} className="ml-1 rounded-full bg-[#1f2fa8] px-2.5 py-1 text-caption text-white">Join</a>
-                        ) : null}
-                      </span>
-                    ) : (
-                      <span className="whitespace-pre-wrap break-words text-body">{m.text}</span>
-                    )}
-                    <span className={cn("mt-0.5 flex items-center justify-end gap-2 text-[11px] font-semibold", mine ? "text-white/70" : "text-fg-3")}>
-                      {fmt.format(new Date(m.created_at))}
-                      {mine ? (
-                        <button type="button" onClick={() => void deleteMessage(m.id).then(() => setMsgs((l) => (l ?? []).filter((x) => x.id !== m.id)))} className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100" aria-label="Delete message">
-                          <Trash2 className="size-3" aria-hidden />
-                        </button>
-                      ) : (
-                        <button type="button" onClick={() => setReporting(m)} className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100" aria-label="Report this message">
-                          <Flag className="size-3" aria-hidden />
-                        </button>
+                <li key={m.id} id={`msg-${m.id}`} className={cn(joinPrev ? "mt-0" : "mt-1.5")}>
+                  {newDay ? (
+                    <p className="my-3 flex items-center gap-3 text-caption font-bold text-fg-3" aria-label={dayLabel(day)}>
+                      <span className="h-px flex-1 bg-line" aria-hidden />
+                      {dayLabel(day)}
+                      <span className="h-px flex-1 bg-line" aria-hidden />
+                    </p>
+                  ) : null}
+                  <motion.div
+                    initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    className={cn("group relative flex items-end gap-1.5", mine ? "justify-end" : "justify-start")}
+                  >
+                    {mine ? <BubbleActions mine m={m} onReply={() => startReply(m)} onReact={() => setPicker((p) => (p === m.id ? null : m.id))} onDelete={() => void deleteMessage(m.id).then(() => setMsgs((l) => (l ?? []).filter((x) => x.id !== m.id)))} onReport={() => setReporting(m)} canCopy={plain} /> : null}
+                    <motion.div
+                      drag={plain || m.kind === "file" ? "x" : false}
+                      dragDirectionLock
+                      dragConstraints={{ left: 0, right: 0 }}
+                      dragElastic={{ left: 0, right: 0.35 }}
+                      onDragEnd={(_, info) => info.offset.x > 55 && startReply(m)}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        setPicker(m.id);
+                      }}
+                      onPointerDown={() => {
+                        window.clearTimeout(holdTimer.current);
+                        holdTimer.current = window.setTimeout(() => setPicker(m.id), 480);
+                      }}
+                      onPointerUp={() => window.clearTimeout(holdTimer.current)}
+                      onPointerLeave={() => window.clearTimeout(holdTimer.current)}
+                      className={cn(
+                        "relative max-w-[78%] touch-pan-y rounded-[20px] px-3.5 py-2 shadow-[0_1px_0_rgb(0_0_0/0.04)]",
+                        mine ? "bg-[linear-gradient(160deg,#2a3ccc,#1f2fa8)] text-white" : "bg-subtle",
+                        mine ? (joinNext ? "rounded-br-[8px]" : "rounded-br-md") : joinNext ? "rounded-bl-[8px]" : "rounded-bl-md",
+                        joinPrev && (mine ? "rounded-tr-[8px]" : "rounded-tl-[8px]"),
+                        m.locked && "italic opacity-70",
+                        counts.length && "mb-3",
                       )}
-                    </span>
-                  </div>
+                    >
+                      {m.re ? (
+                        <button
+                          type="button"
+                          onClick={() => document.getElementById(`msg-${m.re!.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
+                          className={cn("mb-1.5 block w-full rounded-xl border-l-[3px] px-2.5 py-1 text-left text-caption", mine ? "border-white/70 bg-white/15 text-white/90" : "border-[#2a3ccc] bg-black/5 text-fg-2 dark:bg-white/5")}
+                        >
+                          <span className="block font-bold">{m.re.by}</span>
+                          <span className="line-clamp-2">{m.re.text || "A message"}</span>
+                        </button>
+                      ) : null}
+                      {m.kind === "file" && m.file && m.file.type.startsWith("audio/") ? (
+                        <VoiceBubble room={thread.room} f={m.file} mine={mine} />
+                      ) : m.kind === "file" && m.file ? (
+                        <FileBubble room={thread.room} f={m.file} mine={mine} />
+                      ) : m.kind === "meeting" && m.call ? (
+                        <span className="flex flex-wrap items-center gap-2 font-bold">
+                          <Video className="size-4" aria-hidden />
+                          WisMeeting: {m.text || "Meeting"}
+                          <a href={`/live?room=${m.call.room}&name=${encodeURIComponent(m.text || "WisMeeting")}`} className={cn("ml-1 rounded-full px-2.5 py-1 text-caption", mine ? "bg-white/20 text-white" : "bg-[#1f2fa8] text-white")}>
+                            {mine ? "Open" : "Join"}
+                          </a>
+                        </span>
+                      ) : m.kind === "call" && m.call ? (
+                        <span className="flex items-center gap-2 font-bold">
+                          {m.call.video ? <Video className="size-4" aria-hidden /> : <Phone className="size-4" aria-hidden />}
+                          {m.call.video ? "Video call" : "Voice call"}
+                          {!mine ? (
+                            <a href={`/live?room=${m.call.room}&name=${encodeURIComponent(`Call with ${thread.name}`)}`} className="ml-1 rounded-full bg-[#1f2fa8] px-2.5 py-1 text-caption text-white">Join</a>
+                          ) : null}
+                        </span>
+                      ) : (
+                        <span className="whitespace-pre-wrap break-words text-body">{m.text}</span>
+                      )}
+                      <span className={cn("mt-0.5 block text-right text-[11px] font-semibold", mine ? "text-white/70" : "text-fg-3")}>{fmt.format(day)}</span>
+                      {counts.length ? (
+                        <span className={cn("absolute -bottom-3 flex gap-1", mine ? "right-2" : "left-2")}>
+                          {counts.map(([r, n]) => {
+                            const Icon = REACT_ICON[r];
+                            const minePick = rx?.get(me) === r;
+                            return (
+                              <button key={r} type="button" onClick={() => void toggleReaction(m, r)} aria-label={`${REACT_LABEL[r]}${n > 1 ? `, ${n}` : ""}${minePick ? ", yours: tap to take back" : ""}`} className={cn("inline-flex h-6 items-center gap-1 rounded-full border px-1.5 text-[11px] font-bold shadow-sm", minePick ? "border-[#2a3ccc] bg-[#e8ecff] text-[#1f2fa8] dark:bg-[#1f2a7a] dark:text-white" : "border-line bg-elevated text-fg-2")}>
+                                <Icon className={cn("size-3.5", r === "heart" && "fill-current text-[#e11d48]")} aria-hidden />
+                                {n > 1 ? n : null}
+                              </button>
+                            );
+                          })}
+                        </span>
+                      ) : null}
+                      <AnimatePresence>
+                        {picker === m.id ? (
+                          <motion.span
+                            initial={{ opacity: 0, scale: 0.85, y: 6 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.9 }}
+                            transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                            className={cn("absolute bottom-full z-10 mb-2 flex gap-1 rounded-full border border-line bg-elevated p-1 shadow-[0_12px_30px_-10px_rgb(0_0_0/0.35)]", mine ? "right-0" : "left-0")}
+                            role="toolbar"
+                            aria-label="React"
+                          >
+                            {REACTIONS.map((r) => {
+                              const Icon = REACT_ICON[r];
+                              return (
+                                <button key={r} type="button" onClick={() => void toggleReaction(m, r)} aria-label={REACT_LABEL[r]} className={cn("grid size-9 place-items-center rounded-full text-fg-2 transition-transform hover:scale-125 hover:bg-subtle", rx?.get(me) === r && "bg-[#e8ecff] text-[#1f2fa8]")}>
+                                  <Icon className={cn("size-5", r === "heart" && "text-[#e11d48]")} aria-hidden />
+                                </button>
+                              );
+                            })}
+                          </motion.span>
+                        ) : null}
+                      </AnimatePresence>
+                    </motion.div>
+                    {!mine ? <BubbleActions m={m} onReply={() => startReply(m)} onReact={() => setPicker((p) => (p === m.id ? null : m.id))} onReport={() => setReporting(m)} canCopy={plain} /> : null}
+                  </motion.div>
                 </li>
               );
             })}
@@ -579,6 +707,22 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
       <input ref={media} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { void sendFiles(e.target.files); e.target.value = ""; }} />
       <input ref={files} type="file" multiple hidden onChange={(e) => { void sendFiles(e.target.files); e.target.value = ""; }} />
       <input ref={folder} type="file" multiple hidden {...({ webkitdirectory: "" } as Record<string, string>)} onChange={(e) => { void sendFiles(e.target.files); e.target.value = ""; }} />
+      <AnimatePresence>
+        {replyTo ? (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden border-t border-line">
+            <div className="flex items-center gap-3 px-4 py-2">
+              <CornerUpLeft className="size-4 shrink-0 text-[#2a3ccc]" aria-hidden />
+              <span className="min-w-0 flex-1 border-l-[3px] border-[#2a3ccc] pl-2.5 text-caption">
+                <span className="block font-bold">Replying to {replyTo.sender === me ? "yourself" : thread.name}</span>
+                <span className="block truncate text-fg-2">{replyTo.text || (replyTo.kind === "file" ? replyTo.file?.name ?? "A file" : "A message")}</span>
+              </span>
+              <button type="button" onClick={() => setReplyTo(null)} className="grid size-8 place-items-center rounded-full hover:bg-subtle" aria-label="Cancel the reply">
+                <X className="size-4" aria-hidden />
+              </button>
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
       <form
         className="flex items-end gap-2 border-t border-line p-3"
         onSubmit={(e) => {
@@ -590,6 +734,7 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
           <Paperclip className="size-5" aria-hidden />
         </button>
         <textarea
+          ref={input}
           value={text}
           onChange={(e) => {
             setText(e.target.value.slice(0, 4000));
@@ -620,6 +765,46 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
         {thread.person ? <TalkProfile me={me} person={thread.person} friend={thread.person} onMessage={() => setProfile(false)} /> : null}
       </Dialog>
     </section>
+  );
+}
+
+/** Reply, react, copy, and delete (your own) or report (someone else's): beside each message on hover or focus. */
+function BubbleActions({ m, mine = false, onReply, onReact, onDelete, onReport, canCopy }: { m: ChatMessage; mine?: boolean; onReply: () => void; onReact: () => void; onDelete?: () => void; onReport: () => void; canCopy: boolean }) {
+  const { toast } = useToast();
+  const btn = "grid size-7 place-items-center rounded-full text-fg-3 hover:bg-subtle hover:text-fg";
+  return (
+    <span className={cn("mb-1 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100", mine && "flex-row-reverse")}>
+      <button type="button" onClick={onReply} className={btn} aria-label="Reply">
+        <CornerUpLeft className="size-3.5" aria-hidden />
+      </button>
+      <button type="button" onClick={onReact} className={btn} aria-label="React">
+        <SmilePlus className="size-3.5" aria-hidden />
+      </button>
+      {canCopy ? (
+        <button
+          type="button"
+          onClick={() =>
+            void navigator.clipboard
+              .writeText(m.text)
+              .then(() => toast({ title: "Copied", tone: "ok" }))
+              .catch(() => {})
+          }
+          className={btn}
+          aria-label="Copy"
+        >
+          <Copy className="size-3.5" aria-hidden />
+        </button>
+      ) : null}
+      {mine && onDelete ? (
+        <button type="button" onClick={onDelete} className={btn} aria-label="Delete message">
+          <Trash2 className="size-3.5" aria-hidden />
+        </button>
+      ) : !mine ? (
+        <button type="button" onClick={onReport} className={btn} aria-label="Report this message">
+          <Flag className="size-3.5" aria-hidden />
+        </button>
+      ) : null}
+    </span>
   );
 }
 

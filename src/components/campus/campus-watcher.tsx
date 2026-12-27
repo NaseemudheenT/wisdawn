@@ -96,7 +96,7 @@ export function CampusWatcher() {
       const uid = data.user.id;
       stop = onMessages((m) => {
         noteInBackground(m, uid);
-        if (m.sender === uid || m.locked) return;
+        if (m.sender === uid || m.locked || m.react) return;
         if ((window.location.pathname.startsWith("/campus") || window.location.pathname.startsWith("/wistalk")) && document.visibilityState === "visible" && m.kind === "text") return;
         const go = (h: string) => router.push(h);
         if (m.kind === "meeting" && m.call) {

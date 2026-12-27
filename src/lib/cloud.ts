@@ -86,6 +86,23 @@ const need = () => {
 };
 
 /**
+ * Asks Wisdawn's own server to do something for the signed-in account (it uses the service key, so nothing depends
+ * on the browser's direct table access). Returns null when the server can't help (no server key), so the caller can
+ * fall back to the database's own rules.
+ */
+async function server<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T | null> {
+  const token = (await need().auth.getSession()).data.session?.access_token;
+  if (!token) throw new Error("Sign in to your Wisdawn account first.");
+  const r = await fetch(path, { method: init.method ?? "GET", headers: { authorization: `Bearer ${token}`, ...(init.body ? { "content-type": "application/json" } : {}) }, body: init.body ? JSON.stringify(init.body) : undefined }).catch(() => {
+    throw new Error("No connection. Check the internet and try again.");
+  });
+  if (r.status === 503) return null;
+  const j = (await r.json().catch(() => ({}))) as T & { ok?: boolean; error?: string };
+  if (!r.ok || j.ok === false) throw new Error(j.error ?? "That didn't go through. Try again.");
+  return j;
+}
+
+/**
  * Deletes the signed-in Wisdawn account and everything stored in it. The server does it when its key is set;
  * otherwise the account deletes its own files and then itself through the database (delete_my_account), which
  * only ever acts on the signed-in account. Afterwards the account is removed from this device as well.
@@ -149,6 +166,8 @@ export async function myCloudHandle(): Promise<string | null> {
   const c = need();
   const uid = user?.id ?? (await c.auth.getSession()).data.session?.user.id;
   if (!uid) return null;
+  const viaServer = await server<{ handle: string | null }>("/api/me/profile").catch(() => null);
+  if (viaServer) return viaServer.handle;
   const { data } = await c.from("profiles").select("handle").eq("id", uid).maybeSingle();
   return (data as { handle?: string | null } | null)?.handle ?? null;
 }
@@ -341,12 +360,8 @@ export async function restoreAfterSignIn(): Promise<boolean> {
   user = u.user;
   ready = true;
   emit();
-  const [v, prof] = await Promise.all([
-    c.from("vaults").select("payload").eq("user_id", u.user.id).maybeSingle(),
-    c.from("profiles").select("handle").eq("id", u.user.id).maybeSingle(),
-  ]);
+  const [v, handle] = await Promise.all([c.from("vaults").select("payload").eq("user_id", u.user.id).maybeSingle(), myCloudHandle().catch(() => null)]);
   const remote = v.data?.payload as ProgressPayload | Sealed | undefined;
-  const handle = (prof.data as { handle?: string | null } | null)?.handle ?? null;
   const r = remote && (remote as ProgressPayload).kind === "progress" ? (remote as ProgressPayload) : null;
   const remoteName = profileName(r?.data["wisdawn-learner"]);
   const { adoptCloudAccount } = await import("./accounts");
@@ -432,6 +447,33 @@ export type OwnerPerson = {
 };
 
 /** Everyone who uses Wisdawn (owner only; the database checks the owner list and returns nothing to anyone else). */
+/** The owner's live list of everyone on Wisdawn: where and when they were last on it, and their device. */
+export type WorldPerson = { id: string; handle: string | null; name: string | null; band: string | null; country: string | null; seenCountry: string | null; seenCity: string | null; device: string | null; lastSeen: string | null; joined: string; finished: boolean; anonymous: boolean; owner: boolean; member: boolean; wisNumber: number | null };
+export async function ownerWorld(): Promise<WorldPerson[] | null> {
+  const r = await server<{ people: WorldPerson[] }>("/api/owner/people");
+  return r?.people ?? null;
+}
+/** Deletes an account for good (owner only; the console asks first). */
+export async function ownerDeleteAccount(id: string) {
+  const r = await server("/api/owner/people", { method: "DELETE", body: { id } });
+  if (!r) throw new Error("Deleting accounts needs the server key on Vercel.");
+}
+/** Removes unfinished sign-ups older than a week (owner only; the console asks first). */
+export async function ownerCleanup(): Promise<number> {
+  const r = await server<{ removed: number }>("/api/owner/cleanup", { method: "POST" });
+  if (!r) throw new Error("This needs the server key on Vercel.");
+  return r.removed;
+}
+/** Deletes a help-and-feedback message for good (owner only; the console asks first). */
+export async function ownerDeleteFeedback(id: number) {
+  const r = await server("/api/owner/feedback", { method: "DELETE", body: { id } });
+  if (!r) throw new Error("This needs the server key on Vercel.");
+}
+/** "I'm here": tells Wisdawn's server this account is on Wisdawn now (for the owner's live view). */
+export async function sayPresent() {
+  await server("/api/presence", { method: "POST" }).catch(() => null);
+}
+
 export async function ownerPeople(q = "", lim = 500) {
   const { data, error } = await need().rpc("owner_people", { q, lim });
   if (error) throw new Error(error.message);
@@ -467,7 +509,8 @@ export type OwnerPersonDetail = {
 export async function ownerPerson(id: string): Promise<OwnerPersonDetail | null> {
   const { data, error } = await need().rpc("owner_person", { uid: id });
   if (error) throw new Error(/function|schema cache/i.test(error.message) ? "Run supabase/LATEST_UPDATE.sql in the Supabase SQL Editor to switch on full profiles." : error.message);
-  return (data as OwnerPersonDetail | null) ?? null;
+  const d = (Array.isArray(data) ? data[0] : data) as OwnerPersonDetail | null | undefined;
+  return d && typeof d === "object" && "id" in d ? { ...d, providers: d.providers ?? [], friends: d.friends ?? [] } : null;
 }
 
 /** One place in this week's real league (league_board): first name and Wisdawn ID only. */
@@ -543,6 +586,7 @@ export async function publishProfile(p: { name: string; look: unknown; level: st
   const c = need();
   const { data } = await c.auth.getUser();
   if (!data.user) throw new Error("Sign in to your Wisdawn account first.");
+  if (await server("/api/me/profile", { method: "POST", body: { name: p.name, look: p.look, level: p.level, country: p.country, discoverable: p.discoverable, ageBand: p.ageBand } })) return;
   const row: Record<string, unknown> = { display_name: p.name.slice(0, 60), look: p.look, level: p.level.slice(0, 40), country: p.country?.slice(0, 60) ?? null, discoverable: p.discoverable, updated_at: new Date().toISOString() };
   // The age band keeps young learners' chats among young learners (Campus safeguarding). Older databases
   // without the column still save the rest.
@@ -563,6 +607,8 @@ export async function myWisNumber(): Promise<number | null> {
   if (!c) return null;
   const { data: u } = await c.auth.getUser();
   if (!u.user) return null;
+  const viaServer = await server<{ wis_number: number | null }>("/api/me/profile").catch(() => null);
+  if (viaServer) return viaServer.wis_number;
   const { data, error } = await c.from("profiles").select("wis_number").eq("id", u.user.id).maybeSingle();
   if (error) return null;
   return (data?.wis_number as number | null) ?? null;
@@ -577,7 +623,14 @@ export async function myFriends(): Promise<Friend[]> {
   return (data ?? []) as Friend[];
 }
 
+/** People you might know: real Wisdawn learners of your own age circle (from Wisdawn's server). */
+export async function suggestPeople(): Promise<Person[]> {
+  const r = await server<{ people: Person[] }>("/api/friends/suggest");
+  return r?.people ?? [];
+}
+
 export async function addFriend(id: string) {
+  if (await server("/api/friends", { method: "POST", body: { action: "add", id } })) return;
   const c = need();
   const { data } = await c.auth.getUser();
   if (!data.user) throw new Error("Sign in to your Wisdawn account first.");
@@ -586,6 +639,7 @@ export async function addFriend(id: string) {
 }
 
 export async function acceptFriend(id: string) {
+  if (await server("/api/friends", { method: "POST", body: { action: "accept", id } })) return;
   const c = need();
   const { data } = await c.auth.getUser();
   const { error } = await c.from("friendships").update({ status: "accepted" }).eq("requester", id).eq("addressee", data.user?.id ?? "");
@@ -593,6 +647,7 @@ export async function acceptFriend(id: string) {
 }
 
 export async function removeFriend(id: string) {
+  if (await server("/api/friends", { method: "POST", body: { action: "remove", id } })) return;
   const c = need();
   const { data } = await c.auth.getUser();
   const me = data.user?.id ?? "";

@@ -15,7 +15,7 @@ const VERT = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
 
 const FRAG = `precision mediump float;
 uniform vec2 uRes;uniform float uTime;uniform vec3 uFar;uniform vec3 uNear;uniform vec3 uSky;uniform vec3 uGlint;
-uniform float uLightX;uniform float uGlintK;uniform float uWind;
+uniform float uLightX;uniform float uGlintK;uniform float uWind;uniform float uWarm;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),u.x),u.y);}
@@ -53,6 +53,10 @@ void main(){
  float path=exp(-dx*dx/(w*w));
  float spark=pow(clamp(.55+g.x*.3-g.y*.24,0.,1.),8.);
  col+=uGlint*path*(spark*2.2+.07)*uGlintK;
+ // Evening: the low sun lays a broad warm light on the water beneath it, and a soft warm cast across the river.
+ float wide=exp(-dx*dx/(mix(.06,.32,y)*mix(.06,.32,y)));
+ col+=uGlint*wide*uWarm*(.22+.18*(1.-y));
+ col=mix(col,col*vec3(1.08,.94,.82)+vec3(.05,.02,0.),uWarm*.35);
  // Haze where the river meets the far bank.
  col=mix(col,uSky,(1.-smoothstep(0.,.08,y))*.35);
  gl_FragColor=vec4(col,1.);}
@@ -96,7 +100,7 @@ export function WaterCanvas() {
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const u = (n: string) => gl.getUniformLocation(prog, n);
-    const U = { res: u("uRes"), time: u("uTime"), far: u("uFar"), near: u("uNear"), sky: u("uSky"), glint: u("uGlint"), lx: u("uLightX"), gk: u("uGlintK"), wind: u("uWind") };
+    const U = { res: u("uRes"), time: u("uTime"), far: u("uFar"), near: u("uNear"), sky: u("uSky"), glint: u("uGlint"), lx: u("uLightX"), gk: u("uGlintK"), wind: u("uWind"), warm: u("uWarm") };
     canvas.parentElement?.setAttribute("data-gl", "");
 
     const root = document.documentElement;
@@ -104,20 +108,78 @@ export function WaterCanvas() {
     probe.style.display = "none";
     document.body.appendChild(probe);
     let still = false;
+    // The water follows the sky smoothly: colours and the light's place glide to each new phase (about 2.5 s), and the
+    // river's own colours are re-read while the page's colours are still changing.
+    type V3 = [number, number, number];
+    const cur = { far: [0.66, 0.78, 0.93] as V3, near: [0.37, 0.51, 0.75] as V3, sky: [0.73, 0.85, 1] as V3, glint: [1, 0.97, 0.88] as V3, lx: 0.7, gk: 0.9, wind: 1, warm: 0 };
+    const tgt = { ...cur, far: [...cur.far] as V3, near: [...cur.near] as V3, sky: [...cur.sky] as V3, glint: [...cur.glint] as V3 };
+    let first = true;
+    let rereadUntil = 0;
+    const readRiver = () => {
+      const cs = getComputedStyle(root);
+      tgt.far = rgbOf(cs.getPropertyValue("--w-water-1").trim() || "#a9c6ee", probe);
+      tgt.near = rgbOf(cs.getPropertyValue("--w-water-2").trim() || "#5f82c0", probe);
+    };
     const readColours = () => {
       const cs = getComputedStyle(root);
       const phase = root.dataset.phase ?? "day";
       const wx = root.dataset.weather ?? "clear";
-      gl.uniform3fv(U.far, rgbOf(cs.getPropertyValue("--w-water-1").trim() || "#a9c6ee", probe));
-      gl.uniform3fv(U.near, rgbOf(cs.getPropertyValue("--w-water-2").trim() || "#5f82c0", probe));
-      gl.uniform3fv(U.sky, rgbOf(SKY[phase] ?? SKY.day, probe));
-      gl.uniform3fv(U.glint, phase === "night" ? [0.86, 0.9, 1] : phase === "evening" ? [1, 0.74, 0.45] : [1, 0.97, 0.88]);
-      const lx = parseFloat(cs.getPropertyValue(phase === "night" ? "--moon-x" : "--sun-x")) || 70;
-      gl.uniform1f(U.lx, lx / 100);
+      readRiver();
+      tgt.sky = rgbOf(SKY[phase] ?? SKY.day, probe);
+      tgt.glint = phase === "night" ? [0.86, 0.9, 1] : phase === "evening" ? [1, 0.7, 0.4] : [1, 0.97, 0.88];
+      tgt.lx = (parseFloat(cs.getPropertyValue(phase === "night" ? "--moon-x" : "--sun-x")) || 70) / 100;
       const dull = wx === "rain" || wx === "storm" || wx === "fog" || wx === "cloudy" || wx === "snow";
-      gl.uniform1f(U.gk, (GLINT[phase] ?? 0.9) * (dull ? 0.18 : 1));
-      gl.uniform1f(U.wind, wx === "storm" ? 1.5 : wx === "rain" ? 1.2 : Math.min(1.25, Math.max(0.75, parseFloat(cs.getPropertyValue("--wind")) || 1)));
+      tgt.gk = (GLINT[phase] ?? 0.9) * (dull ? 0.18 : 1);
+      tgt.warm = phase === "evening" && !dull ? 1 : phase === "morning" && !dull ? 0.35 : 0;
+      tgt.wind = wx === "storm" ? 1.5 : wx === "rain" ? 1.2 : Math.min(1.25, Math.max(0.75, parseFloat(cs.getPropertyValue("--wind")) || 1));
       still = root.classList.contains("calm-motion") || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      rereadUntil = performance.now() + 4500;
+      if (first || still) {
+        first = false;
+        Object.assign(cur, { ...tgt, far: [...tgt.far], near: [...tgt.near], sky: [...tgt.sky], glint: [...tgt.glint] });
+      }
+      push();
+    };
+    const push = () => {
+      gl.uniform3fv(U.far, cur.far);
+      gl.uniform3fv(U.near, cur.near);
+      gl.uniform3fv(U.sky, cur.sky);
+      gl.uniform3fv(U.glint, cur.glint);
+      gl.uniform1f(U.lx, cur.lx);
+      gl.uniform1f(U.gk, cur.gk);
+      gl.uniform1f(U.wind, cur.wind);
+      gl.uniform1f(U.warm, cur.warm);
+    };
+    let lastEase = performance.now();
+    let lastRead = 0;
+    /** One easing step towards the targets; true while anything is still changing. */
+    const ease = (now: number) => {
+      const dt = Math.min(0.2, (now - lastEase) / 1000);
+      lastEase = now;
+      if (now < rereadUntil && now - lastRead > 120) {
+        lastRead = now;
+        readRiver();
+      }
+      const k = 1 - Math.exp(-dt / 0.85);
+      let moving = now < rereadUntil;
+      const mix3 = (a: V3, b: V3) => {
+        for (let i = 0; i < 3; i++) {
+          const d = b[i] - a[i];
+          if (Math.abs(d) > 0.002) moving = true;
+          a[i] += d * k;
+        }
+      };
+      mix3(cur.far, tgt.far);
+      mix3(cur.near, tgt.near);
+      mix3(cur.sky, tgt.sky);
+      mix3(cur.glint, tgt.glint);
+      for (const key of ["lx", "gk", "wind", "warm"] as const) {
+        const d = tgt[key] - cur[key];
+        if (Math.abs(d) > 0.002) moving = true;
+        cur[key] += d * k;
+      }
+      push();
+      return moving;
     };
     const size = () => {
       const scale = Math.min(1, window.devicePixelRatio || 1) * 0.6;
@@ -139,10 +201,13 @@ export function WaterCanvas() {
     };
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
-      if (document.hidden || still) return;
+      if (document.hidden) return;
       if (now - last < (root.classList.contains("smooth") ? 50 : 33)) return;
       last = now;
-      draw(now);
+      // Calm motion: the water holds still, but still glides to a new phase's colours.
+      const changing = ease(now);
+      if (still && !changing) return;
+      draw(still ? start + 4000 : now);
     };
     readColours();
     size();
@@ -150,7 +215,6 @@ export function WaterCanvas() {
     frame = requestAnimationFrame(loop);
     const mo = new MutationObserver(() => {
       readColours();
-      draw(performance.now());
     });
     mo.observe(root, { attributes: true, attributeFilter: ["data-phase", "data-weather", "class", "style"] });
     const ro = new ResizeObserver(() => {

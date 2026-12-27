@@ -1857,14 +1857,21 @@ html.smooth .fest-twinkle, html.smooth .fest-twinkle > *, html.smooth .fest-sway
 @property --w-win-op { syntax: "<number>"; inherits: true; initial-value: 0.35; }
 @property --w-glow-op { syntax: "<number>"; inherits: true; initial-value: 0.25; }
 @property --lamp-op { syntax: "<number>"; inherits: true; initial-value: 0; }
+/* A time-lapse plays like slow motion: each phase blends over about two and a half seconds (night a little slower),
+   the city's windows and lamps come on gradually, and the app's own colours follow the sky instead of jumping. */
 html {
-  transition: --w-far-hi 1.6s ease, --w-far 1.6s ease, --w-mid-hi 1.6s ease, --w-mid 1.6s ease, --w-near-hi 1.6s ease, --w-near 1.6s ease,
-    --w-trim 1.6s ease, --w-win 1.6s ease, --w-glow 1.6s ease, --w-haze 1.6s ease, --w-water-1 1.6s ease, --w-water-2 1.6s ease,
-    --cloud-top 1.6s ease, --w-win-op 1.6s ease, --w-glow-op 1.6s ease, --lamp-op 1.6s ease;
+  transition: --w-far-hi 2.4s ease, --w-far 2.4s ease, --w-mid-hi 2.4s ease, --w-mid 2.4s ease, --w-near-hi 2.4s ease, --w-near 2.4s ease,
+    --w-trim 2.4s ease, --w-win 2.4s ease, --w-glow 2.4s ease, --w-haze 2.4s ease, --w-water-1 2.4s ease, --w-water-2 2.4s ease,
+    --cloud-top 2.4s ease, --w-win-op 3s ease, --w-glow-op 3s ease, --lamp-op 3.2s ease;
 }
-html.timelapse :is(.sky-grad, .sun-glow, .stars) { transition-duration: 1.6s; }
-html.timelapse :is(.sun-pos, .moon-pos) { transition: opacity 1.4s ease, left 1.6s ease-in-out, top 1.6s ease-in-out; }
-html.timelapse .sun { transition: transform 1.6s ease; }
+html.timelapse :is(.sky-grad, .sun-glow) { transition-duration: 2.4s; transition-timing-function: ease-in-out; }
+html.timelapse .stars { transition-duration: 3.4s; transition-timing-function: ease-in; }
+html.timelapse :is(.sun-pos, .moon-pos) { transition: opacity 2.2s ease, left 2.5s ease-in-out, top 2.5s ease-in-out; }
+html.timelapse .sun { transition: transform 2.5s ease-in-out; }
+/* The sky, city and water blend slowly (above); panels follow in about a second, and text waits until its panel
+   is about half-way and then turns quickly, so words never fade into a panel of the same shade. */
+html.timelapse :is(body, .glass, .ios-group) { transition: background-color 1.1s ease, border-color 1.1s ease, color 0.35s ease 0.35s; }
+html.timelapse :is(main, header, nav, aside, footer) * { transition: background-color 1.1s ease, border-color 1.1s ease, color 0.35s ease 0.35s, fill 0.35s ease 0.35s, stroke 0.35s ease 0.35s; }
 @media (prefers-reduced-motion: reduce) { html { transition: none; } }
 
 /* Owner console hologram. Tiles tilt toward the pointer and catch an iridescent light; every touch draws a

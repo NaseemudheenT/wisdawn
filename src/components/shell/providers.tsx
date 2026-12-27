@@ -29,6 +29,7 @@ const DeviceKeyOffer = dynamic(() => import("@/components/account/device-key-off
 const AnnouncementBanner = dynamic(() => import("./announcement").then((m) => m.AnnouncementBanner), { ssr: false });
 const Wis = dynamic(() => import("@/components/wis/wis").then((m) => m.Wis), { ssr: false });
 const DeviceNotice = dynamic(() => import("./device-notice").then((m) => m.DeviceNotice), { ssr: false });
+const Presence = dynamic(() => import("@/components/account/presence").then((m) => m.Presence), { ssr: false });
 const OfflineReady = dynamic(() => import("./offline-ready").then((m) => m.OfflineReady), { ssr: false });
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -61,6 +62,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <FreshStart />
         <AnnouncementBanner />
         <DeviceNotice />
+        <Presence />
       </Later>
     </ToastProvider>
     </MotionConfig>

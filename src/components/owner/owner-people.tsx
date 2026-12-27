@@ -1,19 +1,29 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Activity, BadgeCheck, CalendarClock, Copy, Crown, Download, FileText, Globe2, Heart, KeyRound, MessageSquare, RefreshCw, Search, ShieldAlert, UserPlus, Users } from "lucide-react";
+import { Activity, BadgeCheck, CalendarClock, Copy, Crown, Download, FileText, Globe2, Heart, KeyRound, MessageSquare, RefreshCw, Search, ShieldAlert, Users } from "lucide-react";
 import { Dialog } from "@/components/ui/overlays";
 import { PersonAvatar, type AvatarLook } from "@/components/art/avatar";
 import { IdText } from "@/components/account/wisdawn-id-chip";
 import { HoloTile } from "./holo";
-import { formatWisNumber, ownerPeople, ownerPerson, ownerRestore, ownerStats, ownerSuspend, type OwnerPerson, type OwnerPersonDetail, type OwnerStats } from "@/lib/cloud";
+import { formatWisNumber, ownerCleanup, ownerDeleteAccount, ownerPeople, ownerPerson, ownerRestore, ownerStats, ownerSuspend, ownerWorld, type OwnerPerson, type OwnerPersonDetail, type OwnerStats, type WorldPerson } from "@/lib/cloud";
+import { ConfirmDelete, SwipeRow } from "@/components/ui/swipe-row";
 import { cn } from "@/lib/cn";
 
-type Filter = "all" | "today" | "week" | "members";
+type Filter = "real" | "online" | "today" | "week" | "members" | "unfinished";
 type Sort = "recent" | "newest" | "name";
 
 const DAY = 86_400_000;
-const lastActive = (p: OwnerPerson) => Math.max(Date.parse(p.last_seen ?? p.joined), Date.parse(p.synced ?? p.joined), Date.parse(p.joined));
+const lastActive = (p: OwnerPerson, w?: WorldPerson) => Math.max(Date.parse(p.last_seen ?? p.joined), Date.parse(p.synced ?? p.joined), Date.parse(p.joined), w?.lastSeen ? Date.parse(w.lastSeen) : 0);
+/** A country code ("IN") as its name in English ("India"). */
+const countryName = (code?: string | null) => {
+  if (!code) return null;
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+};
 
 function ago(t: number, now: number) {
   if (!now) return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -35,7 +45,13 @@ export function PeoplePanel() {
   const [stats, setStats] = useState<OwnerStats | null>(null);
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>("real");
+  // Where and when each account was last on Wisdawn, and on what device (from Wisdawn's server).
+  const [world, setWorld] = useState<Map<string, WorldPerson>>(new Map());
+  const [toDelete, setToDelete] = useState<OwnerPerson | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [cleanupAsk, setCleanupAsk] = useState(false);
+  const [notice, setNotice] = useState("");
   const [sort, setSort] = useState<Sort>("recent");
   const [now, setNow] = useState(0);
   // The person whose full profile is open (tap any row).
@@ -46,14 +62,25 @@ export function PeoplePanel() {
   useEffect(() => {
     let live = true;
     const load = () =>
-      Promise.all([ownerPeople("", 1000), ownerStats()])
-        .then(([p, s]) => {
-          if (!live) return;
-          setPeople(p);
-          setStats(s);
-          setNow(Date.now());
-        })
-        .catch((e: Error) => live && setErr(e.message));
+      // The database's list and the server's list of every account are joined, so nobody who signed up anywhere is
+      // missed (an account with no profile row yet still shows as an unfinished sign-up), and either one alone is enough.
+      Promise.all([ownerPeople("", 1000).catch((e: Error) => e), ownerStats().catch(() => null), ownerWorld().catch(() => null)]).then(([p, s, w]) => {
+        if (!live) return;
+        if (p instanceof Error && !w) {
+          setErr(p.message);
+          return;
+        }
+        const base = p instanceof Error ? [] : p;
+        const known = new Set(base.map((x) => x.id).filter(Boolean));
+        const extra: OwnerPerson[] = (w ?? [])
+          .filter((x) => !known.has(x.id))
+          .map((x) => ({ id: x.id, is_owner: x.owner, handle: x.handle, wis_number: x.wisNumber, display_name: x.name, age_band: x.band, country: x.country, level: null, joined: x.joined, last_seen: x.lastSeen, synced: null, member: x.member, friends: 0, discoverable: false }));
+        setErr("");
+        setPeople([...base, ...extra]);
+        setStats(s);
+        if (w) setWorld(new Map(w.map((x) => [x.id, x])));
+        setNow(Date.now());
+      });
     void load();
     // Fresh every minute while the console is open.
     const t = window.setInterval(load, 20_000);
@@ -67,28 +94,65 @@ export function PeoplePanel() {
     if (!people) return [];
     const needle = q.trim().toLowerCase().replace(/^@/, "");
     const digits = needle.replace(/\s/g, "");
+    const w = (p: OwnerPerson) => (p.id ? world.get(p.id) : undefined);
     let list = people.filter((p) => {
       if (needle && !((p.handle ?? "").includes(needle) || (p.display_name ?? "").toLowerCase().includes(needle) || (digits && /^\d+$/.test(digits) && String(p.wis_number ?? "").startsWith(digits)))) return false;
-      if (filter === "today") return now - lastActive(p) < DAY;
+      if (filter === "unfinished") return !p.handle;
+      if (!p.handle) return false;
+      if (filter === "online") return now - lastActive(p, w(p)) < 4 * 60_000;
+      if (filter === "today") return now - lastActive(p, w(p)) < DAY;
       if (filter === "week") return now - Date.parse(p.joined) < 7 * DAY;
       if (filter === "members") return p.member;
       return true;
     });
     list = [...list].sort((a, b) =>
-      sort === "name" ? (a.display_name ?? a.handle ?? "").localeCompare(b.display_name ?? b.handle ?? "") : sort === "newest" ? Date.parse(b.joined) - Date.parse(a.joined) : lastActive(b) - lastActive(a),
+      sort === "name" ? (a.display_name ?? a.handle ?? "").localeCompare(b.display_name ?? b.handle ?? "") : sort === "newest" ? Date.parse(b.joined) - Date.parse(a.joined) : lastActive(b, w(b)) - lastActive(a, w(a)),
     );
     return list;
-  }, [people, q, filter, sort, now]);
+  }, [people, q, filter, sort, now, world]);
 
   const counts = useMemo(() => {
-    const p = people ?? [];
+    const all = people ?? [];
+    const p = all.filter((x) => x.handle);
+    const w = (x: OwnerPerson) => (x.id ? world.get(x.id) : undefined);
     return {
-      all: p.length,
-      today: p.filter((x) => now - lastActive(x) < DAY).length,
+      real: p.length,
+      online: p.filter((x) => now - lastActive(x, w(x)) < 4 * 60_000).length,
+      today: p.filter((x) => now - lastActive(x, w(x)) < DAY).length,
       week: p.filter((x) => now - Date.parse(x.joined) < 7 * DAY).length,
       members: p.filter((x) => x.member).length,
+      unfinished: all.length - p.length,
+      countries: new Set(p.map((x) => (x.id && world.get(x.id)?.seenCountry) || x.country).filter(Boolean)).size,
     };
-  }, [people, now]);
+  }, [people, now, world]);
+
+  const deleteNow = async () => {
+    if (!toDelete?.id) return;
+    setDeleting(true);
+    try {
+      await ownerDeleteAccount(toDelete.id);
+      setPeople((list) => (list ?? []).filter((x) => x.id !== toDelete.id));
+      setNotice(`${toDelete.display_name || toDelete.handle || "The account"} was deleted.`);
+      setToDelete(null);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "That account couldn't be deleted.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+  const cleanupNow = async () => {
+    setDeleting(true);
+    try {
+      const n = await ownerCleanup();
+      setNotice(n ? `${n} unfinished sign-up${n === 1 ? "" : "s"} removed.` : "No unfinished sign-ups older than a week.");
+      setCleanupAsk(false);
+      reload();
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "That didn't go through.");
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const exportCsv = () => {
     const rows = [["Wisdawn ID", "Number", "Name", "Age group", "Country", "Level", "Joined", "Last active", "Friends", "Wisdawn One", "Searchable"]];
@@ -114,9 +178,9 @@ export function PeoplePanel() {
   return (
     <div className="grid gap-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <HoloTile label="Accounts" value={stats?.users ?? counts.all} icon={Users} hue={211} />
-        <HoloTile label="Active today" value={counts.today} icon={Activity} hue={135} />
-        <HoloTile label="New this week" value={stats?.new_7d ?? counts.week} icon={UserPlus} hue={186} />
+        <HoloTile label="Real accounts" value={counts.real} icon={Users} hue={211} />
+        <HoloTile label="On Wisdawn now" value={counts.online} icon={Activity} hue={135} />
+        <HoloTile label="Countries" value={counts.countries} icon={Globe2} hue={186} />
         <HoloTile label="Wisdawn One members" value={stats?.royal ?? counts.members} icon={Crown} hue={46} />
       </div>
 
@@ -127,10 +191,12 @@ export function PeoplePanel() {
         </label>
         {(
           [
-            ["all", `Everyone ${counts.all}`],
+            ["real", `Real accounts ${counts.real}`],
+            ["online", `On now ${counts.online}`],
             ["today", `Active today ${counts.today}`],
             ["week", `New this week ${counts.week}`],
             ["members", `Members ${counts.members}`],
+            ["unfinished", `Unfinished ${counts.unfinished}`],
           ] as const
         ).map(([k, label]) => (
           <button key={k} type="button" onClick={() => setFilter(k)} aria-pressed={filter === k} className={cn("h-10 rounded-xl px-3 text-small font-bold", filter === k ? "bg-brand text-white" : "text-fg-2 hover:bg-subtle")}>
@@ -147,66 +213,97 @@ export function PeoplePanel() {
         </button>
       </div>
 
+      {notice ? (
+        <p className="glass flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-small font-semibold" role="status">
+          {notice}
+          <button type="button" onClick={() => setNotice("")} className="text-fg-3 hover:text-fg">
+            Close
+          </button>
+        </p>
+      ) : null}
+      {filter === "unfinished" && counts.unfinished ? (
+        <div className="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+          <p className="text-small font-semibold text-fg-2">Unfinished sign-ups are accounts the app opened for setup that never got a Wisdawn ID. They aren&apos;t people you can reach.</p>
+          <button type="button" onClick={() => setCleanupAsk(true)} className="h-10 rounded-full bg-[linear-gradient(160deg,#ef4444,#b91c1c)] px-4 text-small font-bold text-white">
+            Remove those older than a week
+          </button>
+        </div>
+      ) : null}
+
       {shown.length === 0 ? (
         <p className="glass rounded-2xl p-6 font-semibold text-fg-2">{people.length ? "No one matches." : "No accounts yet. Everyone who makes a Wisdawn account appears here."}</p>
       ) : (
-        <div className="glass overflow-x-auto rounded-2xl">
-          <table className="w-full min-w-[760px] text-left text-small">
-            <thead className="bg-subtle/80">
-              <tr>
-                {["Person", "Wisdawn number", "Age group", "Country", "Last active", "Joined", "Friends", "Account"].map((h) => (
-                  <th key={h} className="px-4 py-3 font-bold">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((p, i) => {
-                const name = p.display_name || p.handle || "No name yet";
-                const active = now - lastActive(p) < 15 * 60_000;
-                return (
-                  <tr
-                    key={(p.handle ?? "") + i}
-                    className={cn("border-t border-line", p.id && "cursor-pointer hover:bg-black/[0.03] dark:hover:bg-white/[0.04]")}
-                    onClick={() => p.id && setOpenPerson(p)}
-                    onKeyDown={(e) => e.key === "Enter" && p.id && setOpenPerson(p)}
-                    tabIndex={p.id ? 0 : undefined}
-                    aria-label={p.id ? `Open the full profile of ${name}` : undefined}
-                  >
-                    <td className="px-4 py-2.5">
-                      <span className="flex items-center gap-3">
-                        <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-[linear-gradient(160deg,#3b82f6,#2445c8)] text-small font-bold text-white">
-                          {name.slice(0, 1).toUpperCase()}
-                          {active ? <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-[var(--bg)] bg-ok" aria-label="Active now" /> : null}
-                        </span>
-                        <span className="min-w-0">
-                          <span className="flex items-center gap-1.5 font-bold">
-                            <span className="truncate">{name}</span>
-                            {p.member ? <BadgeCheck className="size-4 shrink-0 text-[#2f6bf0]" aria-label="Wisdawn One member" /> : null}
-                          </span>
-                          <span className="block truncate text-caption font-semibold text-fg-3">{p.handle ? `${p.handle}` : "No Wisdawn ID yet"}</span>
-                        </span>
+        <div className="glass overflow-hidden rounded-2xl">
+          <div className="hidden grid-cols-[minmax(0,2.2fr)_minmax(0,1.6fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] gap-3 bg-subtle/80 px-4 py-3 text-small font-bold md:grid">
+            <span>Person</span>
+            <span>Where</span>
+            <span>Device</span>
+            <span>Last on</span>
+            <span>Joined</span>
+            <span>Account</span>
+          </div>
+          <p className="border-t border-line px-4 py-2 text-caption font-semibold text-fg-3">Swipe a row to the left to delete it.</p>
+          {shown.map((p, i) => {
+            const w = p.id ? world.get(p.id) : undefined;
+            const name = p.display_name || p.handle || "No name yet";
+            const t = lastActive(p, w);
+            const online = now - t < 4 * 60_000;
+            const where = [w?.seenCity, countryName(w?.seenCountry) ?? p.country].filter(Boolean).join(", ");
+            return (
+              <SwipeRow key={(p.id ?? p.handle ?? "") + i} disabled={!p.id || Boolean(p.is_owner) || Boolean(w?.owner)} onDelete={() => setToDelete(p)}>
+                <div
+                  className={cn("grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-line px-4 py-2.5 text-small md:grid-cols-[minmax(0,2.2fr)_minmax(0,1.6fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto]", p.id && "cursor-pointer hover:bg-black/[0.03] dark:hover:bg-white/[0.04]")}
+                  onClick={() => p.id && setOpenPerson(p)}
+                  onKeyDown={(e) => e.key === "Enter" && p.id && setOpenPerson(p)}
+                  tabIndex={p.id ? 0 : undefined}
+                  role={p.id ? "button" : undefined}
+                  aria-label={p.id ? `Open the full profile of ${name}` : undefined}
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-[linear-gradient(160deg,#3b82f6,#2445c8)] text-small font-bold text-white">
+                      {name.slice(0, 1).toUpperCase()}
+                      {online ? <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-[var(--bg)] bg-ok" aria-label="On Wisdawn now" /> : null}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-1.5 font-bold">
+                        <span className="truncate">{name}</span>
+                        {p.member ? <BadgeCheck className="size-4 shrink-0 text-[#2f6bf0]" aria-label="Wisdawn One member" /> : null}
+                        {p.age_band ? <span className="rounded-full bg-subtle px-1.5 text-caption font-bold text-fg-2">{AGE[p.age_band]}</span> : null}
                       </span>
-                    </td>
-                    <td className="px-4 py-2.5 tabular">{p.wis_number ? formatWisNumber(p.wis_number) : "–"}</td>
-                    <td className="px-4 py-2.5">{AGE[p.age_band ?? ""] ?? "–"}</td>
-                    <td className="px-4 py-2.5">{p.country || "–"}</td>
-                    <td className="px-4 py-2.5">{ago(lastActive(p), now)}</td>
-                    <td className="px-4 py-2.5">{new Date(p.joined).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</td>
-                    <td className="px-4 py-2.5 tabular">{p.friends}</td>
-                    <td className="px-4 py-2.5" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                      <AccountActions person={p} onChanged={reload} />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      <span className="block truncate text-caption font-semibold text-fg-3">
+                        {p.handle ?? "No Wisdawn ID yet"}
+                        {p.wis_number ? ` · ${formatWisNumber(p.wis_number)}` : ""}
+                        <span className="md:hidden">{where ? ` · ${where}` : ""} · {online ? "on now" : ago(t, now)}</span>
+                      </span>
+                    </span>
+                  </span>
+                  <span className="hidden min-w-0 truncate md:block">{where || "–"}</span>
+                  <span className="hidden min-w-0 truncate text-fg-2 md:block">{w?.device ?? "–"}</span>
+                  <span className={cn("hidden md:block", online && "font-bold text-ok")}>{online ? "On now" : ago(t, now)}</span>
+                  <span className="hidden md:block">{new Date(p.joined).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span>
+                  <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                    <AccountActions person={p} onChanged={reload} />
+                  </span>
+                </div>
+              </SwipeRow>
+            );
+          })}
         </div>
       )}
+      {toDelete ? (
+        <ConfirmDelete
+          title={`Delete ${toDelete.display_name || toDelete.handle || "this account"}?`}
+          body="Their account, Wisdawn ID, progress copy, friends, messages and files are removed for good. This can't be undone. To stop someone for a while instead, pause the account."
+          busy={deleting}
+          onCancel={() => setToDelete(null)}
+          onConfirm={() => void deleteNow()}
+        />
+      ) : null}
+      {cleanupAsk ? (
+        <ConfirmDelete title="Remove unfinished sign-ups?" body="Accounts that never finished setup (no Wisdawn ID) and are more than a week old are removed for good. Real accounts are never touched." busy={deleting} onCancel={() => setCleanupAsk(false)} onConfirm={() => void cleanupNow()} />
+      ) : null}
       <PersonSheet person={openPerson} onClose={() => setOpenPerson(null)} onChanged={reload} />
-      <p className="text-caption font-semibold text-fg-3">Live from the Wisdawn cloud, refreshed every minute. Messages are end-to-end locked and learners&apos; progress is locked on their devices, so neither is shown here.</p>
+      <p className="text-caption font-semibold text-fg-3">Live from the Wisdawn cloud, refreshed every 20 seconds. Where and on what device come from each person&apos;s last visit (country for everyone, city for adults). Messages are end-to-end locked and learners&apos; progress is locked on their devices, so neither is shown here.</p>
     </div>
   );
 }
@@ -365,7 +462,7 @@ function PersonSheet({ person, onClose, onChanged }: { person: OwnerPerson | nul
   const lastSeen = Math.max(Date.parse(d?.last_sign_in_at ?? person.last_seen ?? person.joined), Date.parse(d?.synced ?? person.synced ?? person.joined));
   const activeNow = clock > 0 && clock - lastSeen < 15 * 60_000;
   const signIn = d
-    ? [d.email ? `Email ${d.email}` : null, d.phone ? `Phone ${d.phone}` : null, d.is_anonymous ? "Passkey or Face ID (no email)" : null, ...d.providers.filter((x) => x !== "anonymous" && x !== "email").map((x) => x[0].toUpperCase() + x.slice(1))].filter(Boolean).join(" · ") || "Passkey"
+    ? [d.email ? `Email ${d.email}` : null, d.phone ? `Phone ${d.phone}` : null, d.is_anonymous ? "Passkey or Face ID (no email)" : null, ...(d.providers ?? []).filter((x) => x !== "anonymous" && x !== "email").map((x) => x[0].toUpperCase() + x.slice(1))].filter(Boolean).join(" · ") || "Passkey"
     : "…";
   return (
     <Dialog open={Boolean(person)} onClose={onClose} size="lg" title="Profile" description="Live from the Wisdawn cloud. Only you can see this.">

@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Check, RotateCcw } from "lucide-react";
-import { ownerFeedback, ownerFeedbackDone, type OwnerMessage } from "@/lib/cloud";
+import { ownerDeleteFeedback, ownerFeedback, ownerFeedbackDone, type OwnerMessage } from "@/lib/cloud";
+import { ConfirmDelete, SwipeRow } from "@/components/ui/swipe-row";
 import { cn } from "@/lib/cn";
 
 const KIND: Record<string, string> = { feedback: "Feedback", problem: "Problem", idea: "Idea", privacy: "Privacy", safety: "Safety" };
@@ -13,6 +14,21 @@ export function MessagesPanel() {
   const [list, setList] = useState<OwnerMessage[] | null>(null);
   const [err, setErr] = useState("");
   const [show, setShow] = useState<"open" | "all">("open");
+  const [toDelete, setToDelete] = useState<OwnerMessage | null>(null);
+  const [busy, setBusy] = useState(false);
+  const remove = async () => {
+    if (!toDelete) return;
+    setBusy(true);
+    try {
+      await ownerDeleteFeedback(toDelete.id);
+      setList((l) => l?.filter((x) => x.id !== toDelete.id) ?? l);
+      setToDelete(null);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     let live = true;
@@ -57,7 +73,9 @@ export function MessagesPanel() {
       {list && !shown.length ? <p className="text-small font-semibold text-fg-3">No messages here. People write from Settings, Help and feedback.</p> : null}
       <ul className="grid gap-2">
         {shown.map((m) => (
-          <li key={m.id} className={cn("grid gap-1.5 rounded-2xl border border-line bg-surface/60 p-4", m.done && "opacity-60")}>
+          <li key={m.id} className="overflow-hidden rounded-2xl">
+          <SwipeRow onDelete={() => setToDelete(m)}>
+          <div className={cn("grid gap-1.5 rounded-2xl border border-line bg-surface p-4", m.done && "opacity-60")}>
             <div className="flex flex-wrap items-center gap-2 text-caption font-bold">
               <span className={cn("rounded-full px-2.5 py-0.5", TONE[m.kind] ?? "bg-subtle")}>{KIND[m.kind] ?? m.kind}</span>
               <span className="text-fg-2">{m.handle ? `${m.handle}` : "Not signed in"}</span>
@@ -69,9 +87,13 @@ export function MessagesPanel() {
               </button>
             </div>
             <p className="whitespace-pre-wrap text-body">{m.message}</p>
+          </div>
+          </SwipeRow>
           </li>
         ))}
       </ul>
+      {list && shown.length ? <p className="text-caption font-semibold text-fg-3">Swipe a message to the left to delete it.</p> : null}
+      {toDelete ? <ConfirmDelete title="Delete this message?" body="It is removed for good. To keep it but clear it from Open, tap Done instead." busy={busy} onCancel={() => setToDelete(null)} onConfirm={() => void remove()} /> : null}
     </section>
   );
 }

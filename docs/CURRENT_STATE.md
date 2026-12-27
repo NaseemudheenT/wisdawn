@@ -73,12 +73,35 @@ narration are recorded by `scripts/wis-films/make.py` into `public/audio/films/<
 reads the lines with the device's voice over a soft pad. The player opens on a title card with Play and ends on the
 next film's title and date.
 
-## Setup with Wis
+## Setup
 
-Setup opens on "Meet Wis" (talk or tap, "Hey Wis", language). From then until setup is done Wis flies beside every
-step as a small glowing orb; with voice on it asks each question aloud, listens, fills in the answer on the device
-(`src/components/setup/wis-voice.ts`, no AI service) and moves on, so setup can be done by talking. School search,
-the avatar and locking the account are taps. Files: `src/components/setup/welcome-flow.tsx`, `wis-guide.tsx`.
+Setup is the step-by-step pages (name with the permanent Wisdawn ID shown as it is typed, birthday, country and
+language, school, interests, courses, level, avatar, account). The "Setup with Wis" voice guide was removed on
+27 Dec 2026 at the owner's request ("no need of Wis while setup, like the old setup pages"). On laptops and tablets
+with a camera, the account step offers Wisdawn Face first. File: `src/components/setup/welcome-flow.tsx`.
+
+## Friends and the owner's view of the world
+
+Profiles are read and written through the server (`/api/me/profile`, `/api/friends`, `/api/friends/suggest`), so the
+browser no longer needs table rights on `profiles` (this removed "permission denied for table profiles"). "People you
+might know" lists only real, recently active, discoverable people in the same age circle (teens with teens, adults with
+adults; children get no suggestions), same country first; placeholder and test-looking IDs are left out
+(`src/lib/server/people.ts`). While someone uses Wisdawn signed in, the app says so every few minutes
+(`/api/presence`): last visit, country (city for adults only, from Vercel's network headers, never GPS) and device,
+kept in the account's `app_metadata`. The owner console lists every real account with where and when they were last on
+Wisdawn, who is on now, and swipe-left to delete an account or a feedback message (with a confirmation); unfinished
+anonymous sign-ups older than a week can be cleared in one go. Every owner route checks `is_app_owner` on the server.
+
+## Chat and WisTalk
+
+Replies (swipe a message right, or Reply), six reactions drawn as icons (press and hold, or React), copy, date
+dividers and grouped bubbles. Replies and reactions travel inside the locked message, so the server sees none of them.
+
+## Time-lapse
+
+The time-lapse runs the day through slowly (about 2.6 s a step, longer at night): the sky, the sun's glow on the water
+in the evening and the night colours blend over two to three seconds instead of switching, and the page only turns
+dark once evening arrives.
 
 ## Signing in
 

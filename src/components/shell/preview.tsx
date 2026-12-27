@@ -3,29 +3,33 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { SkyDial } from "@/components/ui/sky-dial";
 import { cn } from "@/lib/cn";
-import { applySky, PLACE_KEY, readChoices, resolveSky, THEME_KEY, WEATHER_KEY, type Phase, type Place, type PlaceChoice, type ThemeChoice, type Weather, type WeatherChoice } from "@/lib/theme";
+import { applySky, PLACE_KEY, SKY_STEP, readChoices, resolveSky, THEME_KEY, WEATHER_KEY, type Phase, type Place, type PlaceChoice, type ThemeChoice, type Weather, type WeatherChoice } from "@/lib/theme";
 
 /* Theme, time of day and weather ------------------------------------------ */
 
 const listeners = new Set<() => void>();
 const subscribe = (fn: () => void) => {
   listeners.add(fn);
+  window.addEventListener(SKY_STEP, fn);
   return () => {
     listeners.delete(fn);
+    window.removeEventListener(SKY_STEP, fn);
   };
 };
 const notify = () => listeners.forEach((l) => l());
 const readChoice = () => readChoices().choice;
 const readWeatherChoice = () => readChoices().weatherChoice;
 const readDark = () => document.documentElement.classList.contains("dark");
-const readPhase = () => (document.documentElement.dataset.phase as Phase) || "night";
+// During a time-lapse this is where the sky is heading, so the dial never turns back to a phase passed on the way.
+const readPhase = () => ((document.documentElement.dataset.phaseTo || document.documentElement.dataset.phase) as Phase) || "night";
 const readWeather = () => (document.documentElement.dataset.weather as Weather) || "clear";
 const readPlaceChoice = () => readChoices().placeChoice;
 const readPlace = () => (document.documentElement.dataset.place as Place) || "london";
 
 /**
- * Re-reads the clock and choices and redraws the sky. A switch between light and dark is instant: every colour
- * changes in the same frame, with transitions paused for that frame, so nothing fades or sweeps across the screen.
+ * Re-reads the clock and choices and redraws the sky. A switch between light and dark at the same time of day is
+ * instant: every colour changes in the same frame, with transitions paused for that frame. A change of the time of
+ * day plays as a time-lapse, where the colours blend slowly with the sky.
  */
 export function refreshSky() {
   const { choice, weatherChoice, placeChoice } = readChoices();
@@ -33,7 +37,9 @@ export function refreshSky() {
   const root = document.documentElement;
   const d = root.dataset;
   const changed = d.phase !== next.phase || d.weather !== next.weather || d.place !== next.place || d.clouds !== next.clouds || root.classList.contains("dark") !== next.dark;
-  const themeFlip = root.classList.contains("dark") !== next.dark;
+  // A plain light/dark switch is instant. When the time of day changes too, the time-lapse blends the colours
+  // instead, so the page never jumps to dark at the start of an evening-to-night change.
+  const themeFlip = root.classList.contains("dark") !== next.dark && (!d.phase || d.phase === next.phase);
   if (themeFlip) root.classList.add("theme-instant");
   applySky(next);
   if (changed) notify();

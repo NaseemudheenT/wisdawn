@@ -36,8 +36,25 @@ const VIDEO_TOPIC: Record<string, string> = { space: "space", oceans: "ocean", c
  * (NASA's library) and approved community videos come mixed together, and start playing as soon as the page
  * opens (muted until the first tap, as browsers require). Saved and Make are one tap away at the top.
  */
+/** Real footage by subject (NASA's library), chosen with the chips above the feed. */
+const TOPIC_CHIPS: [string, string][] = [
+  ["foryou", "For you"],
+  ["space", "Space"],
+  ["earth-4k", "Earth"],
+  ["mars", "Mars"],
+  ["moon", "Moon"],
+  ["black-holes", "Black holes"],
+  ["sun", "The Sun"],
+  ["deep-space", "Deep space"],
+  ["ocean", "Oceans"],
+  ["tech", "Technology"],
+];
+
 export function ReelsHub() {
   const [view, setView] = useState<View>("feed");
+  const [topic, setTopic] = useState("foryou");
+  const [videoState, setVideoState] = useState<"loading" | "ready" | "failed">("loading");
+  const [retry, setRetry] = useState(0);
   const [first, setFirst] = useState("");
   const local = useReelsLocal();
   const active = useActiveCourse();
@@ -56,14 +73,20 @@ export function ReelsHub() {
   // Real footage for the course, and the community's approved videos, load in the background.
   useEffect(() => {
     let live = true;
-    fetch(`/api/nasa-videos?topic=${VIDEO_TOPIC[active.id] ?? "earth"}`)
-      .then((r) => (r.ok ? r.json() : { videos: [] }))
-      .then((j: { videos?: NasaVideo[] }) => live && setVideos(j.videos ?? []))
-      .catch(() => {});
+    const t = window.setTimeout(() => live && setVideoState("loading"), 0);
+    fetch(`/api/nasa-videos?topic=${topic === "foryou" ? (VIDEO_TOPIC[active.id] ?? "earth") : topic}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((j: { videos?: NasaVideo[] }) => {
+        if (!live) return;
+        setVideos(j.videos ?? []);
+        setVideoState((j.videos ?? []).length ? "ready" : "failed");
+      })
+      .catch(() => live && setVideoState("failed"));
     return () => {
       live = false;
+      window.clearTimeout(t);
     };
-  }, [active.id]);
+  }, [active.id, topic, retry]);
   useEffect(() => {
     if (!c.configured || !c.ready) return;
     let live = true;
@@ -76,25 +99,26 @@ export function ReelsHub() {
   }, [c.configured, c.ready]);
 
   const feed = useMemo(() => {
-    const facts: Item[] = [...local.ai, ...courseReels(active.id)].map((r) => ({ kind: "fact" as const, id: r.id, reel: r }));
+    // A chosen subject shows real footage only; "For you" mixes in a short Wis explainer from your course now and then.
+    const facts: Item[] = topic === "foryou" ? [...local.ai, ...courseReels(active.id)].map((r) => ({ kind: "fact" as const, id: r.id, reel: r })) : [];
     const vids: Item[] = videos.map((v) => ({ kind: "video" as const, id: `nasa-${v.id}`, v }));
     const comm: Item[] = people.map((r) => ({ kind: "community" as const, id: `c-${r.id}`, reel: r }));
-    // mixed: two fact reels, then real footage, then a community video, and so on
+    // Real first: two pieces of real footage, then a community video, then one Wis explainer, and so on.
     const out: Item[] = [];
     let f = 0;
     let v = 0;
     let m = 0;
     while (f < facts.length || v < vids.length || m < comm.length) {
-      for (let k = 0; k < 2 && f < facts.length; k++) out.push(facts[f++]);
-      if (v < vids.length) out.push(vids[v++]);
+      for (let k = 0; k < 2 && v < vids.length; k++) out.push(vids[v++]);
       if (m < comm.length) out.push(comm[m++]);
+      if (f < facts.length) out.push(facts[f++]);
     }
     const savedId = (x: Item) => (x.kind === "video" ? x.v.id : x.kind === "community" ? x.reel.id : x.id);
     let list = view === "saved" ? out.filter((x) => local.saved.includes(savedId(x))) : out;
     const i = list.findIndex((x) => x.id === first || savedId(x) === first);
     if (i > 0) list = [list[i], ...list.slice(0, i), ...list.slice(i + 1)];
     return list;
-  }, [local.ai, local.saved, active.id, videos, people, view, first]);
+  }, [local.ai, local.saved, active.id, videos, people, view, first, topic]);
 
   return (
     <div className="grid grid-cols-1 gap-3">
@@ -111,8 +135,32 @@ export function ReelsHub() {
         </button>
       </div>
       {view === "feed" ? <FilmsShelf /> : null}
+      {view === "feed" ? (
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Real footage by subject">
+          {TOPIC_CHIPS.map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={topic === k} onClick={() => setTopic(k)} className={cn("h-9 shrink-0 rounded-full px-4 text-small font-bold transition-colors", topic === k ? "bg-brand text-white" : "glass text-fg-2 hover:text-fg")}>
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {view === "feed" && videoState === "failed" ? (
+        <div className="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+          <p className="text-small font-semibold text-fg-2">Real footage couldn&apos;t load just now.</p>
+          <button type="button" onClick={() => setRetry((n) => n + 1)} className="h-9 rounded-full bg-brand px-4 text-small font-bold text-white">
+            Try again
+          </button>
+        </div>
+      ) : null}
       {view === "make" ? (
         <Make onWatch={() => setView("feed")} />
+      ) : view === "feed" && videoState === "loading" && !feed.length ? (
+        <div className="glass grid h-[min(70dvh,640px)] place-items-center rounded-[28px]" aria-busy="true">
+          <span className="grid justify-items-center gap-3 text-small font-semibold text-fg-2">
+            <span className="size-9 animate-spin rounded-full border-[3px] border-ink border-t-transparent" aria-hidden />
+            Loading real footage…
+          </span>
+        </div>
       ) : feed.length ? (
         <Feed
           key={view}

@@ -1,65 +1,89 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { Trash2 } from "lucide-react";
-import { cn } from "@/lib/cn";
 
 /**
- * Swipe a row to the right to delete it, as on a phone. Past a third of the width the
- * row flies away and onDelete runs; a shorter swipe springs back. The row keeps its
- * normal buttons, so it works the same with a mouse or a keyboard.
+ * A row that can be swiped to the left to delete it (on touch screens and with a mouse or trackpad drag). A short
+ * swipe shows the red Delete button; a long one asks straight away. The delete itself is always confirmed by the
+ * caller. Keyboard and screen-reader users have the same action as a button inside the row.
  */
-export function SwipeRow({ children, onDelete, label = "Delete", className }: { children: ReactNode; onDelete: () => void; label?: string; className?: string }) {
-  const start = useRef<{ x: number; y: number; id: number } | null>(null);
-  const [dx, setDx] = useState(0);
-  const [gone, setGone] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const width = useRef(1);
-  const [w, setW] = useState(1);
-  const past = dx > w / 3;
+export function SwipeRow({ children, onDelete, label = "Delete", disabled = false }: { children: ReactNode; onDelete: () => void; label?: string; disabled?: boolean }) {
+  const x = useMotionValue(0);
+  const reveal = useTransform(x, [-110, -20, 0], [1, 0.4, 0]);
+  const [open, setOpen] = useState(false);
+  // A swipe is not a tap: the click that ends a drag (the pointer moved since it went down) must not open the row.
+  const downX = useRef<number | null>(null);
+  const snap = (to: number) => {
+    void animate(x, to, { type: "spring", stiffness: 420, damping: 36 });
+    setOpen(to !== 0);
+  };
+  if (disabled) return <>{children}</>;
   return (
-    <div className={cn("relative overflow-hidden rounded-2xl", gone && "pointer-events-none", className)} style={{ transition: gone ? "max-height .3s .2s, opacity .3s .2s" : undefined, maxHeight: gone ? 0 : 400, opacity: gone ? 0 : 1 }}>
-      <div className={cn("absolute inset-0 flex items-center gap-2 rounded-2xl pl-5 font-bold text-white transition-colors", past ? "bg-bad" : "bg-bad/70")} aria-hidden>
-        <Trash2 className={cn("size-5 transition-transform", past && "scale-125")} />
-        {label}
-      </div>
-      <div
-        className="relative touch-pan-y"
-        style={{ transform: `translateX(${gone ? "110%" : `${dx}px`})`, transition: dragging ? "none" : "transform .28s cubic-bezier(.2,.9,.3,1.2)" }}
-        onPointerDown={(e) => {
-          if (e.pointerType === "mouse" && e.button !== 0) return;
-          if ((e.target as HTMLElement).closest("button, a, input, textarea, select")) return;
-          start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-          width.current = e.currentTarget.getBoundingClientRect().width;
-          setW(width.current);
+    <div className="relative overflow-hidden">
+      <motion.button
+        type="button"
+        tabIndex={open ? 0 : -1}
+        aria-hidden={!open}
+        onClick={() => {
+          snap(0);
+          onDelete();
         }}
-        onPointerMove={(e) => {
-          const s0 = start.current;
-          if (!s0 || s0.id !== e.pointerId) return;
-          const mx = e.clientX - s0.x;
-          if (!dragging) {
-            if (Math.abs(e.clientY - s0.y) > 10) return void (start.current = null);
-            if (mx < 8) return;
-            setDragging(true);
-            e.currentTarget.setPointerCapture(e.pointerId);
+        style={{ opacity: reveal }}
+        className="absolute inset-y-0 right-0 flex w-28 items-center justify-center gap-1.5 bg-[linear-gradient(160deg,#ef4444,#b91c1c)] text-small font-bold text-white"
+      >
+        <Trash2 className="size-4" aria-hidden /> {label}
+      </motion.button>
+      <motion.div
+        drag="x"
+        dragDirectionLock
+        dragConstraints={{ left: -140, right: 0 }}
+        dragElastic={{ left: 0.2, right: 0 }}
+        style={{ x }}
+        onPointerDownCapture={(e) => (downX.current = e.clientX)}
+        onDragEnd={(_, info) => {
+          const dx = x.get();
+          if (dx < -170 || info.velocity.x < -900) {
+            snap(0);
+            onDelete();
+          } else snap(dx < -55 ? -112 : 0);
+        }}
+        onClickCapture={(e) => {
+          // A tap on an open row closes it instead of opening the row.
+          const moved = downX.current !== null && Math.abs(e.clientX - downX.current) > 8;
+          downX.current = null;
+          if (moved) {
+            e.stopPropagation();
+            e.preventDefault();
+          } else if (open) {
+            e.stopPropagation();
+            snap(0);
           }
-          setDx(Math.max(0, mx));
         }}
-        onPointerUp={() => {
-          start.current = null;
-          setDragging(false);
-          if (dx > width.current / 3) {
-            setGone(true);
-            window.setTimeout(onDelete, 260);
-          } else setDx(0);
-        }}
-        onPointerCancel={() => {
-          start.current = null;
-          setDragging(false);
-          setDx(0);
-        }}
+        className="relative touch-pan-y bg-[var(--bg,transparent)]"
       >
         {children}
+      </motion.div>
+    </div>
+  );
+}
+
+/** "Delete for good?" — the one confirmation every owner deletion goes through. */
+export function ConfirmDelete({ title, body, busy, onCancel, onConfirm }: { title: string; body: string; busy: boolean; onCancel: () => void; onConfirm: () => void }) {
+  return (
+    <div role="alertdialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[300] grid place-items-center bg-[rgb(8_10_40/0.55)] p-5 backdrop-blur-md">
+      <div className="glass grid w-full max-w-sm gap-3 rounded-[28px] p-6">
+        <p className="font-display text-h3 font-[700]">{title}</p>
+        <p className="text-small font-semibold text-fg-2">{body}</p>
+        <div className="mt-2 flex justify-end gap-2">
+          <button type="button" onClick={onCancel} className="h-11 rounded-full px-5 font-bold text-fg-2 hover:bg-subtle" autoFocus>
+            Cancel
+          </button>
+          <button type="button" disabled={busy} onClick={onConfirm} className="h-11 rounded-full bg-[linear-gradient(160deg,#ef4444,#b91c1c)] px-5 font-bold text-white disabled:opacity-60">
+            {busy ? "Deleting…" : "Delete for good"}
+          </button>
+        </div>
       </div>
     </div>
   );

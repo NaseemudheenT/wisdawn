@@ -45,6 +45,8 @@ export function previewOf(m: ChatMessage): string {
 /** Remembers the newest message of a room (older messages never replace a newer preview). */
 export function noteMessage(m: ChatMessage, me: string): Record<string, Recent> {
   const all = readRecent();
+  // A reaction isn't a new message: it never becomes the preview or counts as unread.
+  if (m.react) return all;
   const prev = all[m.room];
   if (!prev || Date.parse(prev.at) <= Date.parse(m.created_at)) {
     all[m.room] = { text: previewOf(m), at: m.created_at, mine: m.sender === me };
@@ -74,7 +76,7 @@ export const chatListOpen = () => lists > 0;
 
 /** Called by the background watcher for messages that arrive while no chat list is open. */
 export function noteInBackground(m: ChatMessage, me: string) {
-  if (chatListOpen()) return;
+  if (chatListOpen() || m.react) return;
   noteMessage(m, me);
   if (m.sender === me) return;
   const u = readUnread();

@@ -177,12 +177,12 @@ export function AccountsGroup() {
             </button>
           )}
         </div>
-        {hasLock(me) ? (
+        {hasLock(me) || (me && hasCameraFace(me.id)) ? (
           <button type="button" onClick={lockNow} className="ios-row flex w-full items-center gap-3 px-4 py-3 text-left font-semibold hover:bg-subtle">
             <Lock className="size-5 shrink-0 text-fg-2" aria-hidden />
             <span className="min-w-0">
               Lock now
-              <span className="block text-caption font-semibold text-fg-3">Wisdawn opens straight away on this device. Lock it to ask for {me?.faceId ? "Face ID" : "your passkey"} until you unlock it.</span>
+              <span className="block text-caption font-semibold text-fg-3">Wisdawn opens straight away on this device. Lock it to ask for {me?.faceId ? "Face ID" : me?.passkey ? "your passkey" : "Wisdawn Face"} until you unlock it.</span>
             </span>
           </button>
         ) : null}

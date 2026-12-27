@@ -4,7 +4,7 @@ import { WisdawnIdChip } from "@/components/account/wisdawn-id-chip";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { LockKeyhole, ArrowLeft, ArrowRight, Camera, Check, KeyRound, Loader2, Lock, Mic, ShieldCheck, Sparkles, Hand } from "lucide-react";
+import { LockKeyhole, ArrowLeft, ArrowRight, Camera, Check, KeyRound, Loader2, Lock, ShieldCheck, Sparkles } from "lucide-react";
 import { CameraFace } from "@/components/account/camera-face";
 import { ageFrom, ageGroupFor } from "@/lib/audience";
 import { COMBOS, courses, FREE_COURSE_LIMIT, KIND_INFO, ROYAL_COURSE_LIMIT } from "@/lib/courses";
@@ -32,15 +32,10 @@ import { dayKey, saveProfile, type AboutMe, type Institution, type Look, type St
 import { autoLook, countries, genders, goals, languages, levelsFor, MONTHS, validDate, type Gender } from "./setup-form";
 import { courseFor, DREAMS, HOBBIES } from "./about-pickers";
 import { PlaceSearch } from "./place-search";
-import { useWisGuide, WisFlyer } from "./wis-guide";
-import type { VoiceAnswer, VoiceOptions } from "./wis-voice";
-import { requestPermission } from "@/lib/permissions";
 import { CourseIcon, Glyph } from "@/components/ui/glyph";
 
 /**
- * Setup as a conversation with Wis: it starts by meeting Wis, who then flies beside every step as a small glowing orb
- * until setup is done. With voice on, Wis asks each question aloud, listens, fills in the answer and moves on, so the
- * whole setup can be done by talking (wis-guide.tsx, wis-voice.ts). One question at a time, so it is quick, calm and clear. Wisdawn learns who the
+ * Setup as a conversation with Wis: one question at a time, so it is quick, calm and clear. Wisdawn learns who the
  * learner is (name, age, where they study, what they love, their dream) and fits everything to them. The account
  * is made with Face ID or a passkey only: no email, no password. Every step is needed (nothing is skipped), and the
  * learner is told plainly why each question is asked and who sees the answer.
@@ -137,8 +132,6 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
   const [look, setLook] = useState<Look>({});
   const [lookTouched, setLookTouched] = useState(false);
   const [heyWis, setHeyWis] = useState(true);
-  // Setting up by talking to Wis (chosen on the first step; Wis can be tapped to talk at any step).
-  const [voice, setVoice] = useState(false);
   const [canHear, setCanHear] = useState(false);
   const [keys, setKeys] = useState({ face: false, passkey: false });
   const [account, setAccount] = useState<Created | null>(null);
@@ -248,7 +241,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
   };
 
   const wisLine: Record<StepId, string> = {
-    hello: "Hi, I'm Wis, your guide. Let's set up Wisdawn together. You can talk to me, or tap, whichever is easier.",
+    hello: "Hi, I'm Wis. Let's make Wisdawn yours. It takes about two minutes, one question at a time.",
     name: "First things first: what should I call you?",
     birthday: first ? `Nice to meet you, ${first}! When is your birthday? It lets me fit lessons to your age.` : "When is your birthday?",
     you: age !== null ? `${age} years young. Tell me a little more about you.` : "Tell me a little more about you.",
@@ -262,58 +255,6 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     look: "Make your avatar. It's how friends will see you.",
     account: reserved ? `This is your Wisdawn ID, ${first}. Choose how you'll sign in on other devices: your face, a passkey or a password. On this device, Wisdawn then opens straight away. No email.` : "Making your Wisdawn ID…",
   };
-
-  // Everything Wis can understand on each step, from the same lists the screen shows.
-  const voiceOptions: VoiceOptions = useMemo(
-    () => ({
-      genders: genders.map((g) => ({ id: g.id, label: g.label })),
-      countries,
-      languages,
-      study: STUDY.map((x) => ({ id: x.id, label: x.label })),
-      hobbies: HOBBIES.map((h) => ({ id: h.id, label: h.label })),
-      dreams: DREAMS.map((d) => ({ id: d.id, label: d.label })),
-      combos: COMBOS.map((c) => ({ id: c.id, name: c.name, courses: c.courses })),
-      courses: courses.filter((c) => c.live).map((c) => ({ id: c.id, label: c.name })),
-      levels: levelsFor(course).map((l) => ({ id: l.id, label: l.title })),
-      minutes: [5, 10, 15, 20, 30, 45],
-      times: TIMES.map((t) => ({ id: t.id, label: t.label })),
-      courseLimit: FREE_COURSE_LIMIT,
-    }),
-    [course],
-  );
-  /** Puts what Wis heard into the step, exactly as the matching taps would. */
-  const applyVoice = (a: VoiceAnswer) => {
-    if (a.name) setName(a.name.slice(0, 40));
-    if (a.day || a.month || a.year) {
-      const d = a.day ?? day;
-      const m = a.month ?? month;
-      const y = a.year ?? year;
-      setDay(d);
-      setMonth(m);
-      setYear(y);
-      if (validDate(y, m, d) === "") fitLook(gender, ageFrom(`${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`));
-    }
-    if (a.gender) {
-      const g = a.gender as Gender;
-      setGender(g);
-      if (lookTouched) setLook((l) => fitToGender(l, g));
-      else fitLook(g, age);
-    }
-    if (a.country) setCountry(a.country);
-    if (a.native) setNative(a.native);
-    if (a.status) {
-      if (a.status !== status) setPlace(null);
-      setStatus(a.status as NonNullable<AboutMe["status"]>);
-    }
-    if (a.hobbies) setHobbies((l) => [...new Set([...l, ...a.hobbies!])].slice(0, 10));
-    if (a.dream) setDream(a.dream);
-    if (a.dreamNote) setDreamNote(a.dreamNote);
-    if (a.picks) setPicks(a.picks);
-    if (a.level) setLevel(a.level as StartLevel);
-    if (a.minutes) setMinutes(a.minutes);
-    if (a.studyTime) setStudyTime(a.studyTime as NonNullable<AboutMe["studyTime"]>);
-  };
-  const guide = useWisGuide({ step: at, index, line: wisLine[at], complete: can[at], options: voiceOptions, voice: voice && !steps, setVoice, apply: applyVoice, go });
 
   const finish = async (made: Created) => {
     const c = courses.find((x) => x.id === course) ?? courses[0];
@@ -493,36 +434,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
   const body: Record<StepId, ReactNode> = {
     hello: (
       <div className="grid gap-5">
-        <div className="grid justify-items-center gap-5 rounded-[28px] bg-[radial-gradient(120%_100%_at_50%_0%,#2f2bb4_0%,#160f52_60%,#0b0820_100%)] px-5 pb-6 pt-7 text-center text-white">
-          <motion.span className="grid place-items-center rounded-full shadow-[0_0_0_10px_rgb(140_120_255/0.12),0_24px_60px_-12px_rgb(110_90_255/0.9)]" animate={{ y: [0, -8, 0] }} transition={{ duration: 3.6, repeat: Infinity, ease: "easeInOut" }}>
-            <WisOrb state={guide.orb} size={128} />
-          </motion.span>
-          <p className="max-w-md text-body font-semibold text-white/85">I&apos;ll fly beside you through every step. Say your answers and I&apos;ll fill them in, or tap them yourself.</p>
-          <div className="grid w-full max-w-md gap-2 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={async () => {
-                if (canHear) await requestPermission("microphone");
-                setVoice(true);
-                go(1);
-              }}
-              className="inline-flex h-13 items-center justify-center gap-2 rounded-full bg-white px-5 py-3 font-bold text-[#1b1670] shadow-[0_14px_30px_-12px_rgb(255_255_255/0.6)] transition-transform active:scale-95"
-            >
-              <Mic className="size-5" aria-hidden /> {canHear ? "Talk to Wis" : "Wis reads to me"}
-            </button>
-            <button type="button" onClick={() => go(1)} className="inline-flex h-13 items-center justify-center gap-2 rounded-full border-2 border-white/30 px-5 py-3 font-bold text-white transition-transform active:scale-95">
-              <Hand className="size-5" aria-hidden /> I&apos;ll tap
-            </button>
-          </div>
-          {canHear ? <p className="max-w-md text-caption font-semibold text-white/55">Your browser turns your voice into text. Wisdawn keeps only your answers, never a recording.</p> : null}
-        </div>
-        {canHear ? (
-          <label className="flex items-center gap-3 rounded-2xl border-2 border-line bg-elevated/70 p-3">
-            <span className="min-w-0 flex-1 text-small"><span className="block font-bold">Say “Hey Wis” to call Wis any time</span><span className="block text-fg-2">The browser asks for the microphone once.</span></span>
-            <input type="checkbox" checked={heyWis} onChange={(e) => setHeyWis(e.target.checked)} className="size-6 accent-[#3552f0]" />
-          </label>
-        ) : null}
-        <p className="text-small font-semibold text-fg-2">Wisdawn will fit your age, your school, your interests and your dream. Only you and Wis see what you tell us.</p>
+        <p className="text-lead text-fg-2">Wisdawn will fit your age, your school, your interests and your dream. Only you and Wis see what you tell us.</p>
         <label className="grid gap-2">
           <span className="text-small font-bold">Wisdawn&apos;s language</span>
           <select
@@ -846,7 +758,9 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
             disabled: off,
             run: () => setPwOpen((o) => !o),
           };
-          const [main, ...rest] = keys.face ? [face, pass, cam, pwd] : [pass, cam, pwd, face];
+          // A device with Face ID, Touch ID or Windows Hello leads with it; any other laptop or tablet leads with
+          // Wisdawn Face, which needs only its camera.
+          const [main, ...rest] = keys.face ? [face, cam, pass, pwd] : [cam, pass, pwd, face];
           return (
             <div className="grid gap-3">
               <BigKey {...main} recommended={Boolean(reserved) && !account} />
@@ -877,12 +791,18 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
               ? "Your account is permanent: it lives in the Wisdawn cloud and opens on any device with your passkey. Your key never leaves your device."
               : "Your account is made on this device and locked with your key. It becomes permanent on every device when the Wisdawn cloud's passkeys are switched on."}
         </p>
+        {canHear ? (
+          <label className="flex items-center gap-3 rounded-2xl border-2 border-line bg-elevated/70 p-3">
+            <span className="min-w-0 flex-1 text-small"><span className="block font-bold">Say “Hey Wis” to call Wis</span><span className="block text-fg-2">The browser asks for the microphone once.</span></span>
+            <input type="checkbox" checked={heyWis} onChange={(e) => setHeyWis(e.target.checked)} className="size-6 accent-[#3552f0]" />
+          </label>
+        ) : null}
       </div>
     ),
   };
 
   const titles: Record<StepId, string> = {
-    hello: "Meet Wis",
+    hello: "Welcome to Wisdawn",
     name: "Your name",
     birthday: "Your birthday",
     you: "About you",
@@ -900,7 +820,6 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
   return (
     <>
       {steps ? <SetupProgress steps={steps} name={first} handle={handle} onStart={() => router.push("/welcome")} /> : null}
-      {at !== "hello" && !steps ? <WisFlyer orb={guide.orb} caption={guide.caption} tap={guide.tap} index={index} voice={voice} /> : null}
       <div className="welcome-flow mx-auto grid w-full max-w-2xl gap-5">
         {/* progress */}
         <div className="flex items-center gap-3">
@@ -926,7 +845,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
           >
             <div className="flex items-start gap-4">
               <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-[#0b0820] shadow-[0_10px_30px_-8px_rgb(80_60_255/0.7)]" aria-hidden>
-                <WisOrb state={at === "account" && keyBusy ? "thinking" : guide.orb} size={56} />
+                <WisOrb state={at === "account" && keyBusy ? "thinking" : "idle"} size={56} />
               </span>
               <div className="min-w-0">
                 <h1 id="flow-title" className="font-display text-h2 font-[700] leading-tight">{titles[at]}</h1>
@@ -937,10 +856,10 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
           </motion.section>
         </AnimatePresence>
 
-        {at !== "account" && at !== "hello" ? (
+        {at !== "account" ? (
           <div className="flex items-center justify-end gap-3">
             <button type="button" onClick={() => go(1)} disabled={!can[at]} className="inline-flex h-12 items-center gap-2 rounded-full bg-brand px-7 font-bold text-white shadow-[0_14px_30px_-12px_var(--brand-solid)] transition-transform active:scale-95 disabled:opacity-40">
-              Continue <ArrowRight className="size-5" aria-hidden />
+              {at === "hello" ? "Let's go" : "Continue"} <ArrowRight className="size-5" aria-hidden />
             </button>
           </div>
         ) : null}
