@@ -76,7 +76,7 @@ export function useWisBrain() {
         const r = await fetch("/api/assistant", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ messages: [...history.slice(-8), { role: "user", content: question }], name: "Wis", search: true, mode, voice: spoken, screen: readScreen(), learner: { name: s?.profile?.name, ageGroup: s?.profile?.ageGroup, native: s?.profile?.nativeLanguage, country: s?.profile?.country, course: s?.profile?.courses?.[0], language: lang, about: aboutFor(s?.profile) } }),
+          body: JSON.stringify({ messages: [...history.slice(-16), { role: "user", content: question }], name: "Wis", search: true, mode, voice: spoken, screen: readScreen(), learner: { name: s?.profile?.name, ageGroup: s?.profile?.ageGroup, native: s?.profile?.nativeLanguage, country: s?.profile?.country, course: s?.profile?.courses?.[0], language: lang, about: aboutFor(s?.profile) } }),
         });
         if (r.ok && r.body) {
           const reader = r.body.getReader();

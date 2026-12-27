@@ -150,7 +150,7 @@ export function Wis() {
       const reply = await run(said, history.current, undefined, { spoken: true });
       if (!openRef.current) return;
       history.current.push({ role: "assistant", content: reply.text });
-      history.current = history.current.slice(-12);
+      history.current = history.current.slice(-18);
       sayAloud(reply.text, () => {
         if (!openRef.current) return;
         if (reply.done) timer.current = window.setTimeout(close, 450);

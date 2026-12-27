@@ -54,7 +54,7 @@ export function WisHome() {
     setLines(next);
     setText("");
     setState("thinking");
-    const history = next.slice(-10).map((l) => ({ role: l.who === "you" ? ("user" as const) : ("assistant" as const), content: l.text }));
+    const history = next.slice(-18).map((l) => ({ role: l.who === "you" ? ("user" as const) : ("assistant" as const), content: l.text }));
     const reply = await run(said, history.slice(0, -1), mode);
     setLines((l) => [...l, { who: "wis", text: reply.text, source: reply.source }]);
     setState("idle");
