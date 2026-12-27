@@ -7,6 +7,7 @@ import { WisOrb, type OrbState } from "./orb";
 import { openWis, setWisWake } from "./wis";
 import { cn } from "@/lib/cn";
 import { GUIDE_MODES, type GuideMode } from "@/lib/guide-modes";
+import { WIS_VOICE_KEY, canSpeak, pickWisVoice, speak, wisVoices } from "@/lib/speech";
 
 type Line = { who: "you" | "wis"; text: string; source?: WisSource };
 const CHAT_KEY = "wisdawn-wis-chat";
@@ -126,7 +127,8 @@ export function WisHome() {
             </button>
           ) : null}
         </div>
-        {wake ? <p className="mt-2 text-caption text-fg-3">Wis listens for its name while this is on (a small glowing dot shows it). Your browser turns speech into text; Chrome does this on Google&apos;s servers.</p> : null}
+        {wake ? <p className="mt-2 text-caption text-fg-3">Wis listens for its name while this is on (a small glowing dot at the bottom left shows it). Say “Hey Wis” or just “Wis”, then your question. Your browser turns speech into text; Chrome does this on Google&apos;s servers, Safari needs Dictation switched on.</p> : null}
+        <WisVoicePicker accent={voice} />
       </section>
 
       <section className="glass rounded-[28px] p-3" aria-label="How Wis teaches">
@@ -186,6 +188,50 @@ export function WisHome() {
         </form>
       </section>
       <p className="text-caption text-fg-3">Wis answers questions with Wisdawn&apos;s AI service once the owner has connected it; until then Wis gives a short encyclopedia summary with its source. Commands such as opening a feature, switching course or setting a timer always work. The chat stays on this device.</p>
+    </div>
+  );
+}
+
+/** Choose the voice Wis speaks with, from the clear, natural voices on this device, and hear it first. */
+function WisVoicePicker({ accent }: { accent: string }) {
+  const [list, setList] = useState<{ name: string; lang: string }[]>([]);
+  const [chosen, setChosen] = useState("");
+  useEffect(() => {
+    if (!canSpeak()) return;
+    const load = () => {
+      setList(wisVoices(accent).slice(0, 10).map((v) => ({ name: v.name, lang: v.lang })));
+      setChosen(pickWisVoice(accent)?.name ?? "");
+    };
+    const t = window.setTimeout(load, 0);
+    window.speechSynthesis.addEventListener?.("voiceschanged", load);
+    return () => {
+      window.clearTimeout(t);
+      window.speechSynthesis.removeEventListener?.("voiceschanged", load);
+    };
+  }, [accent]);
+  if (list.length < 2) return null;
+  const choose = (name: string) => {
+    setChosen(name);
+    try {
+      localStorage.setItem(WIS_VOICE_KEY, name);
+    } catch {}
+    speak("Hi, I'm Wis. Ask me anything, any time.", { accent, voiceName: name, rate: 1.02, pitch: 1.04, label: "Wis" });
+  };
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2">
+      <label htmlFor="wis-voice" className="text-small font-bold">
+        Wis&apos;s voice
+      </label>
+      <select id="wis-voice" value={chosen} onChange={(e) => choose(e.target.value)} className="h-10 max-w-full rounded-full bg-subtle px-3 text-small font-semibold">
+        {list.map((v) => (
+          <option key={v.name} value={v.name}>
+            {v.name.slice(0, 56)} ({v.lang})
+          </option>
+        ))}
+      </select>
+      <button type="button" onClick={() => choose(chosen)} className="h-10 rounded-full bg-subtle px-4 text-small font-bold">
+        Hear it
+      </button>
     </div>
   );
 }

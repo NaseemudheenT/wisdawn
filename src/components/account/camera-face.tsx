@@ -15,6 +15,59 @@ const STEP_TEXT: Record<ScanStep, string> = {
   blink: "Now blink once",
   done: "Got it",
 };
+/** How much of the ring is lit at each step of the scan. */
+const STEP_PROGRESS: Record<ScanStep, number> = { looking: 0.08, hold: 0.5, blink: 0.82, done: 1 };
+const TICKS = 72;
+
+/**
+ * The scan ring: 72 fine ticks around the camera circle, like a lens bezel. While Wisdawn looks for a face a soft
+ * wave runs round the unlit ticks; each step of the scan (found you, hold still, blink) lights more of the ring in
+ * Wisdawn's cyan and violet, all of it green when done, red when it didn't work.
+ */
+function ScanRing({ progress, tone }: { progress: number; tone: "idle" | "scan" | "done" | "fail" }) {
+  const lit = Math.round(progress * TICKS);
+  return (
+    <svg viewBox="0 0 256 256" className="pointer-events-none absolute -inset-4 size-[calc(100%+2rem)]" aria-hidden>
+      {Array.from({ length: TICKS }, (_, i) => {
+        const a = (i / TICKS) * Math.PI * 2 - Math.PI / 2;
+        const on = tone === "done" || tone === "fail" || i < lit;
+        const color = tone === "done" ? "#34d399" : tone === "fail" ? "#ff6b6b" : `hsl(${196 + (i / TICKS) * 54} 95% ${66 - (i / TICKS) * 6}%)`;
+        return (
+          <line
+            key={i}
+            x1={128 + Math.cos(a) * 117}
+            y1={128 + Math.sin(a) * 117}
+            x2={128 + Math.cos(a) * (on ? 127 : 124)}
+            y2={128 + Math.sin(a) * (on ? 127 : 124)}
+            strokeWidth={2.4}
+            strokeLinecap="round"
+            stroke={on ? color : "currentColor"}
+            className={cn("transition-[stroke,opacity] duration-300", on ? "opacity-100" : tone === "scan" ? "cam-tick text-fg-3" : "text-fg-3 opacity-30")}
+            style={{ transitionDelay: on && tone === "scan" ? `${(i % 24) * 12}ms` : undefined, animationDelay: `${(i / TICKS) * 1.8}s` }}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+/** Thin corner brackets that follow the face the camera found (or rest in the middle until it finds one). */
+function FaceFrame({ box }: { box: { x: number; y: number; w: number; h: number } | null }) {
+  const b = box ?? { x: 0.24, y: 0.2, w: 0.52, h: 0.6 };
+  const c = "absolute size-5 border-white/90";
+  return (
+    <span
+      className={cn("pointer-events-none absolute transition-all duration-200 ease-out", box ? "opacity-100" : "opacity-45")}
+      style={{ left: `${(1 - b.x - b.w) * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }}
+      aria-hidden
+    >
+      <span className={cn(c, "left-0 top-0 rounded-tl-xl border-l-2 border-t-2")} />
+      <span className={cn(c, "right-0 top-0 rounded-tr-xl border-r-2 border-t-2")} />
+      <span className={cn(c, "bottom-0 left-0 rounded-bl-xl border-b-2 border-l-2")} />
+      <span className={cn(c, "bottom-0 right-0 rounded-br-xl border-b-2 border-r-2")} />
+    </span>
+  );
+}
 
 /**
  * The camera face sheet. It explains what happens before the browser asks for the camera, shows the live
@@ -140,31 +193,30 @@ export function CameraFace({ mode, onDone, onClose, auto = false }: { mode: Mode
           {mode.kind === "enrol" ? "Set up face sign-in" : "Sign in with your face"}
         </h2>
 
-        <div className="relative mx-auto mt-5 size-56">
-          {/* scanning ring */}
-          <div className={cn("absolute inset-0 rounded-full p-[5px]", phase === "scanning" ? "cam-ring" : phase === "done" ? "bg-ok" : "bg-line")}>
-            <div className="relative size-full overflow-hidden rounded-full bg-[#0b1230]">
-              <video ref={video} className={cn("size-full scale-x-[-1] object-cover transition-opacity", phase === "scanning" || phase === "done" ? "opacity-100" : "opacity-0")} muted playsInline autoPlay aria-hidden />
-              {box && phase === "scanning" ? (
-                <span
-                  className="absolute rounded-[40%] border-2 border-white/80 transition-all duration-150"
-                  style={{ left: `${(1 - box.x - box.w) * 100}%`, top: `${box.y * 100}%`, width: `${box.w * 100}%`, height: `${box.h * 100}%` }}
-                  aria-hidden
-                />
-              ) : null}
-              {phase !== "scanning" && phase !== "done" ? (
-                <span className="absolute inset-0 grid place-items-center text-white/80">
-                  <Camera className="size-14" aria-hidden />
-                </span>
-              ) : null}
-              <AnimatePresence>
-                {phase === "done" ? (
-                  <motion.span className="absolute inset-0 grid place-items-center bg-ok/70 text-white" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }}>
-                    <Check className="size-20" strokeWidth={3} aria-hidden />
+        <div className="relative mx-auto mt-7 size-56">
+          <ScanRing progress={phase === "done" ? 1 : phase === "scanning" ? STEP_PROGRESS[step] : 0} tone={phase === "done" ? "done" : phase === "nomatch" || phase === "error" ? "fail" : phase === "scanning" ? "scan" : "idle"} />
+          <div className="relative size-full overflow-hidden rounded-full bg-[#070b22] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] [transform:translateZ(0)]">
+            <video ref={video} className={cn("size-full scale-x-[-1] object-cover transition-opacity duration-500", phase === "scanning" || phase === "done" ? "opacity-100" : "opacity-0")} muted playsInline autoPlay aria-hidden />
+            {phase === "scanning" ? (
+              <>
+                <span className="cam-scanline pointer-events-none absolute inset-x-0 h-16" aria-hidden />
+                <FaceFrame box={box} />
+              </>
+            ) : null}
+            {phase !== "scanning" && phase !== "done" ? (
+              <span className="absolute inset-0 grid place-items-center text-white/70">
+                <Camera className="size-12" strokeWidth={1.6} aria-hidden />
+              </span>
+            ) : null}
+            <AnimatePresence>
+              {phase === "done" ? (
+                <motion.span className="absolute inset-0 grid place-items-center bg-[#0a3d2c]/75 text-white backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                  <motion.span initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 22 }}>
+                    <Check className="size-16" strokeWidth={2.6} aria-hidden />
                   </motion.span>
-                ) : null}
-              </AnimatePresence>
-            </div>
+                </motion.span>
+              ) : null}
+            </AnimatePresence>
           </div>
         </div>
 

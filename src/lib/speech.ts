@@ -16,7 +16,7 @@ export function canSpeak() {
 }
 
 export type SpeechState = "idle" | "playing" | "paused";
-type Line = { text: string; lang: string; rate: number; pitch: number; voiceIndex?: number };
+type Line = { text: string; lang: string; rate: number; pitch: number; voiceIndex?: number; voiceName?: string };
 type Job = { lines: Line[]; label: string; onEnd?: () => void; onBoundary?: (line: number, char: number) => void };
 
 let state: SpeechState = "idle";
@@ -57,13 +57,48 @@ if (typeof window !== "undefined" && "speechSynthesis" in window) {
   window.speechSynthesis.addEventListener?.("voiceschanged", () => voices());
 }
 
+// macOS novelty and robotic voices (Bells, Zarvox, the Eloquence set): never used for learning or for Wis.
+const NOVELTY = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|grandma|grandpa|eddy|flo|reed|rocko|sandy|shelley|deranged|hysterical)\b/i;
+// Clear, warm voices that are pleasant to listen to for a long time.
+const WARM = /samantha|serena|kate|stephanie|martha|libby|sonia|maisie|aria|jenny|emma|ava|allison|susan|karen|moira|tessa|fiona|veena|neerja|isha|zira|hazel|female/i;
+
+/** How good a voice is for clear, natural speech in this accent (higher is better). */
+function voiceScore(v: SpeechSynthesisVoice, accent: string) {
+  if (NOVELTY.test(v.name)) return -1000;
+  const lang = v.lang.replace("_", "-");
+  let n = lang === accent ? 40 : lang.slice(0, 2) === accent.slice(0, 2) ? 24 : -500;
+  if (/natural|neural|online|premium|enhanced/i.test(v.name)) n += 30;
+  else if (/google/i.test(v.name)) n += 18;
+  if (WARM.test(v.name)) n += 12;
+  if (v.localService) n += 2;
+  return n;
+}
+
 export function pickVoice(accent: string, index = 0) {
-  const all = voices();
+  const all = voices().filter((v) => !NOVELTY.test(v.name));
   const exact = all.filter((v) => v.lang.replace("_", "-") === accent);
   const best = exact.filter((v) => /natural|neural|premium|enhanced|google/i.test(v.name));
   const same = all.filter((v) => v.lang.replace("_", "-").startsWith(accent.slice(0, 2)));
   const pool = best.length ? [...best, ...exact.filter((v) => !best.includes(v))] : exact.length ? exact : same;
   return pool.length ? pool[index % pool.length] : undefined;
+}
+
+/** The voice Wis speaks with: the one the learner picked on the Wis page, otherwise the clearest, warmest one here. */
+export const WIS_VOICE_KEY = "wisdawn-wis-voice";
+export function wisVoices(accent: string) {
+  return voices()
+    .map((v) => ({ v, n: voiceScore(v, accent) }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n)
+    .map((x) => x.v);
+}
+export function pickWisVoice(accent: string) {
+  let saved = "";
+  try {
+    saved = localStorage.getItem(WIS_VOICE_KEY) ?? "";
+  } catch {}
+  const all = voices();
+  return (saved && all.find((v) => v.name === saved)) || wisVoices(accent)[0];
 }
 
 export function audioProblem(message: string) {
@@ -108,7 +143,7 @@ function run(job: Job) {
     }
     const p = parts[k];
     const u = new SpeechSynthesisUtterance(p.text);
-    const v = pickVoice(p.src.lang, p.src.voiceIndex ?? 0);
+    const v = (p.src.voiceName && voices().find((x) => x.name === p.src.voiceName)) || pickVoice(p.src.lang, p.src.voiceIndex ?? 0);
     if (v) u.voice = v;
     u.lang = v?.lang ?? p.src.lang;
     u.rate = p.src.rate;
@@ -142,10 +177,10 @@ function run(job: Job) {
 
 export function speak(
   text: string,
-  { rate = 0.9, accent = "en-GB", pitch = 1, label, onEnd, onBoundary }: { rate?: number; accent?: string; pitch?: number; label?: string; onEnd?: () => void; onBoundary?: (char: number) => void } = {},
+  { rate = 0.9, accent = "en-GB", pitch = 1, label, voiceName, onEnd, onBoundary }: { rate?: number; accent?: string; pitch?: number; label?: string; voiceName?: string; onEnd?: () => void; onBoundary?: (char: number) => void } = {},
 ) {
   return run({
-    lines: [{ text, lang: accent, rate, pitch }],
+    lines: [{ text, lang: accent, rate, pitch, voiceName }],
     label: label ?? (text.length > 42 ? `${text.slice(0, 40).trim()}…` : text),
     onEnd,
     onBoundary: onBoundary ? (_l, c) => onBoundary(c) : undefined,

@@ -28,8 +28,34 @@ export type RecEvent = { resultIndex: number; results: ArrayLike<{ isFinal: bool
 export const RecCtor = () =>
   typeof window === "undefined" ? null : ((window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => Rec }).webkitSpeechRecognition ?? null);
 export const WAKE_KEY = "wisdawn-wis-wake";
-// Speech engines often hear "Wis" as "wiz", "whis", "wes" or "with"; after "hey" those count too.
-export const WAKE = /\b(?:(?:hey|hi|hello|hallo|ok|okay|yo)[,\s]+(?:wis+|wiz+|whiz|whis|wes|wiss|vis|with|wish|weiss|wise)|wis+|wiz|whiz|whis|wisdawn)\b/i;
+// Speech engines often hear "Wis" as "wiz", "whis", "wes", "wish", "this" or "with". The clear forms count anywhere
+// after "hey"; the look-alike words ("this", "with", "is", "wish") only at the start of what was said, so ordinary
+// talk doesn't call Wis by mistake.
+const STRONG = "(?:wis+|wiz+|whiz+|whis+|wiss|weiss|wees|weez|wisdawn)";
+const WEAK = "(?:wes+|vis+|wise|wish|with|this|is|was|whiskey|which)";
+const CALL_WORD = "(?:hey|hi|hai|hay|ay|ey|hello|hallo|ok|okay|yo|oi)";
+export const WAKE = new RegExp(`\\b${CALL_WORD}[,.\\s]+${STRONG}\\b|^\\s*${CALL_WORD}[,.\\s]+${WEAK}\\b|^\\s*${STRONG}\\b`, "i");
+const ALONE = new RegExp(`^\\s*(?:${CALL_WORD}[,.\\s]+)?(?:${STRONG}|${WEAK})\\s*[.!?]?\\s*$`, "i");
+
+/** Was Wis called? Returns what came after its name (the request, if any). */
+export function wakeMatch(said: string): { rest: string } | null {
+  const t = said.trim();
+  if (!t) return null;
+  if (ALONE.test(t)) return { rest: "" };
+  const m = WAKE.exec(t);
+  if (!m) return null;
+  return { rest: t.slice((m.index ?? 0) + m[0].length).replace(/^[,.!?\s]+/, "").trim() };
+}
+
+/** The language to listen in: the person's own English (en-IN, en-US...) when Wisdawn is in English. */
+export function listenLang(voice: string) {
+  if (typeof navigator === "undefined") return voice;
+  const own = navigator.language || "";
+  return voice.startsWith("en") && /^en-[A-Z]{2}$/i.test(own) ? own : voice;
+}
+
+/** Who founded Wisdawn, in one place so Wis always says the same. */
+export const FOUNDER_LINE = "Wisdawn was founded by Naseem. He built it so anyone, of any age, anywhere, can learn almost anything.";
 
 /**
  * What Wis understands and does, shared by the full-screen voice orb and the Wis chat page: it reads a request,
@@ -45,12 +71,12 @@ export function useWisBrain() {
   const child = audienceOf(s?.profile) === "child";
 
   const ask = useCallback(
-    async (question: string, topic?: string, history: { role: "user" | "assistant"; content: string }[] = [], mode?: GuideMode): Promise<WisReply> => {
+    async (question: string, topic?: string, history: { role: "user" | "assistant"; content: string }[] = [], mode?: GuideMode, spoken = false): Promise<WisReply> => {
       try {
         const r = await fetch("/api/assistant", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ messages: [...history.slice(-8), { role: "user", content: question }], name: "Wis", search: true, mode, screen: readScreen(), learner: { name: s?.profile?.name, ageGroup: s?.profile?.ageGroup, native: s?.profile?.nativeLanguage, country: s?.profile?.country, course: s?.profile?.courses?.[0], language: lang, about: aboutFor(s?.profile) } }),
+          body: JSON.stringify({ messages: [...history.slice(-8), { role: "user", content: question }], name: "Wis", search: true, mode, voice: spoken, screen: readScreen(), learner: { name: s?.profile?.name, ageGroup: s?.profile?.ageGroup, native: s?.profile?.nativeLanguage, country: s?.profile?.country, course: s?.profile?.courses?.[0], language: lang, about: aboutFor(s?.profile) } }),
         });
         if (r.ok && r.body) {
           const reader = r.body.getReader();
@@ -62,7 +88,7 @@ export function useWisBrain() {
             out += dec.decode(value, { stream: true });
           }
           const [body, src] = out.split("\u001eSOURCES");
-          const clean = body.replace(/\u001eSEARCH/g, "").replace(/[*#`]/g, "").trim();
+          const clean = body.replace(/\u001eSEARCH/g, "").replace(/[*#`]/g, "").replace(spoken ? /\(?https?:\/\/\S+\)?/g : /$^/, "").trim();
           let source: WisSource | undefined;
           try {
             const list = JSON.parse(src ?? "[]") as { url: string; title: string }[];
@@ -95,7 +121,7 @@ export function useWisBrain() {
 
   /** Do what was asked, or find the answer. */
   const run = useCallback(
-    async (raw: string, history: { role: "user" | "assistant"; content: string }[] = [], mode?: GuideMode): Promise<WisReply> => {
+    async (raw: string, history: { role: "user" | "assistant"; content: string }[] = [], mode?: GuideMode, opts: { spoken?: boolean } = {}): Promise<WisReply> => {
       const q = raw.trim();
       const mine = aboutAnswer(q, s?.profile);
       if (mine) return { text: mine };
@@ -136,7 +162,7 @@ export function useWisBrain() {
         case "thanks":
           return { text: friendTalk("thank you", { name: s?.profile?.name, child }) ?? "Anytime!", done: true };
         case "founder":
-          return { text: "Wisdawn was founded by Naseem, NN to his friends. He built it so anyone, any age, anywhere, can learn almost anything." };
+          return { text: /\byou\b/i.test(q) && !/wisdawn/i.test(q) ? `I'm Wis, Wisdawn's AI. ${FOUNDER_LINE}` : FOUNDER_LINE };
         case "setting":
           if (a.key === "sound") setSound(a.on);
           else if (a.key === "text") setPref(TEXT_KEY, a.on);
@@ -175,7 +201,7 @@ export function useWisBrain() {
         case "bye":
           return { text: friendTalk("bye", { name: s?.profile?.name, child }) ?? "See you soon!", done: true };
         case "ask":
-          return ask(a.question, a.topic, history, mode);
+          return ask(a.question, a.topic, history, mode, opts.spoken);
       }
     },
     [ask, child, router, setTheme, setWeather, voice, s?.profile],

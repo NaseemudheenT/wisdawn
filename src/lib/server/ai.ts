@@ -33,3 +33,26 @@ export async function askAI(opts: { system: string; content: string | Part[]; ma
     clearTimeout(t);
   }
 }
+
+/**
+ * Is Wis's AI really working? Asks the AI service about the configured model with the server's key (free, no
+ * tokens used). Reports only the outcome and the model name, never the key.
+ */
+export async function aiStatus(): Promise<{ ok: boolean; line: string }> {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) return { ok: false, line: "Needs the AI key (ANTHROPIC_API_KEY) in Vercel's settings. Until then Wis uses its small built-in helper." };
+  const model = process.env.ASSISTANT_MODEL || process.env.TUTOR_MODEL || "claude-sonnet-5-5";
+  try {
+    const r = await fetch(`https://api.anthropic.com/v1/models/${encodeURIComponent(model)}`, {
+      headers: { "x-api-key": key, "anthropic-version": "2023-06-01" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (r.ok) return { ok: true, line: `Working: Wis thinks and answers with the AI service (${model})` };
+    if (r.status === 401 || r.status === 403) return { ok: false, line: "The AI key in Vercel was refused. Make a new key and replace ANTHROPIC_API_KEY." };
+    if (r.status === 404) return { ok: false, line: `The model ${model} wasn't found. Correct ASSISTANT_MODEL in Vercel.` };
+    return { ok: false, line: `The AI service answered with status ${r.status}` };
+  } catch {
+    return { ok: false, line: "The AI service didn't answer in time" };
+  }
+}

@@ -113,7 +113,13 @@ export function understand(raw: string): WisAction {
 
   // Small talk and who made Wisdawn
   if (/^(hi|hello|hey|hiya|yo|sup|what'?s up|wassup|good (morning|afternoon|evening))( there| wis)?$/.test(t)) return { kind: "hello" };
-  if (/\b(who (made|built|created|founded|owns|started)|founder of|creator of|owner of)\b.*\b(wisdawn|this app|you)\b|\bwho('?s| is) (your|the) (founder|creator|owner|boss)\b/.test(t)) return { kind: "founder" };
+  if (
+    /\b(who (made|built|created|founded|owns|started|developed|designed|invented|programmed|coded|is behind)|founder of|creator of|owner of|made by who|built by who)\b.*\b(wisdawn|this app|the app|you)\b/.test(t) ||
+    /\bwho('?s| is| are) (your|the|wisdawn'?s?) (founder|founders|creator|creators|owner|boss|maker|developer|ceo)\b/.test(t) ||
+    /\b(your|wisdawn'?s?|the app'?s?) (founder|creator|owner|maker|developer)\b/.test(t) ||
+    /^(the )?founder\??$/.test(t)
+  )
+    return { kind: "founder" };
 
   // Switches: turn things on and off
   const on = /\b(turn on|switch on|enable|start|unmute|on)\b/.test(t) && !/\b(turn off|switch off|disable|stop|mute|off)\b/.test(t);

@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Maximize2, Minimize2, X } from "lucide-react";
-import { canSpeak, speak, stopSpeech } from "@/lib/speech";
-import { RecCtor, WAKE, WAKE_KEY, useWisBrain, type Rec } from "./brain";
+import { canSpeak, pickWisVoice, speak, stopSpeech } from "@/lib/speech";
+import { RecCtor, WAKE_KEY, listenLang, useWisBrain, wakeMatch, type Rec } from "./brain";
 import { WisOrb, type OrbState } from "./orb";
 
 /**
@@ -37,6 +37,9 @@ export function Wis() {
   const [problem, setProblem] = useState("");
   const [spoken, setSpoken] = useState("");
   const [corner, setCorner] = useState(false);
+  // What the learner is saying right now (live), shown under the orb like captions.
+  const [heard, setHeard] = useState("");
+  const [wakeReady, setWakeReady] = useState(false);
   const level = useRef(0);
   const rec = useRef<Rec | null>(null);
   const wakeRec = useRef<Rec | null>(null);
@@ -124,9 +127,11 @@ export function Wis() {
         level.current = 0;
         then();
       };
-      speak(text.slice(0, 700), {
+      speak(text.replace(/\(?https?:\/\/\S+\)?/g, "").slice(0, 900), {
         accent: voice,
-        rate: child ? 0.92 : 1,
+        voiceName: pickWisVoice(voice)?.name,
+        rate: child ? 0.95 : 1.02,
+        pitch: 1.04,
         label: "Wis",
         onBoundary: () => (level.current = 0.95),
         onEnd: end,
@@ -141,7 +146,8 @@ export function Wis() {
     async (said: string) => {
       setState("thinking");
       history.current.push({ role: "user", content: said });
-      const reply = await run(said, history.current);
+      setHeard(said);
+      const reply = await run(said, history.current, undefined, { spoken: true });
       if (!openRef.current) return;
       history.current.push({ role: "assistant", content: reply.text });
       history.current = history.current.slice(-12);
@@ -166,21 +172,30 @@ export function Wis() {
       stopSpeech();
       rec.current?.abort();
       const r = new C();
-      r.lang = voice;
+      r.lang = listenLang(voice);
       r.continuous = false;
       r.interimResults = true;
       let final = "";
       let heardAny = false;
+      setHeard("");
       r.onresult = (e) => {
         heardAny = true;
         window.clearTimeout(timer.current);
-        for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) final += e.results[i][0].transcript;
+        let live = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) final += e.results[i][0].transcript;
+          else live += e.results[i][0].transcript;
+        }
+        setHeard((final + " " + live).trim());
       };
       let failed = false;
       r.onerror = (e) => {
         // Say what went wrong and stay open, so the person isn't left wondering why Wis vanished.
+        const apple = /Mac|iPhone|iPad/.test(navigator.userAgent) && !/Chrome|CriOS|Edg/.test(navigator.userAgent);
         const why =
-          e.error === "not-allowed" || e.error === "service-not-allowed"
+          e.error === "service-not-allowed" && apple
+            ? "Safari hears you through Dictation. Turn it on in System Settings, Keyboard, Dictation (on iPhone or iPad: Settings, General, Keyboard), then try again."
+            : e.error === "not-allowed" || e.error === "service-not-allowed"
             ? "Wis needs the microphone. Allow it for this site in your browser, or type to Wis on the Wis page."
             : e.error === "network"
               ? "Wis couldn't reach the speech service, so it can't hear you right now. Check your connection, or type to Wis on the Wis page."
@@ -225,6 +240,7 @@ export function Wis() {
       history.current = [];
       setProblem("");
       setSpoken("");
+      setHeard("");
       setOpen(true);
       chime(true);
       if (prompt && prompt.length > 1) window.setTimeout(() => void handle(prompt), 300);
@@ -279,26 +295,42 @@ export function Wis() {
     const C = RecCtor();
     if (!C) return;
     let stopped = false;
+    let fails = 0;
+    let pendTimer = 0;
     const cleanups: (() => void)[] = [];
     const runWake = () => {
-      if (stopped || document.hidden) return;
+      if (stopped || document.hidden || wakeRec.current) return;
       const r = new C();
-      r.lang = voice;
+      r.lang = listenLang(voice);
       r.continuous = true;
-      r.interimResults = false;
+      // Interim results too: Wis comes the moment it hears its name, and Safari (which rarely marks results
+      // final while listening) works as well as Chrome.
+      r.interimResults = true;
+      const fire = (rest: string) => {
+        if (stopped) return;
+        stopped = true;
+        window.clearTimeout(pendTimer);
+        try {
+          r.abort();
+        } catch {}
+        wakeRec.current = null;
+        begin(rest);
+      };
       r.onresult = (e) => {
+        fails = 0;
         for (let i = e.resultIndex; i < e.results.length; i++) {
-          const said = e.results[i][0].transcript;
-          const m = WAKE.exec(said);
-          if (m) {
-            stopped = true;
-            r.abort();
-            begin(said.slice((m.index ?? 0) + m[0].length).trim());
-            return;
-          }
+          const res = e.results[i];
+          const m = wakeMatch(res[0].transcript);
+          if (!m) continue;
+          if (res.isFinal) return fire(m.rest);
+          // Heard the name mid-sentence: wait for the rest of the request (or a short pause), then come.
+          window.clearTimeout(pendTimer);
+          pendTimer = window.setTimeout(() => fire(m.rest), m.rest ? 1200 : 700);
         }
       };
       r.onerror = (e) => {
+        if (e.error === "no-speech" || e.error === "aborted") return;
+        fails += 1;
         if (e.error === "not-allowed" || e.error === "service-not-allowed") {
           // Safari (iPad) only lets listening start after a tap: wait for the next touch or key, then listen
           // again. Only a microphone the learner actually blocked turns the wake word off.
@@ -324,20 +356,29 @@ export function Wis() {
         }
       };
       r.onend = () => {
-        if (!stopped) window.setTimeout(runWake, 400);
+        if (wakeRec.current === r) wakeRec.current = null;
+        setWakeReady(false);
+        // The browser stops listening now and then (silence, a minute passing): start again at once, and back off
+        // gently if the speech service keeps failing (no connection).
+        if (!stopped) window.setTimeout(runWake, fails > 1 ? Math.min(20000, 500 * 2 ** fails) : 250);
       };
       wakeRec.current = r;
       try {
         r.start();
-      } catch {}
+        setWakeReady(true);
+      } catch {
+        wakeRec.current = null;
+      }
     };
     runWake();
     const vis = () => !document.hidden && !wakeRec.current && runWake();
     document.addEventListener("visibilitychange", vis);
     return () => {
       stopped = true;
+      window.clearTimeout(pendTimer);
       wakeRec.current?.abort();
       wakeRec.current = null;
+      setWakeReady(false);
       document.removeEventListener("visibilitychange", vis);
       cleanups.forEach((f) => f());
     };
@@ -354,6 +395,14 @@ export function Wis() {
 
   return (
     <>
+      {wake && wakeReady && !open ? (
+        <span
+          role="status"
+          aria-label="Wis is listening for “Hey Wis”"
+          title="Listening for “Hey Wis”"
+          className="wis-wake-dot pointer-events-none fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-[max(12px,env(safe-area-inset-left))] z-[60] size-2.5 rounded-full bg-[#5ff0ff]"
+        />
+      ) : null}
       <AnimatePresence>
         {open && corner ? (
           <motion.div
@@ -416,6 +465,24 @@ export function Wis() {
             >
               <WisOrb state={state} level={level} size={320} />
             </motion.button>
+            {!wake && RecCtor() ? (
+              <button
+                type="button"
+                onClick={() => setWisWake(true)}
+                className="absolute left-[max(16px,env(safe-area-inset-left))] top-[max(16px,env(safe-area-inset-top))] inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-4 text-small font-bold text-white/85 backdrop-blur hover:bg-white/20"
+              >
+                <span className="size-2 rounded-full bg-[#5ff0ff] shadow-[0_0_10px_#5ff0ff]" aria-hidden />
+                Turn on “Hey Wis”
+              </button>
+            ) : null}
+            {!problem ? (
+              <div className="pointer-events-none absolute inset-x-4 bottom-[max(48px,calc(env(safe-area-inset-bottom)+40px))] mx-auto grid max-w-xl gap-2 text-center" aria-hidden>
+                {state === "listening" && !heard ? <p className="text-small font-semibold text-white/55">Listening… ask anything</p> : null}
+                {heard && (state === "listening" || state === "thinking") ? <p className="text-lead font-semibold text-white/75">“{heard}”</p> : null}
+                {state === "thinking" ? <p className="text-small font-semibold text-white/55">Thinking…</p> : null}
+                {spoken && state === "speaking" ? <p className="line-clamp-6 font-display text-[clamp(18px,2.4vw,24px)] font-[600] leading-snug text-white">{spoken}</p> : null}
+              </div>
+            ) : null}
             <div className="absolute right-[max(16px,env(safe-area-inset-right))] top-[max(16px,env(safe-area-inset-top))] flex gap-2">
               <button type="button" aria-label="Keep Wis in the corner and carry on working" onClick={() => setCorner(true)} className="grid size-11 place-items-center rounded-full bg-white/10 text-white/80 backdrop-blur hover:bg-white/20">
                 <Minimize2 className="size-5" aria-hidden />
