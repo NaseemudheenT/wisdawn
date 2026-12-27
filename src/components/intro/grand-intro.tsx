@@ -12,8 +12,8 @@ import { TextShimmer } from "@/components/ui/text-shimmer";
 /**
  * Wisdawn's opening film, about 33 seconds, shot like a slow space documentary on black: a ray-traced black hole,
  * Mercury to Pluto one slow shot at a time, Earth in silhouette as the Sun rises over its edge, and the big bang in slow
- * motion. As its light fades, the start screen comes in on a soft dark background: the Wisdawn logo (the white ribbon W
- * on its violet-to-blue tile, the Start button's colours) builds itself and stays alive, the name rises and, with a swell, the Start button. Pressing
+ * motion. As its light fades, the start screen comes in on a soft dark background: the Wisdawn logo (the platinum ribbon W
+ * on its royal tile, with a gold light circling it) builds itself and stays alive, the name rises and, with a swell, the Start button. Pressing
  * Start transforms everything: night turns to day like a time-lapse into the living sky behind every page. Seven story
  * lines are spoken by a soft narrator over an orchestral score (recorded once with real instrument samples and an open
  * voice model, mixed with sound effects made in the browser).
@@ -334,10 +334,16 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
   );
 }
 
+/** The gold light's orbit round the W (in the logo's 512 grid): an ellipse, tilted, centred on the W. */
+const ORB = { cx: 256, cy: 268, rx: 198, ry: 62, tilt: -12 };
+const TRAIL = 7;
+
 /**
- * The Wisdawn logo builds itself, then stays alive: the tile (in the Start button's colours) opens out of the glow, each stroke of the
- * ribbon W flies home and the depth fills in. Afterwards the W floats gently above its shadow, a sheen of light passes
- * over it every few seconds, its glow breathes, and the whole tile leans slightly towards the pointer.
+ * The Wisdawn logo builds itself, then stays alive: the royal tile opens out of the glow, each stroke of the platinum
+ * ribbon W flies home and the depth fills in. Then a small gold light comes in and circles the W all the time, passing
+ * behind it at the top and in front of it at the bottom, with a fading trail; its orbit slowly tilts, widens and
+ * changes pace, so it roams rather than spinning like a machine. The W floats gently above its shadow, a sheen passes
+ * every few seconds, its glow breathes, and the whole tile leans slightly towards the pointer. Still for reduced motion.
  */
 function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }) {
   const still = useReducedMotion() ?? false;
@@ -369,13 +375,69 @@ function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }
     window.addEventListener("pointermove", move);
     return () => window.removeEventListener("pointermove", move);
   }, [live, tx, ty]);
+  // The roaming gold light: two copies of each trail dot, one behind the W and one in front; each frame shows the one
+  // on the side of the orbit the dot is on. Moved by attribute, outside React, every animation frame.
+  const back = useRef<(SVGGElement | null)[]>([]);
+  const front = useRef<(SVGGElement | null)[]>([]);
+  const orbitOn = !still && (alive || instant);
+  useEffect(() => {
+    if (!orbitOn) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const born = alive ? 0 : 2600;
+    const tick = () => {
+      const s = (performance.now() - t0) / 1000;
+      const fade = Math.min(1, Math.max(0, (s * 1000 - born) / 900));
+      // Pace, width and tilt drift on slow, unrelated cycles, so the path never quite repeats.
+      const phase = (k: number) => {
+        const u = s - k * 0.075;
+        return u * 0.9 + Math.sin(u * 0.23) * 0.9 + Math.sin(u * 0.071 + 1.3) * 1.4;
+      };
+      const rx = ORB.rx + Math.sin(s * 0.17) * 12;
+      const ry = ORB.ry + Math.sin(s * 0.11 + 0.8) * 18;
+      const tilt = ((ORB.tilt + Math.sin(s * 0.09) * 11 + Math.sin(s * 0.043 + 2) * 6) * Math.PI) / 180;
+      const c = Math.cos(tilt);
+      const n = Math.sin(tilt);
+      for (let k = 0; k < TRAIL; k++) {
+        const th = phase(k);
+        const ex = Math.cos(th) * rx;
+        const ey = Math.sin(th) * ry;
+        const x = ORB.cx + ex * c - ey * n;
+        const y = ORB.cy + ex * n + ey * c;
+        const near = Math.sin(th) >= 0;
+        const z = 0.84 + 0.16 * Math.sin(th);
+        const op = (k === 0 ? 1 : 0.5 - k * 0.06) * fade;
+        const tf = `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${z.toFixed(3)})`;
+        const bk = back.current[k];
+        const fr = front.current[k];
+        if (bk) {
+          bk.setAttribute("transform", tf);
+          bk.setAttribute("opacity", near ? "0" : op.toFixed(3));
+        }
+        if (fr) {
+          fr.setAttribute("transform", tf);
+          fr.setAttribute("opacity", near ? op.toFixed(3) : "0");
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [orbitOn, alive]);
+  const dots = (into: React.MutableRefObject<(SVGGElement | null)[]>) =>
+    Array.from({ length: TRAIL }, (_, k) => TRAIL - 1 - k).map((k) => (
+      <g key={k} ref={(el) => void (into.current[k] = el)} opacity="0">
+        {k === 0 ? <circle r="42" fill="url(#gi-gglow)" /> : null}
+        <circle r={k === 0 ? 17 : 11 - k} fill="url(#gi-gold)" />
+      </g>
+    ));
   const float = { duration: 5.2, repeat: Infinity, ease: "easeInOut" } as const;
   return (
     <div className="relative size-full" style={{ perspective: 900 }}>
       {/* the glow the logo is born in, breathing once it is alive */}
       <motion.div
         className="pointer-events-none absolute inset-[-22%] rounded-full"
-        style={{ background: "radial-gradient(closest-side, rgba(122,96,255,0.55), rgba(90,76,242,0.2) 55%, rgba(90,76,242,0) 100%)" }}
+        style={{ background: "radial-gradient(closest-side, rgba(110,80,255,0.55), rgba(75,60,230,0.2) 55%, rgba(75,60,230,0) 100%)" }}
         initial={{ opacity: instant ? 0.6 : 0, scale: 0.8 }}
         animate={live ? { opacity: [0.5, 0.8, 0.5], scale: [1, 1.07, 1] } : { opacity: 0.6, scale: 1 }}
         transition={live ? { duration: 4.6, repeat: Infinity, ease: "easeInOut" } : { duration: 2, delay: d(0.2), ease: "easeOut" }}
@@ -384,29 +446,43 @@ function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }
       <motion.div className="size-full" style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}>
         <svg viewBox="0 0 512 512" className="size-full overflow-visible" role="img" aria-label="Wisdawn">
           <defs>
-            {/* the tile: the Start button's own violet-to-blue gradient */}
+            {/* the royal tile: a deeper, richer version of the Start button's violet-to-blue (scripts/brand/make-logo.py) */}
             <linearGradient id="gi-bg" x1="-47" y1="81" x2="559" y2="431" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="#7146ff" />
-              <stop offset="0.45" stopColor="#5a4cf2" />
-              <stop offset="1" stopColor="#3b6df0" />
+              <stop offset="0" stopColor="#4b25d9" />
+              <stop offset="0.48" stopColor="#2f2bb4" />
+              <stop offset="1" stopColor="#173aa6" />
             </linearGradient>
-            <radialGradient id="gi-glow" cx="256" cy="230" r="220" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="#fff" stopOpacity="0.3" />
-              <stop offset="1" stopColor="#fff" stopOpacity="0" />
+            <radialGradient id="gi-glow" cx="256" cy="150" r="300" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#9d8cff" stopOpacity="0.55" />
+              <stop offset="0.55" stopColor="#6f63ff" stopOpacity="0.12" />
+              <stop offset="1" stopColor="#6f63ff" stopOpacity="0" />
             </radialGradient>
+            <linearGradient id="gi-shade" x1="0" y1="260" x2="0" y2="512" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#0a0738" stopOpacity="0" />
+              <stop offset="1" stopColor="#0a0738" stopOpacity="0.45" />
+            </linearGradient>
             <linearGradient id="gi-lite" x1="0" y1="150" x2="0" y2="372" gradientUnits="userSpaceOnUse">
               <stop offset="0" stopColor="#ffffff" />
-              <stop offset="0.45" stopColor="#eef3ff" />
-              <stop offset="1" stopColor="#cfdcff" />
+              <stop offset="0.6" stopColor="#eef1ff" />
+              <stop offset="1" stopColor="#d3dbff" />
             </linearGradient>
-            <linearGradient id="gi-deep" x1="0" y1="200" x2="0" y2="372" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="#e3e9ff" />
-              <stop offset="0.6" stopColor="#c2ceff" />
-              <stop offset="1" stopColor="#a6b3f8" />
+            <linearGradient id="gi-deep" x1="0" y1="180" x2="0" y2="372" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#dfe4ff" />
+              <stop offset="0.6" stopColor="#b7c2fb" />
+              <stop offset="1" stopColor="#97a3f0" />
             </linearGradient>
+            <radialGradient id="gi-gold">
+              <stop offset="0" stopColor="#fff3c4" />
+              <stop offset="0.55" stopColor="#ffc93f" />
+              <stop offset="1" stopColor="#e9940f" />
+            </radialGradient>
+            <radialGradient id="gi-gglow">
+              <stop offset="0" stopColor="#ffd25e" stopOpacity="0.6" />
+              <stop offset="1" stopColor="#ffd25e" stopOpacity="0" />
+            </radialGradient>
             <linearGradient id="gi-rim" x1="0" y1="16" x2="0" y2="496" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="#fff" stopOpacity="0.6" />
-              <stop offset="1" stopColor="#a9b9ff" stopOpacity="0.35" />
+              <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
+              <stop offset="1" stopColor="#9fb0ff" stopOpacity="0.25" />
             </linearGradient>
             <linearGradient id="gi-shine" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" stopColor="#fff" stopOpacity="0" />
@@ -428,17 +504,20 @@ function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }
             <g clipPath="url(#gi-clip)">
               <rect width="512" height="512" fill="url(#gi-bg)" />
               <rect width="512" height="512" fill="url(#gi-glow)" />
-              <motion.ellipse cx="256" cy="388" rx="128" ry="16" fill="#120c4a" filter="url(#gi-soft)" initial={{ opacity: instant ? 0.5 : 0 }} animate={live ? { opacity: [0.5, 0.32, 0.5], scaleX: [1, 0.86, 1] } : { opacity: 0.5, scaleX: 1 }} transition={live ? float : { duration: 0.9, delay: d(1.3) }} style={{ transformOrigin: "256px 388px" }} />
+              <rect width="512" height="512" fill="url(#gi-shade)" />
+              <motion.ellipse cx="256" cy="392" rx="122" ry="15" fill="#05031f" filter="url(#gi-soft)" initial={{ opacity: instant ? 0.55 : 0 }} animate={live ? { opacity: [0.55, 0.36, 0.55], scaleX: [1, 0.86, 1] } : { opacity: 0.55, scaleX: 1 }} transition={live ? float : { duration: 0.9, delay: d(1.3) }} style={{ transformOrigin: "256px 392px" }} />
+              {/* the gold light, on the far side of its orbit (behind the W) */}
+              {orbitOn ? <g>{dots(back)}</g> : null}
             </g>
             <rect x="17.5" y="17.5" width="477" height="477" rx="110.5" fill="none" stroke="url(#gi-rim)" strokeWidth="3" />
           </motion.g>
 
           {/* the W, floating */}
           <motion.g animate={live ? { y: [0, -11, 0] } : { y: 0 }} transition={live ? float : { duration: 0.4 }}>
-            <g transform="translate(0 -12)">
+            <g transform="translate(0 -6)">
               <motion.g initial={{ opacity: instant ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.9, delay: d(1.3) }}>
                 {Array.from({ length: 14 }, (_, i) => (
-                  <path key={i} d={W} {...st} stroke={i < 5 ? "#1c1466" : i < 10 ? "#281c8c" : "#3527b3"} transform={`translate(0 ${((14 - i) * 1.6).toFixed(1)})`} />
+                  <path key={i} d={W} {...st} stroke={i < 5 ? "#0d0940" : i < 10 ? "#17106a" : "#231a92"} transform={`translate(0 ${((14 - i) * 1.6).toFixed(1)})`} />
                 ))}
               </motion.g>
               {[1, 3, 0, 2].map((k, n) => (
@@ -456,6 +535,8 @@ function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }
               <motion.rect x="0" y="120" width="80" height="280" fill="url(#gi-shine)" clipPath="url(#gi-w)" initial={{ x: -160 }} animate={{ x: [-160, 640] }} transition={{ duration: 1.9, delay: d(2.3), ease: "easeInOut", repeat: still ? 0 : Infinity, repeatDelay: 4.4 }} style={{ transform: "skewX(-18deg)" }} />
             </g>
           </motion.g>
+          {/* the gold light, on the near side of its orbit (in front of the W) */}
+          {orbitOn ? <g clipPath="url(#gi-clip)">{dots(front)}</g> : null}
         </svg>
       </motion.div>
     </div>

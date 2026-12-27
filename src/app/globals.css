@@ -1945,6 +1945,9 @@ html.dark .oc-tile.glass {
 .wis-logo:hover .wl-shine { animation: wl-shine 1.1s ease-in-out both; }
 @keyframes wl-shine { from { transform: skewX(-18deg) translateX(0); } to { transform: skewX(-18deg) translateX(620px); } }
 .wis-logo .wl-aurora { animation: wl-aurora 9s ease-in-out infinite alternate; }
+/* The gold light circling the W shows only on living copies (36 px and up) and not for reduced motion. */
+svg:not(.wis-logo) .wl-orbit { display: none; }
+@media (prefers-reduced-motion: reduce) { .wl-orbit { display: none; } }
 @keyframes wl-aurora { from { transform: translateX(-18px); } to { transform: translateX(18px); } }
 @media (prefers-reduced-motion: reduce) {
   .wis-logo, .wis-logo * { animation: none !important; transition: none !important; }
