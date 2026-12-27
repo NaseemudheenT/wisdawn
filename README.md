@@ -1,6 +1,6 @@
 # Wisdawn
 
-**Learn by doing, in every course.** Wisdawn is a school in your browser: languages (English, French, Spanish),
+Wisdawn is an international learning platform in your browser: languages (English, French, Spanish),
 chess, coding, money, business, technology, space, oceans, the human body, climate, civics and thinking skills.
 Each course has its own world and its own country: the background, Home, Practice and the Dynamic Island all
 follow the course you are in.
@@ -11,7 +11,11 @@ follow the course you are in.
   reviews and re-teaches what you miss.
 - 3D worlds: the Solar System with every planet where it is today, and an ocean dive to the bottom of the
   Challenger Deep. Quality adapts to the device.
-- Wis, an assistant you call with Alt+W, the menu or "Hey Wis" (opt-in), by voice or text.
+- Wis, the built-in AI assistant (Gemini, Groq, OpenRouter or Anthropic behind one gateway), called with Alt+W, the
+  menu or "Hey Wis" (opt-in), by voice or text.
+- One Wisdawn account with no email: Face ID, a passkey, or a Wisdawn ID and password, with a way back in only
+  after "Forgot password?".
+- WisTalk and Campus for messages, calls, groups and study meetings; Wisdawn One membership (Stripe, Razorpay).
 - Live classes like Zoom with a shared smart board, polls, captions, breakout rooms and recording that tells
   everyone; Classes like Google Classroom.
 - A smart board with pen pressure, shapes, text, sticky notes and graphs.
@@ -43,16 +47,17 @@ Production build: `npm run build && npm start`.
 
 ## Setting up the cloud (owner)
 
-1. In Supabase, run `supabase/RUN_ME.sql` once.
-2. In Vercel, set `ANTHROPIC_API_KEY` (Wisdawn AI) and, optionally, `CREDENTIAL_SIGNING_KEY` (signed badges; make
-   one with `node scripts/make-signing-key.mjs`). Never put secret keys in code.
-3. Add the site address to Supabase Auth redirect URLs, and turn off Vercel deployment protection for the public site.
-
-The Supabase address and publishable key are built in; they are public by design and protected by row-level rules.
+1. In Supabase, run `supabase/RUN_ME.sql` once (done on 25 Dec 2026), then `supabase/LATEST_UPDATE.sql` once.
+2. In Vercel, set the keys you have: `GEMINI_API_KEY` and/or `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `ANTHROPIC_API_KEY`
+   (Wis AI), `SUPABASE_SERVICE_ROLE_KEY` (password sign-in, payments, notifications), the Stripe or Razorpay keys
+   (Wisdawn One) and, optionally, `CREDENTIAL_SIGNING_KEY` (signed badges; make one with
+   `node scripts/make-signing-key.mjs`). The full list is in `docs/PROJECT_SPEC.md`. Never put secret keys in code.
+3. Check `/status` on the live site: it tests the cloud, password sign-in and Wis AI.
 
 ## Documentation
 
-- `docs/PROJECT_SPEC.md`: the product and its status
+- `docs/CURRENT_STATE.md`: what the code does today (the one current inventory; it wins over older notes)
+- `docs/PROJECT_SPEC.md`: the product, its decisions and environment variables
 - `docs/PHASE_LEDGER.md`: what is built, how it was checked, and what needs the owner's accounts
 - `docs/ARCHITECTURE.md`, `docs/DATABASE_SCHEMA.md`, `docs/FEATURE_CHECKLIST.md`, `docs/DEV_LOG.md`
 

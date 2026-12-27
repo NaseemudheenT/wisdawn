@@ -25,11 +25,12 @@ export function passwordProblem(pw: string, again?: string) {
 
 /**
  * Sets the signed-in account's password through Wisdawn's server. Returns the Wisdawn ID it's for. If the account's
- * Wisdawn ID isn't in the cloud yet (an older account, or setup finished offline), it is reserved first (the ID this
- * device shows, if nobody else has it) and the password is saved straight after: no extra step for the learner.
+ * Wisdawn ID isn't in the cloud yet (an older account, or setup finished offline), the server reserves it first (the
+ * ID this device shows, if no other account has it) and saves the password straight after: no extra step for the
+ * learner. If something stops it, the learner is told what and what to do, never just "check your connection".
  */
 export async function setPassword(password: string, opts: { id?: string | null; name?: string | null; inCloud?: boolean } = {}): Promise<string> {
-  const { cloud, assignWisdawnId } = await import("./cloud");
+  const { cloud } = await import("./cloud");
   const c = cloud();
   if (!c) throw new Error("The Wisdawn cloud isn't reachable right now. Try again in a moment.");
   let token = (await c.auth.getSession()).data.session?.access_token ?? null;
@@ -45,16 +46,18 @@ export async function setPassword(password: string, opts: { id?: string | null; 
     token = data.session?.access_token ?? null;
     if (error || !token) throw new Error("The Wisdawn cloud isn't reachable right now. Try again in a moment.");
   }
-  const send = () => fetch("/api/password", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ password }) });
-  let r = await send();
-  if (r.status === 409) {
-    const name = opts.name ?? "";
-    try {
-      await assignWisdawnId(name, opts.id ? cleanId(opts.id) : undefined);
-    } catch {
-      throw new Error("Your Wisdawn ID couldn't be saved in the cloud just now. Check your connection and try again.");
-    }
+  // The server reserves the Wisdawn ID first if the cloud doesn't have it yet, then saves the password.
+  const body = JSON.stringify({ password, id: opts.id ? cleanId(opts.id) : undefined, name: opts.name ?? undefined });
+  const send = () => fetch("/api/password", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body });
+  let r: Response;
+  try {
     r = await send();
+  } catch {
+    // One quiet retry for a dropped connection before telling the learner.
+    await new Promise((res) => setTimeout(res, 900));
+    r = await send().catch(() => {
+      throw new Error("Wisdawn couldn't be reached. Check your connection and try again.");
+    });
   }
   const j = (await r.json().catch(() => ({}))) as { ok?: boolean; id?: string; error?: string };
   if (!r.ok || !j.ok || !j.id) throw new Error(j.error ?? "The password couldn't be saved. Try again.");

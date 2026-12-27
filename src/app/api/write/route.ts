@@ -4,7 +4,7 @@
  * built-in tools. The text is not stored.
  */
 import { askAI } from "@/lib/server/ai";
-import { rateLimit, tooMany } from "@/lib/server/rate-limit";
+import { guardAI } from "@/lib/server/rate-limit";
 
 const TOOLS: Record<string, string> = {
   proofread: "Proofread the text: fix spelling, grammar and punctuation only. Keep the writer's words, meaning and tone.",
@@ -19,8 +19,8 @@ const TOOLS: Record<string, string> = {
 };
 
 export async function POST(req: Request) {
-  const limited = rateLimit(req, "writing", 20);
-  if (!limited.ok) return tooMany(limited.retryAfter);
+  const blocked = guardAI(req, "writing", { perMinute: 20, perDay: 200, maxBytes: 64_000 });
+  if (blocked) return blocked;
   let body: { tool?: string; text?: string; instruction?: string };
   try {
     body = (await req.json()) as { tool?: string; text?: string; instruction?: string };

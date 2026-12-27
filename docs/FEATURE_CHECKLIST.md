@@ -1,5 +1,7 @@
 # Feature checklist
 
+The full history of features, grouped by area. For what the code does today in one place, see `docs/CURRENT_STATE.md`.
+
 Status: ✅ implemented and tested · 🟡 partly built · ⏳ not started.
 "Tested" means: production build passes, every route loads without errors in Chrome, every lesson's answer key is
 validated (`npm run check:content`), and an automated browser plays the whole journey (start, setup, three lessons,
@@ -390,7 +392,7 @@ Design and animation (25)
 - [x] Six new courses with lessons and projects; three new combos
 - [x] Wis conversation without the AI service; arithmetic; relevant encyclopedia answers only
 - [ ] Notifications to a closed app (needs Web Push with a server key)
-- [ ] Wis speaking like ChatGPT everywhere (gateway built and tested with mocks; live once GEMINI_API_KEY / OPENROUTER_API_KEY are on Vercel and verified on /status)
+- [x] Wis speaking like ChatGPT everywhere (gateway live with the owner's Gemini and OpenRouter keys, verified on /status on 27 Dec 2026)
 
 ## 21 Dec 2026 (round 3)
 - [x] WisMessage, WisMeeting, WisWatch, WisMusic names
@@ -420,7 +422,7 @@ Design and animation (25)
 
 - [x] Owner console for @naseem.livelypine (database-checked), People tab, Setup check, owner row in Settings
 - [x] RUN_ME.sql safe to re-run; people search fixed; owner, search and chat rules tested in a local Postgres
-- [x] Progress saved to the account automatically, no password; device remembers the last account
+- [x] Progress saved to the account automatically; device remembers the last account (a password became optional on 27 Dec 2026)
 - [x] WisMeeting: invite friends by Wisdawn ID or number, invites ring the friend; TURN relay support
 - [x] Wis talks like a friend (default mode), remembers name and likes; smart search in the top bar
 - [x] Smooth mode on by default; soft 3D avatars
@@ -447,7 +449,7 @@ Design and animation (25)
 - [x] Gemini adults only; personal context withheld from free tiers; privacy page updated
 - [x] Owner-only AI diagnostics (`/api/ai/health`, owner console Live tab); public status without provider names
 - [x] Per-visitor request limits on AI routes
-- [ ] Verified in production with real keys (needs the owner's keys on Vercel)
+- [x] Verified in production with real keys (27 Dec 2026, /status)
 
 ## Razorpay (27 Dec 2026)
 - [x] Order, checkout, server confirmation and webhook for Wisdawn One; signature and amount checks; idempotent receipts — 3 tests pass
@@ -456,3 +458,10 @@ Design and animation (25)
 ## Getting back in (27 Dec 2026)
 - [x] One-time code / QR from a signed-in device, recovery codes, owner-made code, then a new password — tests pass with the cloud mocked
 - [ ] Tried against the real Wisdawn cloud (first real use)
+
+## Hardening (27 Dec 2026, from the external review)
+- [x] AI routes: own-site only, size limits before reading, per-visitor minute and day limits, hourly budget, refusals counted for the owner — 5 tests pass
+- [x] Stripe webhook: every write checked (500 so Stripe retries), malformed events refused, out-of-order events recorded, duplicates harmless — 7 tests pass
+- [x] Setting a password reserves the Wisdawn ID on the server with a plain reason for every refusal (no more "check your connection" for a missing name or a taken ID) — 8 tests pass
+- [x] One current inventory: `docs/CURRENT_STATE.md`; README, PROJECT_SPEC, PHASE_LEDGER and IDENTITY corrected and pointed to it
+- [ ] AI limits shared across server instances (needs a database table or Vercel KV)

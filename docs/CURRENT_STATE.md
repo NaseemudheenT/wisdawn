@@ -1,0 +1,81 @@
+# Wisdawn: current state (the one inventory)
+
+Updated 27 Dec 2026. This file is the single, current description of what the code does. The other documents keep
+their dated history; where any of them disagrees with this file, this file is right. Update it whenever something
+below changes.
+
+## The product
+
+An international learning platform for tablets and computers, for all ages: courses (languages, sciences,
+money, business, technology, thinking skills and more), lessons that teach by doing, practice, books, reels, live
+classes, Campus (study chats, groups, meetings), WisTalk (messages and calls with real users), certificates, and Wis,
+the built-in AI assistant. Live address: https://wisdawn-mu.vercel.app (Vercel deploys `main`).
+
+## Accounts and sign-in (no email anywhere)
+
+| What | How it works | Where |
+| --- | --- | --- |
+| Wisdawn ID | Made by the server from the person's name (letters only, never editable), unique across all accounts; a digits-only Wisdawn number too | `supabase/LATEST_UPDATE.sql` `assign_wisdawn_id`, `src/lib/accounts.ts` |
+| Face ID (Wisdawn Face) and passkeys | WebAuthn passkeys; the camera face check runs on the device | `src/lib/accounts.ts`, `src/components/account/camera-face.tsx` |
+| Wisdawn ID + password | Supabase keeps the password under a private, never-shown login name; the server sets it, reserving the ID in the cloud first if needed, with a plain-words reason for every refusal | `src/app/api/password`, `src/lib/server/wisdawn-id.ts`, `src/lib/password-login.ts` |
+| Getting back in (only after "Forgot password?") | One-time code or QR from a signed-in device, a recovery code, or a code made by the owner; then a new password | `src/app/api/account/*`, `src/components/account/recovery.tsx` |
+| Owner | The reserved ID wisdawn.founder; owner rights are checked on the server every time (`is_app_owner` / `is_wisdawn_owner`), never from a client flag | `src/lib/server/owner.ts`, `src/lib/cloud.ts` |
+
+## Wis and AI
+
+One server-side gateway (`src/lib/server/ai`, details in `docs/AI_GATEWAY.md`): Gemini first, then Groq, OpenRouter
+and Anthropic, whichever have keys, with fallback before the first word, retries, timeouts and cancellation. Live on
+27 Dec 2026 with the owner's Gemini and OpenRouter keys (verified on `/status`). Gemini is used for adults only;
+free tiers never receive personal context.
+
+Abuse protection on every AI route (`src/lib/server/rate-limit.ts` `guardAI`): calls only from Wisdawn's own pages,
+request-size limits checked before the body is read, per-visitor limits per minute and per day, an hourly safety
+budget per server instance (`AI_HOURLY_BUDGET`, default 2400), output caps (`maxTokens`) and timeouts. Refusals are
+counted, without addresses, in the owner console's AI panel. Limits are kept in each server instance's memory (best
+effort); a shared store (a database table or Vercel KV) would make them exact across instances.
+
+## Payments (Wisdawn One)
+
+| Provider | State |
+| --- | --- |
+| Stripe | Checkout and webhook (`/api/one/webhook`): signature checked; every database write checked, so a failed write answers 500 and Stripe retries; upserts make repeated events harmless; out-of-order subscription events are recorded; malformed events refused. Tests: `tests/unit/stripe-webhook.test.ts` |
+| Razorpay | Built (orders, checkout, signature and amount checks, webhook, idempotent receipts); live once the owner adds the Razorpay keys and prices on Vercel |
+
+## The opening film (landing page)
+
+About 35 seconds, drawn live in the browser (three.js and canvas) up to 4K: a ray-traced black hole with NASA's star
+map lensed round it, Mercury to Pluto in slow documentary shots on 4K/2K planet maps (Solar System Scope, CC BY 4.0,
+credited on the Terms page; NASA), a sunrise over Earth, a slow-motion big bang, the orb and the W forming; seven
+story lines; an original score rendered offline and played in sync. Files: `src/components/intro/*`.
+
+## Brand
+
+The folded-ribbon W on a light sky-blue tile. Geometry in `src/components/brand/w-geometry.ts`; the same artwork in
+the app icon, PWA and Apple icons, favicon, in-app emblem (`src/components/art/brand.tsx`), glass logo and the film.
+
+## Cloud and database
+
+Supabase (Postgres, Auth, Storage, Realtime) with row-level security on every table (`docs/DATABASE_SCHEMA.md`).
+Browsers reach it through Wisdawn's `/sb/*` proxy (Supabase is blocked in India). Server-only key:
+`SUPABASE_SERVICE_ROLE_KEY`. `supabase/RUN_ME.sql` was run on 25 Dec 2026; `supabase/LATEST_UPDATE.sql` holds the
+later changes.
+
+## Environment variables (Vercel, never in code)
+
+Listed with what each turns on in `docs/PROJECT_SPEC.md` ("Environment variables"), plus `AI_HOURLY_BUDGET`
+(optional) and the Razorpay variables in its "Razorpay" section.
+
+## How it is checked
+
+`npm run check` (types, lint, tokens, contrast, content), `npm test` (Vitest unit tests), `npm run build`, Playwright
+journeys (`npx playwright test`), `npm run smoke` (every page returns 200), and `/status` on the live site (cloud,
+password sign-in, Wis AI with an hourly real test answer).
+
+## Not finished, and why
+
+- Razorpay live payments: the owner's Razorpay account, KYC, keys and prices.
+- Long-term Wis memory beyond a conversation: a paid Gemini tier (`GEMINI_BILLING=paid`) or another provider that
+  doesn't train on requests.
+- WisTalk realtime in India may need a custom domain or relay for Supabase Realtime.
+- Live classes over 6 people need a media server (SFU); strict networks need a TURN relay.
+- Certificates are learning records, not accredited degrees.

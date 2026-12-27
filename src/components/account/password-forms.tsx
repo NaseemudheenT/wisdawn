@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Eye, EyeOff, Loader2, LockKeyhole } from "lucide-react";
 import { passwordProblem, PASSWORD_MAX, setPassword, signInWithPassword, cleanId } from "@/lib/password-login";
 import { markCloudAccount } from "@/lib/passkey-account";
-import { currentAccountId, ensureAccounts } from "@/lib/accounts";
+import { currentAccountId, ensureAccounts, setReservedId } from "@/lib/accounts";
 import { readLearner } from "@/lib/learner-store";
 import { cn } from "@/lib/cn";
 
@@ -53,7 +53,10 @@ export function SetPasswordForm({ id, submitLabel = "Save my password", before, 
     setErr("");
     try {
       await before?.();
-      const saved = await setPassword(pw, { id, name: readLearner()?.profile?.name, inCloud: Boolean(ensureAccounts().find((a) => a.id === currentAccountId())?.idReserved) });
+      const me = ensureAccounts().find((a) => a.id === currentAccountId());
+      const saved = await setPassword(pw, { id, name: readLearner()?.profile?.name || me?.name, inCloud: Boolean(me?.idReserved) });
+      // The ID is now held in the cloud: this device shows it as reserved straight away.
+      if (me) setReservedId(me.id, saved);
       markCloudAccount(saved);
       onDone(saved);
     } catch (x) {

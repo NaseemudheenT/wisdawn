@@ -5,7 +5,7 @@
  */
 import { aiReady, generateAI } from "@/lib/server/ai";
 import { audienceOf } from "@/lib/server/ai/audience";
-import { rateLimit, tooMany } from "@/lib/server/rate-limit";
+import { guardAI } from "@/lib/server/rate-limit";
 
 type Beat = { kind: "title" | "idea" | "example" | "world"; text: string; sub?: string };
 
@@ -13,8 +13,8 @@ const clean = (s: unknown, max: number) => (typeof s === "string" ? s.replace(/\
 
 export async function POST(req: Request) {
   if (!aiReady()) return Response.json({ error: "not-configured" }, { status: 503 });
-  const limited = rateLimit(req, "reel", 8);
-  if (!limited.ok) return tooMany(limited.retryAfter);
+  const blocked = guardAI(req, "reel", { perMinute: 8, perDay: 60, maxBytes: 8_000 });
+  if (blocked) return blocked;
   let body: { topic?: string; ageGroup?: string; language?: string };
   try {
     body = await req.json();

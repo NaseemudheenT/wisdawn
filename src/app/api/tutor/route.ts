@@ -5,15 +5,15 @@
  */
 import { aiReady, AIError, streamAI, toPlainTextStream } from "@/lib/server/ai";
 import { audienceOf } from "@/lib/server/ai/audience";
-import { rateLimit, tooMany } from "@/lib/server/rate-limit";
+import { guardAI } from "@/lib/server/rate-limit";
 
 type Turn = { role: "user" | "assistant"; content: string };
 type Body = { messages: Turn[]; learner?: { name?: string; level?: string; ageGroup?: string; native?: string } };
 
 export async function POST(req: Request) {
   if (!aiReady()) return Response.json({ error: "not-configured" }, { status: 503 });
-  const limited = rateLimit(req, "tutor", 30);
-  if (!limited.ok) return tooMany(limited.retryAfter);
+  const blocked = guardAI(req, "tutor", { perMinute: 30, perDay: 400, maxBytes: 48_000 });
+  if (blocked) return blocked;
   let body: Body;
   try {
     body = (await req.json()) as Body;

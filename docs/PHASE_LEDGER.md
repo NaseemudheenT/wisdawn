@@ -1,7 +1,10 @@
 # Wisdawn 2.0: phase ledger
 
 What was asked for, what is built, how it was checked, and what still needs something only the owner can provide.
-Updated 19 Dec 2026.
+The tables below are dated history (from 19 Dec 2026). **Today's state and today's owner dependencies are in
+`docs/CURRENT_STATE.md`**: since then Wis moved to a multi-provider gateway (Gemini, Groq, OpenRouter, Anthropic; live
+with the owner's Gemini and OpenRouter keys), sign-in gained Wisdawn ID + password with recovery (still no email), and
+Razorpay was added next to Stripe.
 
 ## Implementation matrix
 

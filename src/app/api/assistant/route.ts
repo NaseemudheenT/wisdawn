@@ -11,7 +11,7 @@ import { isKnowledgeQuestion } from "@/lib/wis-chat";
 import { aiReady, AIError, streamAI, toWisTextStream, type Source } from "@/lib/server/ai";
 import { audienceOf } from "@/lib/server/ai/audience";
 import { lookupReference } from "@/lib/server/knowledge";
-import { rateLimit, tooMany } from "@/lib/server/rate-limit";
+import { guardAI } from "@/lib/server/rate-limit";
 
 type Turn = { role: "user" | "assistant"; content: string };
 type Body = {
@@ -47,8 +47,8 @@ const WISDAWN = [
 const PRIVATE_PAGES = /^\/(campus|chat|chats|talk|meet|meeting|meetings|friends|settings|account|card|connect|owner|one|desk)(\/|$)/;
 export async function POST(req: Request) {
   if (!aiReady()) return Response.json({ error: "not-configured" }, { status: 503 });
-  const limited = rateLimit(req, "assistant", 30);
-  if (!limited.ok) return tooMany(limited.retryAfter);
+  const blocked = guardAI(req, "assistant", { perMinute: 30, perDay: 400, maxBytes: 64_000 });
+  if (blocked) return blocked;
   let body: Body;
   try {
     body = (await req.json()) as Body;

@@ -4,11 +4,11 @@
  * the app then reads the photo on the device instead. The photo is not stored.
  */
 import { askAI } from "@/lib/server/ai";
-import { rateLimit, tooMany } from "@/lib/server/rate-limit";
+import { guardAI } from "@/lib/server/rate-limit";
 
 export async function POST(req: Request) {
-  const limited = rateLimit(req, "timetable", 6);
-  if (!limited.ok) return tooMany(limited.retryAfter);
+  const blocked = guardAI(req, "timetable", { perMinute: 6, perDay: 40, maxBytes: 7_500_000 });
+  if (blocked) return blocked;
   let body: { image?: string; type?: string };
   try {
     body = (await req.json()) as { image?: string; type?: string };

@@ -8,6 +8,7 @@ import { connection } from "next/server";
 import { AIError, generateAI, providerReport, runChecks, PROVIDERS, type ProviderId } from "@/lib/server/ai";
 import { isOwner } from "@/lib/server/owner";
 import { rateLimit, tooMany } from "@/lib/server/rate-limit";
+import { guardStats } from "@/lib/server/rate-limit";
 
 export async function GET(req: Request) {
   await connection();
@@ -31,5 +32,5 @@ export async function GET(req: Request) {
       }
     }
   }
-  return Response.json({ ...providerReport(), checks, generation }, { headers: noStore });
+  return Response.json({ ...providerReport(), checks, generation, guard: guardStats() }, { headers: noStore });
 }

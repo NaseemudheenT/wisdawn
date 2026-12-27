@@ -1,14 +1,15 @@
 # Wisdawn: central project specification
 
-This is the single source of truth for the product. Update it at the end of every phase, together with
-`FEATURE_CHECKLIST.md`, `DATABASE_SCHEMA.md` and `DEV_LOG.md`. Never discard completed work when a new phase starts.
+The product's decisions and history. **What the code does today is in `docs/CURRENT_STATE.md`**; the dated
+"Update" sections below are history, and where one disagrees with CURRENT_STATE.md (for example "Face ID or a passkey
+only", superseded by Wisdawn ID + password on 27 Dec 2026), CURRENT_STATE.md is right. Update both at the end of every
+phase, together with `FEATURE_CHECKLIST.md`, `DATABASE_SCHEMA.md` and `DEV_LOG.md`.
 
 ## Product
 
 - **Name:** Wisdawn (English + the glow of *aura* and *gloria*). Working name; run a formal trademark and domain check before launch.
-- **Tagline:** English, from your first letter to full fluency.
-- **Mission:** Teach English from absolute zero (Pre-A1) to proficient (C2) through a complete, interactive, personalised course.
-- **Audience:** College students, adults, working professionals and absolute beginners, including people who cannot yet read the English alphabet. Not a children's app.
+- **Mission:** An international learning platform: every subject and many languages, taught by doing, from absolute beginners to advanced (English remains the deepest course, Pre-A1 to C2).
+- **Audience:** All ages, from children to seniors, students, professionals and founders; content adapts to the learner's age.
 - **Benchmark:** Duolingo's functional quality (lessons, missions, streaks, stories, practice). Wisdawn has its own identity, interface, assets and content.
 - **Principle:** Enjoyable enough to come back every day, educationally strong enough that learners become genuinely proficient. Proficiency is proven by assessment evidence per skill, never by XP.
 
@@ -100,7 +101,7 @@ Sample or not connected (labelled in the UI):
 - One visual system: no emoji; icons are lucide line icons in midnight tiles; flags are drawn.
 - Membership is called **Wisdawn One** (route /royal kept so old links work).
 - The member card is the **Wisdawn account** card.
-- Accounts: Face ID or a passkey only, in setup, sign-in and Settings; no email or password anywhere in the interface. The owner list is still verified on the server.
+- Accounts: Face ID or a passkey only, in setup, sign-in and Settings; no email or password anywhere in the interface. The owner list is still verified on the server. (Superseded 27 Dec 2026: Wisdawn ID + password and "Forgot password?" recovery were added; still no email. See CURRENT_STATE.md.)
 - Control Center tile for the view behind the app is called **Place**.
 
 ## Update 20 Dec 2026 (night, round 2)
@@ -120,7 +121,8 @@ Sample or not connected (labelled in the UI):
 | Variable | What it turns on |
 | --- | --- |
 | `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `ANTHROPIC_API_KEY` (any one or more; models and routing in `docs/AI_GATEWAY.md`) | Wis conversations, AI tutor, Writing Tools with AI, reading timetable photos, AI reels |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only jobs: recording Wisdawn One payments, sending closed-app notifications |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only jobs: password sign-in and recovery, recording Wisdawn One payments, sending closed-app notifications |
+| `AI_HOURLY_BUDGET` (optional) | The most AI answers one server instance gives per hour (default 2400), a guard against a flood of requests |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`, `STRIPE_PRICE_FAMILY`, `STRIPE_PRICE_TEAMS` | Wisdawn One checkout; webhook URL `/api/one/webhook` |
 | `NEXT_PUBLIC_ONE_TRIAL_DAYS` (optional) | Shows a free-trial line on `/one` |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Notifications when Wisdawn is closed (make with `node scripts/make-vapid-keys.mjs`) |

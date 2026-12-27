@@ -6,7 +6,7 @@
 
 ## The answer to "What is Wisdawn? What does it do?"
 
-Wisdawn is an international learning platform for tablets and computers. With one Wisdawn account (made with Face ID or a passkey, no email, no password) you can:
+Wisdawn is an international learning platform for tablets and computers. With one Wisdawn account (no email: Face ID, a passkey, or your Wisdawn ID and a password) you can:
 
 1. **Learn**: real courses (languages, sciences, money, business, technology, thinking), short lessons that teach and then practise, books, reels and live classes, all fitted to your age, your school or university and your goals. Your progress becomes your **Wisdawn Score** (0–1000), built only from what you actually did.
 2. **Create**: the Study Desk for homework, essays and projects (write, draw, scan handwriting, print, download), and reels you make yourself.
@@ -23,7 +23,7 @@ Wisdawn is an international learning platform for tablets and computers. With on
 ## What we promise
 
 - **Real**: real lessons, real data, sources shown. Nothing fake: no invented numbers, no fake reviews, no hidden tricks.
-- **Safe**: Face ID or passkey only; your face never leaves your device; children only talk to people they know; community videos are reviewed before anyone sees them.
+- **Safe**: no email; Face ID, passkeys or a password, with a way back in only if you forget; your face never leaves your device; children only talk to people they know; community videos are reviewed before anyone sees them.
 - **Simple**: one account, one place, quick to start (setup takes about two minutes).
 - **Beautiful**: an original look of its own, calm and joyful, never a copy of another brand.
 

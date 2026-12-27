@@ -22,6 +22,7 @@ type Report = {
   providers: Row[];
   checks: Record<string, { ok: boolean; kind?: string; latencyMs?: number; detail: string }>;
   generation?: Record<string, { ok: boolean; ms: number; model: string; kind?: string }>;
+  guard?: { since: string; served: number; refused: { origin: number; size: number; minute: number; day: number; budget: number } };
 };
 
 const when = (t: number) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -95,6 +96,11 @@ export function AiProvidersPanel() {
               );
             })}
           </ul>
+          {r.guard ? (
+            <p className="text-small font-semibold text-fg-2">
+              Abuse protection (this server, since {new Date(r.guard.since).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}): {r.guard.served} answers served; blocked {r.guard.refused.minute + r.guard.refused.day} over the per-visitor limits, {r.guard.refused.origin} from other websites, {r.guard.refused.size} too large, {r.guard.refused.budget} over the hourly budget.
+            </p>
+          ) : null}
           <p className="text-caption font-semibold text-fg-3">Keys are never shown. “Check keys” uses no AI tokens; “Test a real answer” uses a few.</p>
         </>
       ) : !error ? (
