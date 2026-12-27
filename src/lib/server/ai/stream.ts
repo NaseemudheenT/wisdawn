@@ -40,6 +40,8 @@ export async function* sseData(body: ReadableStream<Uint8Array>, signal?: AbortS
 /** The markers the Wis chat already understands (src/components/wis/brain.ts). Kept exactly as before. */
 export const SEARCH_MARK = "\u001eSEARCH";
 export const SOURCES_MARK = "\u001eSOURCES";
+/** Google's search suggestions (base64 HTML), just before SOURCES, only after a Google-grounded answer. */
+export const SUGGEST_MARK = "\u001eSUGGEST";
 
 /**
  * The browser-facing text stream: plain text, "\u001eSEARCH" when a real web search happens, and at the very end
@@ -49,6 +51,7 @@ export function toWisTextStream(events: AsyncIterable<StreamEvent>, extraSources
   const enc = new TextEncoder();
   const it = events[Symbol.asyncIterator]();
   const sources = new Map<string, string>();
+  let suggestions = "";
   for (const s of extraSources) if (s.url && !sources.has(s.url)) sources.set(s.url, s.title || s.url);
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
@@ -56,6 +59,7 @@ export function toWisTextStream(events: AsyncIterable<StreamEvent>, extraSources
         for (;;) {
           const { value, done } = await it.next();
           if (done) {
+            if (suggestions) controller.enqueue(enc.encode(`${SUGGEST_MARK}${Buffer.from(suggestions, "utf8").toString("base64")}`));
             if (sources.size) controller.enqueue(enc.encode(`${SOURCES_MARK}${JSON.stringify([...sources].slice(0, 6).map(([url, title]) => ({ url, title })))}`));
             controller.close();
             return;
@@ -68,6 +72,7 @@ export function toWisTextStream(events: AsyncIterable<StreamEvent>, extraSources
             controller.enqueue(enc.encode(SEARCH_MARK));
             return;
           }
+          if (value.type === "suggestions") suggestions = value.html;
           if (value.type === "sources") for (const s of value.sources) if (s.url && !sources.has(s.url)) sources.set(s.url, s.title || s.url);
         }
       } catch {

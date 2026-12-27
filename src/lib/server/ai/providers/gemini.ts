@@ -16,7 +16,7 @@ type GeminiChunk = {
   candidates?: {
     content?: { parts?: { text?: string; thought?: boolean }[] };
     finishReason?: string;
-    groundingMetadata?: { groundingChunks?: { web?: { uri?: string; title?: string } }[] };
+    groundingMetadata?: { groundingChunks?: { web?: { uri?: string; title?: string } }[]; searchEntryPoint?: { renderedContent?: string } };
   }[];
   usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number; totalTokenCount?: number };
 };
@@ -34,18 +34,25 @@ export const gemini: Provider = {
       role: m.role === "assistant" ? "model" : "user",
       parts: parts(m.content).map((p) => (p.type === "text" ? { text: p.text } : { inlineData: { mimeType: p.mediaType, data: p.data } })),
     }));
-    const r = await fetch(`${BASE}/models/${encodeURIComponent(call.model)}:streamGenerateContent?alt=sse`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": keys.gemini() },
-      body: JSON.stringify({
-        contents,
-        systemInstruction: { parts: [{ text: call.system }] },
-        generationConfig: { maxOutputTokens: call.maxTokens },
-        ...(call.search ? { tools: [{ google_search: {} }] } : {}),
-      }),
-      signal: call.signal,
-      cache: "no-store",
-    });
+    const open = (withSearch: boolean) =>
+      fetch(`${BASE}/models/${encodeURIComponent(call.model)}:streamGenerateContent?alt=sse`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": keys.gemini() },
+        body: JSON.stringify({
+          contents,
+          systemInstruction: { parts: [{ text: call.system }] },
+          generationConfig: { maxOutputTokens: call.maxTokens },
+          ...(withSearch ? { tools: [{ google_search: {} }] } : {}),
+        }),
+        signal: call.signal,
+        cache: "no-store",
+      });
+    let r = await open(call.search);
+    // Search not available for this key or quota right now: answer without it rather than failing.
+    if (!r.ok && call.search && [400, 403, 429].includes(r.status)) {
+      await peekBody(r);
+      r = await open(false);
+    }
     if (!r.ok || !r.body) throw classifyHttp(r.status, await peekBody(r), "gemini", r.headers.get("retry-after"));
     let sawText = false;
     let finish: string | undefined;
@@ -67,6 +74,8 @@ export const gemini: Provider = {
           yield { type: "text", text: p.text };
         }
       }
+      const suggest = c?.groundingMetadata?.searchEntryPoint?.renderedContent;
+      if (suggest) yield { type: "suggestions", html: suggest.slice(0, 20000) };
       const chunks = c?.groundingMetadata?.groundingChunks ?? [];
       if (chunks.length) {
         if (!searched) yield { type: "search" };

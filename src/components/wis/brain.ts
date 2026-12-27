@@ -20,9 +20,10 @@ import { MOTION_KEY, TEXT_KEY, setPref } from "@/lib/prefs";
 import { setLife } from "@/lib/scene-pref";
 import { setWorldChoice } from "@/lib/world-choice";
 import { ageFrom, audienceOf } from "@/lib/audience";
+import { readBrain, weakestSkill } from "@/lib/learning-engine";
 
 export type WisSource = { title: string; url: string };
-export type WisReply = { text: string; source?: WisSource; /** the action is done and Wis can step away */ done?: boolean };
+export type WisReply = { text: string; source?: WisSource; /** Google search suggestions (HTML) to show with a searched answer */ suggestions?: string; /** the action is done and Wis can step away */ done?: boolean };
 export type Rec = { start: () => void; stop: () => void; abort: () => void; continuous: boolean; interimResults: boolean; lang: string; onresult: ((e: RecEvent) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
 export type RecEvent = { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> };
 export const RecCtor = () =>
@@ -76,7 +77,7 @@ export function useWisBrain() {
         const r = await fetch("/api/assistant", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ messages: [...history.slice(-16), { role: "user", content: question }], name: "Wis", search: true, mode, voice: spoken, screen: readScreen(), learner: { name: s?.profile?.name, ageGroup: s?.profile?.ageGroup, native: s?.profile?.nativeLanguage, country: s?.profile?.country, course: s?.profile?.courses?.[0], language: lang, about: aboutFor(s?.profile) } }),
+          body: JSON.stringify({ messages: [...history.slice(-16), { role: "user", content: question }], name: "Wis", search: true, mode, voice: spoken, screen: readScreen(), learner: { name: s?.profile?.name, ageGroup: s?.profile?.ageGroup, native: s?.profile?.nativeLanguage, country: s?.profile?.country, course: s?.profile?.courses?.[0], language: lang, about: aboutFor(s?.profile), ...learningNow() } }),
         });
         if (r.ok && r.body) {
           const reader = r.body.getReader();
@@ -87,14 +88,19 @@ export function useWisBrain() {
             if (done) break;
             out += dec.decode(value, { stream: true });
           }
-          const [body, src] = out.split("\u001eSOURCES");
+          const [main, src] = out.split("\u001eSOURCES");
+          const [body, sug] = main.split("\u001eSUGGEST");
+          let suggestions: string | undefined;
+          try {
+            if (sug) suggestions = new TextDecoder().decode(Uint8Array.from(atob(sug.trim()), (ch) => ch.charCodeAt(0)));
+          } catch {}
           const clean = body.replace(/\u001eSEARCH/g, "").replace(/[*#`]/g, "").replace(spoken ? /\(?https?:\/\/\S+\)?/g : /$^/, "").trim();
           let source: WisSource | undefined;
           try {
             const list = JSON.parse(src ?? "[]") as { url: string; title: string }[];
             if (list[0]) source = { title: list[0].title, url: list[0].url };
           } catch {}
-          if (clean) return { text: clean, source };
+          if (clean) return { text: clean, source, suggestions };
         }
       } catch {}
       // Without the AI service, Wis still talks like a friend: everyday conversation and sums first, an
@@ -251,3 +257,13 @@ export function aboutAnswer(q: string, p?: Profile | null): string | null {
   return null;
 }
 
+
+/** What Wis should know about how the learner is doing right now (their weakest skill), from this device only. */
+function learningNow(): { weak?: string } {
+  try {
+    const w = weakestSkill(readBrain());
+    return w ? { weak: w } : {};
+  } catch {
+    return {};
+  }
+}

@@ -73,5 +73,8 @@ export const models = {
 
 /** Google's free tier uses requests to improve its products (Gemini API terms); set GEMINI_BILLING=paid once billing is on. */
 export const geminiPaid = () => env("GEMINI_BILLING").toLowerCase() === "paid";
-/** Google Search grounding on Gemini: off by default (its terms require showing Google's search suggestions with results). */
-export const geminiSearch = () => env("GEMINI_SEARCH").toLowerCase() === "on";
+/**
+ * Google Search grounding on Gemini: on unless GEMINI_SEARCH=off. Google's terms require showing its search
+ * suggestions with grounded answers; Wis shows them (the SUGGEST part of the stream).
+ */
+export const geminiSearch = () => env("GEMINI_SEARCH").toLowerCase() !== "off";

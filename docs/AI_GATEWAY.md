@@ -48,8 +48,10 @@ app uses its built-in helper, as before.
 - Request limits: Wis 30/min, tutor 30/min, Writing Tools 20/min, reels 8/min, timetable photos 6/min per visitor
   (in-memory per server instance); max 20 messages, 6,000 characters each, 40,000 in total; output capped by
   `AI_MAX_OUTPUT_TOKENS`.
-- Search honesty: Gemini's Google Search grounding is off (`GEMINI_SEARCH=on` would need Google's search suggestions
-  shown with results). Providers without search are told to say they can't check live information. For knowledge
+- Search: Gemini's Google Search grounding is on for questions that need today's facts (news, prices, scores, weather,
+  who holds a post now, "search"); Google's search suggestions are shown unchanged with those answers in a sandboxed
+  frame (the `\u001eSUGGEST` part of the stream, base64 HTML, before `SOURCES`), as Google's terms require.
+  `GEMINI_SEARCH=off` switches it off. Providers without search are told to say they can't check live information. For knowledge
   questions Wis does its own Wikipedia lookup and cites it (the `SEARCH` marker and a Wikipedia source).
 
 ## Environment variables
@@ -59,7 +61,7 @@ app uses its built-in helper, as before.
 | `GEMINI_API_KEY` | – | Google AI Studio key |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Google's recommended fast model (stable) |
 | `GEMINI_BILLING` | free | `paid` once billing is on (then personal context is allowed) |
-| `GEMINI_SEARCH` | off | `on` enables Google Search grounding (see above) |
+| `GEMINI_SEARCH` | on | `off` disables Google Search grounding (see above) |
 | `GROQ_API_KEY` / `GROQ_MODEL` | – / `llama-3.3-70b-versatile` | Groq |
 | `OPENROUTER_API_KEY` / `OPENROUTER_MODEL` | – / `openrouter/free` | OpenRouter; the default is the Free Models Router (no token cost). A paid model must be set on purpose |
 | `ANTHROPIC_API_KEY`, `ASSISTANT_MODEL`, `TUTOR_MODEL` | – / `claude-sonnet-5-5`, `claude-haiku-5-5` | Optional last fallback |
@@ -91,4 +93,4 @@ Check `/status` (no tokens + hourly test answer) and the owner console's "Test a
 - Rate limits are per instance, best effort.
 - OpenRouter's free router picks a different free model each time; quality and availability vary, and free models
   have their own rate limits.
-- No live web search unless Anthropic is connected; Wikipedia covers knowledge questions, not news.
+- Live web search only through Gemini (adults) or Anthropic; learners under 18 get Wikipedia lookups and an honest note.

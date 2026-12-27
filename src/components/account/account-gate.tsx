@@ -127,9 +127,14 @@ export function AccountGate({ children = null, what = "WisTalk", compact = false
         </Link>
       ) : null}
       {mounted && (inCloud || !me) ? (
-        <Link href="/login" className="text-small font-bold text-fg-3 underline-offset-4 hover:text-fg-2 hover:underline">
-          Use my Wisdawn ID and password instead
-        </Link>
+        <div className="flex flex-wrap justify-center gap-x-5 gap-y-1">
+          <Link href="/login" className="text-small font-bold text-fg-3 underline-offset-4 hover:text-fg-2 hover:underline">
+            Use my Wisdawn ID and password
+          </Link>
+          <Link href="/login?reset=1" className="text-small font-bold text-fg-3 underline-offset-4 hover:text-fg-2 hover:underline">
+            Passkey not working?
+          </Link>
+        </div>
       ) : null}
       {cloudReady === false ? (
         <p className="max-w-md text-caption font-semibold text-fg-3">

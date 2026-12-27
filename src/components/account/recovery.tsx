@@ -233,8 +233,8 @@ function AfterReset({ handle, onContinue }: { handle: string; onContinue: () => 
  * Sign in with Wisdawn ID and password; "Forgot password?" under the password field opens the way back in only when
  * someone needs it, like any professional app.
  */
-export function PasswordOrRecover({ onSignedIn, defaultId = "" }: { onSignedIn: () => void; defaultId?: string }) {
-  const [forgot, setForgot] = useState(false);
+export function PasswordOrRecover({ onSignedIn, defaultId = "", startForgot = false }: { onSignedIn: () => void; defaultId?: string; startForgot?: boolean }) {
+  const [forgot, setForgot] = useState(startForgot);
   if (!forgot) return <PasswordSignIn onSignedIn={onSignedIn} defaultId={defaultId} onForgot={() => setForgot(true)} />;
   return (
     <div className="grid gap-3">

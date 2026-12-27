@@ -74,10 +74,12 @@ export async function POST(req: Request) {
     ? `The person is on the Wisdawn page ${path}${body.screen?.title ? ` ("${String(body.screen.title).slice(0, 80)}")` : ""}. What their screen shows (use it when they ask about "this", "here" or what they are looking at):\n${String(body.screen?.text ?? "").slice(0, 2000)}`
     : "";
   const question = messages[messages.length - 1].content;
-  const wantSearch = body.search !== false;
+  // Live web search only when the question needs today's facts (news, prices, scores, weather, who holds a post now).
+  const fresh = /\b(today|tonight|yesterday|tomorrow|latest|newest|recent|current(ly)?|right now|this (week|month|year)|news|headlines?|score|match|price|prices|cost|rate|weather|forecast|stock|election|results?|who (is|are) (the )?(current|new|now)|20(2[6-9]|3\d))\b/i.test(question) || /\b(search|look (it )?up|google)\b/i.test(question);
+  const wantSearch = body.search !== false && fresh;
   // Wisdawn's own independent lookup (Wikipedia) for knowledge questions, so providers without web search still
   // answer from a real, cited source. Capped so it never holds the answer up for long.
-  const ref = wantSearch && isKnowledgeQuestion(question) ? await Promise.race([lookupReference(question, "en").catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 2500))]) : null;
+  const ref = body.search !== false && !fresh && isKnowledgeQuestion(question) ? await Promise.race([lookupReference(question, "en").catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 2500))]) : null;
   const system = [
     `You are ${name}, the one AI teacher and assistant inside Wisdawn.`,
     `You are talking with a Wisdawn learner${l.native ? `, who speaks ${l.native.slice(0, 30)}` : ""}${l.country ? ` and lives in ${l.country.slice(0, 40)}` : ""}.`,

@@ -46,6 +46,8 @@ export type StreamEvent =
   /** The provider really searched the web (shown as "searching" in Wis). */
   | { type: "search" }
   | { type: "sources"; sources: Source[] }
+  /** Google's search suggestions (HTML) that must be shown with an answer grounded in Google Search. */
+  | { type: "suggestions"; html: string }
   | { type: "usage"; usage: Usage }
   | { type: "done"; finishReason?: string };
 

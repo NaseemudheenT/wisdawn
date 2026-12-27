@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Eye, EyeOff, Loader2, LockKeyhole } from "lucide-react";
 import { passwordProblem, PASSWORD_MAX, setPassword, signInWithPassword, cleanId } from "@/lib/password-login";
 import { markCloudAccount } from "@/lib/passkey-account";
+import { currentAccountId, ensureAccounts } from "@/lib/accounts";
+import { readLearner } from "@/lib/learner-store";
 import { cn } from "@/lib/cn";
 
 function Field({ label, value, onChange, type = "text", autoComplete, show, onToggle, autoFocus }: { label: string; value: string; onChange: (v: string) => void; type?: string; autoComplete: string; show?: boolean; onToggle?: () => void; autoFocus?: boolean }) {
@@ -51,7 +53,7 @@ export function SetPasswordForm({ id, submitLabel = "Save my password", before, 
     setErr("");
     try {
       await before?.();
-      const saved = await setPassword(pw);
+      const saved = await setPassword(pw, { id, name: readLearner()?.profile?.name, inCloud: Boolean(ensureAccounts().find((a) => a.id === currentAccountId())?.idReserved) });
       markCloudAccount(saved);
       onDone(saved);
     } catch (x) {

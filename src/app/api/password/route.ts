@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   const r = await admin(`profiles?id=eq.${user.id}&select=handle`);
   const rows = r.ok ? ((await r.json()) as { handle?: string | null }[]) : [];
   const handle = rows[0]?.handle;
-  if (!handle) return fail(409, "Your Wisdawn ID isn't reserved in the cloud yet. Finish setup online, then set a password.");
+  if (!handle) return fail(409, "no-id");
   const up = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${user.id}`, {
     method: "PUT",
     headers: { ...adminHeaders(), "content-type": "application/json" },

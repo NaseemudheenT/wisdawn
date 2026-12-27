@@ -634,3 +634,12 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Follow-up: the way back in now appears only when needed: a "Forgot password?" link under the password field (sign-in page and the device-account sign-in), not a separate card. After a reset the person goes straight on; saving a recovery code is optional. Browser test re-run: hidden at first, reset works, recovery code not forced.
 - Wisdawn Score (0–1000) on Home → Progress: learning, consistency, accuracy, daily goals and breadth, seven tiers (Starter to Legend), progress to the next tier and the one most useful next step; links to achievements, leaderboard and daily quests (all already in the app). Rises with real learning only; a missed day costs little. 2 tests.
 - Wis remembers more of each conversation (up to 17 earlier turns are sent, the server keeps at most 20 messages / 40,000 characters).
+
+## 27 Dec 2026 (afternoon): live keys, search, cleaner sign-in, light logo
+- Verified in production: both AI services accept the keys and gave real test answers (status page, hourly probe).
+- Wis: Google Search grounding for questions about today (news, prices, scores, weather), with Google's search suggestions shown as its terms require; a personal greeting built on the device (time of day, goal, streak, next lesson); Wis knows the learner's weakest skill from this device.
+- Sign-in messages are short and calm, without technical error codes.
+- Setting a password on an older account whose Wisdawn ID wasn't in the cloud now reserves the ID automatically and carries on (no "isn't reserved yet" stop). "Passkey not working?" on the account gate opens the password reset directly (/login?reset=1).
+- Logo: light sky-blue tile; aurora and the shade across the front removed; the W gets a crisp ink outline, cel shading and a fine engraved line; the animated glass logo and the install splash match.
+- Logo, final for today: the W folded like a ribbon (sky-blue falling strokes, royal-blue rising strokes) with depth and a soft shadow on the light sky-blue tile; the engraved line and ink outline inside the W are gone. Supersedes the earlier light-blue version (5f9a286).
+- An account that only ever lived on this device now joins the cloud when its owner sets a password; an account already in the cloud but signed out is sent to "Forgot password?" instead of getting a second account.

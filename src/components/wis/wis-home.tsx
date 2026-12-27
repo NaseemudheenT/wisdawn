@@ -5,11 +5,12 @@ import { AudioLines, Ear, EarOff, Mic, Send, Trash2 } from "lucide-react";
 import { RecCtor, WAKE_KEY, useWisBrain, type Rec, type WisSource } from "./brain";
 import { WisOrb, type OrbState } from "./orb";
 import { openWis, setWisWake } from "./wis";
+import { SearchSuggestions } from "./search-suggestions";
 import { cn } from "@/lib/cn";
 import { GUIDE_MODES, type GuideMode } from "@/lib/guide-modes";
 import { WIS_VOICE_KEY, canSpeak, pickWisVoice, speak, wisVoices } from "@/lib/speech";
 
-type Line = { who: "you" | "wis"; text: string; source?: WisSource };
+type Line = { who: "you" | "wis"; text: string; source?: WisSource; suggestions?: string };
 const CHAT_KEY = "wisdawn-wis-chat";
 const EXAMPLES = ["What time is it in Tokyo?", "Turn into evening", "Take me to the ocean", "Switch to French", "Start a focus timer for 25", "Explain inflation simply"];
 
@@ -56,7 +57,7 @@ export function WisHome() {
     setState("thinking");
     const history = next.slice(-18).map((l) => ({ role: l.who === "you" ? ("user" as const) : ("assistant" as const), content: l.text }));
     const reply = await run(said, history.slice(0, -1), mode);
-    setLines((l) => [...l, { who: "wis", text: reply.text, source: reply.source }]);
+    setLines((l) => [...l, { who: "wis", text: reply.text, source: reply.source, suggestions: reply.suggestions }]);
     setState("idle");
   };
   const submit = (e: FormEvent) => {
@@ -166,6 +167,7 @@ export function WisHome() {
             lines.map((l, i) => (
               <div key={i} className={cn("max-w-[86%] rounded-3xl px-4 py-2.5 text-body leading-relaxed", l.who === "you" ? "ml-auto bg-brand text-white" : "bg-subtle")}>
                 {l.text}
+                {l.suggestions ? <SearchSuggestions html={l.suggestions} /> : null}
                 {l.source ? (
                   <a href={l.source.url} target="_blank" rel="noreferrer" className="mt-1 block text-caption font-bold text-ink underline">
                     {l.source.title}
@@ -187,7 +189,7 @@ export function WisHome() {
           </button>
         </form>
       </section>
-      <p className="text-caption text-fg-3">Wis answers questions with Wisdawn&apos;s AI service once the owner has connected it; until then Wis gives a short encyclopedia summary with its source. Commands such as opening a feature, switching course or setting a timer always work. The chat stays on this device.</p>
+      <p className="text-caption text-fg-3">Wis answers with Wisdawn&apos;s AI. For today&apos;s news, prices, scores and weather it searches Google and shows Google&apos;s suggestions with the answer; for other facts it may cite Wikipedia. Commands such as opening a feature, switching course or setting a timer always work. The chat stays on this device.</p>
     </div>
   );
 }

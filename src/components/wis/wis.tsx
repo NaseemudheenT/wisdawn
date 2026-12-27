@@ -6,7 +6,11 @@ import { AnimatePresence, motion } from "motion/react";
 import { Maximize2, Minimize2, X } from "lucide-react";
 import { canSpeak, pickWisVoice, speak, stopSpeech } from "@/lib/speech";
 import { RecCtor, WAKE_KEY, listenLang, useWisBrain, wakeMatch, type Rec } from "./brain";
+import { shouldGreet, wisGreeting } from "@/lib/wis-greeting";
+import { readLearner } from "@/lib/learner-store";
+import { dueItems, readBrain, weakestSkill } from "@/lib/learning-engine";
 import { WisOrb, type OrbState } from "./orb";
+import { SearchSuggestions } from "./search-suggestions";
 
 /**
  * Call Wis from anywhere (a menu item, the Control Center, a shortcut). `corner` keeps Wis small in the corner so
@@ -36,6 +40,7 @@ export function Wis() {
   const [wake, setWake] = useState(false);
   const [problem, setProblem] = useState("");
   const [spoken, setSpoken] = useState("");
+  const [suggest, setSuggest] = useState("");
   const [corner, setCorner] = useState(false);
   // What the learner is saying right now (live), shown under the orb like captions.
   const [heard, setHeard] = useState("");
@@ -147,7 +152,9 @@ export function Wis() {
       setState("thinking");
       history.current.push({ role: "user", content: said });
       setHeard(said);
+      setSuggest("");
       const reply = await run(said, history.current, undefined, { spoken: true });
+      setSuggest(reply.suggestions ?? "");
       if (!openRef.current) return;
       history.current.push({ role: "assistant", content: reply.text });
       history.current = history.current.slice(-18);
@@ -244,9 +251,21 @@ export function Wis() {
       setOpen(true);
       chime(true);
       if (prompt && prompt.length > 1) window.setTimeout(() => void handle(prompt), 300);
-      else window.setTimeout(() => listenRef.current(false), 380);
+      else if (shouldGreet()) {
+        // First call of the day: Wis greets by name with what matters now, then listens.
+        let due = 0;
+        let weak: string | null = null;
+        try {
+          const b = readBrain();
+          due = dueItems(b).length;
+          weak = weakestSkill(b);
+        } catch {}
+        const hello = wisGreeting(readLearner(), new Date(), { due, weak });
+        history.current.push({ role: "assistant", content: hello });
+        window.setTimeout(() => sayAloud(hello, () => openRef.current && listenRef.current(true)), 380);
+      } else window.setTimeout(() => listenRef.current(false), 380);
     },
-    [chime, handle],
+    [chime, handle, sayAloud],
   );
 
   // Called from anywhere, or with Alt+W.
@@ -421,6 +440,7 @@ export function Wis() {
             <div className="min-w-0 flex-1">
               <p className="text-[12px] font-bold uppercase tracking-wide text-white/60">{state === "listening" ? "Listening" : state === "thinking" ? "Thinking" : state === "speaking" ? "Wis" : "Tap the orb to talk"}</p>
               <p className="line-clamp-4 text-small font-semibold leading-snug">{problem || spoken || "Ask anything, or tell me what to do. You can keep working."}</p>
+              {suggest && !problem ? <SearchSuggestions html={suggest} className="mt-1 block h-[52px] w-full rounded-lg border-0 bg-transparent" /> : null}
               {problem ? (
                 <Link href="/wis" onClick={close} className="mt-1 inline-block text-small font-bold text-[#c9b8ff] underline">
                   Type to Wis instead
@@ -481,6 +501,11 @@ export function Wis() {
                 {heard && (state === "listening" || state === "thinking") ? <p className="text-lead font-semibold text-white/75">“{heard}”</p> : null}
                 {state === "thinking" ? <p className="text-small font-semibold text-white/55">Thinking…</p> : null}
                 {spoken && state === "speaking" ? <p className="line-clamp-6 font-display text-[clamp(18px,2.4vw,24px)] font-[600] leading-snug text-white">{spoken}</p> : null}
+              </div>
+            ) : null}
+            {suggest && !problem ? (
+              <div className="absolute inset-x-4 bottom-[max(8px,env(safe-area-inset-bottom))] mx-auto max-w-xl">
+                <SearchSuggestions html={suggest} />
               </div>
             ) : null}
             <div className="absolute right-[max(16px,env(safe-area-inset-right))] top-[max(16px,env(safe-area-inset-top))] flex gap-2">

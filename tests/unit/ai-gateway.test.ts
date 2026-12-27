@@ -222,11 +222,32 @@ describe("AI gateway routing", () => {
   });
 
   it("tells providers without search that live search is unavailable", async () => {
+    process.env.GEMINI_SEARCH = "off";
     handlers.gemini = () => sse([g("hi"), gEnd]);
     await text(await streamAI(req({ search: true, searchInstructions: "USE-WEB-SEARCH" })));
     expect(calls[0].body).toContain("Live web search is not available");
     expect(calls[0].body).not.toContain("USE-WEB-SEARCH");
     expect(calls[0].body).not.toContain("google_search");
+  });
+});
+
+describe("Gemini web search", () => {
+  it("grounds in Google Search and passes Google's suggestions on with the sources", async () => {
+    const grounded = `data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: "India won." }] }, groundingMetadata: { searchEntryPoint: { renderedContent: "<div class=chip>cricket score</div>" }, groundingChunks: [{ web: { uri: "https://news.example/a", title: "News A" } }] } }] })}\n\n`;
+    handlers.gemini = () => sse([grounded, gEnd]);
+    const r = await streamAI(req({ search: true, searchInstructions: "USE-SEARCH" }));
+    expect(calls[0].body).toContain("google_search");
+    expect(calls[0].body).toContain("USE-SEARCH");
+    const out = await read(toWisTextStream(r.events));
+    const b64 = Buffer.from("<div class=chip>cricket score</div>").toString("base64");
+    expect(out).toBe(`India won.\u001eSEARCH\u001eSUGGEST${b64}\u001eSOURCES[{"url":"https://news.example/a","title":"News A"}]`);
+  });
+  it("answers without search when search isn't available for the key", async () => {
+    let n = 0;
+    handlers.gemini = (_u, init) => (n++ === 0 ? fail(429) : (expect(String(init.body)).not.toContain("google_search"), sse([g("plain answer"), gEnd])));
+    const r = await streamAI(req({ search: true }));
+    expect(r.provider).toBe("gemini");
+    expect(await text(r)).toBe("plain answer");
   });
 });
 

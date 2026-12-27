@@ -453,25 +453,20 @@ export function anyPasskey() {
  */
 export function keyErrorMessage(e: unknown): string {
   const name = (e as { name?: string })?.name ?? "";
-  const apple = typeof navigator !== "undefined" && /iPad|iPhone|Macintosh/.test(navigator.userAgent);
   const inApp = typeof navigator !== "undefined" && /FBAN|FBAV|Instagram|Line\/|WhatsApp|GSA\//.test(navigator.userAgent);
-  if (inApp) return "Face ID can't open inside this app's browser. Open Wisdawn in Safari or Chrome and try again.";
+  if (inApp) return "Open Wisdawn in Safari or Chrome to use your passkey.";
+  // Short, calm messages: what happened and what to do. No technical codes on screen.
   switch (name) {
     case "NotAllowedError":
-      // Also what a cross-device sign-in gives when the phone never connects (QR scanned, "Connecting…" forever):
-      // that link needs Bluetooth on both devices and the phone close by.
-      return apple
-        ? "The prompt was closed or timed out. If you scanned a code with your phone, keep Bluetooth on for both and the phone close by. On this Mac, iCloud Keychain must be on for Touch ID passkeys. Or use your Wisdawn ID and password. (NotAllowedError)"
-        : "The prompt was closed or timed out. If you scanned a code with your phone, keep Bluetooth on for both and the phone close by. Or use your Wisdawn ID and password. (NotAllowedError)";
-    case "InvalidStateError":
-      return "This device already has a key for this account. Use “Sign in with Face ID” instead. (InvalidStateError)";
-    case "SecurityError":
-      return "Face ID only works on Wisdawn's own address (https). Open the app from its usual link and try again. (SecurityError)";
-    case "NotSupportedError":
-      return "This browser can't use Face ID or passkeys. Update it, or use Safari, Chrome or Edge. (NotSupportedError)";
     case "AbortError":
-      return "The prompt was closed. Tap again when you're ready. (AbortError)";
+      return "Sign-in was cancelled or timed out. Try again, or use your Wisdawn ID and password.";
+    case "InvalidStateError":
+      return "This device already has a passkey for this account. Use “Open my account” instead.";
+    case "SecurityError":
+      return "Open Wisdawn from its usual link to use your passkey.";
+    case "NotSupportedError":
+      return "This browser can't use passkeys. Use Safari, Chrome or Edge, or your Wisdawn ID and password.";
     default:
-      return e instanceof Error && e.message ? e.message : "That didn't work. Tap again.";
+      return e instanceof Error && e.message && !/^[A-Z][a-zA-Z]+Error\b/.test(e.message) ? e.message : "That didn't work. Try again.";
   }
 }

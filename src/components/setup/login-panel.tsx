@@ -118,6 +118,17 @@ export function LoginPanel() {
   // Each person has one Wisdawn account, made at the end of setup with Face ID or a passkey.
   const create = () => router.push("/setup");
 
+  // /login?reset=1 (from "Passkey not working?" elsewhere) opens the password sign-in on "Forgot password?".
+  const [startReset, setStartReset] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("reset") !== "1") return;
+    const t = window.setTimeout(() => {
+      setStartReset(true);
+      setOpen("password");
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, []);
+
   // A scanned "sign in on another device" QR code lands here as /login?signin=<one-time token>.
   useEffect(() => {
     const token = new URLSearchParams(window.location.search).get("signin");
@@ -233,7 +244,7 @@ export function LoginPanel() {
             title="Sign in with my Wisdawn ID and password"
             note="Works on any device, if you set a password"
           >
-            <PasswordOrRecover onSignedIn={afterPassword} />
+            <PasswordOrRecover key={startReset ? "reset" : "signin"} onSignedIn={afterPassword} startForgot={startReset} />
           </Choice>
         </>
       )}
@@ -263,7 +274,7 @@ export function LoginPanel() {
           </div>
           {open === "password" ? (
             <div className="glass no-card-in w-full max-w-md rounded-3xl p-4">
-              <PasswordOrRecover onSignedIn={afterPassword} defaultId={me.handle ?? ""} />
+              <PasswordOrRecover key={startReset ? "reset" : "signin"} onSignedIn={afterPassword} defaultId={me.handle ?? ""} startForgot={startReset} />
             </div>
           ) : null}
         </div>
