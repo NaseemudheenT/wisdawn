@@ -76,3 +76,14 @@ format: `<plate>-1024|1600|2048.avif|webp`.
 - **AI-generated images.** No image-generation tool was available.
 - **Language-city plates** (`public/worlds/language-cities/`). Not rendered this round; city courses still use the
   existing illustrated places.
+
+## Added 27 Dec 2026 (opening film)
+
+| File | What | Source | Licence | Used in |
+| --- | --- | --- | --- | --- |
+| `public/worlds/space/maps/pluto.webp` | Pluto surface map | NASA 3D Resources ("Pluto", New Horizons), github.com/nasa/NASA-3D-Resources | NASA media: free to use, credit NASA, no endorsement implied | Opening film |
+| `public/worlds/space/maps/stars.webp` | All-sky star map (Milky Way) | NASA 3D Resources ("Tycho Star Map") | As above | Opening film sky |
+
+Mercury, Venus and Uranus in the film are painted in code (`src/components/intro/cosmos.ts`). The black hole, nebula,
+big bang and orb are drawn by shaders and canvas code. The score and sound effects are synthesised in the browser.
+Stock photos the owner sent as references (Getty Images, iStock and similar) are **not** used: they are licensed images.

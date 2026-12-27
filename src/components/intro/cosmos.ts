@@ -2,8 +2,8 @@
  * The cosmic part of Wisdawn's opening film, drawn with three.js on one canvas:
  * 1. a supermassive black hole (a shader: lensed stars and nebula in Wisdawn's purple and blue, a glowing accretion
  *    disk brighter on its approaching side, the disk's far side bent over the shadow, a thin photon ring);
- * 2. the planets racing past one by one, Mercury to Pluto (NASA maps for Earth, Mars, Jupiter, Saturn and Neptune,
- *    already licensed in the app; Mercury, Venus, Uranus and Pluto painted here from their real colours), with
+ * 2. the planets racing past one by one, Mercury to Pluto (NASA maps for Earth, Mars, Jupiter, Saturn, Neptune and
+ *    Pluto; Mercury, Venus and Uranus painted here from their real colours), under NASA's real star map, with
  *    sunlight, atmospheres, Saturn's and Uranus's rings and stars streaking with speed;
  * 3. a dive into Earth that ends in the big bang: a burst of light and particles.
  * Times are in milliseconds on the film's clock (see grand-intro.tsx).
@@ -222,6 +222,30 @@ export async function makeCosmos(canvas: HTMLCanvasElement) {
   scene.add(sun);
 
   const loader = new T.TextureLoader();
+  const skyTex = loader.load("/worlds/space/maps/stars.webp");
+  skyTex.colorSpace = T.SRGBColorSpace;
+  const skyDome = new T.Mesh(new T.SphereGeometry(300, 64, 32), new T.MeshBasicMaterial({ map: skyTex, side: T.BackSide, fog: false, color: new T.Color("#c9c2ff"), depthWrite: false }));
+  scene.add(skyDome);
+  // A distant sun with a soft glare and an anamorphic streak, like a camera lens catching it.
+  const glare = (() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 256;
+    const g = c.getContext("2d")!;
+    const r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    r.addColorStop(0, "rgba(255,250,235,1)");
+    r.addColorStop(0.12, "rgba(255,230,190,0.55)");
+    r.addColorStop(1, "rgba(120,140,255,0)");
+    g.fillStyle = r;
+    g.fillRect(0, 0, 256, 256);
+    const t = new T.CanvasTexture(c);
+    t.colorSpace = T.SRGBColorSpace;
+    return t;
+  })();
+  const sunGlow = new T.Sprite(new T.SpriteMaterial({ map: glare, blending: T.AdditiveBlending, depthWrite: false, fog: false, transparent: true }));
+  sunGlow.scale.set(26, 26, 1);
+  const streak = new T.Sprite(new T.SpriteMaterial({ map: glare, blending: T.AdditiveBlending, depthWrite: false, fog: false, transparent: true, opacity: 0.55, color: new T.Color("#9fc4ff") }));
+  streak.scale.set(110, 1.6, 1);
+  scene.add(sunGlow, streak);
   const nasa = (name: string) => {
     const t = loader.load(`/worlds/space/maps/${name}.webp`);
     t.colorSpace = T.SRGBColorSpace;
@@ -242,7 +266,7 @@ export async function makeCosmos(canvas: HTMLCanvasElement) {
     Saturn: { r: 2.2, map: () => nasa("saturn"), ring: "saturn" },
     Uranus: { r: 1.7, map: () => painted("uranus"), atmo: "#9ff0ff", ring: "uranus" },
     Neptune: { r: 1.65, map: () => nasa("neptune"), atmo: "#5a7cff" },
-    Pluto: { r: 0.75, map: () => painted("pluto") },
+    Pluto: { r: 0.75, map: () => nasa("pluto") },
   };
   const sphere = new T.SphereGeometry(1, 96, 64);
   const D = 16; // distance between planets along the path
@@ -371,9 +395,16 @@ export async function makeCosmos(canvas: HTMLCanvasElement) {
         const k = (t - CT.dive) / (CT.bang - CT.dive);
         z = zd + (bigEarth.position.z + 5.6 - zd) * k * k * k;
       }
-      cam.position.set(Math.sin(t * 0.0006) * 0.4, Math.cos(t * 0.0005) * 0.25, z);
-      cam.rotation.z = Math.sin(t * 0.0004) * 0.06;
-      cam.lookAt(cam.position.x * 0.5, cam.position.y * 0.5, z - 10);
+      cam.position.set(Math.sin(t * 0.0006) * 0.5, Math.cos(t * 0.0005) * 0.3, z);
+      // Track the planet we are passing: the camera eases toward it, then on to the next.
+      const idx = Math.min(PLANETS.length - 1, Math.max(0, Math.floor((t - CT.planets + 200) / CT.gap)));
+      const target = group.children[idx].position;
+      const near = t < CT.dive ? Math.max(0, 1 - Math.abs(target.z - z) / 22) : 0;
+      cam.lookAt(cam.position.x * 0.5 + target.x * 0.45 * near, cam.position.y * 0.5 + target.y * 0.3 * near, z - 10);
+      cam.rotateZ(Math.sin(t * 0.0004) * 0.05 + (target.x > 0 ? -1 : 1) * 0.05 * near);
+      skyDome.position.copy(cam.position);
+      sunGlow.position.set(cam.position.x - 70, cam.position.y + 26, z - 160);
+      streak.position.copy(sunGlow.position);
       for (const m of spinners) m.rotation.y = t * 0.00025;
       be.rotation.y = t * 0.0002;
       const v = t > CT.dive ? 2.4 : 1;

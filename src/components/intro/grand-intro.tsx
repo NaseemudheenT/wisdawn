@@ -13,8 +13,8 @@ import { GlassLogo } from "@/components/brand/glass-logo";
  * electric orb in smoke and dust that collapses in a flash, and the Wisdawn W forming from its parts. The name rises
  * and, with a swell, the Start button. Pressing Start transforms everything: a glass tile forms behind the W, the logo
  * settles a little smaller, and night turns to day like a time-lapse into the living sky behind every page.
- * Drawn live (three.js and canvas) at the screen's own resolution, up to 4K; no video download. Sound is made in the
- * browser and kept in sync with the picture; browsers only allow it after a tap, so the film opens on "Tap to begin"
+ * Drawn live (three.js and canvas) at the screen's own resolution, up to 4K; no video download. An original score
+ * and the sound effects are made in the browser (no recordings, nothing copyrighted) and kept in sync with the picture; browsers only allow it after a tap, so the film opens on "Tap to begin"
  * (it starts silently by itself after a few seconds, and a tap anywhere still brings the sound in). Always the whole
  * film, no skipping; reduced-motion visitors see the last frame.
  */
@@ -678,11 +678,96 @@ function cinematicAudio() {
     nodes.push(src);
   };
 
+  // An original score, played by the browser (no recordings): a choir-like pad, a pulse, low hits, a final swell.
+  const note = (n: number) => 440 * 2 ** ((n - 69) / 12);
+  const pad = (start: number, end: number, notes: number[], level = 0.03, bright = 1400) => {
+    for (const n of notes) {
+      for (const det of [-6, 6]) {
+        const o = ctx.createOscillator();
+        o.type = "sawtooth";
+        o.frequency.value = note(n);
+        o.detune.value = det;
+        // Two vowel-like resonances give the pad a distant choir colour.
+        const f1 = ctx.createBiquadFilter();
+        f1.type = "bandpass";
+        f1.frequency.value = 700;
+        f1.Q.value = 1.2;
+        const f2 = ctx.createBiquadFilter();
+        f2.type = "lowpass";
+        f2.frequency.value = bright;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.linearRampToValueAtTime(level, start + Math.min(1.4, (end - start) / 2));
+        g.gain.setValueAtTime(level, Math.max(start + 0.1, end - 0.8));
+        g.gain.linearRampToValueAtTime(0.0001, end + 0.6);
+        o.connect(f2);
+        f2.connect(g);
+        o.connect(f1).connect(g);
+        out(g, 0.9);
+        o.start(start);
+        o.stop(end + 0.7);
+        nodes.push(o);
+      }
+    }
+  };
+  const pulse = (start: number, end: number, n: number) => {
+    // Driving low eighth notes under the planets.
+    for (let tt = start; tt < end; tt += 0.25) {
+      const o = ctx.createOscillator();
+      o.type = "triangle";
+      o.frequency.value = note(n);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, tt);
+      g.gain.exponentialRampToValueAtTime(0.14, tt + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.22);
+      o.connect(g);
+      out(g, 0.2);
+      o.start(tt);
+      o.stop(tt + 0.24);
+      nodes.push(o);
+    }
+  };
+  const boom = (when: number) => {
+    // A deep cinematic hit (like a huge drum in a hall).
+    const o = ctx.createOscillator();
+    o.frequency.setValueAtTime(70, when);
+    o.frequency.exponentialRampToValueAtTime(28, when + 1.8);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(0.9, when + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + 3);
+    o.connect(g);
+    out(g, 1);
+    o.start(when);
+    o.stop(when + 3.1);
+    nodes.push(o);
+  };
+  const score = (now: number) => {
+    const S = (ms: number) => at(ms, now);
+    const live = (ms: number) => ms > now - 300;
+    // Black hole: C minor, low and dark.
+    if (live(CT.planets)) pad(S(Math.max(now, 0)), S(CT.planets + 400), [36, 48, 51, 55], 0.022, 900);
+    // The planets: the pulse drives on as the chords climb (A-flat, E-flat, B-flat).
+    if (live(CT.dive)) {
+      pulse(S(Math.max(now, CT.planets)), S(CT.dive), 36);
+      if (live(CT.planets + 2400)) pad(S(Math.max(now, CT.planets)), S(CT.planets + 2400), [44, 56, 60, 63], 0.024, 1600);
+      if (live(CT.planets + 4800)) pad(S(Math.max(now, CT.planets + 2400)), S(CT.planets + 4800), [39, 55, 58, 63], 0.026, 1900);
+      pad(S(Math.max(now, CT.planets + 4800)), S(CT.dive), [46, 58, 62, 65], 0.028, 2200);
+    }
+    // The big bang: a hit, then the orb's tension (F minor over C).
+    if (live(CT.bang)) boom(S(CT.bang));
+    if (live(ORB_SHIFT + T.flash)) pad(S(Math.max(now, CT.bang + 600)), S(ORB_SHIFT + T.flash), [36, 53, 56, 60], 0.022, 1200);
+    // The W forms: a hit and the resolution into E-flat major, rising as the Start button arrives.
+    if (live(ORB_SHIFT + T.flash)) boom(S(ORB_SHIFT + T.flash));
+    pad(S(Math.max(now, ORB_SHIFT + T.flash)), S(F.end + 2500), [39, 51, 55, 58, 63, 67], 0.03, 2600);
+  };
+
   return {
     /** Schedules every sound from film time `now` (ms) on, in step with the picture. */
     play(now: number) {
       void ctx.resume();
       drone(ctx.currentTime, at(F.end + 1500, now));
+      score(now);
       if (now < CT.planets) rumble(ctx.currentTime, at(CT.planets + 800, now));
       PLANETS.forEach((_, i) => {
         const pass = CT.planets + 600 + i * CT.gap;
