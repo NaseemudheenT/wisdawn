@@ -1,5 +1,6 @@
 "use client";
 
+import { WisdawnScoreCard } from "./score-card";
 import { EventCard } from "@/components/learn/event-card";
 import { shortCourseForId } from "@/data/short-courses";
 import Link from "next/link";
@@ -276,6 +277,7 @@ export function HomeDashboard() {
           }
           progress={
             <div className="grid gap-6">
+              <WisdawnScoreCard />
               <SkillsPanel />
               {/* Numbers */}
               <section aria-label="Your numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
