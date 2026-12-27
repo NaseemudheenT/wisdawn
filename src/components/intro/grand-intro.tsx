@@ -4,96 +4,190 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Volume2 } from "lucide-react";
 import { pickWisVoice, speak } from "@/lib/speech";
+import { CT, makeCosmos, PLANETS } from "./cosmos";
+import { GlassLogo } from "@/components/brand/glass-logo";
 
 /**
- * Wisdawn's opening: on black, dust drifts in blue smoke, an electric orb forms (a white-hot core inside spinning
- * rings of light with comets running round them), collapses with a flash and a shockwave, and the Wisdawn logo
- * assembles from its parts in the light. Then the name rises, the black falls away to the living sky behind every
- * page, and the Start button appears. Drawn live on a canvas at the screen's own resolution (up to 4K), so it is
- * sharp everywhere and needs no video download. Sound (a deep drone, electric crackles, a riser, the impact, a
- * shimmer and a "Welcome to Wisdawn" voice) plays once the visitor taps, as browsers only allow sound after a tap.
- * Skippable; shorter on later visits; reduced-motion visitors see the final screen straight away.
+ * Wisdawn's opening film, about 20 seconds, on black:
+ * a supermassive black hole, the planets racing past from Mercury to Pluto, a dive into Earth, the big bang, an
+ * electric orb in smoke and dust that collapses in a flash, and the Wisdawn W forming from its parts. The name rises
+ * and, with a swell, the Start button. Pressing Start transforms everything: a glass tile forms behind the W, the logo
+ * settles a little smaller, and night turns to day like a time-lapse into the living sky behind every page.
+ * Drawn live (three.js and canvas) at the screen's own resolution, up to 4K; no video download. Sound is made in the
+ * browser and kept in sync with the picture; browsers only allow it after a tap, so the film opens on "Tap to begin"
+ * (it starts silently by itself after a few seconds, and a tap anywhere still brings the sound in). Always the whole
+ * film, no skipping; reduced-motion visitors see the last frame.
  */
 const SEEN = "wisdawn-grand-intro";
-const T = { orb: 1200, implode: 4600, flash: 5400, logo: 5500, name: 7000, voice: 7300, lift: 8200, start: 8600, end: 9800 };
+/** The wall clock, read only from events and animation frames (never while rendering). */
+const wall = () => performance.now();
+/** The film's clock (ms). The orb scene below uses its own times, shifted by ORB_SHIFT. */
+const ORB_SHIFT = 11400;
+const F = { logo: 16900, name: 17900, swell: 19000, start: 19300, end: 20200 };
+/** Orb scene times (its clock = film clock - ORB_SHIFT); `lift` and `end` are when the film ends. */
+const T = { orb: 1200, implode: 4600, flash: 5400, logo: 5500, lift: F.end - ORB_SHIFT, end: F.end - ORB_SHIFT };
 const W = "M144 182 L202 336 L256 230 L310 336 L368 182";
 const STROKES = ["M144 182 L202 336", "M202 336 L256 230", "M256 230 L310 336", "M310 336 L368 182"];
 
 export function GrandIntro({ name, start }: { name: string; start: ReactNode }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  // The orb burns exactly where the logo will form.
+  const cosmosCanvas = useRef<HTMLCanvasElement>(null);
+  const orbCanvas = useRef<HTMLCanvasElement>(null);
   const logoBox = useRef<HTMLDivElement>(null);
-  const clock = useRef({ origin: 0, offset: 0 });
+  const clock = useRef({ origin: 0, offset: 0, running: false });
   const audio = useRef<ReturnType<typeof cinematicAudio> | null>(null);
+  const startTarget = useRef<HTMLElement | null>(null);
+  const allowed = useRef(false);
   const [t, setT] = useState(0);
+  const [running, setRunning] = useState(false);
   const [sound, setSound] = useState(false);
-  const done = t >= T.end;
+  const [planet, setPlanet] = useState<string | null>(null);
+  const [bang, setBang] = useState(0);
+  const [transform, setTransform] = useState(false);
+  const done = t >= F.end;
 
-  // The timeline: one clock drives the canvas and the logo, so everything stays in step.
-  useEffect(() => {
-    let raf = 0;
-    let offset = 0;
-    try {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) offset = T.end;
-      else if (localStorage.getItem(SEEN)) offset = 3800;
-      localStorage.setItem(SEEN, "1");
-    } catch {}
-    clock.current = { origin: performance.now(), offset };
-    const c = canvas.current;
-    const scene = c && offset < T.end ? makeScene(c, () => logoBox.current?.getBoundingClientRect() ?? null) : null;
-    let last = -1;
-    const tick = (now: number) => {
-      const time = clock.current.offset + (now - clock.current.origin);
-      scene?.draw(time);
-      // React only needs to hear about the moments when something appears.
-      const step = Math.min(T.end, Math.floor(time / 100) * 100);
-      if (step !== last) {
-        last = step;
-        setT(step);
-      }
-      if (time < T.end + 4000) raf = requestAnimationFrame(tick);
-      else scene?.dispose();
-    };
-    raf = requestAnimationFrame(tick);
-    const onResize = () => scene?.resize();
-    window.addEventListener("resize", onResize);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("resize", onResize);
-      scene?.dispose();
-      audio.current?.stop();
-    };
-  }, []);
+  const now = () => (clock.current.running ? clock.current.offset + (wall() - clock.current.origin) : clock.current.offset);
 
-  const now = () => clock.current.offset + (performance.now() - clock.current.origin);
+  const begin = (withSound: boolean) => {
+    if (clock.current.running) return;
+    clock.current = { origin: wall(), offset: clock.current.offset, running: true };
+    setRunning(true);
+    if (withSound) enableSound();
+  };
+
   const enableSound = () => {
-    if (sound || done) return;
+    if (audio.current || transform) return;
     setSound(true);
     try {
       const a = cinematicAudio();
       audio.current = a;
-      a.play(now());
-      const wait = T.voice - now();
-      window.setTimeout(() => speak("Welcome to Wisdawn.", { accent: "en-GB", voiceName: pickWisVoice("en-GB")?.name, rate: 0.95, pitch: 1, label: "Wisdawn" }), Math.max(0, wait));
+      const at = now();
+      a.play(at);
+      if (at < F.name) window.setTimeout(() => speak("Welcome to Wisdawn.", { accent: "en-GB", voiceName: pickWisVoice("en-GB")?.name, rate: 0.92, pitch: 1, label: "Wisdawn", quiet: true }), Math.max(0, F.name + 200 - at));
     } catch {}
   };
-  const skip = () => {
-    clock.current = { origin: performance.now(), offset: T.end };
-    audio.current?.stop();
-    setT(T.end);
+
+  // One clock drives every layer, so picture, logo and sound stay in step.
+  useEffect(() => {
+    let raf = 0;
+    let alive = true;
+    let reduce = false;
+    try {
+      reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce) clock.current.offset = F.end;
+      localStorage.setItem(SEEN, "1");
+    } catch {}
+    const orb = orbCanvas.current && !reduce ? makeScene(orbCanvas.current, () => logoBox.current?.getBoundingClientRect() ?? null) : null;
+    let cosmos: Awaited<ReturnType<typeof makeCosmos>> | null = null;
+    if (cosmosCanvas.current && !reduce && clock.current.offset < CT.gone)
+      void makeCosmos(cosmosCanvas.current)
+        .then((c) => (alive ? (cosmos = c) : c.dispose()))
+        .catch(() => null);
+    // Without a tap the film starts silently after a moment.
+    const auto = window.setTimeout(() => begin(false), reduce ? 0 : 3200);
+    let last = -1;
+    let lastPlanet: string | null = null;
+    const tick = () => {
+      const time = now();
+      if (time < CT.gone) cosmos?.draw(time);
+      if (time > ORB_SHIFT && time < F.end + 2500) orb?.draw(time - ORB_SHIFT);
+      const p = cosmos?.current(time) ?? null;
+      if (p !== lastPlanet) {
+        lastPlanet = p;
+        setPlanet(p);
+      }
+      const step = Math.min(F.end, Math.floor(time / 100) * 100);
+      if (step !== last) {
+        last = step;
+        setT(step);
+        setBang(time >= CT.bang && time < CT.bang + 1200 ? 1 - (time - CT.bang) / 1200 : 0);
+      }
+      if (time < F.end + 3000 || !clock.current.running) raf = requestAnimationFrame(tick);
+      else {
+        cosmos?.dispose();
+        orb?.dispose();
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    const onResize = () => {
+      orb?.resize();
+      cosmos?.resize();
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      alive = false;
+      window.clearTimeout(auto);
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", onResize);
+      cosmos?.dispose();
+      orb?.dispose();
+      audio.current?.stop();
+    };
+    // begin() only reads refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+
+  // Start: first the transformation, then on into Wisdawn.
+  const onStartCapture = (e: React.MouseEvent) => {
+    if (allowed.current) return;
+    const target = (e.target as HTMLElement).closest("a,button") as HTMLElement | null;
+    if (!target) return;
+    e.preventDefault();
+    e.stopPropagation();
+    startTarget.current = target;
+    setTransform(true);
+    audio.current?.transform();
+    if (!audio.current) {
+      try {
+        cinematicAudio().transform();
+      } catch {}
+    }
+    window.setTimeout(() => {
+      allowed.current = true;
+      startTarget.current?.click();
+    }, 3600);
   };
 
-  const black = t < T.lift ? 1 : Math.max(0, 1 - (t - T.lift) / 1600);
-  const logoOn = t >= T.logo;
+  const stage = !running && !done;
+  const black = transform ? 0 : 1;
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden" onPointerDown={enableSound}>
-      {/* The black stage, falling away to the living sky behind every page once the logo has formed. */}
-      <div className="pointer-events-none fixed inset-0 z-[60] bg-black" style={{ opacity: black }} aria-hidden />
-      <canvas ref={canvas} className="pointer-events-none fixed inset-0 z-[61] size-full" style={{ opacity: t < T.lift ? 1 : Math.max(0.25, black) }} aria-hidden />
+    <div className="relative flex min-h-dvh flex-col overflow-hidden" onPointerDown={() => (stage ? begin(true) : enableSound())}>
+      <div className="pointer-events-none fixed inset-0 z-[60] bg-black transition-opacity duration-[2400ms] ease-in-out" style={{ opacity: black }} aria-hidden />
+      {/* Night to day, like a time-lapse, when Start is pressed. */}
+      {transform ? (
+        <motion.div
+          className="pointer-events-none fixed inset-0 z-[60]"
+          initial={{ opacity: 1, background: "linear-gradient(180deg,#05030f,#140a35)" }}
+          animate={{ opacity: [1, 1, 1, 0], background: ["linear-gradient(180deg,#05030f,#140a35)", "linear-gradient(180deg,#1b1650,#5a3fb0)", "linear-gradient(180deg,#3d6fd8,#ffb347)", "linear-gradient(180deg,#8fd0ff,#e8f6ff)"] }}
+          transition={{ duration: 2.4, times: [0, 0.35, 0.7, 1], ease: "easeInOut" }}
+          aria-hidden
+        />
+      ) : null}
+      <canvas ref={cosmosCanvas} className="pointer-events-none fixed inset-0 z-[61] size-full transition-opacity duration-700" style={{ opacity: t < CT.gone ? 1 : 0 }} aria-hidden />
+      <canvas ref={orbCanvas} className="pointer-events-none fixed inset-0 z-[61] size-full transition-opacity duration-1000" style={{ opacity: transform ? 0 : 1 }} aria-hidden />
+      <div className="pointer-events-none fixed inset-0 z-[62] bg-white" style={{ opacity: bang }} aria-hidden />
 
-      <main id="main" className="relative z-[62] mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 pb-4 pt-12 text-center">
-        <div ref={logoBox} className="relative size-[min(62vw,250px,34dvh)]">{logoOn ? <AssemblingLogo instant={t >= T.end && !sound && black === 0} /> : null}</div>
+      {planet ? (
+        <motion.p key={planet} className="pointer-events-none fixed bottom-[14vh] left-1/2 z-[63] -translate-x-1/2 font-display text-[clamp(14px,2vw,20px)] font-[600] uppercase tracking-[0.5em] text-white/80" initial={{ opacity: 0, y: 8, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.35 }}>
+          {planet}
+        </motion.p>
+      ) : null}
+
+      <main id="main" className="relative z-[63] mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 pb-4 pt-12 text-center">
+        <motion.div ref={logoBox} className="relative size-[min(62vw,250px,34dvh)]" animate={transform ? { scale: 0.84, y: -6 } : { scale: 1, y: 0 }} transition={{ duration: 1.4, ease: [0.2, 0.8, 0.2, 1] }}>
+          {/* On Start, Wisdawn's liquid-glass animation forms the light, see-through tile round the W. */}
+          {transform ? (
+            <motion.div className="absolute inset-[-18%]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
+              <GlassLogo tile={180} speed={1.25} className="size-full" />
+            </motion.div>
+          ) : null}
+          {t >= F.logo ? (
+            <motion.div className="absolute inset-0" animate={{ opacity: transform ? 0 : 1 }} transition={{ duration: 0.6, delay: transform ? 0.4 : 0 }}>
+              <AssemblingLogo instant={t >= F.end && !sound && !running} alive={done} />
+            </motion.div>
+          ) : null}
+        </motion.div>
 
         <h1 className="mt-6 font-brand text-[clamp(3rem,min(11vw,9dvh),6.6rem)] font-[700] leading-none tracking-[-0.025em]">
           <span className="sr-only">{name}</span>
@@ -102,36 +196,33 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
               <motion.span
                 key={i}
                 className="inline-block bg-clip-text text-transparent"
-                style={{ backgroundImage: black > 0.5 ? "linear-gradient(180deg,#ffffff,#bfe3ff)" : "linear-gradient(180deg,#1b2a8f,#121a5c)", transition: "background-image 1.2s" }}
+                style={{ backgroundImage: transform ? "linear-gradient(180deg,#1b2a8f,#121a5c)" : "linear-gradient(180deg,#ffffff,#bfe3ff)", transition: "background-image 1.6s" }}
                 initial={false}
-                animate={t >= T.name ? { opacity: 1, y: 0, filter: "blur(0px)" } : { opacity: 0, y: 26, filter: "blur(10px)" }}
-                transition={{ duration: 0.7, delay: t >= T.end ? 0 : i * 0.07, ease: [0.2, 0.8, 0.2, 1] }}
+                animate={t >= F.name ? { opacity: 1, y: 0, filter: "blur(0px)" } : { opacity: 0, y: 26, filter: "blur(10px)" }}
+                transition={{ duration: 0.7, delay: t >= F.end ? 0 : i * 0.07, ease: [0.2, 0.8, 0.2, 1] }}
               >
                 {ch}
               </motion.span>
             ))}
           </span>
         </h1>
-        <motion.p className="mt-3 text-lead font-semibold text-fg-2" initial={false} animate={{ opacity: t >= T.lift ? 1 : 0 }} transition={{ duration: 0.8 }}>
+        <motion.p className={transform ? "mt-3 text-lead font-semibold text-fg-2" : "mt-3 text-lead font-semibold text-white/70"} initial={false} animate={{ opacity: t >= F.swell ? 1 : 0 }} transition={{ duration: 0.9 }}>
           Learn anything. Live it.
         </motion.p>
-
-        <motion.div className="mt-9 w-full max-w-xs" initial={false} animate={t >= T.start ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }} style={{ pointerEvents: t >= T.start ? "auto" : "none" }}>
+        <motion.div className="mt-9 w-full max-w-xs" onClickCapture={onStartCapture} initial={false} animate={t >= F.start ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 22, scale: 0.96 }} transition={{ duration: 1.4, ease: [0.2, 0.8, 0.2, 1] }} style={{ pointerEvents: t >= F.start ? "auto" : "none" }}>
           {start}
         </motion.div>
       </main>
 
-      {!done ? (
-        <div className="fixed inset-x-0 bottom-[max(24px,env(safe-area-inset-bottom))] z-[63] flex items-center justify-center gap-3">
-          {!sound ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-small font-semibold text-white/75 backdrop-blur">
-              <Volume2 className="size-4" aria-hidden /> Tap anywhere for sound
+      {stage ? (
+        <button type="button" onClick={() => begin(true)} className="fixed inset-0 z-[64] grid place-items-center">
+          <span className="grid justify-items-center gap-3 text-white">
+            <span className="font-display text-[clamp(18px,2.6vw,26px)] font-[600] tracking-[0.35em] text-white/90">TAP TO BEGIN</span>
+            <span className="inline-flex items-center gap-2 text-small font-semibold text-white/55">
+              <Volume2 className="size-4" aria-hidden /> Best with sound on
             </span>
-          ) : null}
-          <button type="button" onClick={skip} className="rounded-full bg-white/10 px-4 py-2 text-small font-bold text-white/80 backdrop-blur hover:bg-white/20">
-            Skip
-          </button>
-        </div>
+          </span>
+        </button>
       ) : null}
 
       {/* Room for the city and the river, which live in the sky behind every page */}
@@ -141,7 +232,7 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
 }
 
 /** The logo builds itself: the tile opens out of the light, the depth fills in, and each stroke flies home. */
-function AssemblingLogo({ instant }: { instant: boolean }) {
+function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }) {
   const from = [
     { x: -220, y: -160, rotate: -40 },
     { x: -60, y: 240, rotate: 30 },
@@ -174,20 +265,14 @@ function AssemblingLogo({ instant }: { instant: boolean }) {
           <stop offset="0.5" stopColor="#fff" stopOpacity="0.6" />
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
-        <clipPath id="gi-tile">
-          <rect x="16" y="16" width="480" height="480" rx="112" />
-        </clipPath>
         <clipPath id="gi-w">
           <path d={W} {...st} stroke="#000" />
         </clipPath>
       </defs>
       {/* the glow the logo is born in */}
-      <motion.circle cx="256" cy="256" r="300" fill="#8fd3ff" initial={{ opacity: instant ? 0 : 0.5 }} animate={{ opacity: 0 }} transition={{ duration: 1.6, ease: "easeOut" }} style={{ filter: "blur(40px)" }} />
-      <motion.g initial={{ scale: instant ? 1 : 0.4, opacity: instant ? 1 : 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.9, delay: d(0.15), ease }} style={{ transformOrigin: "256px 256px" }}>
-        <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#gi-bg)" />
-        <rect x="17" y="17" width="478" height="478" rx="111" fill="none" stroke="#ffffff" strokeOpacity="0.85" strokeWidth="3" />
-      </motion.g>
-      <g clipPath="url(#gi-tile)">
+      <motion.circle cx="256" cy="256" r="260" fill="#8fd3ff" initial={{ opacity: instant ? 0 : 0.5 }} animate={{ opacity: 0 }} transition={{ duration: 1.6, ease: "easeOut" }} style={{ filter: "blur(40px)" }} />
+
+      <motion.g animate={alive ? { y: [0, -6, 0] } : { y: 0 }} transition={alive ? { duration: 4, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}>
         <motion.g initial={{ opacity: instant ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: d(0.9) }}>
           <ellipse cx="256" cy="388" rx="128" ry="16" fill="#2a4fa8" opacity="0.3" style={{ filter: "blur(10px)" }} />
           {Array.from({ length: 14 }, (_, i) => (
@@ -208,7 +293,7 @@ function AssemblingLogo({ instant }: { instant: boolean }) {
           ))}
           <motion.rect x="-140" y="140" width="80" height="240" fill="url(#gi-shine)" clipPath="url(#gi-w)" initial={{ x: instant ? 700 : -140 }} animate={{ x: 700 }} transition={{ duration: 1.3, delay: d(1.7), ease: "easeInOut" }} style={{ transform: "skewX(-18deg)" }} />
         </g>
-      </g>
+      </motion.g>
     </svg>
   );
 }
@@ -531,14 +616,94 @@ function cinematicAudio() {
     });
   };
 
+  const whoosh = (when: number, pan: number, strength = 1) => {
+    const src = ctx.createBufferSource();
+    src.buffer = noise;
+    src.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.value = 1.6;
+    bp.frequency.setValueAtTime(300, when);
+    bp.frequency.exponentialRampToValueAtTime(2400, when + 0.32);
+    bp.frequency.exponentialRampToValueAtTime(500, when + 0.75);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(0.22 * strength, when + 0.3);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.8);
+    const pn = ctx.createStereoPanner();
+    pn.pan.setValueAtTime(-pan, when);
+    pn.pan.linearRampToValueAtTime(pan, when + 0.7);
+    src.connect(bp).connect(g).connect(pn);
+    out(pn, 0.3);
+    src.start(when);
+    src.stop(when + 0.9);
+    nodes.push(src);
+  };
+  const swell = (when: number) => {
+    // A wide rising tone (not music): detuned voices opening up through a filter, then settling.
+    for (const f of [110, 110.6, 164.8, 220.4]) {
+      const o = ctx.createOscillator();
+      o.type = "sawtooth";
+      o.frequency.value = f;
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(200, when);
+      lp.frequency.exponentialRampToValueAtTime(2600, when + 1.6);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.exponentialRampToValueAtTime(0.035, when + 1.4);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + 4.5);
+      o.connect(lp).connect(g);
+      out(g, 0.8);
+      o.start(when);
+      o.stop(when + 4.6);
+      nodes.push(o);
+    }
+  };
+  const rumble = (start: number, end: number) => {
+    const src = ctx.createBufferSource();
+    src.buffer = noise;
+    src.loop = true;
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 120;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(0.5, start + 2.5);
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
+    src.connect(lp).connect(g);
+    out(g, 0.5);
+    src.start(start);
+    src.stop(end + 0.1);
+    nodes.push(src);
+  };
+
   return {
+    /** Schedules every sound from film time `now` (ms) on, in step with the picture. */
     play(now: number) {
       void ctx.resume();
-      drone(ctx.currentTime, at(T.end, now));
-      for (let ms = Math.max(now, T.orb + 300); ms < T.flash; ms += 180 + Math.random() * 380) crackle(at(ms, now));
-      if (now < T.flash - 100) riser(at(Math.max(now, T.implode - 300), now), at(T.flash, now));
-      if (now < T.flash + 100) impact(at(T.flash, now));
-      if (now < T.logo + 1600) shimmer(at(T.logo + 1500, now));
+      drone(ctx.currentTime, at(F.end + 1500, now));
+      if (now < CT.planets) rumble(ctx.currentTime, at(CT.planets + 800, now));
+      PLANETS.forEach((_, i) => {
+        const pass = CT.planets + 600 + i * CT.gap;
+        if (pass > now) whoosh(at(pass - 300, now), i % 2 ? 0.8 : -0.8, i === 4 || i === 5 ? 1.4 : 1);
+      });
+      if (now < CT.bang) riser(at(Math.max(now, CT.dive), now), at(CT.bang, now));
+      if (now < CT.bang + 100) {
+        impact(at(CT.bang, now));
+        impact(at(CT.bang + 40, now));
+      }
+      for (let ms = Math.max(now, ORB_SHIFT + T.orb + 300); ms < ORB_SHIFT + T.flash; ms += 160 + Math.random() * 360) crackle(at(ms, now));
+      if (now < ORB_SHIFT + T.flash - 100) riser(at(Math.max(now, ORB_SHIFT + T.implode - 300), now), at(ORB_SHIFT + T.flash, now));
+      if (now < ORB_SHIFT + T.flash + 100) impact(at(ORB_SHIFT + T.flash, now));
+      if (now < F.logo + 900) shimmer(at(F.logo + 600, now));
+      if (now < F.swell + 200) swell(at(F.swell, now));
+    },
+    /** The Start transformation: a long airy sweep and a bright chime. */
+    transform() {
+      void ctx.resume();
+      whoosh(ctx.currentTime, 0.2, 1.3);
+      shimmer(ctx.currentTime + 0.5);
     },
     stop() {
       for (const n of nodes) {

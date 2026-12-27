@@ -17,7 +17,7 @@ export function canSpeak() {
 
 export type SpeechState = "idle" | "playing" | "paused";
 type Line = { text: string; lang: string; rate: number; pitch: number; voiceIndex?: number; voiceName?: string };
-type Job = { lines: Line[]; label: string; onEnd?: () => void; onBoundary?: (line: number, char: number) => void };
+type Job = { lines: Line[]; label: string; quiet?: boolean; onEnd?: () => void; onBoundary?: (line: number, char: number) => void };
 
 let state: SpeechState = "idle";
 let current: Job | null = null;
@@ -115,7 +115,7 @@ function chunks(text: string) {
 
 function run(job: Job) {
   if (!canSpeak()) {
-    audioProblem("This browser cannot read aloud. Try Chrome, Edge or Safari.");
+    if (!job.quiet) audioProblem("This browser cannot read aloud. Try Chrome, Edge or Safari.");
     return false;
   }
   const synth = window.speechSynthesis;
@@ -158,6 +158,7 @@ function run(job: Job) {
       if (e.error === "interrupted" || e.error === "canceled") return;
       current = null;
       setState("idle");
+      if (job.quiet) return;
       audioProblem(
         e.error === "not-allowed"
           ? "Tap the play button to hear this. Your browser only plays sound after a tap."
@@ -177,9 +178,10 @@ function run(job: Job) {
 
 export function speak(
   text: string,
-  { rate = 0.9, accent = "en-GB", pitch = 1, label, voiceName, onEnd, onBoundary }: { rate?: number; accent?: string; pitch?: number; label?: string; voiceName?: string; onEnd?: () => void; onBoundary?: (char: number) => void } = {},
+  { rate = 0.9, accent = "en-GB", pitch = 1, label, voiceName, quiet, onEnd, onBoundary }: { rate?: number; accent?: string; pitch?: number; label?: string; voiceName?: string; quiet?: boolean; onEnd?: () => void; onBoundary?: (char: number) => void } = {},
 ) {
   return run({
+    quiet,
     lines: [{ text, lang: accent, rate, pitch, voiceName }],
     label: label ?? (text.length > 42 ? `${text.slice(0, 40).trim()}…` : text),
     onEnd,
