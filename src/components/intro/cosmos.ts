@@ -424,9 +424,16 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
   });
   manager.onProgress = (_url, loaded, total) => onProgress?.(total ? loaded / total : 1);
   const loader = new T.TextureLoader(manager);
+  // The opening shots need only the star map and Mercury; the film starts once those are in and loads the rest
+  // while the black hole plays (the next map is needed about 8 s in).
+  let firstIn = 0;
+  let openingReady: () => void = () => {};
+  const opening = new Promise<void>((res) => (openingReady = res));
+  const firstShot = () => ++firstIn === 2 && openingReady();
   const skyTex = loader.load("/worlds/space/maps/stars.webp", (t) => {
     for (const r of renderers) r.initTexture(t);
-  });
+    firstShot();
+  }, undefined, firstShot);
   skyTex.colorSpace = T.SRGBColorSpace;
   bhMat.uniforms.uStars.value = skyTex;
   const skyDome = new T.Mesh(new T.SphereGeometry(300, 64, 32), new T.MeshBasicMaterial({ map: skyTex, side: T.BackSide, color: new T.Color("#c9c2ff"), depthWrite: false }));
@@ -489,7 +496,12 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
     t.anisotropy = aniso;
     return t;
   };
-  const mercuryMap = hd("mercury", "Mercury");
+  const mercuryMap: ThreeNS.Texture = loader.load(`/worlds/space/maps/${tier}/mercury.webp`, () => {
+    warm(mercuryMap, sidesFor("Mercury"));
+    firstShot();
+  }, undefined, firstShot);
+  mercuryMap.colorSpace = T.SRGBColorSpace;
+  mercuryMap.anisotropy = aniso;
   const moonMap = hd("moon", "Earth");
   const AIR: Partial<Record<Planet, [number, number]>> = { Venus: [0.05, 0.55], Earth: [0.028, 0.8], Mars: [0.018, 0.35], Uranus: [0.03, 0.45], Neptune: [0.03, 0.5] };
   const SPECS: Record<Planet, { r: number; tilt: [number, number]; map: () => ThreeNS.Texture; bump?: () => ThreeNS.Texture; atmo?: string; ring?: "saturn" | "uranus" }> = {
@@ -730,6 +742,21 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
       }
       const az = lerp(m.az, u);
       camFrame(aspect, lerp(m.d, u) * world.R * fit, az, lerp(m.el, u), lerp(m.x, u), lerp(m.y, u), lerp(m.roll, u));
+      // Far-off moons would sweep across the frame as the camera glides (they sit many planet-widths behind), so most
+      // of their place is held to the frame and only a little parallax is kept: they drift slowly, like the planets.
+      if (moons) {
+        cam.updateMatrixWorld();
+        const tanV = Math.tan((cam.fov * Math.PI) / 360);
+        const right = new T.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
+        const up = new T.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+        const fwd = new T.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+        const held = new T.Vector3();
+        for (const { mesh, at } of moons) {
+          const depth = at[2] * world.R;
+          held.copy(cam.position).addScaledVector(fwd, depth).addScaledVector(right, at[0] * tanV * aspect * depth).addScaledVector(up, at[1] * tanV * depth);
+          mesh.position.lerp(held, 0.75);
+        }
+      }
       light(az + m.light[0], m.light[1]);
       // Turn the side we want to see toward the camera mid-shot; the planet keeps turning, faster than life.
       const azMid = (m.az[0] + m.az[1]) / 2;
@@ -845,8 +872,12 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
   for (const p of PLANETS) worlds[p].group.visible = false;
   for (const m of allMoons) m.visible = false;
 
-  /** Resolves when every image has arrived and been sent to the graphics card (or after 10 s, whatever arrived). */
-  const ready = Promise.race([arrived, new Promise<void>((res) => setTimeout(res, 10_000))]).then(
+  /**
+   * Resolves when the opening shots' images have arrived and been sent to the graphics card, giving the rest up to
+   * 1.5 s more (or after 6 s, whatever arrived); later maps keep loading while the film plays.
+   */
+  const wait = (ms: number) => new Promise<void>((res) => setTimeout(res, ms));
+  const ready = Promise.race([arrived, opening.then(() => Promise.race([arrived, wait(1500)])), wait(6000)]).then(
     () => new Promise<void>((res) => requestAnimationFrame(() => requestAnimationFrame(() => res()))),
   );
 

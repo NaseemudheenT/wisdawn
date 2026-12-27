@@ -486,26 +486,38 @@ function soundDesign(ctx: BaseAudioContext) {
   };
 }
 
-/**
- * The whole film's sound, rendered ahead of time (offline, while the opening screen waits) into one recording, then
- * played in step with the picture. Nothing is computed live, so it never breaks up, however busy the device is.
- * The orchestral score and the narrator come from /audio/intro-score.m4a (scripts/intro-score/compose.py); if that
- * file can't be loaded, a synthesized score is used and the narration is read by the browser instead (`voiced` false).
- */
+/** The film's sound, mixed into one recording and played in step with the picture, so it never breaks up. */
 export type Score = { buffer: AudioBuffer; voiced: boolean } | null;
+
+/**
+ * Renders the whole film mix offline: the recorded score and narration (if given) or the synthesized score, plus every
+ * sound effect, through the compressor and limiter. Used once to make public/audio/intro-film.m4a
+ * (scripts/intro-score/bake.py), and in the browser only as the fallback when that file can't load.
+ */
+export async function mixFilm(music: AudioBuffer | null): Promise<AudioBuffer> {
+  const OAC = window.OfflineAudioContext ?? (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext;
+  const rate = 44100;
+  const ctx = new OAC(2, Math.ceil(((F.end + 5000) / 1000) * rate), rate);
+  soundDesign(ctx).play(0, music);
+  return ctx.startRendering();
+}
+
+/**
+ * The film's sound, ready to play: the finished mix (score, narration and sound effects, recorded once) is only
+ * downloaded and decoded, so the film can start as soon as someone taps. Without it, the synthesized score is mixed
+ * here and the browser reads the story lines itself (`voiced` false).
+ */
 export async function renderScore(): Promise<Score> {
   try {
     const OAC = window.OfflineAudioContext ?? (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext;
-    const rate = 44100;
-    const ctx = new OAC(2, Math.ceil(((F.end + 5000) / 1000) * rate), rate);
-    let music: AudioBuffer | null = null;
-    try {
-      const r = await fetch("/audio/intro-score.m4a");
-      if (r.ok) music = await ctx.decodeAudioData(await r.arrayBuffer());
-    } catch {}
-    soundDesign(ctx).play(0, music);
-    const buffer = await ctx.startRendering();
-    return { buffer, voiced: Boolean(music) };
+    const r = await fetch("/audio/intro-film.m4a");
+    if (r.ok) {
+      const buffer = await new OAC(2, 1, 44100).decodeAudioData(await r.arrayBuffer());
+      return { buffer, voiced: true };
+    }
+  } catch {}
+  try {
+    return { buffer: await mixFilm(null), voiced: false };
   } catch {
     return null;
   }

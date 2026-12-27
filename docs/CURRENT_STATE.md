@@ -45,15 +45,18 @@ effort); a shared store (a database table or Vercel KV) would make them exact ac
 
 About 33 seconds, drawn live in the browser (three.js and canvas) up to 4K: a ray-traced black hole with NASA's star
 map lensed round it, Mercury to Pluto in slow documentary shots on 4K/2K planet maps (Solar System Scope, CC BY 4.0,
-credited on the Terms page; NASA), a sunrise over Earth and a slow-motion big bang. As its light fades the start screen
-comes in on a soft dark navy background: the logo (platinum ribbon W on its royal tile, a gold light circling it) builds itself and stays alive (it floats
-over its shadow, a sheen passes every few seconds, its glow breathes, it leans towards the pointer), then the name, the
-line "Learn anything. Live it." and Start. Seven story lines and "Welcome to Wisdawn" are spoken by a soft narrator
-(Kokoro-82M, Apache 2.0, voice af_heart) over an original orchestral score played by FluidSynth with the MuseScore
-General soundfont (MIT), both recorded once by `scripts/intro-score/compose.py` into `public/audio/intro-score.m4a`;
-the browser adds the sound effects and falls back to a synthesized score and its own voice if the file can't load.
-The film waits silently on "Tap to begin" until its imagery, shaders and music are ready (at most 12 s); sound unlocks
-on any tap, click or key (touch screens included). Once the space film has faded out, or after Start, it releases the
+credited on the Terms page; NASA), a sunrise over Earth and a slow-motion big bang. It opens on "Tap to begin"; the tap
+brings a short animated "Put on your headphones" moment (headphones drawn in light, sound rings, words out of a blur),
+then the film. As the big bang fades, the start screen comes in on a soft dark navy background: the logo builds
+itself and stays alive (a gold light circles the W), then the name, "Learn anything. Live it." and Start. If nobody
+presses Start, Wisdawn carries on by itself 3.6 s after the logo is complete (the same night-to-day transformation),
+on to setup or sign-in. Seven story lines and "Welcome to Wisdawn" are spoken by a soft narrator (Kokoro-82M,
+Apache 2.0, voice af_heart) over an original orchestral score (FluidSynth, MuseScore General soundfont, MIT), made by
+`scripts/intro-score/compose.py`; `scripts/intro-score/bake.py` mixes in the film's sound effects in a real browser
+and writes the finished `public/audio/intro-film.m4a`, so the film only downloads and decodes it (the browser mixes
+a synthesized score and reads the lines itself only if that file can't load). The film starts as soon as the star
+map, Mercury and the sound are ready (later maps load while it plays; at most 7 s); sound unlocks on any tap, click
+or key. Far moons drift slowly with the camera. Once the space film has faded out, or after Start, it releases the
 graphics card. Files: `src/components/intro/*`. (The electric orb and a floor-breaking finale were tried on
 27 Dec 2026 and removed at the owner's request.)
 

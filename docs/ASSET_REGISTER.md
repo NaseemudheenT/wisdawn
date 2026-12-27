@@ -104,4 +104,4 @@ the ribbon W from the opening film is the logo everywhere again.
 
 | File | What | Source | Licence | Used in |
 | --- | --- | --- | --- | --- |
-| `public/audio/intro-score.m4a` | The film's orchestral score and narration (37.7 s, AAC) | Composed for Wisdawn in `scripts/intro-score/compose.py`; instruments played by FluidSynth from the MuseScore General soundfont; voice by the Kokoro-82M model (voice "af_heart") | Original work. MuseScore General: MIT. Kokoro-82M: Apache 2.0 | Opening film |
+| `public/audio/intro-film.m4a` (made from `scripts/intro-score/intro-score.m4a`) | The film's finished mix: orchestral score, narration and sound effects (37.7 s, AAC) | Composed for Wisdawn in `scripts/intro-score/compose.py`; instruments played by FluidSynth from the MuseScore General soundfont; voice by the Kokoro-82M model (voice "af_heart") | Original work. MuseScore General: MIT. Kokoro-82M: Apache 2.0 | Opening film |

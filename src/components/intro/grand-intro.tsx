@@ -12,17 +12,23 @@ import { TextShimmer } from "@/components/ui/text-shimmer";
 /**
  * Wisdawn's opening film, about 33 seconds, shot like a slow space documentary on black: a ray-traced black hole,
  * Mercury to Pluto one slow shot at a time, Earth in silhouette as the Sun rises over its edge, and the big bang in slow
- * motion. As its light fades, the start screen comes in on a soft dark background: the Wisdawn logo (the platinum ribbon W
- * on its royal tile, with a gold light circling it) builds itself and stays alive, the name rises and, with a swell, the Start button. Pressing
- * Start transforms everything: night turns to day like a time-lapse into the living sky behind every page. Seven story
- * lines are spoken by a soft narrator over an orchestral score (recorded once with real instrument samples and an open
- * voice model, mixed with sound effects made in the browser).
- * Drawn live (three.js) at the screen's own resolution, up to 4K. The film waits silently until its imagery and sound
- * are ready, so it never stutters; browsers only allow sound after a tap, so it opens on "Tap to begin" (it starts
- * silently by itself after a few seconds, and a tap anywhere still brings the sound in). Always the whole film, no
- * skipping; reduced-motion visitors see the last frame.
+ * motion. It opens on "Tap to begin"; a tap brings a short "Put on your headphones" moment, then the film. As the big
+ * bang's light fades, the start screen comes in on a soft dark background: the Wisdawn logo (the platinum ribbon W on
+ * its royal tile, a gold light circling it) builds itself and stays alive, the name rises and, with a swell, the Start
+ * button. Pressing Start (or waiting a few seconds, when Wisdawn carries on by itself) transforms everything: night
+ * turns to day like a time-lapse into the living sky, then on to setup. Seven story lines are spoken by a soft
+ * narrator over an orchestral score with sound effects, all recorded once into public/audio/intro-film.m4a
+ * (scripts/intro-score), so the film only downloads and decodes its sound.
+ * Drawn live (three.js) at the screen's own resolution, up to 4K. The film starts as soon as its opening shots and
+ * sound are ready (later imagery loads while it plays); browsers only allow sound after a tap (it starts silently by
+ * itself after a few seconds, and a tap anywhere still brings the sound in). Always the whole film, no skipping;
+ * reduced-motion visitors see the last frame.
  */
 const SEEN = "wisdawn-grand-intro";
+/** After the film, how long the living logo holds before Wisdawn moves on by itself, as if Start were pressed (ms). */
+const AUTO_MS = 3600;
+/** How long the "Put on your headphones" moment holds after the tap (ms). */
+const PHONES_MS = 3000;
 /** The wall clock, read only from events and animation frames (never while rendering). */
 const wall = () => performance.now();
 
@@ -40,6 +46,8 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
   const score = useRef<Promise<Score> | null>(null);
   const voiced = useRef(false);
   const startTarget = useRef<HTMLElement | null>(null);
+  const startBox = useRef<HTMLDivElement>(null);
+  const autoGo = useRef(false);
   const allowed = useRef(false);
   const [t, setT] = useState(0);
   const [running, setRunning] = useState(false);
@@ -48,6 +56,9 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
   const [transform, setTransform] = useState(false);
   const [ready, setReady] = useState(false);
   const [waiting, setWaiting] = useState(false);
+  // "Put on your headphones": a short moment after the tap, before the film (it also covers any last loading).
+  const [phones, setPhones] = useState(false);
+  const phonesHold = useRef(false);
   const readyRef = useRef(false);
   const pending = useRef<null | { withSound: boolean }>(null);
   const transformRef = useRef(false);
@@ -69,11 +80,19 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
   const begin = (withSound: boolean) => {
     if (withSound) enableSound();
     if (clock.current.running) return;
-    if (readyRef.current) startFilm();
-    else {
-      pending.current = { withSound: withSound || Boolean(pending.current?.withSound) };
-      setWaiting(true);
+    pending.current = { withSound: withSound || Boolean(pending.current?.withSound) };
+    setWaiting(true);
+    // A tap brings the headphones moment first; the film follows once it has played and everything is ready.
+    if (withSound && !phonesHold.current && !phones) {
+      phonesHold.current = true;
+      setPhones(true);
+      window.setTimeout(() => {
+        phonesHold.current = false;
+        if (readyRef.current) startFilm();
+      }, PHONES_MS);
+      return;
     }
+    if (readyRef.current && !phonesHold.current) startFilm();
   };
 
   /**
@@ -121,7 +140,7 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
       readyRef.current = true;
       setReady(true);
       // A tap while it was loading starts the film now; otherwise it starts silently a moment after the page opens.
-      if (pending.current) startFilm();
+      if (pending.current && !phonesHold.current) startFilm();
       else auto = window.setTimeout(() => begin(false), Math.max(0, 3200 - (wall() - mounted)));
     };
     if (cosmosA.current && cosmosB.current && !reduce && clock.current.offset < CT.gone)
@@ -129,8 +148,8 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
         .then((c) => {
           if (!alive) return c.dispose();
           cosmos = c;
-          // Wait for the imagery and the music together (at most 12 s), so both are there from the first frame.
-          void Promise.race([Promise.all([c.ready, score.current ?? Promise.resolve(null)]), new Promise((res) => window.setTimeout(res, 12_000))]).then(onReady);
+          // Wait for the imagery and the music together (at most 7 s), so both are there from the first frame.
+          void Promise.race([Promise.all([c.ready, score.current ?? Promise.resolve(null)]), new Promise((res) => window.setTimeout(res, 7000))]).then(onReady);
         })
         .catch(onReady);
     else onReady();
@@ -163,6 +182,11 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
           cosmos = null;
         }
       } else cosmos?.draw(time);
+      // Once the logo has built and lived for a moment, carry on by itself: the same transformation as pressing Start.
+      if (clock.current.running && !transformRef.current && !autoGo.current && time >= F.end + AUTO_MS) {
+        autoGo.current = true;
+        (startBox.current?.querySelector("a,button") as HTMLElement | null)?.click();
+      }
       // Grain moves by transform only (no repaint), a new spot every frame.
       if (grain.current && time < CT.gone) grain.current.style.transform = `translate3d(${-Math.floor(Math.random() * 160)}px, ${-Math.floor(Math.random() * 160)}px, 0)`;
       // The narrator is in the recorded score; the browser reads the lines only if that recording couldn't load.
@@ -312,15 +336,16 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
         <motion.p className={transform ? "mt-3 text-lead font-semibold text-fg-2" : "mt-3 text-lead font-semibold text-white/70"} initial={false} animate={{ opacity: t >= F.swell ? 1 : 0 }} transition={{ duration: 1.4 }}>
           Learn anything. Live it.
         </motion.p>
-        <motion.div className="mt-9 w-full max-w-xs" onClickCapture={onStartCapture} initial={false} animate={t >= F.start ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 22, scale: 0.96 }} transition={{ duration: 1.8, ease: [0.2, 0.8, 0.2, 1] }} style={{ pointerEvents: t >= F.start ? "auto" : "none" }}>
+        <motion.div ref={startBox} className="mt-9 w-full max-w-xs" onClickCapture={onStartCapture} initial={false} animate={t >= F.start ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 22, scale: 0.96 }} transition={{ duration: 1.8, ease: [0.2, 0.8, 0.2, 1] }} style={{ pointerEvents: t >= F.start ? "auto" : "none" }}>
           {start}
         </motion.div>
       </main>
 
+      {phones ? <Headphones gone={running} /> : null}
       {stage ? (
         <button type="button" onClick={() => begin(true)} className="fixed inset-0 z-[64] grid place-items-center">
           <span className="grid justify-items-center gap-3 text-white">
-            <span className="font-display text-[clamp(18px,2.6vw,26px)] font-[600] tracking-[0.35em] transition-opacity duration-700" style={{ opacity: waiting ? 0 : 1 }}>
+            <span className="font-display text-[clamp(18px,2.6vw,26px)] font-[600] tracking-[0.35em] transition-opacity duration-700" style={{ opacity: waiting || phones ? 0 : 1 }}>
               <TextShimmer duration={2.8}>TAP TO BEGIN</TextShimmer>
             </span>
 
@@ -331,6 +356,78 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
       {/* Room for the city and the river, which live in the sky behind every page */}
       <div className="pointer-events-none h-[clamp(110px,20vh,300px)]" aria-hidden />
     </div>
+  );
+}
+
+/**
+ * "Put on your headphones", for a moment after the tap: a pair of headphones draws itself in light, sound rings open
+ * from the ear cups and the words arrive one by one out of a blur. It dissolves as the film begins.
+ */
+function Headphones({ gone }: { gone: boolean }) {
+  const still = useReducedMotion() ?? false;
+  const ease = [0.2, 0.8, 0.2, 1] as const;
+  const draw = (delay: number) => ({ initial: { pathLength: still ? 1 : 0, opacity: 0 }, animate: { pathLength: 1, opacity: 1 }, transition: { duration: 1.3, delay, ease } });
+  const words = "Put on your headphones".split(" ");
+  return (
+    <motion.div className="pointer-events-none fixed inset-0 z-[65] grid place-items-center" initial={{ opacity: 0 }} animate={gone ? { opacity: 0, filter: "blur(10px)", scale: 1.04 } : { opacity: 1, filter: "blur(0px)", scale: 1 }} transition={{ duration: gone ? 1.1 : 0.6, ease }} aria-live="polite">
+      <div className="grid justify-items-center gap-7 text-white">
+        <svg viewBox="0 0 200 170" className="w-[clamp(120px,18vw,180px)] overflow-visible" aria-hidden>
+          <defs>
+            <linearGradient id="hp-line" x1="0" y1="0" x2="200" y2="0" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#bcd0ff" />
+              <stop offset="0.5" stopColor="#ffffff" />
+              <stop offset="1" stopColor="#bcd0ff" />
+            </linearGradient>
+            <filter id="hp-glow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="3" result="b" />
+              <feMerge>
+                <feMergeNode in="b" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+          {/* sound rings opening out of each ear cup */}
+          {!still
+            ? [0, 1, 2].map((k) =>
+                [
+                  { cx: 38, dir: -1 },
+                  { cx: 162, dir: 1 },
+                ].map(({ cx, dir }) => (
+                  <motion.path
+                    key={`${cx}-${k}`}
+                    d={`M ${cx + dir * 22} 92 a 34 34 0 0 ${dir > 0 ? 1 : 0} 0 44`}
+                    fill="none"
+                    stroke="#9fc2ff"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    initial={{ opacity: 0, x: 0 }}
+                    animate={{ opacity: [0, 0.8, 0], x: [0, dir * 26] }}
+                    transition={{ duration: 1.8, delay: 1.2 + k * 0.6, repeat: Infinity, repeatDelay: 0, ease: "easeOut" }}
+                  />
+                )),
+              )
+            : null}
+          <g filter="url(#hp-glow)" fill="none" stroke="url(#hp-line)" strokeLinecap="round" strokeLinejoin="round">
+            {/* the band */}
+            <motion.path d="M 40 104 V 84 a 60 60 0 0 1 120 0 V 104" strokeWidth="7" {...draw(0.1)} />
+            {/* the ear cups */}
+            <motion.rect x="24" y="96" width="30" height="52" rx="13" strokeWidth="6" {...draw(0.55)} />
+            <motion.rect x="146" y="96" width="30" height="52" rx="13" strokeWidth="6" {...draw(0.55)} />
+          </g>
+        </svg>
+        <p className="font-display text-[clamp(20px,2.8vw,32px)] font-[600] tracking-[0.02em]">
+          {words.map((w, i) => (
+            <motion.span key={i} className="inline-block" initial={{ opacity: 0, y: 8, filter: "blur(10px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.7, delay: 0.7 + i * 0.16, ease }}>
+              {w}
+              {"\u00a0"}
+            </motion.span>
+          ))}
+        </p>
+        <motion.p className="-mt-4 text-[clamp(13px,1.4vw,16px)] font-medium tracking-[0.04em] text-white/60" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1, delay: 1.5 }}>
+          The film is made for sound
+        </motion.p>
+      </div>
+    </motion.div>
   );
 }
 
