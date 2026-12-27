@@ -88,3 +88,14 @@ Mercury (with crater relief), Venus, Uranus, Earth's clouds, the moons, Saturn's
 generated in code (`src/components/intro/cosmos.ts`). The black hole, atmospheres, big bang and orb are drawn by
 shaders and canvas code. The score and sound effects are synthesised in the browser.
 Stock photos the owner sent as references (Getty Images, iStock and similar) are **not** used: they are licensed images.
+
+## Added 27 Dec 2026 (opening film, round 4)
+
+| File | What | Source | Licence | Used in |
+| --- | --- | --- | --- | --- |
+| `public/worlds/space/maps/{4k,2k}/{mercury,earth,mars,jupiter,saturn,neptune,moon}.webp` | Planet and Moon maps (4096 or 2048 wide, resized and converted to WebP) | Solar System Scope, solarsystemscope.com/textures (based on NASA imagery); copies taken from github.com/TU-Dublin-Computer-Science/solar-xr, whose REFERENCES.md names that source | CC BY 4.0, credited on the Terms page ("Space imagery credits") | Opening film |
+| `public/worlds/space/maps/{4k,2k}/saturn-ring.webp` | Saturn's ring profile (colour and transparency) | Solar System Scope, as above | CC BY 4.0, credited | Opening film |
+| `public/worlds/space/maps/{4k,2k}/io.webp`, `titan.webp` | Io and Titan maps | NASA 3D Resources ("Jupiter - Io (A)", "Saturn - Titan") | NASA media, credit NASA | Opening film |
+
+The black hole is now ray traced in a shader (no image). The logo was redrawn on 27 Dec 2026 (folded-ribbon W with thick
+falling and fine rising strokes); generator: geometry in `src/components/brand/w-geometry.ts`, icons rendered from it.

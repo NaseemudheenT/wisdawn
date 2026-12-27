@@ -41,6 +41,15 @@ export default function TermsPage() {
         domain works. What you create and add yourself stays yours; by sharing it in Wisdawn you let the people you share it with see it there.
       </p>
 
+      <H>Space imagery credits</H>
+      <p>
+        The opening film is drawn live in your browser. Planet maps of Mercury, Earth, Mars, Jupiter, Saturn and its rings, Neptune and the Moon are by{" "}
+        <a href="https://www.solarsystemscope.com/textures/" className="font-bold underline" target="_blank" rel="noreferrer">Solar System Scope</a>, based on NASA imagery,
+        used under the <a href="https://creativecommons.org/licenses/by/4.0/" className="font-bold underline" target="_blank" rel="noreferrer">CC BY 4.0</a> licence (resized
+        and converted). The star map, Pluto, Io and Titan come from NASA (NASA 3D Resources); NASA does not endorse Wisdawn. Clouds, nebulae, the black hole and the music
+        are made by Wisdawn.
+      </p>
+
       <H>Wisdawn One</H>
       <p>
         The price and billing period are shown before you pay, and payment is handled by Stripe. You can cancel at any time; you keep Wisdawn One until the

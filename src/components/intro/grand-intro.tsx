@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
-import { Volume2 } from "lucide-react";
 import { pickWisVoice, speak } from "@/lib/speech";
-import { CT, makeCosmos, SHOTS, XF } from "./cosmos";
+import { CT, makeCosmos, storyAt } from "./cosmos";
+import { filmAudio, renderScore } from "./film-sound";
+import { F, ORB_SHIFT, T } from "./timing";
 import { GlassLogo } from "@/components/brand/glass-logo";
+import { W_DEPTH, W_PARTS, W_PATH } from "@/components/brand/w-geometry";
 
 /**
  * Wisdawn's opening film, about 35 seconds, shot like a slow space documentary on black: a supermassive black hole,
@@ -23,13 +25,6 @@ import { GlassLogo } from "@/components/brand/glass-logo";
 const SEEN = "wisdawn-grand-intro";
 /** The wall clock, read only from events and animation frames (never while rendering). */
 const wall = () => performance.now();
-/** The film's clock (ms). The orb scene below uses its own times, shifted by ORB_SHIFT. */
-const ORB_SHIFT = CT.bang - 700;
-const F = { logo: ORB_SHIFT + 5900, name: ORB_SHIFT + 7200, swell: ORB_SHIFT + 8400, start: ORB_SHIFT + 8800, end: ORB_SHIFT + 9800 };
-/** Orb scene times (its clock = film clock - ORB_SHIFT); `lift` and `end` are when the film ends. */
-const T = { orb: 1400, implode: 5000, flash: 5800, logo: 5900, lift: F.end - ORB_SHIFT, end: F.end - ORB_SHIFT };
-const W = "M144 182 L202 336 L256 230 L310 336 L368 182";
-const STROKES = ["M144 182 L202 336", "M202 336 L256 230", "M256 230 L310 336", "M310 336 L368 182"];
 
 export function GrandIntro({ name, start }: { name: string; start: ReactNode }) {
   const cosmosA = useRef<HTMLCanvasElement>(null);
@@ -38,7 +33,8 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
   const orbCanvas = useRef<HTMLCanvasElement>(null);
   const logoBox = useRef<HTMLDivElement>(null);
   const clock = useRef({ origin: 0, offset: 0, running: false });
-  const audio = useRef<ReturnType<typeof cinematicAudio> | null>(null);
+  const audio = useRef<ReturnType<typeof filmAudio> | null>(null);
+  const score = useRef<Promise<AudioBuffer | null> | null>(null);
   const startTarget = useRef<HTMLElement | null>(null);
   const allowed = useRef(false);
   const [t, setT] = useState(0);
@@ -61,10 +57,10 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
     if (audio.current || transform) return;
     setSound(true);
     try {
-      const a = cinematicAudio();
+      const a = filmAudio(score.current ?? (score.current = renderScore()));
       audio.current = a;
       const at = now();
-      a.play(at);
+      a.play(now);
       if (at < F.name) window.setTimeout(() => speak("Welcome to Wisdawn.", { accent: "en-GB", voiceName: pickWisVoice("en-GB")?.name, rate: 0.92, pitch: 1, label: "Wisdawn", quiet: true }), Math.max(0, F.name + 200 - at));
     } catch {}
   };
@@ -77,6 +73,8 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
     try {
       reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduce) clock.current.offset = F.end;
+      // Render the film's sound now, while the opening screen waits for a tap.
+      else score.current = renderScore();
       localStorage.setItem(SEEN, "1");
     } catch {}
     const orb = orbCanvas.current && !reduce ? makeScene(orbCanvas.current, () => logoBox.current?.getBoundingClientRect() ?? null) : null;
@@ -150,10 +148,10 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
     e.stopPropagation();
     startTarget.current = target;
     setTransform(true);
-    audio.current?.transform();
-    if (!audio.current) {
+    if (audio.current) audio.current.transform();
+    else {
       try {
-        cinematicAudio().transform();
+        filmAudio(Promise.resolve(null)).transform();
       } catch {}
     }
     window.setTimeout(() => {
@@ -163,6 +161,7 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
   };
 
   const stage = !running && !done;
+  const line = running ? storyAt(t) : null;
   const black = transform ? 0 : 1;
 
   return (
@@ -193,6 +192,13 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
         ))}
       </div>
       <div className="pointer-events-none fixed inset-0 z-[62] bg-white" style={{ opacity: bang }} aria-hidden />
+
+      {/* The story, one line at a time. */}
+      {line ? (
+        <p className="pointer-events-none fixed inset-x-0 bottom-[clamp(90px,17vh,170px)] z-[63] mx-auto max-w-[min(90vw,44rem)] px-6 text-center font-display text-[clamp(17px,2.3vw,30px)] font-[500] leading-snug tracking-[0.01em] text-white/90 transition-[opacity,filter,transform] duration-150 ease-linear" style={{ opacity: line.a, filter: `blur(${((1 - line.a) * 8).toFixed(1)}px)`, transform: `translateY(${((1 - line.a) * 6).toFixed(1)}px)`, textShadow: "0 2px 24px rgba(0,0,0,0.65)" }}>
+          {line.text}
+        </p>
+      ) : null}
 
 
 
@@ -240,9 +246,6 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
         <button type="button" onClick={() => begin(true)} className="fixed inset-0 z-[64] grid place-items-center">
           <span className="grid justify-items-center gap-3 text-white">
             <span className="font-display text-[clamp(18px,2.6vw,26px)] font-[600] tracking-[0.35em] text-white/90">TAP TO BEGIN</span>
-            <span className="inline-flex items-center gap-2 text-small font-semibold text-white/55">
-              <Volume2 className="size-4" aria-hidden /> Best with sound on
-            </span>
           </span>
         </button>
       ) : null}
@@ -253,7 +256,7 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
   );
 }
 
-/** The logo builds itself: the tile opens out of the light, the depth fills in, and each stroke flies home. */
+/** The logo builds itself: the light it is born in, the depth filling in, and each stroke of the ribbon flying home. */
 function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }) {
   const from = [
     { x: -220, y: -160, rotate: -40 },
@@ -263,24 +266,18 @@ function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }
   ];
   const ease = [0.16, 1, 0.3, 1] as const;
   const d = (s: number) => (instant ? 0 : s);
-  const st = { fill: "none", strokeWidth: 60, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   return (
     <svg viewBox="0 0 512 512" className="size-full overflow-visible" role="img" aria-label="Wisdawn">
       <defs>
-        <linearGradient id="gi-bg" x1="0" y1="16" x2="0" y2="496" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#eef8ff" />
-          <stop offset="0.55" stopColor="#c4e4ff" />
-          <stop offset="1" stopColor="#93c9f6" />
+        <linearGradient id="gi-lite" x1="0" y1="140" x2="0" y2="380" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#9ee0ff" />
+          <stop offset="0.42" stopColor="#4f9bff" />
+          <stop offset="1" stopColor="#3556ee" />
         </linearGradient>
-        <linearGradient id="gi-lite" x1="0" y1="150" x2="0" y2="372" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#8fd3ff" />
-          <stop offset="0.45" stopColor="#4f97ff" />
-          <stop offset="1" stopColor="#3a5cf0" />
-        </linearGradient>
-        <linearGradient id="gi-deep" x1="0" y1="200" x2="0" y2="372" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#3f7ff7" />
-          <stop offset="0.6" stopColor="#3349d8" />
-          <stop offset="1" stopColor="#3a2bc0" />
+        <linearGradient id="gi-deep" x1="0" y1="180" x2="0" y2="380" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#4a86fb" />
+          <stop offset="0.6" stopColor="#3048d6" />
+          <stop offset="1" stopColor="#2f2ab4" />
         </linearGradient>
         <linearGradient id="gi-shine" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#fff" stopOpacity="0" />
@@ -288,7 +285,7 @@ function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
         <clipPath id="gi-w">
-          <path d={W} {...st} stroke="#000" />
+          <path d={W_PATH} />
         </clipPath>
       </defs>
       {/* the glow the logo is born in */}
@@ -296,12 +293,14 @@ function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }
 
       <motion.g animate={alive ? { y: [0, -6, 0] } : { y: 0 }} transition={alive ? { duration: 4, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}>
         <motion.g initial={{ opacity: instant ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.9, delay: d(1.3) }}>
-          <ellipse cx="256" cy="388" rx="128" ry="16" fill="#2a4fa8" opacity="0.3" style={{ filter: "blur(10px)" }} />
-          {Array.from({ length: 14 }, (_, i) => (
-            <path key={i} d={W} {...st} stroke={i < 5 ? "#2f49c9" : i < 10 ? "#24399f" : "#1a2a78"} transform={`translate(0 ${(14 - i) * 1.6 - 12})`} />
-          ))}
+          <ellipse cx="256" cy="398" rx="136" ry="15" fill="#2446a0" opacity="0.3" style={{ filter: "blur(11px)" }} />
+          <g transform="translate(0 -14)">
+            {W_DEPTH.map(([fill, dy]) => (
+              <path key={dy} d={W_PATH} fill={fill} transform={`translate(0 ${dy})`} />
+            ))}
+          </g>
         </motion.g>
-        <g transform="translate(0 -12)">
+        <g transform="translate(0 -14)">
           {[1, 3, 0, 2].map((k, n) => (
             <motion.g
               key={k}
@@ -310,10 +309,10 @@ function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }
               transition={{ duration: 1.6, delay: d(0.45 + n * 0.18), ease }}
               style={{ transformOrigin: "256px 256px" }}
             >
-              <path d={STROKES[k]} {...st} stroke={k % 2 ? "url(#gi-deep)" : "url(#gi-lite)"} />
+              <path d={W_PARTS[k]} fill={k % 2 ? "url(#gi-deep)" : "url(#gi-lite)"} />
             </motion.g>
           ))}
-          <motion.rect x="-140" y="140" width="80" height="240" fill="url(#gi-shine)" clipPath="url(#gi-w)" initial={{ x: instant ? 700 : -140 }} animate={{ x: 700 }} transition={{ duration: 1.8, delay: d(2.3), ease: "easeInOut" }} style={{ transform: "skewX(-18deg)" }} />
+          <motion.rect x="-140" y="140" width="80" height="260" fill="url(#gi-shine)" clipPath="url(#gi-w)" initial={{ x: instant ? 700 : -140 }} animate={{ x: 700 }} transition={{ duration: 1.8, delay: d(2.3), ease: "easeInOut" }} style={{ transform: "skewX(-18deg)" }} />
         </g>
       </motion.g>
     </svg>
@@ -505,342 +504,4 @@ function makeScene(c: HTMLCanvasElement, anchor: () => DOMRect | null) {
     ctx.globalAlpha = 1;
   };
   return { draw, resize, dispose: () => ctx.clearRect(0, 0, c.width, c.height) };
-}
-
-/**
- * Cinematic sound made in the browser (no recordings, no downloads): an original calm space score (warm slow chords and a
- * soft bell for each world), a deep drone, soft air under each dissolve, electric crackles while the orb burns,
- * slow rising sweeps, deep hits with a long hall echo, and a bright shimmer as the logo forms.
- */
-function cinematicAudio() {
-  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  const ctx = new AC();
-  const master = ctx.createGain();
-  master.gain.value = 0.85;
-  master.connect(ctx.destination);
-  const hall = ctx.createConvolver();
-  const len = ctx.sampleRate * 3.5;
-  const ir = ctx.createBuffer(2, len, ctx.sampleRate);
-  for (let ch = 0; ch < 2; ch++) {
-    const d = ir.getChannelData(ch);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2.6;
-  }
-  hall.buffer = ir;
-  const wet = ctx.createGain();
-  wet.gain.value = 0.4;
-  hall.connect(wet).connect(master);
-  const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const nd = noise.getChannelData(0);
-  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-  const out = (node: AudioNode, reverb = 0.6) => {
-    node.connect(master);
-    if (reverb) {
-      const g = ctx.createGain();
-      g.gain.value = reverb;
-      node.connect(g).connect(hall);
-    }
-  };
-  const nodes: AudioScheduledSourceNode[] = [];
-  const at = (ms: number, now: number) => ctx.currentTime + Math.max(0, (ms - now) / 1000);
-
-  const drone = (start: number, end: number) => {
-    for (const f of [41.2, 41.6, 82.4]) {
-      const o = ctx.createOscillator();
-      o.type = f > 60 ? "triangle" : "sine";
-      o.frequency.value = f;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0, start);
-      g.gain.linearRampToValueAtTime(f > 60 ? 0.05 : 0.16, start + 3);
-      g.gain.linearRampToValueAtTime(0, end);
-      o.connect(g);
-      out(g, 0.3);
-      o.start(start);
-      o.stop(end + 0.1);
-      nodes.push(o);
-    }
-  };
-  const crackle = (when: number) => {
-    const s = ctx.createBufferSource();
-    s.buffer = noise;
-    const bp = ctx.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.value = 2500 + Math.random() * 4000;
-    bp.Q.value = 6;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, when);
-    g.gain.exponentialRampToValueAtTime(0.06, when + 0.005);
-    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.06 + Math.random() * 0.08);
-    s.connect(bp).connect(g);
-    out(g, 0.5);
-    s.start(when, Math.random());
-    s.stop(when + 0.2);
-    nodes.push(s);
-  };
-  const riser = (start: number, end: number) => {
-    const s = ctx.createBufferSource();
-    s.buffer = noise;
-    s.loop = true;
-    const bp = ctx.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.Q.value = 3;
-    bp.frequency.setValueAtTime(250, start);
-    bp.frequency.exponentialRampToValueAtTime(5000, end);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, start);
-    g.gain.exponentialRampToValueAtTime(0.25, end);
-    g.gain.linearRampToValueAtTime(0, end + 0.05);
-    s.connect(bp).connect(g);
-    out(g, 0.4);
-    s.start(start);
-    s.stop(end + 0.1);
-    nodes.push(s);
-  };
-  const impact = (when: number) => {
-    const o = ctx.createOscillator();
-    o.frequency.setValueAtTime(95, when);
-    o.frequency.exponentialRampToValueAtTime(32, when + 1.4);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, when);
-    g.gain.exponentialRampToValueAtTime(0.7, when + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, when + 2.2);
-    o.connect(g);
-    out(g, 0.9);
-    o.start(when);
-    o.stop(when + 2.3);
-    const s = ctx.createBufferSource();
-    s.buffer = noise;
-    const lp = ctx.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.setValueAtTime(6000, when);
-    lp.frequency.exponentialRampToValueAtTime(200, when + 1.2);
-    const n = ctx.createGain();
-    n.gain.setValueAtTime(0.25, when);
-    n.gain.exponentialRampToValueAtTime(0.0001, when + 1.4);
-    s.connect(lp).connect(n);
-    out(n, 1);
-    s.start(when);
-    s.stop(when + 1.5);
-    nodes.push(o, s);
-  };
-  const shimmer = (when: number) => {
-    [1318.5, 1760, 2637, 3520].forEach((f, i) => {
-      const o = ctx.createOscillator();
-      o.type = "sine";
-      o.frequency.value = f;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, when + i * 0.06);
-      g.gain.exponentialRampToValueAtTime(0.05, when + i * 0.06 + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, when + i * 0.06 + 2.4);
-      o.connect(g);
-      out(g, 1);
-      o.start(when + i * 0.06);
-      o.stop(when + i * 0.06 + 2.5);
-      nodes.push(o);
-    });
-  };
-
-  const air = (when: number, dur: number, level: number) => {
-    // A slow, soft rush of air (never a fast whoosh), drifting gently across the stereo field.
-    const src = ctx.createBufferSource();
-    src.buffer = noise;
-    src.loop = true;
-    const bp = ctx.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.Q.value = 0.7;
-    bp.frequency.setValueAtTime(500, when);
-    bp.frequency.linearRampToValueAtTime(1100, when + dur * 0.5);
-    bp.frequency.linearRampToValueAtTime(600, when + dur);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, when);
-    g.gain.linearRampToValueAtTime(level, when + dur * 0.45);
-    g.gain.linearRampToValueAtTime(0.0001, when + dur);
-    const pn = ctx.createStereoPanner();
-    pn.pan.setValueAtTime(-0.3, when);
-    pn.pan.linearRampToValueAtTime(0.3, when + dur);
-    src.connect(bp).connect(g).connect(pn);
-    out(pn, 0.5);
-    src.start(when);
-    src.stop(when + dur + 0.1);
-    nodes.push(src);
-  };
-  const swell = (when: number) => {
-    // A wide rising tone (not music): detuned voices opening up through a filter, then settling.
-    for (const f of [110, 110.6, 164.8, 220.4]) {
-      const o = ctx.createOscillator();
-      o.type = "sawtooth";
-      o.frequency.value = f;
-      const lp = ctx.createBiquadFilter();
-      lp.type = "lowpass";
-      lp.frequency.setValueAtTime(200, when);
-      lp.frequency.exponentialRampToValueAtTime(2600, when + 1.6);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, when);
-      g.gain.exponentialRampToValueAtTime(0.035, when + 1.4);
-      g.gain.exponentialRampToValueAtTime(0.0001, when + 4.5);
-      o.connect(lp).connect(g);
-      out(g, 0.8);
-      o.start(when);
-      o.stop(when + 4.6);
-      nodes.push(o);
-    }
-  };
-  const rumble = (start: number, end: number) => {
-    const src = ctx.createBufferSource();
-    src.buffer = noise;
-    src.loop = true;
-    const lp = ctx.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.value = 120;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, start);
-    g.gain.exponentialRampToValueAtTime(0.5, start + 2.5);
-    g.gain.exponentialRampToValueAtTime(0.0001, end);
-    src.connect(lp).connect(g);
-    out(g, 0.5);
-    src.start(start);
-    src.stop(end + 0.1);
-    nodes.push(src);
-  };
-
-  // An original score, played by the browser (no recordings): calm, slow chords, a soft bell, low hits.
-  const note = (n: number) => 440 * 2 ** ((n - 69) / 12);
-  const pad = (start: number, end: number, notes: number[], level = 0.03, bright = 1400) => {
-    // Calm, warm chords: soft sine and triangle voices, slightly detuned, through a low-pass filter that breathes slowly.
-    for (const n of notes) {
-      const lp = ctx.createBiquadFilter();
-      lp.type = "lowpass";
-      lp.frequency.value = bright;
-      lp.Q.value = 0.4;
-      const lfo = ctx.createOscillator();
-      lfo.frequency.value = 0.06 + (n % 5) * 0.012;
-      const depth = ctx.createGain();
-      depth.gain.value = bright * 0.3;
-      lfo.connect(depth).connect(lp.frequency);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, start);
-      g.gain.linearRampToValueAtTime(level, start + Math.min(2.5, (end - start) / 2));
-      g.gain.setValueAtTime(level, Math.max(start + 0.1, end - 0.8));
-      g.gain.linearRampToValueAtTime(0.0001, end + 1.6);
-      for (const [type, det, amp] of [
-        ["sine", 0, 1],
-        ["triangle", -7, 0.4],
-        ["triangle", 7, 0.4],
-        ["sine", 1200, 0.1],
-      ] as const) {
-        const o = ctx.createOscillator();
-        o.type = type;
-        o.frequency.value = note(n);
-        o.detune.value = det;
-        const og = ctx.createGain();
-        og.gain.value = amp;
-        o.connect(og).connect(lp);
-        o.start(start);
-        o.stop(end + 1.7);
-        nodes.push(o);
-      }
-      lp.connect(g);
-      out(g, 1.2);
-      lfo.start(start);
-      lfo.stop(end + 1.7);
-      nodes.push(lfo);
-    }
-  };
-  const bell = (when: number, n: number, level: number) => {
-    // A soft celesta-like bell: a pure tone with two quieter overtones, ringing out.
-    for (const [mult, amp, dec] of [
-      [1, 1, 3.4],
-      [2, 0.3, 1.8],
-      [3.01, 0.1, 0.9],
-    ] as const) {
-      const o = ctx.createOscillator();
-      o.type = "sine";
-      o.frequency.value = note(n) * mult;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, when);
-      g.gain.exponentialRampToValueAtTime(level * amp, when + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, when + dec);
-      o.connect(g);
-      out(g, 1);
-      o.start(when);
-      o.stop(when + dec + 0.05);
-      nodes.push(o);
-    }
-  };
-  const boom = (when: number) => {
-    // A deep cinematic hit (like a huge drum in a hall).
-    const o = ctx.createOscillator();
-    o.frequency.setValueAtTime(70, when);
-    o.frequency.exponentialRampToValueAtTime(28, when + 1.8);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, when);
-    g.gain.exponentialRampToValueAtTime(0.9, when + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, when + 3);
-    o.connect(g);
-    out(g, 1);
-    o.start(when);
-    o.stop(when + 3.1);
-    nodes.push(o);
-  };
-  const score = (now: number) => {
-    const S = (ms: number) => at(Math.max(ms, now), now);
-    const span = (a: number, b: number, notes: number[], level: number, bright: number) => {
-      if (b > now - 200) pad(S(a), S(b), notes, level, bright);
-    };
-    const st = (name: string) => SHOTS.find((s) => s.name === name)?.start ?? 0;
-    // The black hole: C minor, low and dark.
-    span(0, CT.planets + XF, [36, 48, 51, 55], 0.05, 700);
-    // The planets: a slow chord every world or two, climbing, and a soft bell as each one appears.
-    span(st("Mercury"), st("Earth") + XF, [44, 56, 60, 63], 0.045, 1200);
-    span(st("Earth"), st("Jupiter") + XF, [39, 55, 58, 63, 67], 0.042, 1400);
-    span(st("Jupiter"), st("Saturn") + XF, [41, 56, 60, 65], 0.045, 1400);
-    span(st("Saturn"), st("Uranus") + XF, [46, 58, 62, 65, 70], 0.045, 1700);
-    span(st("Uranus"), CT.home + XF, [44, 56, 60, 63, 67], 0.042, 1400);
-    const melody: Record<string, number[]> = { Mercury: [67], Venus: [70], Earth: [75, 63], Mars: [74], Jupiter: [72, 60], Saturn: [79, 67], Uranus: [77], Neptune: [75], Pluto: [70] };
-    for (const s of SHOTS) {
-      const notes = melody[s.name];
-      if (notes && s.start + XF * 0.5 > now) notes.forEach((n, j) => bell(S(s.start + XF * 0.5 + j * 90), n, j ? 0.018 : 0.032));
-    }
-    // Home: the chord builds as the Sun rises over Earth.
-    span(CT.home, CT.bang, [36, 48, 55, 60, 63, 67], 0.05, 2000);
-    // The big bang: a hit, then the orb's tension (F minor over C).
-    if (CT.bang > now - 300) boom(S(CT.bang));
-    span(CT.bang + 600, ORB_SHIFT + T.flash, [36, 53, 56, 60], 0.04, 1000);
-    // The W forms: a hit and the resolution into E-flat major, rising as the Start button arrives.
-    if (ORB_SHIFT + T.flash > now - 300) boom(S(ORB_SHIFT + T.flash));
-    span(ORB_SHIFT + T.flash, F.end + 2500, [39, 51, 55, 58, 63, 67], 0.05, 2000);
-  };
-
-  return {
-    /** Schedules every sound from film time `now` (ms) on, in step with the picture. */
-    play(now: number) {
-      void ctx.resume();
-      drone(ctx.currentTime, at(F.end + 1500, now));
-      score(now);
-      if (now < CT.planets) rumble(ctx.currentTime, at(CT.planets + XF, now));
-      // Soft air under each dissolve.
-      for (const shot of SHOTS.slice(1)) if (shot.start + XF > now) air(at(Math.max(now, shot.start - 300), now), 2.2, 0.03);
-      // As the Sun rises over Earth: a long, slow rise into the big bang.
-      if (now < CT.bang) riser(at(Math.max(now, CT.home), now), at(CT.bang, now));
-      if (now < CT.bang + 100) impact(at(CT.bang, now));
-      for (let ms = Math.max(now, ORB_SHIFT + T.orb + 300); ms < ORB_SHIFT + T.flash; ms += 160 + Math.random() * 360) crackle(at(ms, now));
-      if (now < ORB_SHIFT + T.flash - 100) riser(at(Math.max(now, ORB_SHIFT + T.implode - 300), now), at(ORB_SHIFT + T.flash, now));
-      if (now < ORB_SHIFT + T.flash + 100) impact(at(ORB_SHIFT + T.flash, now));
-      if (now < F.logo + 900) shimmer(at(F.logo + 600, now));
-      if (now < F.swell + 200) swell(at(F.swell, now));
-    },
-    /** The Start transformation: a long, soft rush of air and a bright chime. */
-    transform() {
-      void ctx.resume();
-      air(ctx.currentTime, 3, 0.12);
-      shimmer(ctx.currentTime + 0.5);
-    },
-    stop() {
-      for (const n of nodes) {
-        try {
-          n.stop();
-        } catch {}
-      }
-      window.setTimeout(() => void ctx.close().catch(() => undefined), 300);
-    },
-  };
 }
