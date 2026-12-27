@@ -21,6 +21,7 @@ import { useToast } from "@/components/ui/overlays";
 import { cn } from "@/lib/cn";
 import { clearActivity, setActivity } from "@/lib/live-activity";
 import { Glyph } from "@/components/ui/glyph";
+import { FilmsShelf } from "@/components/films/films-shelf";
 
 type View = "feed" | "saved" | "make";
 const field = "h-11 w-full rounded-xl border-2 border-line bg-elevated px-3 font-semibold outline-none focus:border-ink";
@@ -109,6 +110,7 @@ export function ReelsHub() {
           <Upload className="size-4" aria-hidden /> Make
         </button>
       </div>
+      {view === "feed" ? <FilmsShelf /> : null}
       {view === "make" ? (
         <Make onWatch={() => setView("feed")} />
       ) : feed.length ? (

@@ -60,6 +60,19 @@ or key. Far moons drift slowly with the camera. Once the space film has faded ou
 graphics card. Files: `src/components/intro/*`. (The electric orb and a floor-breaking finale were tried on
 27 Dec 2026 and removed at the owner's request.)
 
+## Wis Films (WisWatch)
+
+A new short space film on the 1st of every month (UTC), released automatically by date, at the top of WisWatch
+(`src/components/films/films-shelf.tsx`). Each film is drawn live by the opening film's engine (`cosmos.ts`, which now
+takes a film plan: shots, ending, and a seed that gives every shot its own camera angle), so it has the same look.
+Twelve original stories are written in `src/lib/wis-films.ts` (facts kept simple and checked against NASA's planet
+pages); the first came out in December 2026, and each later year retells them with new angles. Each film's score and
+narration are recorded by `scripts/wis-films/make.py` into `public/audio/films/<id>.m4a` (December 2026 to November
+2027 are recorded); `.github/workflows/wis-films.yml` records next month's on the 20th and commits it (needs
+"Read and write permissions" for workflows if the repository restricts the token). Without a recording, the player
+reads the lines with the device's voice over a soft pad. The player opens on a title card with Play and ends on the
+next film's title and date.
+
 ## Setup with Wis
 
 Setup opens on "Meet Wis" (talk or tap, "Hey Wis", language). From then until setup is done Wis flies beside every

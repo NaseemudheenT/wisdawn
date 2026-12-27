@@ -31,13 +31,26 @@ const PLAN: [string, number][] = [
   ["Pluto", 1800],
   ["home", 3200],
 ];
-export const SHOTS: { name: string; start: number; next: number }[] = [];
-let acc = 0;
-for (const [name, dur] of PLAN) {
-  SHOTS.push({ name, start: acc, next: acc + dur });
-  acc += dur;
+/** A film's shots laid out in time, and its key moments (the big bang starts where the last shot ends). */
+function timeline(plan: [string, number][]) {
+  const shots: { name: string; start: number; next: number }[] = [];
+  let acc = 0;
+  for (const [name, dur] of plan) {
+    shots.push({ name, start: acc, next: acc + dur });
+    acc += dur;
+  }
+  return { shots, ct: { planets: shots[1]?.start ?? 0, home: shots[shots.length - 1].start, bang: acc, gone: acc + 2600 } };
 }
-export const CT = { planets: SHOTS[1].start, home: SHOTS[SHOTS.length - 1].start, bang: acc, gone: acc + 2600 };
+const OPENING = timeline(PLAN);
+/** The opening film's shots and key moments. */
+export const SHOTS = OPENING.shots;
+export const CT = OPENING.ct;
+
+/**
+ * Another film for the same engine (Wis Films, src/lib/wis-films.ts): its shots, how it ends, and a seed that gives each
+ * shot its own camera angle, so no two films (and no two shots of the same world) look the same.
+ */
+export type FilmPlan = { shots: { name: string; ms: number }[]; ending: "bang" | "fade"; seed: number };
 /**
  * The finale after space: darkness with smoke, dust and beams of light; the W falls, breaks the floor and stands in the
  * glow of the cracks.
@@ -376,8 +389,19 @@ function ringTexture(T: Three, kind: "saturn" | "uranus") {
 }
 
 
-export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement], onProgress?: (share: number) => void) {
+export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement], onProgress?: (share: number) => void, plan?: FilmPlan) {
   const T = await import("three");
+  // The opening film, or another film's plan.
+  const film = plan ? timeline(plan.shots.map((s) => [s.name, s.ms] as [string, number])) : OPENING;
+  const SH = film.shots;
+  const C = film.ct;
+  const ending = plan?.ending ?? "bang";
+  /** A steady pseudo-random number in [0, 1) for shot `i` (the same every time the film plays). */
+  const vary = (i: number, k: number) => {
+    if (!plan) return 0.5;
+    const x = Math.sin(plan.seed * 12.9898 + i * 78.233 + k * 37.719) * 43758.5453;
+    return x - Math.floor(x);
+  };
   const renderers = canvases.map((canvas) => {
     const r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     r.outputColorSpace = T.SRGBColorSpace;
@@ -448,7 +472,7 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
   const tier = Math.max(window.screen.width, window.screen.height) * (window.devicePixelRatio || 1) >= 2200 ? "4k" : "2k";
   const aniso = renderers[0].capabilities.getMaxAnisotropy();
   // Each canvas only ever draws certain shots, so each map is sent only to the canvas (or both) that will show it.
-  const sidesFor = (planet: string) => [...new Set(SHOTS.flatMap((sh, i) => ((sh.name === "home" ? "Earth" : sh.name) === planet ? [i % 2] : [])))];
+  const sidesFor = (planet: string) => [...new Set(SH.flatMap((sh, i) => ((sh.name === "home" ? "Earth" : sh.name) === planet ? [i % 2] : [])))];
   const warm = (t: ThreeNS.Texture, sides: number[] = [0, 1]) => {
     for (const i of sides) renderers[i].initTexture(t);
   };
@@ -661,7 +685,7 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
   bangScene.add(bang);
 
   // The big bang and its fade are drawn on the canvas that showed the last planet shot.
-  const homeSide = ((SHOTS.length - 1) % 2) as 0 | 1;
+  const homeSide = ((SH.length - 1) % 2) as 0 | 1;
 
   const camFrame = (aspect: number, d: number, az: number, el: number, x: number, y: number, roll: number) => {
     cam.aspect = aspect;
@@ -687,8 +711,8 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
     const w = c.clientWidth || 1;
     const h = c.clientHeight || 1;
     const aspect = w / h;
-    const shot = SHOTS[i];
-    const end = i === SHOTS.length - 1 ? CT.bang : SHOTS[i + 1].start + XF;
+    const shot = SH[i];
+    const end = i === SH.length - 1 ? C.bang : SH[i + 1].start + XF;
     const u = clamp01((t - shot.start) / (end - shot.start));
     r.toneMappingExposure = 1.15;
     if (shot.name === "blackhole") {
@@ -697,9 +721,9 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
       bhMat.uniforms.uRes.value.set(w, h);
       // A slow push in and a slight orbit, the horizon tilted, just above the plane of the disk.
       const k = smooth(u * 0.85 + 0.15 * u * u);
-      const dist = 27 - k * 6;
-      const az = 0.15 + u * 0.13;
-      const el = 0.13 - u * 0.03;
+      const dist = 27 + (vary(i, 1) - 0.5) * 6 - k * 6;
+      const az = 0.15 + (vary(i, 2) - 0.5) * 1.4 + u * 0.13;
+      const el = 0.13 + (vary(i, 3) - 0.5) * 0.12 - u * 0.03;
       bhView.position.set(Math.sin(az) * Math.cos(el) * dist, Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist);
       bhView.up.set(0, 1, 0);
       bhView.lookAt(0, 0, 0);
@@ -720,9 +744,21 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
     const world = worlds[name];
     if (world.ringN) world.ringN.set(0, 1, 0).applyQuaternion(world.group.quaternion);
     const mid = (shot.start + end) / 2;
-    skyDome.rotation.set(i * 0.31, i * 0.9 + t * 0.000004, 0);
+    skyDome.rotation.set(i * 0.31 + (plan ? plan.seed * 0.7 : 0), i * 0.9 + t * 0.000004, 0);
     if (!home) {
-      const m = MOVES[name];
+      const base = MOVES[name];
+      // Each film shot gets its own angle on the world (the opening film keeps its own exactly).
+      const off = (vary(i, 4) - 0.5) * 1.1;
+      const flip = plan ? vary(i, 5) < 0.5 : false;
+      const dn = plan ? 0.9 + vary(i, 6) * 0.24 : 1;
+      const turn = (r: [number, number]): [number, number] => (flip ? [r[1], r[0]] : r);
+      const m = {
+        ...base,
+        d: [base.d[0] * dn, base.d[1] * dn] as [number, number],
+        az: turn([base.az[0] + off, base.az[1] + off]),
+        el: [base.el[0] + (vary(i, 7) - 0.5) * 0.08, base.el[1] + (vary(i, 7) - 0.5) * 0.08] as [number, number],
+        roll: (flip ? [-base.roll[0], -base.roll[1]] : base.roll) as [number, number],
+      };
       const fit = aspect >= 1 ? 1 : 1 + (1 / aspect - 1) * 0.6;
       // Moons are placed from the mid-shot camera, so the moving camera gives real parallax between them and the planet.
       const moons = moonMeshes[name];
@@ -779,7 +815,7 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
       light(0.9 + Math.PI - 0.14, limb * (0.84 + 0.3 * u));
       world.body.rotation.y = -2.2 + ((t - mid) / 1000) * 0.06;
       if (world.clouds) world.clouds.rotation.y = world.body.rotation.y + ((t - mid) / 1000) * 0.03;
-      const flood = smooth((t - (CT.bang - 900)) / 900);
+      const flood = smooth((t - (C.bang - 900)) / 900);
       sunGlow.scale.setScalar(34 * (1 + flood * flood * 7));
       streak.scale.set(150 * (1 + flood * 2), 2.4 * (1 + flood * 4), 1);
       r.toneMappingExposure = 1.15 + flood * flood * 9;
@@ -820,11 +856,21 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
   };
 
   const draw = (t: number) => {
+    // A film that ends on a slow fade: the last shot holds and fades to black.
+    if (ending === "fade" && t >= C.bang) {
+      if (t >= C.bang + 2500) return;
+      const last = SH.length - 1;
+      const side = (last % 2) as 0 | 1;
+      renderShot(last, t, renderers[side]);
+      show(side, 1 - smooth((t - C.bang) / 2500), 2);
+      show((1 - side) as 0 | 1, 0, 1);
+      return;
+    }
     // The space film is over: the last (dark) frame stays on screen while the page fades it out into the start screen.
-    if (t >= CT.gone) return;
-    if (t >= CT.bang) {
+    if (t >= C.gone) return;
+    if (t >= C.bang) {
       // The big bang: opening out fast, then ever slower, as in slow motion.
-      const k = clamp01((t - CT.bang) / (CT.gone - CT.bang));
+      const k = clamp01((t - C.bang) / (C.gone - C.bang));
       const r = renderers[homeSide];
       fit(r);
       const w = r.domElement.clientWidth || 1;
@@ -846,9 +892,9 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
       return;
     }
     let idx = 0;
-    for (let i = 0; i < SHOTS.length; i++) if (SHOTS[i].start <= t) idx = i;
+    for (let i = 0; i < SH.length; i++) if (SH[i].start <= t) idx = i;
     const side = (idx % 2) as 0 | 1;
-    const k = idx > 0 ? smooth((t - SHOTS[idx].start) / XF) : 1;
+    const k = idx > 0 ? smooth((t - SH[idx].start) / XF) : 1;
     renderShot(idx, t, renderers[side]);
     show(side, k, 2);
     if (k < 1) {

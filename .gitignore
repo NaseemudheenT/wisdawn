@@ -49,3 +49,4 @@ __pycache__/
 
 # Copied from node_modules before each build (scripts/copy-ocr.mjs)
 /public/ocr
+scripts/wis-films/films.json

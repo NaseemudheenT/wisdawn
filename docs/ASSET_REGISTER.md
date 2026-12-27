@@ -105,3 +105,4 @@ the ribbon W from the opening film is the logo everywhere again.
 | File | What | Source | Licence | Used in |
 | --- | --- | --- | --- | --- |
 | `public/audio/intro-film.m4a` (made from `scripts/intro-score/intro-score.m4a`) | The film's finished mix: orchestral score, narration and sound effects (37.7 s, AAC) | Composed for Wisdawn in `scripts/intro-score/compose.py`; instruments played by FluidSynth from the MuseScore General soundfont; voice by the Kokoro-82M model (voice "af_heart") | Original work. MuseScore General: MIT. Kokoro-82M: Apache 2.0 | Opening film |
+| `public/audio/films/*.m4a` | Wis Films soundtracks: original score and narration for each monthly film | Composed for Wisdawn in `scripts/wis-films/make.py`; MuseScore General soundfont; Kokoro-82M voice "af_heart" | Original work. MuseScore General: MIT. Kokoro-82M: Apache 2.0 | WisWatch, Wis Films |
