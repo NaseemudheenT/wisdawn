@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Camera, Check, ShieldCheck, X } from "lucide-react";
+import { FaceIdGlyph } from "@/components/account/face-id";
 import { cameraStatus, matchFace, openCamera, saveFace, scanLiveFace, type ScanStep } from "@/lib/face-sign-in";
 import { cn } from "@/lib/cn";
 
@@ -24,8 +25,10 @@ const TICKS = 72;
  * wave runs round the unlit ticks; each step of the scan (found you, hold still, blink) lights more of the ring in
  * Wisdawn's cyan and violet, all of it midnight blue when done, red when it didn't work.
  */
-function ScanRing({ progress, tone }: { progress: number; tone: "idle" | "scan" | "done" | "fail" }) {
+function ScanRing({ progress, tone, toward }: { progress: number; tone: "idle" | "scan" | "done" | "fail"; toward?: number | null }) {
   const lit = Math.round(progress * TICKS);
+  // The ticks facing the way the head is turned glow brighter, so the ring answers every movement.
+  const near = (a: number) => toward != null && Math.abs(Math.atan2(Math.sin(a - toward), Math.cos(a - toward))) < 0.5;
   return (
     <svg viewBox="0 0 256 256" className="pointer-events-none absolute -inset-4 size-[calc(100%+2rem)]" aria-hidden>
       {Array.from({ length: TICKS }, (_, i) => {
@@ -42,7 +45,7 @@ function ScanRing({ progress, tone }: { progress: number; tone: "idle" | "scan" 
             strokeWidth={2.4}
             strokeLinecap="round"
             stroke={on ? color : "currentColor"}
-            className={cn("transition-[stroke,opacity] duration-300", on ? "opacity-100" : tone === "scan" ? "cam-tick text-fg-3" : "text-fg-3 opacity-30")}
+            className={cn("text-white transition-[stroke,opacity] duration-300", on ? "opacity-100" : tone === "scan" ? (near(a) ? "opacity-90" : "cam-tick") : "opacity-25")}
             style={{ transitionDelay: on && tone === "scan" ? `${(i % 24) * 12}ms` : undefined, animationDelay: `${(i / TICKS) * 1.8}s` }}
           />
         );
@@ -121,7 +124,13 @@ export function CameraFace({ mode, onDone, onClose, auto = false }: { mode: Mode
     abort.current = ac;
     (async () => {
       try {
-        const v = video.current;
+        // The camera circle appears as the intro fades out: wait for it (briefly) before opening the camera.
+        let v = video.current;
+        for (let i = 0; !v && i < 80 && !ac.signal.aborted; i++) {
+          await new Promise((r) => setTimeout(r, 25));
+          v = video.current;
+        }
+        if (ac.signal.aborted) return;
         if (!v) throw new Error("No camera view");
         stop.current = await openCamera(v);
         if (ac.signal.aborted) {
@@ -144,7 +153,6 @@ export function CameraFace({ mode, onDone, onClose, auto = false }: { mode: Mode
         if (m.kind === "enrol") {
           saveFace(m.accountId, d);
           setPhase("done");
-          window.setTimeout(() => doneRef.current(m.accountId), 700);
         } else {
           const id = await matchFace(d, m.accountIds);
           if (id) {
@@ -175,96 +183,131 @@ export function CameraFace({ mode, onDone, onClose, auto = false }: { mode: Mode
   };
   const retry = start;
 
-  return (
-    <motion.div className="fixed inset-0 z-[92] grid place-items-end bg-black/45 p-3 backdrop-blur-[2px] sm:place-items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <motion.div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="cam-title"
-        initial={{ y: 40, scale: 0.97, opacity: 0 }}
-        animate={{ y: 0, scale: 1, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 360, damping: 32 }}
-        className="glass no-card-in relative w-full max-w-sm rounded-[30px] p-6 text-center"
-      >
-        <button type="button" onClick={close} aria-label="Close" className="absolute right-3 top-3 grid size-9 place-items-center rounded-full hover:bg-subtle">
-          <X className="size-5" aria-hidden />
-        </button>
-        <h2 id="cam-title" className="font-display text-h2 font-[700]">
-          {mode.kind === "enrol" ? "Set up face sign-in" : "Sign in with your face"}
-        </h2>
+  const enrol = mode.kind === "enrol";
+  const cx = box ? 1 - (box.x + box.w / 2) : 0.5;
+  const cy = box ? box.y + box.h / 2 : 0.5;
+  const toward = box && Math.hypot(cx - 0.5, cy - 0.5) > 0.035 ? Math.atan2(cy - 0.5, cx - 0.5) : null;
+  const heading =
+    phase === "explain"
+      ? enrol
+        ? "Set up Wisdawn Face"
+        : "Sign in with your face"
+      : phase === "starting"
+        ? "Getting the camera ready"
+        : phase === "scanning"
+          ? step === "looking"
+            ? "Position your face in the circle"
+            : STEP_TEXT[step]
+          : phase === "done"
+            ? enrol
+              ? "Wisdawn Face is set up"
+              : "Welcome back"
+            : phase === "nomatch"
+              ? "This face isn't set up here"
+              : phase === "blocked"
+                ? "The camera is blocked"
+                : "The camera couldn't start";
+  const body =
+    phase === "explain"
+      ? "First, position your face in the circle. Then hold still, and blink once when asked, so a photo can't open your account."
+      : phase === "scanning"
+        ? step === "looking"
+          ? "Look straight at the camera, in good light."
+          : step === "hold"
+            ? "Keep your head still for a moment."
+            : step === "blink"
+              ? "One natural blink."
+              : ""
+        : phase === "done"
+          ? enrol
+            ? "Next time, just look at your camera to open your account on this device."
+            : ""
+          : phase === "blocked"
+            ? "Open your browser's site settings (the icon next to the address), allow the Camera, then try again."
+            : phase === "nomatch" || phase === "error"
+              ? fail || "Good light on your face helps. You can also use your password or a passkey."
+              : "";
 
-        <div className="relative mx-auto mt-7 size-56">
-          <ScanRing progress={phase === "done" ? 1 : phase === "scanning" ? STEP_PROGRESS[step] : 0} tone={phase === "done" ? "done" : phase === "nomatch" || phase === "error" ? "fail" : phase === "scanning" ? "scan" : "idle"} />
-          <div className="relative size-full overflow-hidden rounded-full bg-[#070b22] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] [transform:translateZ(0)]">
-            <video ref={video} className={cn("size-full scale-x-[-1] object-cover transition-opacity duration-500", phase === "scanning" || phase === "done" ? "opacity-100" : "opacity-0")} muted playsInline autoPlay aria-hidden />
-            {phase === "scanning" ? (
-              <>
-                <span className="cam-scanline pointer-events-none absolute inset-x-0 h-16" aria-hidden />
-                <FaceFrame box={box} />
-              </>
-            ) : null}
-            {phase !== "scanning" && phase !== "done" ? (
-              <span className="absolute inset-0 grid place-items-center text-white/70">
-                <Camera className="size-12" strokeWidth={1.6} aria-hidden />
-              </span>
-            ) : null}
-            <AnimatePresence>
-              {phase === "done" ? (
-                <motion.span className="absolute inset-0 grid place-items-center bg-[#0b1240]/85 text-[#cfe0ff] backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                  <motion.span initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 22 }}>
-                    <Check className="size-16" strokeWidth={2.6} aria-hidden />
-                  </motion.span>
-                </motion.span>
-              ) : null}
-            </AnimatePresence>
-          </div>
+  return (
+    <motion.div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cam-title"
+      className="fixed inset-0 z-[92] overflow-y-auto bg-[radial-gradient(120%_70%_at_50%_0%,#1a2a78_0%,#0a1240_45%,#040716_100%)] text-white"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.25 }}
+    >
+      <button type="button" onClick={close} aria-label="Close" className="absolute right-[max(16px,env(safe-area-inset-right))] top-[max(16px,env(safe-area-inset-top))] z-10 grid size-10 place-items-center rounded-full bg-white/10 text-white/85 backdrop-blur hover:bg-white/20">
+        <X className="size-5" aria-hidden />
+      </button>
+      <div className="mx-auto flex min-h-full w-full max-w-md flex-col items-center justify-center gap-7 px-6 py-16 text-center">
+        <AnimatePresence mode="wait" initial={false}>
+          {phase === "explain" ? (
+            <motion.div key="glyph" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="grid size-40 place-items-center rounded-[44px] bg-white/[0.06] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]">
+              <FaceIdGlyph state="idle" size={104} />
+            </motion.div>
+          ) : (
+            <motion.div key="lens" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 26 }} className="relative size-[min(72vw,300px)]">
+              <ScanRing progress={phase === "done" ? 1 : phase === "scanning" ? STEP_PROGRESS[step] : 0} tone={phase === "done" ? "done" : phase === "nomatch" || phase === "error" ? "fail" : phase === "scanning" ? "scan" : "idle"} toward={phase === "scanning" ? toward : null} />
+              <div className="relative size-full overflow-hidden rounded-full bg-[#070b22] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08),0_30px_80px_rgb(2_4_20/0.6)] [transform:translateZ(0)]">
+                <video ref={video} className={cn("size-full scale-x-[-1] object-cover transition-opacity duration-500", phase === "scanning" || phase === "done" ? "opacity-100" : "opacity-0")} muted playsInline autoPlay aria-hidden />
+                {phase === "scanning" ? (
+                  <>
+                    <span className="cam-scanline pointer-events-none absolute inset-x-0 h-16" aria-hidden />
+                    <FaceFrame box={box} />
+                  </>
+                ) : null}
+                {phase !== "scanning" && phase !== "done" ? (
+                  <span className="absolute inset-0 grid place-items-center text-white/60">
+                    <Camera className="size-12" strokeWidth={1.5} aria-hidden />
+                  </span>
+                ) : null}
+                <AnimatePresence>
+                  {phase === "done" ? (
+                    <motion.span className="absolute inset-0 grid place-items-center bg-[#0b1240]/85 text-[#cfe0ff] backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                      <motion.span initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 22 }}>
+                        <Check className="size-20" strokeWidth={2.4} aria-hidden />
+                      </motion.span>
+                    </motion.span>
+                  ) : null}
+                </AnimatePresence>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="grid gap-2">
+          <h2 id="cam-title" className="font-display text-[clamp(26px,6vw,34px)] font-[700] leading-tight tracking-[-0.01em]" aria-live="polite">
+            {heading}
+          </h2>
+          {body ? <p className="mx-auto max-w-sm text-[17px] font-medium leading-snug text-white/70">{body}</p> : null}
         </div>
 
-        <p className="mt-4 min-h-6 font-display text-lead font-[650]" aria-live="polite">
-          {phase === "explain"
-            ? ""
-            : phase === "starting"
-              ? "Getting the camera ready…"
-              : phase === "scanning"
-                ? STEP_TEXT[step]
-                : phase === "done"
-                  ? mode.kind === "enrol"
-                    ? "Your face is set up"
-                    : "Welcome back"
-                  : phase === "nomatch"
-                    ? "This face is not set up on this device"
-                    : phase === "blocked"
-                      ? "The camera is blocked"
-                      : "The camera could not start"}
-        </p>
-
         {phase === "explain" ? (
-          <div className="mt-1 grid gap-3 text-left">
-            <p className="flex gap-2 text-small font-medium text-fg-2">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#5b7cff]" aria-hidden />
-              Wisdawn will ask to use your camera. Your face is turned into numbers and kept only on this device: no
-              photo is saved and nothing is uploaded. You will be asked to blink, so a photo of you cannot open it.
+          <div className="grid w-full max-w-xs gap-2">
+            <p className="flex items-start gap-2 text-left text-small font-medium text-white/60">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#8fb4ff]" aria-hidden />
+              Your face becomes numbers kept only on this device. No photo is saved and nothing is uploaded.
             </p>
-            <button type="button" autoFocus onClick={start} className="h-12 rounded-xl bg-brand font-bold text-white transition-transform active:scale-[0.98]">
-              Allow camera and {mode.kind === "enrol" ? "set up" : "sign in"}
+            <button type="button" autoFocus onClick={start} className="mt-2 h-13 min-h-12 rounded-full bg-white text-[17px] font-bold text-[#0a1240] transition-transform active:scale-[0.98]">
+              Get started
             </button>
-            <button type="button" onClick={close} className="h-11 rounded-xl font-bold text-fg-2 hover:bg-subtle">
+            <button type="button" onClick={close} className="h-11 rounded-full text-[16px] font-semibold text-white/75 hover:bg-white/10">
               Not now
             </button>
           </div>
-        ) : phase === "blocked" ? (
-          <p className="mt-1 text-small font-medium text-fg-2">
-            To use face sign-in, open your browser&apos;s site settings (the icon next to the address) and allow the Camera, then try again.
-          </p>
+        ) : phase === "done" && enrol ? (
+          <button type="button" autoFocus onClick={() => mode.kind === "enrol" && onDone(mode.accountId)} className="h-12 w-full max-w-xs rounded-full bg-white text-[17px] font-bold text-[#0a1240] transition-transform active:scale-[0.98]">
+            Done
+          </button>
         ) : phase === "nomatch" || phase === "error" ? (
-          <div className="mt-3 grid gap-2">
-            <button type="button" onClick={retry} className="h-12 rounded-xl bg-brand font-bold text-white">
-              Try again
-            </button>
-            <p className="text-caption font-semibold text-fg-3">{fail || "Good light on your face helps. You can also use your password or a passkey."}</p>
-          </div>
+          <button type="button" onClick={retry} className="h-12 w-full max-w-xs rounded-full bg-white text-[17px] font-bold text-[#0a1240]">
+            Try again
+          </button>
         ) : null}
-      </motion.div>
+      </div>
     </motion.div>
   );
 }
