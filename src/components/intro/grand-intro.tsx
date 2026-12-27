@@ -4,33 +4,37 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Volume2 } from "lucide-react";
 import { pickWisVoice, speak } from "@/lib/speech";
-import { CT, makeCosmos, PLANETS } from "./cosmos";
+import { CT, makeCosmos, SHOTS, XF } from "./cosmos";
 import { GlassLogo } from "@/components/brand/glass-logo";
 
 /**
- * Wisdawn's opening film, about 20 seconds, on black:
- * a supermassive black hole, the planets racing past from Mercury to Pluto, a dive into Earth, the big bang, an
+ * Wisdawn's opening film, about 35 seconds, shot like a slow space documentary on black: a supermassive black hole,
+ * then Mercury to Pluto one slow shot at a time (each world turning as in a time-lapse, moons drifting past, nebulae
+ * behind), Earth in silhouette as the Sun rises over its edge until the light fills the lens, the big bang in slow motion, an
  * electric orb in smoke and dust that collapses in a flash, and the Wisdawn W forming from its parts. The name rises
  * and, with a swell, the Start button. Pressing Start transforms everything: a glass tile forms behind the W, the logo
  * settles a little smaller, and night turns to day like a time-lapse into the living sky behind every page.
- * Drawn live (three.js and canvas) at the screen's own resolution, up to 4K; no video download. An original score
- * and the sound effects are made in the browser (no recordings, nothing copyrighted) and kept in sync with the picture; browsers only allow it after a tap, so the film opens on "Tap to begin"
- * (it starts silently by itself after a few seconds, and a tap anywhere still brings the sound in). Always the whole
- * film, no skipping; reduced-motion visitors see the last frame.
+ * Drawn live (three.js and canvas) at the screen's own resolution, up to 4K; no video download. Letterbox bars, a
+ * vignette and film grain give the space scenes a camera's look. An original score and the sound effects are made in
+ * the browser (no recordings, nothing copyrighted) and kept in sync with the picture; browsers only allow sound after
+ * a tap, so the film opens on "Tap to begin" (it starts silently by itself after a few seconds, and a tap anywhere
+ * still brings the sound in). Always the whole film, no skipping; reduced-motion visitors see the last frame.
  */
 const SEEN = "wisdawn-grand-intro";
 /** The wall clock, read only from events and animation frames (never while rendering). */
 const wall = () => performance.now();
 /** The film's clock (ms). The orb scene below uses its own times, shifted by ORB_SHIFT. */
-const ORB_SHIFT = 11400;
-const F = { logo: 16900, name: 17900, swell: 19000, start: 19300, end: 20200 };
+const ORB_SHIFT = CT.bang - 700;
+const F = { logo: ORB_SHIFT + 5900, name: ORB_SHIFT + 7200, swell: ORB_SHIFT + 8400, start: ORB_SHIFT + 8800, end: ORB_SHIFT + 9800 };
 /** Orb scene times (its clock = film clock - ORB_SHIFT); `lift` and `end` are when the film ends. */
-const T = { orb: 1200, implode: 4600, flash: 5400, logo: 5500, lift: F.end - ORB_SHIFT, end: F.end - ORB_SHIFT };
+const T = { orb: 1400, implode: 5000, flash: 5800, logo: 5900, lift: F.end - ORB_SHIFT, end: F.end - ORB_SHIFT };
 const W = "M144 182 L202 336 L256 230 L310 336 L368 182";
 const STROKES = ["M144 182 L202 336", "M202 336 L256 230", "M256 230 L310 336", "M310 336 L368 182"];
 
 export function GrandIntro({ name, start }: { name: string; start: ReactNode }) {
-  const cosmosCanvas = useRef<HTMLCanvasElement>(null);
+  const cosmosA = useRef<HTMLCanvasElement>(null);
+  const cosmosB = useRef<HTMLCanvasElement>(null);
+  const grain = useRef<HTMLDivElement>(null);
   const orbCanvas = useRef<HTMLCanvasElement>(null);
   const logoBox = useRef<HTMLDivElement>(null);
   const clock = useRef({ origin: 0, offset: 0, running: false });
@@ -40,7 +44,6 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
   const [t, setT] = useState(0);
   const [running, setRunning] = useState(false);
   const [sound, setSound] = useState(false);
-  const [planet, setPlanet] = useState<string | null>(null);
   const [bang, setBang] = useState(0);
   const [transform, setTransform] = useState(false);
   const done = t >= F.end;
@@ -78,28 +81,39 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
     } catch {}
     const orb = orbCanvas.current && !reduce ? makeScene(orbCanvas.current, () => logoBox.current?.getBoundingClientRect() ?? null) : null;
     let cosmos: Awaited<ReturnType<typeof makeCosmos>> | null = null;
-    if (cosmosCanvas.current && !reduce && clock.current.offset < CT.gone)
-      void makeCosmos(cosmosCanvas.current)
+    if (cosmosA.current && cosmosB.current && !reduce && clock.current.offset < CT.gone)
+      void makeCosmos([cosmosA.current, cosmosB.current])
         .then((c) => (alive ? (cosmos = c) : c.dispose()))
         .catch(() => null);
+    // Film grain: one noise tile, moved to a new spot every frame.
+    if (grain.current) {
+      const n = document.createElement("canvas");
+      n.width = n.height = 160;
+      const g = n.getContext("2d");
+      if (g) {
+        const img = g.createImageData(160, 160);
+        for (let i = 0; i < img.data.length; i += 4) {
+          const v = Math.random() * 255;
+          img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+          img.data[i + 3] = 255;
+        }
+        g.putImageData(img, 0, 0);
+        grain.current.style.backgroundImage = `url(${n.toDataURL()})`;
+      }
+    }
     // Without a tap the film starts silently after a moment.
     const auto = window.setTimeout(() => begin(false), reduce ? 0 : 3200);
     let last = -1;
-    let lastPlanet: string | null = null;
     const tick = () => {
       const time = now();
       if (time < CT.gone) cosmos?.draw(time);
       if (time > ORB_SHIFT && time < F.end + 2500) orb?.draw(time - ORB_SHIFT);
-      const p = cosmos?.current(time) ?? null;
-      if (p !== lastPlanet) {
-        lastPlanet = p;
-        setPlanet(p);
-      }
+      if (grain.current && time < CT.gone) grain.current.style.backgroundPosition = `${Math.floor(Math.random() * 160)}px ${Math.floor(Math.random() * 160)}px`;
       const step = Math.min(F.end, Math.floor(time / 100) * 100);
       if (step !== last) {
         last = step;
         setT(step);
-        setBang(time >= CT.bang && time < CT.bang + 1200 ? 1 - (time - CT.bang) / 1200 : 0);
+        setBang(time >= CT.bang - 120 && time < CT.bang + 1800 ? (time < CT.bang ? (time - CT.bang + 120) / 120 : 1 - ((time - CT.bang) / 1800) ** 0.7) : 0);
       }
       if (time < F.end + 3000 || !clock.current.running) raf = requestAnimationFrame(tick);
       else {
@@ -145,7 +159,7 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
     window.setTimeout(() => {
       allowed.current = true;
       startTarget.current?.click();
-    }, 3600);
+    }, 4400);
   };
 
   const stage = !running && !done;
@@ -153,33 +167,41 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden" onPointerDown={() => (stage ? begin(true) : enableSound())}>
-      <div className="pointer-events-none fixed inset-0 z-[60] bg-black transition-opacity duration-[2400ms] ease-in-out" style={{ opacity: black }} aria-hidden />
+      <div className="pointer-events-none fixed inset-0 z-[60] bg-black transition-opacity duration-[3000ms] ease-in-out" style={{ opacity: black }} aria-hidden />
       {/* Night to day, like a time-lapse, when Start is pressed. */}
       {transform ? (
         <motion.div
           className="pointer-events-none fixed inset-0 z-[60]"
           initial={{ opacity: 1, background: "linear-gradient(180deg,#05030f,#140a35)" }}
           animate={{ opacity: [1, 1, 1, 0], background: ["linear-gradient(180deg,#05030f,#140a35)", "linear-gradient(180deg,#1b1650,#5a3fb0)", "linear-gradient(180deg,#3d6fd8,#ffb347)", "linear-gradient(180deg,#8fd0ff,#e8f6ff)"] }}
-          transition={{ duration: 2.4, times: [0, 0.35, 0.7, 1], ease: "easeInOut" }}
+          transition={{ duration: 3.4, times: [0, 0.35, 0.7, 1], ease: "easeInOut" }}
           aria-hidden
         />
       ) : null}
-      <canvas ref={cosmosCanvas} className="pointer-events-none fixed inset-0 z-[61] size-full transition-opacity duration-700" style={{ opacity: t < CT.gone ? 1 : 0 }} aria-hidden />
+      {/* The space scenes: two canvases take turns so each shot dissolves into the next. */}
+      <div className="pointer-events-none fixed inset-0 z-[61] transition-opacity duration-700" style={{ opacity: t < CT.gone ? 1 : 0 }} aria-hidden>
+        <canvas ref={cosmosA} className="absolute inset-0 size-full" style={{ opacity: 0 }} />
+        <canvas ref={cosmosB} className="absolute inset-0 size-full" style={{ opacity: 0 }} />
+      </div>
       <canvas ref={orbCanvas} className="pointer-events-none fixed inset-0 z-[61] size-full transition-opacity duration-1000" style={{ opacity: transform ? 0 : 1 }} aria-hidden />
+      {/* A camera's look over the space scenes: vignette, grain and widescreen bars. */}
+      <div className="pointer-events-none fixed inset-0 z-[62] transition-opacity duration-1000" style={{ opacity: t < CT.gone ? 1 : 0 }} aria-hidden>
+        <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 52%, rgba(0,0,0,0.6) 100%)" }} />
+        <div ref={grain} className="absolute inset-0 opacity-[0.05]" />
+        {(["top-0 origin-top", "bottom-0 origin-bottom"] as const).map((pos) => (
+          <motion.div key={pos} className={`absolute inset-x-0 bg-black portrait:hidden ${pos}`} style={{ height: "min(9dvh, max(0px, calc((100dvh - 100vw / 2.39) / 2)))" }} initial={false} animate={{ scaleY: running && t < CT.bang ? 1 : 0 }} transition={{ duration: 1.6, ease: [0.2, 0.8, 0.2, 1] }} />
+        ))}
+      </div>
       <div className="pointer-events-none fixed inset-0 z-[62] bg-white" style={{ opacity: bang }} aria-hidden />
 
-      {planet ? (
-        <motion.p key={planet} className="pointer-events-none fixed bottom-[14vh] left-1/2 z-[63] -translate-x-1/2 font-display text-[clamp(14px,2vw,20px)] font-[600] uppercase tracking-[0.5em] text-white/80" initial={{ opacity: 0, y: 8, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.35 }}>
-          {planet}
-        </motion.p>
-      ) : null}
+
 
       <main id="main" className="relative z-[63] mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 pb-4 pt-12 text-center">
-        <motion.div ref={logoBox} className="relative size-[min(62vw,250px,34dvh)]" animate={transform ? { scale: 0.84, y: -6 } : { scale: 1, y: 0 }} transition={{ duration: 1.4, ease: [0.2, 0.8, 0.2, 1] }}>
+        <motion.div ref={logoBox} className="relative size-[min(62vw,250px,34dvh)]" animate={transform ? { scale: 0.84, y: -6 } : { scale: 1, y: 0 }} transition={{ duration: 1.8, ease: [0.2, 0.8, 0.2, 1] }}>
           {/* On Start, Wisdawn's liquid-glass animation forms the light, see-through tile round the W. */}
           {transform ? (
             <motion.div className="absolute inset-[-18%]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
-              <GlassLogo tile={180} speed={1.25} className="size-full" />
+              <GlassLogo tile={180} speed={1} className="size-full" />
             </motion.div>
           ) : null}
           {t >= F.logo ? (
@@ -199,17 +221,17 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
                 style={{ backgroundImage: transform ? "linear-gradient(180deg,#1b2a8f,#121a5c)" : "linear-gradient(180deg,#ffffff,#bfe3ff)", transition: "background-image 1.6s" }}
                 initial={false}
                 animate={t >= F.name ? { opacity: 1, y: 0, filter: "blur(0px)" } : { opacity: 0, y: 26, filter: "blur(10px)" }}
-                transition={{ duration: 0.7, delay: t >= F.end ? 0 : i * 0.07, ease: [0.2, 0.8, 0.2, 1] }}
+                transition={{ duration: 1.1, delay: t >= F.end ? 0 : i * 0.1, ease: [0.2, 0.8, 0.2, 1] }}
               >
                 {ch}
               </motion.span>
             ))}
           </span>
         </h1>
-        <motion.p className={transform ? "mt-3 text-lead font-semibold text-fg-2" : "mt-3 text-lead font-semibold text-white/70"} initial={false} animate={{ opacity: t >= F.swell ? 1 : 0 }} transition={{ duration: 0.9 }}>
+        <motion.p className={transform ? "mt-3 text-lead font-semibold text-fg-2" : "mt-3 text-lead font-semibold text-white/70"} initial={false} animate={{ opacity: t >= F.swell ? 1 : 0 }} transition={{ duration: 1.4 }}>
           Learn anything. Live it.
         </motion.p>
-        <motion.div className="mt-9 w-full max-w-xs" onClickCapture={onStartCapture} initial={false} animate={t >= F.start ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 22, scale: 0.96 }} transition={{ duration: 1.4, ease: [0.2, 0.8, 0.2, 1] }} style={{ pointerEvents: t >= F.start ? "auto" : "none" }}>
+        <motion.div className="mt-9 w-full max-w-xs" onClickCapture={onStartCapture} initial={false} animate={t >= F.start ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 22, scale: 0.96 }} transition={{ duration: 1.8, ease: [0.2, 0.8, 0.2, 1] }} style={{ pointerEvents: t >= F.start ? "auto" : "none" }}>
           {start}
         </motion.div>
       </main>
@@ -270,10 +292,10 @@ function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }
         </clipPath>
       </defs>
       {/* the glow the logo is born in */}
-      <motion.circle cx="256" cy="256" r="260" fill="#8fd3ff" initial={{ opacity: instant ? 0 : 0.5 }} animate={{ opacity: 0 }} transition={{ duration: 1.6, ease: "easeOut" }} style={{ filter: "blur(40px)" }} />
+      <motion.circle cx="256" cy="256" r="260" fill="#8fd3ff" initial={{ opacity: instant ? 0 : 0.5 }} animate={{ opacity: 0 }} transition={{ duration: 2.2, ease: "easeOut" }} style={{ filter: "blur(40px)" }} />
 
       <motion.g animate={alive ? { y: [0, -6, 0] } : { y: 0 }} transition={alive ? { duration: 4, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}>
-        <motion.g initial={{ opacity: instant ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: d(0.9) }}>
+        <motion.g initial={{ opacity: instant ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.9, delay: d(1.3) }}>
           <ellipse cx="256" cy="388" rx="128" ry="16" fill="#2a4fa8" opacity="0.3" style={{ filter: "blur(10px)" }} />
           {Array.from({ length: 14 }, (_, i) => (
             <path key={i} d={W} {...st} stroke={i < 5 ? "#2f49c9" : i < 10 ? "#24399f" : "#1a2a78"} transform={`translate(0 ${(14 - i) * 1.6 - 12})`} />
@@ -285,13 +307,13 @@ function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }
               key={k}
               initial={instant ? false : { x: from[k].x, y: from[k].y, rotate: from[k].rotate, opacity: 0, filter: "blur(8px)" }}
               animate={{ x: 0, y: 0, rotate: 0, opacity: 1, filter: "blur(0px)" }}
-              transition={{ duration: 1.1, delay: d(0.35 + n * 0.12), ease }}
+              transition={{ duration: 1.6, delay: d(0.45 + n * 0.18), ease }}
               style={{ transformOrigin: "256px 256px" }}
             >
               <path d={STROKES[k]} {...st} stroke={k % 2 ? "url(#gi-deep)" : "url(#gi-lite)"} />
             </motion.g>
           ))}
-          <motion.rect x="-140" y="140" width="80" height="240" fill="url(#gi-shine)" clipPath="url(#gi-w)" initial={{ x: instant ? 700 : -140 }} animate={{ x: 700 }} transition={{ duration: 1.3, delay: d(1.7), ease: "easeInOut" }} style={{ transform: "skewX(-18deg)" }} />
+          <motion.rect x="-140" y="140" width="80" height="240" fill="url(#gi-shine)" clipPath="url(#gi-w)" initial={{ x: instant ? 700 : -140 }} animate={{ x: 700 }} transition={{ duration: 1.8, delay: d(2.3), ease: "easeInOut" }} style={{ transform: "skewX(-18deg)" }} />
         </g>
       </motion.g>
     </svg>
@@ -486,8 +508,9 @@ function makeScene(c: HTMLCanvasElement, anchor: () => DOMRect | null) {
 }
 
 /**
- * Cinematic sound made in the browser (no music, no downloads): a deep drone, electric crackles while the orb burns,
- * a rising sweep, the impact with a long hall echo, and a bright shimmer as the logo forms.
+ * Cinematic sound made in the browser (no recordings, no downloads): an original calm space score (warm slow chords and a
+ * soft bell for each world), a deep drone, soft air under each dissolve, electric crackles while the orb burns,
+ * slow rising sweeps, deep hits with a long hall echo, and a bright shimmer as the logo forms.
  */
 function cinematicAudio() {
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -545,7 +568,7 @@ function cinematicAudio() {
     bp.Q.value = 6;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, when);
-    g.gain.exponentialRampToValueAtTime(0.12, when + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.06, when + 0.005);
     g.gain.exponentialRampToValueAtTime(0.0001, when + 0.06 + Math.random() * 0.08);
     s.connect(bp).connect(g);
     out(g, 0.5);
@@ -591,7 +614,7 @@ function cinematicAudio() {
     lp.frequency.setValueAtTime(6000, when);
     lp.frequency.exponentialRampToValueAtTime(200, when + 1.2);
     const n = ctx.createGain();
-    n.gain.setValueAtTime(0.5, when);
+    n.gain.setValueAtTime(0.25, when);
     n.gain.exponentialRampToValueAtTime(0.0001, when + 1.4);
     s.connect(lp).connect(n);
     out(n, 1);
@@ -616,27 +639,28 @@ function cinematicAudio() {
     });
   };
 
-  const whoosh = (when: number, pan: number, strength = 1) => {
+  const air = (when: number, dur: number, level: number) => {
+    // A slow, soft rush of air (never a fast whoosh), drifting gently across the stereo field.
     const src = ctx.createBufferSource();
     src.buffer = noise;
     src.loop = true;
     const bp = ctx.createBiquadFilter();
     bp.type = "bandpass";
-    bp.Q.value = 1.6;
-    bp.frequency.setValueAtTime(300, when);
-    bp.frequency.exponentialRampToValueAtTime(2400, when + 0.32);
-    bp.frequency.exponentialRampToValueAtTime(500, when + 0.75);
+    bp.Q.value = 0.7;
+    bp.frequency.setValueAtTime(500, when);
+    bp.frequency.linearRampToValueAtTime(1100, when + dur * 0.5);
+    bp.frequency.linearRampToValueAtTime(600, when + dur);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, when);
-    g.gain.exponentialRampToValueAtTime(0.22 * strength, when + 0.3);
-    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.8);
+    g.gain.linearRampToValueAtTime(level, when + dur * 0.45);
+    g.gain.linearRampToValueAtTime(0.0001, when + dur);
     const pn = ctx.createStereoPanner();
-    pn.pan.setValueAtTime(-pan, when);
-    pn.pan.linearRampToValueAtTime(pan, when + 0.7);
+    pn.pan.setValueAtTime(-0.3, when);
+    pn.pan.linearRampToValueAtTime(0.3, when + dur);
     src.connect(bp).connect(g).connect(pn);
-    out(pn, 0.3);
+    out(pn, 0.5);
     src.start(when);
-    src.stop(when + 0.9);
+    src.stop(when + dur + 0.1);
     nodes.push(src);
   };
   const swell = (when: number) => {
@@ -678,52 +702,67 @@ function cinematicAudio() {
     nodes.push(src);
   };
 
-  // An original score, played by the browser (no recordings): a choir-like pad, a pulse, low hits, a final swell.
+  // An original score, played by the browser (no recordings): calm, slow chords, a soft bell, low hits.
   const note = (n: number) => 440 * 2 ** ((n - 69) / 12);
   const pad = (start: number, end: number, notes: number[], level = 0.03, bright = 1400) => {
+    // Calm, warm chords: soft sine and triangle voices, slightly detuned, through a low-pass filter that breathes slowly.
     for (const n of notes) {
-      for (const det of [-6, 6]) {
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = bright;
+      lp.Q.value = 0.4;
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.06 + (n % 5) * 0.012;
+      const depth = ctx.createGain();
+      depth.gain.value = bright * 0.3;
+      lfo.connect(depth).connect(lp.frequency);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.linearRampToValueAtTime(level, start + Math.min(2.5, (end - start) / 2));
+      g.gain.setValueAtTime(level, Math.max(start + 0.1, end - 0.8));
+      g.gain.linearRampToValueAtTime(0.0001, end + 1.6);
+      for (const [type, det, amp] of [
+        ["sine", 0, 1],
+        ["triangle", -7, 0.4],
+        ["triangle", 7, 0.4],
+        ["sine", 1200, 0.1],
+      ] as const) {
         const o = ctx.createOscillator();
-        o.type = "sawtooth";
+        o.type = type;
         o.frequency.value = note(n);
         o.detune.value = det;
-        // Two vowel-like resonances give the pad a distant choir colour.
-        const f1 = ctx.createBiquadFilter();
-        f1.type = "bandpass";
-        f1.frequency.value = 700;
-        f1.Q.value = 1.2;
-        const f2 = ctx.createBiquadFilter();
-        f2.type = "lowpass";
-        f2.frequency.value = bright;
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.0001, start);
-        g.gain.linearRampToValueAtTime(level, start + Math.min(1.4, (end - start) / 2));
-        g.gain.setValueAtTime(level, Math.max(start + 0.1, end - 0.8));
-        g.gain.linearRampToValueAtTime(0.0001, end + 0.6);
-        o.connect(f2);
-        f2.connect(g);
-        o.connect(f1).connect(g);
-        out(g, 0.9);
+        const og = ctx.createGain();
+        og.gain.value = amp;
+        o.connect(og).connect(lp);
         o.start(start);
-        o.stop(end + 0.7);
+        o.stop(end + 1.7);
         nodes.push(o);
       }
+      lp.connect(g);
+      out(g, 1.2);
+      lfo.start(start);
+      lfo.stop(end + 1.7);
+      nodes.push(lfo);
     }
   };
-  const pulse = (start: number, end: number, n: number) => {
-    // Driving low eighth notes under the planets.
-    for (let tt = start; tt < end; tt += 0.25) {
+  const bell = (when: number, n: number, level: number) => {
+    // A soft celesta-like bell: a pure tone with two quieter overtones, ringing out.
+    for (const [mult, amp, dec] of [
+      [1, 1, 3.4],
+      [2, 0.3, 1.8],
+      [3.01, 0.1, 0.9],
+    ] as const) {
       const o = ctx.createOscillator();
-      o.type = "triangle";
-      o.frequency.value = note(n);
+      o.type = "sine";
+      o.frequency.value = note(n) * mult;
       const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, tt);
-      g.gain.exponentialRampToValueAtTime(0.14, tt + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.22);
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.exponentialRampToValueAtTime(level * amp, when + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + dec);
       o.connect(g);
-      out(g, 0.2);
-      o.start(tt);
-      o.stop(tt + 0.24);
+      out(g, 1);
+      o.start(when);
+      o.stop(when + dec + 0.05);
       nodes.push(o);
     }
   };
@@ -743,23 +782,32 @@ function cinematicAudio() {
     nodes.push(o);
   };
   const score = (now: number) => {
-    const S = (ms: number) => at(ms, now);
-    const live = (ms: number) => ms > now - 300;
-    // Black hole: C minor, low and dark.
-    if (live(CT.planets)) pad(S(Math.max(now, 0)), S(CT.planets + 400), [36, 48, 51, 55], 0.022, 900);
-    // The planets: the pulse drives on as the chords climb (A-flat, E-flat, B-flat).
-    if (live(CT.dive)) {
-      pulse(S(Math.max(now, CT.planets)), S(CT.dive), 36);
-      if (live(CT.planets + 2400)) pad(S(Math.max(now, CT.planets)), S(CT.planets + 2400), [44, 56, 60, 63], 0.024, 1600);
-      if (live(CT.planets + 4800)) pad(S(Math.max(now, CT.planets + 2400)), S(CT.planets + 4800), [39, 55, 58, 63], 0.026, 1900);
-      pad(S(Math.max(now, CT.planets + 4800)), S(CT.dive), [46, 58, 62, 65], 0.028, 2200);
+    const S = (ms: number) => at(Math.max(ms, now), now);
+    const span = (a: number, b: number, notes: number[], level: number, bright: number) => {
+      if (b > now - 200) pad(S(a), S(b), notes, level, bright);
+    };
+    const st = (name: string) => SHOTS.find((s) => s.name === name)?.start ?? 0;
+    // The black hole: C minor, low and dark.
+    span(0, CT.planets + XF, [36, 48, 51, 55], 0.05, 700);
+    // The planets: a slow chord every world or two, climbing, and a soft bell as each one appears.
+    span(st("Mercury"), st("Earth") + XF, [44, 56, 60, 63], 0.045, 1200);
+    span(st("Earth"), st("Jupiter") + XF, [39, 55, 58, 63, 67], 0.042, 1400);
+    span(st("Jupiter"), st("Saturn") + XF, [41, 56, 60, 65], 0.045, 1400);
+    span(st("Saturn"), st("Uranus") + XF, [46, 58, 62, 65, 70], 0.045, 1700);
+    span(st("Uranus"), CT.home + XF, [44, 56, 60, 63, 67], 0.042, 1400);
+    const melody: Record<string, number[]> = { Mercury: [67], Venus: [70], Earth: [75, 63], Mars: [74], Jupiter: [72, 60], Saturn: [79, 67], Uranus: [77], Neptune: [75], Pluto: [70] };
+    for (const s of SHOTS) {
+      const notes = melody[s.name];
+      if (notes && s.start + XF * 0.5 > now) notes.forEach((n, j) => bell(S(s.start + XF * 0.5 + j * 90), n, j ? 0.018 : 0.032));
     }
+    // Home: the chord builds as the Sun rises over Earth.
+    span(CT.home, CT.bang, [36, 48, 55, 60, 63, 67], 0.05, 2000);
     // The big bang: a hit, then the orb's tension (F minor over C).
-    if (live(CT.bang)) boom(S(CT.bang));
-    if (live(ORB_SHIFT + T.flash)) pad(S(Math.max(now, CT.bang + 600)), S(ORB_SHIFT + T.flash), [36, 53, 56, 60], 0.022, 1200);
+    if (CT.bang > now - 300) boom(S(CT.bang));
+    span(CT.bang + 600, ORB_SHIFT + T.flash, [36, 53, 56, 60], 0.04, 1000);
     // The W forms: a hit and the resolution into E-flat major, rising as the Start button arrives.
-    if (live(ORB_SHIFT + T.flash)) boom(S(ORB_SHIFT + T.flash));
-    pad(S(Math.max(now, ORB_SHIFT + T.flash)), S(F.end + 2500), [39, 51, 55, 58, 63, 67], 0.03, 2600);
+    if (ORB_SHIFT + T.flash > now - 300) boom(S(ORB_SHIFT + T.flash));
+    span(ORB_SHIFT + T.flash, F.end + 2500, [39, 51, 55, 58, 63, 67], 0.05, 2000);
   };
 
   return {
@@ -768,26 +816,22 @@ function cinematicAudio() {
       void ctx.resume();
       drone(ctx.currentTime, at(F.end + 1500, now));
       score(now);
-      if (now < CT.planets) rumble(ctx.currentTime, at(CT.planets + 800, now));
-      PLANETS.forEach((_, i) => {
-        const pass = CT.planets + 600 + i * CT.gap;
-        if (pass > now) whoosh(at(pass - 300, now), i % 2 ? 0.8 : -0.8, i === 4 || i === 5 ? 1.4 : 1);
-      });
-      if (now < CT.bang) riser(at(Math.max(now, CT.dive), now), at(CT.bang, now));
-      if (now < CT.bang + 100) {
-        impact(at(CT.bang, now));
-        impact(at(CT.bang + 40, now));
-      }
+      if (now < CT.planets) rumble(ctx.currentTime, at(CT.planets + XF, now));
+      // Soft air under each dissolve.
+      for (const shot of SHOTS.slice(1)) if (shot.start + XF > now) air(at(Math.max(now, shot.start - 300), now), 2.2, 0.03);
+      // As the Sun rises over Earth: a long, slow rise into the big bang.
+      if (now < CT.bang) riser(at(Math.max(now, CT.home), now), at(CT.bang, now));
+      if (now < CT.bang + 100) impact(at(CT.bang, now));
       for (let ms = Math.max(now, ORB_SHIFT + T.orb + 300); ms < ORB_SHIFT + T.flash; ms += 160 + Math.random() * 360) crackle(at(ms, now));
       if (now < ORB_SHIFT + T.flash - 100) riser(at(Math.max(now, ORB_SHIFT + T.implode - 300), now), at(ORB_SHIFT + T.flash, now));
       if (now < ORB_SHIFT + T.flash + 100) impact(at(ORB_SHIFT + T.flash, now));
       if (now < F.logo + 900) shimmer(at(F.logo + 600, now));
       if (now < F.swell + 200) swell(at(F.swell, now));
     },
-    /** The Start transformation: a long airy sweep and a bright chime. */
+    /** The Start transformation: a long, soft rush of air and a bright chime. */
     transform() {
       void ctx.resume();
-      whoosh(ctx.currentTime, 0.2, 1.3);
+      air(ctx.currentTime, 3, 0.12);
       shimmer(ctx.currentTime + 0.5);
     },
     stop() {
