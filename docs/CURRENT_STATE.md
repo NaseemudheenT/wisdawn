@@ -43,14 +43,19 @@ effort); a shared store (a database table or Vercel KV) would make them exact ac
 
 ## The opening film (landing page)
 
-About 35 seconds, drawn live in the browser (three.js and canvas) up to 4K: a ray-traced black hole with NASA's star
+About 33 seconds, drawn live in the browser (three.js and canvas) up to 4K: a ray-traced black hole with NASA's star
 map lensed round it, Mercury to Pluto in slow documentary shots on 4K/2K planet maps (Solar System Scope, CC BY 4.0,
-credited on the Terms page; NASA), a sunrise over Earth, a slow-motion big bang, the orb and the W forming; seven
-story lines read by a soft voice-over (the browser's best natural voice), with the music dipping under each line; an
-original calm score (warm chords, strings, piano and a slow celesta arpeggio) rendered offline and played in sync.
-The film waits on "Tap to begin" (with a thin loading line) until its imagery, shaders and music are ready (at most
-12 s), so it never stutters at the start; sound unlocks on any tap, click or key (touch screens included). After
-Start the space scenes stop and release the graphics card. Files: `src/components/intro/*`.
+credited on the Terms page; NASA), a sunrise over Earth and a slow-motion big bang. As its light fades the start screen
+comes in on a soft dark violet-to-blue background matching the Start button: the logo (ribbon W on its light tile) builds itself and stays alive (it floats
+over its shadow, a sheen passes every few seconds, its glow breathes, it leans towards the pointer), then the name, the
+line "Learn anything. Live it." and Start. Seven story lines and "Welcome to Wisdawn" are spoken by a soft narrator
+(Kokoro-82M, Apache 2.0, voice af_heart) over an original orchestral score played by FluidSynth with the MuseScore
+General soundfont (MIT), both recorded once by `scripts/intro-score/compose.py` into `public/audio/intro-score.m4a`;
+the browser adds the sound effects and falls back to a synthesized score and its own voice if the file can't load.
+The film waits silently on "Tap to begin" until its imagery, shaders and music are ready (at most 12 s); sound unlocks
+on any tap, click or key (touch screens included). Once the space film has faded out, or after Start, it releases the
+graphics card. Files: `src/components/intro/*`. (The electric orb and a floor-breaking finale were tried on
+27 Dec 2026 and removed at the owner's request.)
 
 ## Brand
 

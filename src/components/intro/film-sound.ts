@@ -1,5 +1,5 @@
 import { CT, SHOTS, STORY, XF } from "./cosmos";
-import { F, ORB_SHIFT, T } from "./timing";
+import { F } from "./timing";
 
 /**
  * Cinematic sound made in the browser (no recordings, no downloads): an original calm space score (warm slow chords and a
@@ -97,23 +97,6 @@ function soundDesign(ctx: BaseAudioContext) {
       o.stop(end + 0.1);
       nodes.push(o);
     }
-  };
-  const crackle = (when: number) => {
-    const s = ctx.createBufferSource();
-    s.buffer = noise;
-    const bp = ctx.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.value = 2500 + Math.random() * 4000;
-    bp.Q.value = 6;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, when);
-    g.gain.exponentialRampToValueAtTime(0.06, when + 0.005);
-    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.06 + Math.random() * 0.08);
-    s.connect(bp).connect(g);
-    out(g, 0.5);
-    s.start(when, Math.random());
-    s.stop(when + 0.2);
-    nodes.push(s);
   };
   const riser = (start: number, end: number) => {
     const s = ctx.createBufferSource();
@@ -463,33 +446,37 @@ function soundDesign(ctx: BaseAudioContext) {
       boom(S(CT.bang));
       braam(S(CT.bang));
     }
-    span(CT.bang + 600, ORB_SHIFT + T.flash, [36, 53, 56, 60], 0.04, 1000);
-    // The W forms: a hit and the resolution into E-flat major, strings and all, rising as the Start button arrives.
-    if (ORB_SHIFT + T.flash > now - 300) {
-      boom(S(ORB_SHIFT + T.flash));
-      braam(S(ORB_SHIFT + T.flash));
-    }
-    span(ORB_SHIFT + T.flash, F.end + 2500, [39, 51, 55, 58, 63, 67], 0.05, 2000);
-    bow(ORB_SHIFT + T.flash, F.end + 2500, [51, 55, 58, 63, 67], 0.01, 2600);
+    span(CT.bang + 600, F.logo, [36, 53, 56, 60], 0.04, 1000);
+    // The logo forms: the resolution into E-flat major, strings and all, rising as the Start button arrives.
+    span(F.logo, F.end + 2500, [39, 51, 55, 58, 63, 67], 0.05, 2000);
+    bow(F.logo, F.end + 2500, [51, 55, 58, 63, 67], 0.01, 2600);
     [67, 70, 75].forEach((n, j) => F.name + j * 450 > now && piano(S(F.name + j * 450), n, 0.03));
   };
 
   return {
-    /** Schedules every sound from film time `now` (ms) on, in step with the picture. */
-    play(now: number) {
+    /**
+     * Schedules every sound from film time `now` (ms) on, in step with the picture. With `music` (the recorded score
+     * and narration) it plays that and adds only the sound effects; without it, it plays the synthesized score.
+     */
+    play(now: number, music?: AudioBuffer | null) {
+      if (music) {
+        const src = ctx.createBufferSource();
+        src.buffer = music;
+        const g = ctx.createGain();
+        g.gain.value = 1.15;
+        src.connect(g).connect(master);
+        src.start(ctx.currentTime, Math.max(0, now / 1000));
+        nodes.push(src);
+      } else score(now);
       drone(ctx.currentTime, at(F.end + 1500, now));
-      score(now);
       if (now < CT.planets) rumble(ctx.currentTime, at(CT.planets + XF, now));
       // Soft air under each dissolve.
       for (const shot of SHOTS.slice(1)) if (shot.start + XF > now) air(at(Math.max(now, shot.start - 300), now), 2.2, 0.022);
       // As the Sun rises over Earth: a long, slow rise into the big bang.
       if (now < CT.bang) riser(at(Math.max(now, CT.home), now), at(CT.bang, now));
       if (now < CT.bang + 100) impact(at(CT.bang, now));
-      for (let ms = Math.max(now, ORB_SHIFT + T.orb + 300); ms < ORB_SHIFT + T.flash; ms += 160 + Math.random() * 360) crackle(at(ms, now));
-      if (now < ORB_SHIFT + T.flash - 100) riser(at(Math.max(now, ORB_SHIFT + T.implode - 300), now), at(ORB_SHIFT + T.flash, now));
-      if (now < ORB_SHIFT + T.flash + 100) impact(at(ORB_SHIFT + T.flash, now));
-      if (now < F.logo + 900) shimmer(at(F.logo + 600, now));
-      if (now < F.swell + 200) swell(at(F.swell, now));
+      if (now < F.name + 900 && !music) shimmer(at(F.name + 300, now));
+      if (now < F.swell + 200 && !music) swell(at(F.swell, now));
     },
     /** The Start transformation: a long, soft rush of air and a bright chime. */
     transform() {
@@ -502,21 +489,30 @@ function soundDesign(ctx: BaseAudioContext) {
 /**
  * The whole film's sound, rendered ahead of time (offline, while the opening screen waits) into one recording, then
  * played in step with the picture. Nothing is computed live, so it never breaks up, however busy the device is.
+ * The orchestral score and the narrator come from /audio/intro-score.m4a (scripts/intro-score/compose.py); if that
+ * file can't be loaded, a synthesized score is used and the narration is read by the browser instead (`voiced` false).
  */
-export function renderScore(): Promise<AudioBuffer | null> {
+export type Score = { buffer: AudioBuffer; voiced: boolean } | null;
+export async function renderScore(): Promise<Score> {
   try {
     const OAC = window.OfflineAudioContext ?? (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext;
     const rate = 44100;
     const ctx = new OAC(2, Math.ceil(((F.end + 5000) / 1000) * rate), rate);
-    soundDesign(ctx).play(0);
-    return ctx.startRendering().catch(() => null);
+    let music: AudioBuffer | null = null;
+    try {
+      const r = await fetch("/audio/intro-score.m4a");
+      if (r.ok) music = await ctx.decodeAudioData(await r.arrayBuffer());
+    } catch {}
+    soundDesign(ctx).play(0, music);
+    const buffer = await ctx.startRendering();
+    return { buffer, voiced: Boolean(music) };
   } catch {
-    return Promise.resolve(null);
+    return null;
   }
 }
 
 /** Plays the rendered score from wherever the film is, and the live sounds of the Start transformation. */
-export function filmAudio(score: Promise<AudioBuffer | null>) {
+export function filmAudio(score: Promise<Score>) {
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   const ctx = new AC();
   let src: AudioBufferSourceNode | null = null;
@@ -539,7 +535,8 @@ export function filmAudio(score: Promise<AudioBuffer | null>) {
       if (asked) return;
       asked = true;
       unlock();
-      void score.then((buf) => {
+      void score.then((sc) => {
+        const buf = sc?.buffer;
         if (!buf || stopped) return;
         // Start only once the sound is really running, and from where the picture is at that moment.
         const go = () => {

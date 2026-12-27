@@ -38,6 +38,10 @@ for (const [name, dur] of PLAN) {
   acc += dur;
 }
 export const CT = { planets: SHOTS[1].start, home: SHOTS[SHOTS.length - 1].start, bang: acc, gone: acc + 2600 };
+/**
+ * The finale after space: darkness with smoke, dust and beams of light; the W falls, breaks the floor and stands in the
+ * glow of the cracks.
+ */
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const smooth = (x: number) => {
@@ -57,14 +61,14 @@ export const STORY: [string, number, number][] = [
   ["Now it begins with you.", 27600, 30400],
 ];
 /** The story line showing at film time `t`, and how visible it is. */
-export function storyAt(t: number): { text: string; a: number } | null {
-  for (const [text, from, to] of STORY) if (t >= from && t < to) return { text, a: smooth((t - from) / 900) * (1 - smooth((t - to + 700) / 700)) };
+export function storyAt(t: number): { text: string; a: number; since: number } | null {
+  for (const [text, from, to] of STORY) if (t >= from && t < to) return { text, a: 1 - smooth((t - to + 700) / 700), since: t - from };
   return null;
 }
 
-/** One slow camera move per planet: distance (in planet radii), orbit angles, framing, roll and the Sun's angle. */
+/** One slow camera move per planet (each travels 60% of the way written below, for an even slower, calmer glide): distance (in planet radii), orbit angles, framing, roll and the Sun's angle. */
 type Move = { d: [number, number]; az: [number, number]; el: [number, number]; x: [number, number]; y: [number, number]; roll: [number, number]; light: [number, number]; face: number; spin: number };
-const MOVES: Record<Planet, Move> = {
+const MOVES_FULL: Record<Planet, Move> = {
   Mercury: { d: [5.2, 4.5], az: [0.45, 0.62], el: [0.08, 0.12], x: [-0.32, -0.3], y: [0, 0], roll: [0.05, 0.03], light: [1.25, 0.25], face: 0.3, spin: 0.08 },
   Venus: { d: [4.6, 4.0], az: [-0.32, -0.05], el: [0.12, 0.06], x: [0.3, 0.26], y: [0, 0], roll: [-0.03, -0.06], light: [-1.35, 0.15], face: 0.5, spin: 0.05 },
   Earth: { d: [3.9, 3.25], az: [0.2, 0.52], el: [0.2, 0.14], x: [-0.24, -0.2], y: [0.02, 0], roll: [0.06, 0.03], light: [1.05, 0.3], face: 0.717, spin: 0.16 },
@@ -75,6 +79,10 @@ const MOVES: Record<Planet, Move> = {
   Neptune: { d: [3.6, 4.2], az: [0.3, 0.12], el: [0.05, 0.1], x: [0.24, 0.24], y: [0, 0], roll: [-0.02, -0.05], light: [-1.45, 0.2], face: 0.5, spin: 0.12 },
   Pluto: { d: [4.6, 3.7], az: [0.1, 0.3], el: [0.1, 0.06], x: [-0.2, -0.18], y: [0, 0], roll: [0.03, 0.05], light: [1.0, 0.3], face: 0.28, spin: 0.06 },
 };
+const slow = (r: [number, number]): [number, number] => [r[0], r[0] + (r[1] - r[0]) * 0.6];
+const MOVES = Object.fromEntries(
+  Object.entries(MOVES_FULL).map(([k, m]) => [k, { ...m, d: slow(m.d), az: slow(m.az), el: slow(m.el), x: slow(m.x), roll: slow(m.roll), spin: m.spin * 0.7 }]),
+) as Record<Planet, Move>;
 
 // The black hole, ray traced: every pixel's light ray is followed backwards through the curved space around a
 // Schwarzschild black hole (radius 1), as in NASA's and Interstellar's visualizations. Rays that fall in are the
@@ -198,6 +206,8 @@ void main(){
   gl_FragColor = vec4(pow(clamp(c, 0., 1.), vec3(1. / 2.2)), 1.);
 }`;
 
+// The finale's floor: dark polished stone, a pool of light from the beams above, and cracks that glow from within as
+// they spread out from where the W lands.
 const BANG_VERT = /* glsl */ `attribute vec3 aDir; attribute float aSpeed; attribute vec3 aColor; uniform float uT; uniform float uFade; varying vec3 vC; varying float vA;
 void main(){ float d = uT * aSpeed; vec3 p = aDir * d; vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = min((1. + 2.4*(1.-uT)) * (260. / -mv.z), 7.); vC = aColor; vA = uFade; }`;
 const BANG_FRAG = /* glsl */ `varying vec3 vC; varying float vA; void main(){ vec2 c = gl_PointCoord - .5; float a = smoothstep(.5, .0, length(c)); gl_FragColor = vec4(vC * a * vA * 1.4, a * vA); }`;
@@ -638,6 +648,9 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
   });
   bangScene.add(bang);
 
+  // The big bang and its fade are drawn on the canvas that showed the last planet shot.
+  const homeSide = ((SHOTS.length - 1) % 2) as 0 | 1;
+
   const camFrame = (aspect: number, d: number, az: number, el: number, x: number, y: number, roll: number) => {
     cam.aspect = aspect;
     cam.updateProjectionMatrix();
@@ -672,9 +685,9 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
       bhMat.uniforms.uRes.value.set(w, h);
       // A slow push in and a slight orbit, the horizon tilted, just above the plane of the disk.
       const k = smooth(u * 0.85 + 0.15 * u * u);
-      const dist = 27 - k * 9;
-      const az = 0.15 + u * 0.22;
-      const el = 0.13 - u * 0.05;
+      const dist = 27 - k * 6;
+      const az = 0.15 + u * 0.13;
+      const el = 0.13 - u * 0.03;
       bhView.position.set(Math.sin(az) * Math.cos(el) * dist, Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist);
       bhView.up.set(0, 1, 0);
       bhView.lookAt(0, 0, 0);
@@ -730,7 +743,7 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
       // Home: Earth in silhouette, its air glowing, as the Sun rises over its edge and the light fills the lens.
       const k = smooth(u);
       const fit = aspect >= 1 ? 1 : 1 + (1 / aspect - 1) * 0.5;
-      const dR = 3.6 - k * 1.35;
+      const dR = 3.6 - k * 1.0;
       const limb = Math.asin(1 / (dR * fit));
       // Tilt up so Earth's edge, where the Sun rises, stays in the upper part of the frame as we draw closer.
       const tanV = Math.tan((cam.fov * Math.PI) / 360);
@@ -780,7 +793,8 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
   };
 
   const draw = (t: number) => {
-    const homeSide = ((SHOTS.length - 1) % 2) as 0 | 1;
+    // The space film is over: the last (dark) frame stays on screen while the page fades it out into the start screen.
+    if (t >= CT.gone) return;
     if (t >= CT.bang) {
       // The big bang: opening out fast, then ever slower, as in slow motion.
       const k = clamp01((t - CT.bang) / (CT.gone - CT.bang));

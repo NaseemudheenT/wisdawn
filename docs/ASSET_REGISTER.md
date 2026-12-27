@@ -86,7 +86,7 @@ format: `<plate>-1024|1600|2048.avif|webp`.
 
 Mercury (with crater relief), Venus, Uranus, Earth's clouds, the moons, Saturn's ring structure and the nebulae are
 generated in code (`src/components/intro/cosmos.ts`). The black hole, atmospheres, big bang and orb are drawn by
-shaders and canvas code. The score and sound effects are synthesised in the browser.
+shaders and canvas code. The sound effects are synthesised in the browser; the score and narration are recorded (below).
 Stock photos the owner sent as references (Getty Images, iStock and similar) are **not** used: they are licensed images.
 
 ## Added 27 Dec 2026 (opening film, round 4)
@@ -99,3 +99,9 @@ Stock photos the owner sent as references (Getty Images, iStock and similar) are
 
 The black hole is now ray traced in a shader (no image). A redrawn logo tried on 27 Dec 2026 was withdrawn the same day;
 the ribbon W from the opening film is the logo everywhere again.
+
+## Added 27 Dec 2026 (opening film, round 6)
+
+| File | What | Source | Licence | Used in |
+| --- | --- | --- | --- | --- |
+| `public/audio/intro-score.m4a` | The film's orchestral score and narration (37.7 s, AAC) | Composed for Wisdawn in `scripts/intro-score/compose.py`; instruments played by FluidSynth from the MuseScore General soundfont; voice by the Kokoro-82M model (voice "af_heart") | Original work. MuseScore General: MIT. Kokoro-82M: Apache 2.0 | Opening film |
