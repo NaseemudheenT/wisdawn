@@ -41,7 +41,8 @@ function gather() {
   const data: Record<string, string> = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i)!;
-    if (k.startsWith("wisdawn")) data[k] = localStorage.getItem(k) ?? "";
+    // Wisdawn Face's face numbers and the device's own lock never leave the device, even sealed.
+    if (k.startsWith("wisdawn") && !/^wisdawn-(?:face|locked)-/.test(k)) data[k] = localStorage.getItem(k) ?? "";
   }
   return data;
 }

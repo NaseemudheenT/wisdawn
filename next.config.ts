@@ -30,6 +30,8 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // The service worker must never be cached, so updates reach every device straight away.
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
+      // Wisdawn Face's models (7 MB) are kept by the browser, so camera sign-in starts at once after the first time.
+      { source: "/models/face/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=604800" }] },
     ];
   },
   // Wisdawn's issuer identity for signed credentials (did:web).

@@ -250,16 +250,28 @@ export async function pushVault(password: string) {
 
 /** Device-only or private keys never leave the device: the chat key, local account keys, Wis chat history. */
 const NOT_SYNCED = new Set(["wisdawn-chat-key", "wisdawn-accounts", "wisdawn-account-current", "wisdawn-cloud-synced", "wisdawn-mic-ok", "wisdawn-phone-ok", "wisdawn-wis-chat", "wisdawn-menu-open", "wisdawn-quality", "wisdawn-intro-seen", "wisdawn-last-signin", "wisdawn-wis-memory", "wisdawn-chat-recent", "wisdawn-chat-unread"]);
+/** Kept on this device only: Wisdawn Face's face numbers (never uploaded) and the learner's own "Lock now". */
+const DEVICE_ONLY = /^wisdawn-(?:face|locked)-/;
+const synced = (k: string) => k.startsWith("wisdawn-") && !NOT_SYNCED.has(k) && !DEVICE_ONLY.test(k);
 export type ProgressPayload = { app: "Wisdawn"; kind: "progress"; v: 2; made: string; data: Record<string, string> };
 
 function gatherProgress(): Record<string, string> {
   const data: Record<string, string> = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i)!;
-    if (k.startsWith("wisdawn-") && !NOT_SYNCED.has(k)) data[k] = localStorage.getItem(k) ?? "";
+    if (synced(k)) data[k] = localStorage.getItem(k) ?? "";
   }
   return data;
 }
+/** The learner's name in a saved learner state, if it has a profile. */
+const profileName = (learner: string | null | undefined) => {
+  try {
+    const n = (JSON.parse(learner ?? "null") as { profile?: { name?: string } } | null)?.profile?.name;
+    return typeof n === "string" && n.trim() ? n.trim() : null;
+  } catch {
+    return null;
+  }
+};
 const xpOf = (learner: string | null | undefined) => {
   try {
     return Number((JSON.parse(learner ?? "null") as { xp?: number } | null)?.xp ?? 0) || 0;
@@ -298,17 +310,57 @@ export async function reconcileProgress(): Promise<"restored" | "saved" | "same"
   const localXp = xpOf(localStorage.getItem("wisdawn-learner"));
   if (remote && (remote as ProgressPayload).kind === "progress") {
     const r = remote as ProgressPayload;
-    if (xpOf(r.data["wisdawn-learner"]) > localXp) {
-      for (const [k, v] of Object.entries(r.data)) if (k.startsWith("wisdawn-") && !NOT_SYNCED.has(k)) localStorage.setItem(k, v);
+    const remoteName = profileName(r.data["wisdawn-learner"]);
+    const localName = profileName(localStorage.getItem("wisdawn-learner"));
+    // The account's saved profile comes to a device that has none, or has less progress for the same person.
+    if (remoteName && (!localName || (localName.toLowerCase() === remoteName.toLowerCase() && xpOf(r.data["wisdawn-learner"]) > localXp))) {
+      for (const [k, v] of Object.entries(r.data)) if (synced(k)) localStorage.setItem(k, v);
       lastPushed = JSON.stringify(gatherProgress());
       localStorage.setItem("wisdawn-cloud-synced", new Date().toISOString());
       return "restored";
     }
+    // Never write over an account's saved profile with a device that has no profile, or someone else's.
+    if (remoteName && (!localName || localName.toLowerCase() !== remoteName.toLowerCase())) return "same";
     return (await pushProgress()) ? "saved" : "same";
   }
   // An older save locked with a sync password: keep it until this device has progress of its own to save.
   if (remote && localXp === 0) return "old-save";
   return (await pushProgress(true)) ? "saved" : "same";
+}
+
+/**
+ * Straight after signing in to the Wisdawn cloud (password, passkey or a sign-in code): brings that account to this
+ * device so the person goes straight in. If the account's saved progress has a profile, it opens here as this
+ * device's account for that Wisdawn ID (anyone else's account on this device is kept as it was). Returns true when
+ * the account has a profile on this device afterwards.
+ */
+export async function restoreAfterSignIn(): Promise<boolean> {
+  const c = need();
+  const { data: u } = await c.auth.getUser();
+  if (!u.user) return false;
+  user = u.user;
+  ready = true;
+  emit();
+  const [v, prof] = await Promise.all([
+    c.from("vaults").select("payload").eq("user_id", u.user.id).maybeSingle(),
+    c.from("profiles").select("handle").eq("id", u.user.id).maybeSingle(),
+  ]);
+  const remote = v.data?.payload as ProgressPayload | Sealed | undefined;
+  const handle = (prof.data as { handle?: string | null } | null)?.handle ?? null;
+  const r = remote && (remote as ProgressPayload).kind === "progress" ? (remote as ProgressPayload) : null;
+  const remoteName = profileName(r?.data["wisdawn-learner"]);
+  const { adoptCloudAccount } = await import("./accounts");
+  if (r && remoteName) {
+    adoptCloudAccount(handle, remoteName);
+    for (const [k, val] of Object.entries(r.data)) if (synced(k)) localStorage.setItem(k, val);
+    lastPushed = JSON.stringify(gatherProgress());
+    localStorage.setItem("wisdawn-cloud-synced", new Date().toISOString());
+    return true;
+  }
+  // Nothing saved with a profile yet: this device's account is used if it is the same Wisdawn ID.
+  const local = profileName(localStorage.getItem("wisdawn-learner"));
+  if (local && handle) adoptCloudAccount(handle, local);
+  return Boolean(local);
 }
 
 export async function vaultInfo() {

@@ -22,9 +22,10 @@ import { FaceIdGlyph, type FaceState } from "@/components/account/face-id";
 import { cn } from "@/lib/cn";
 import { useBiometricName } from "@/lib/use-biometric";
 import { CameraFace } from "@/components/account/camera-face";
-import { hasCameraFace } from "@/lib/face-sign-in";
-import { enterAccount } from "@/lib/accounts";
+import { hasCameraFace, preloadFaceModels } from "@/lib/face-sign-in";
+import { currentAccountId, enterAccount, isLocked } from "@/lib/accounts";
 import { useT } from "@/lib/i18n";
+import { enterAfterCloudSignIn } from "@/lib/enter-cloud";
 
 const noop = () => () => {};
 type Open = null | "face" | "passkey" | "password";
@@ -88,7 +89,7 @@ export function LoginPanel() {
     try {
       const ok = await signInWithFaceId(a.id);
       setFace(ok ? "success" : "error");
-      if (ok) window.setTimeout(next, 450);
+      if (ok) window.setTimeout(next, 150);
       else setMsg("Face ID did not confirm. Try again.");
     } catch (e) {
       setFace("error");
@@ -103,7 +104,8 @@ export function LoginPanel() {
     try {
       // One prompt: a Wisdawn cloud account opens on any device; a device account opens here.
       const where = await signInOnce();
-      if (where === "cloud") window.location.assign(readLearner()?.profile ? "/home" : "/settings?restore=1");
+      // A cloud account comes to this device, then Home; a device account has already opened.
+      if (where === "cloud") await enterAfterCloudSignIn();
       else if (where === "none") setMsg("No passkey was chosen.");
     } catch (e) {
       setMsg(e instanceof Error && /device|confirm/.test(e.message) ? e.message : keyErrorMessage(e));
@@ -112,8 +114,8 @@ export function LoginPanel() {
     }
   };
 
-  // Signed in with a Wisdawn ID and password: the same as a cloud passkey sign-in.
-  const afterPassword = () => window.location.assign(readLearner()?.profile ? "/home" : "/settings?restore=1");
+  // Signed in with a Wisdawn ID and password (or a sign-in code): the account comes to this device, then Home.
+  const afterPassword = () => void enterAfterCloudSignIn();
 
   // Each person has one Wisdawn account, made at the end of setup with Face ID or a passkey.
   const create = () => router.push("/setup");
@@ -139,6 +141,14 @@ export function LoginPanel() {
       .catch((e: unknown) => setMsg(e instanceof Error ? e.message : "That sign-in code didn't work. Make a new one."));
   }, []);
 
+  // This device already holds the account and it isn't locked: no Face ID or passkey every time, straight in.
+  // (Not for a sign-in code, "Forgot password?" or any other link with its own job.)
+  useEffect(() => {
+    if (window.location.search) return;
+    const cur = ensureAccounts().find((a) => a.id === currentAccountId());
+    if (cur && readLearner()?.profile && !isLocked(cur.id)) window.location.replace("/home");
+  }, []);
+
   // The cloud's sign-in challenge is fetched now, so a tap goes straight to Face ID.
   useEffect(() => {
     void prepareSignIn().then((ok) => setCloudIssue(ok ? null : passkeyIssue()));
@@ -158,6 +168,12 @@ export function LoginPanel() {
   const me = mine[0];
   const deviceFace = Boolean(me?.faceId) && canBio !== false;
   const cameraFace = Boolean(me && camFaces.some((a) => a.id === me.id));
+  // Wisdawn Face on this device: fetch its face models now, so the camera recognises the face as soon as it opens.
+  useEffect(() => {
+    if (!cameraFace) return;
+    const t = window.setTimeout(preloadFaceModels, 400);
+    return () => window.clearTimeout(t);
+  }, [cameraFace]);
   const handle = me?.handle;
 
   const enter = () => {

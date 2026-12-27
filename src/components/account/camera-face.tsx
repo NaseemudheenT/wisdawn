@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Camera, Check, ShieldCheck, X } from "lucide-react";
 import { FaceIdGlyph } from "@/components/account/face-id";
-import { cameraStatus, matchFace, openCamera, saveFace, scanLiveFace, type ScanStep } from "@/lib/face-sign-in";
+import { cameraStatus, matchFace, matchFaceNow, openCamera, preloadFaceModels, saveFace, scanLiveFace, type ScanStep } from "@/lib/face-sign-in";
 import { cn } from "@/lib/cn";
 
 type Mode = { kind: "enrol"; accountId: string } | { kind: "signin"; accountIds: string[] };
@@ -132,6 +132,8 @@ export function CameraFace({ mode, onDone, onClose, auto = false }: { mode: Mode
         }
         if (ac.signal.aborted) return;
         if (!v) throw new Error("No camera view");
+        // The face models load while the camera opens, not after.
+        preloadFaceModels();
         stop.current = await openCamera(v);
         if (ac.signal.aborted) {
           stop.current?.();
@@ -139,14 +141,29 @@ export function CameraFace({ mode, onDone, onClose, auto = false }: { mode: Mode
           return;
         }
         setPhase("scanning");
-        const d = await scanLiveFace(
-          v,
-          (s, info) => {
-            setStep(s);
-            setBox(info?.box ?? null);
-          },
-          ac.signal,
-        );
+        const m0 = modeRef.current;
+        let d: Float32Array;
+        try {
+          d = await scanLiveFace(
+            v,
+            (s, info) => {
+              setStep(s);
+              setBox(info?.box ?? null);
+            },
+            ac.signal,
+            25_000,
+            // Sign-in: three readings, then the face is checked at once; setting up takes a few more for a firm record.
+            m0.kind === "enrol" ? { samples: 5 } : { samples: 3, gate: (x) => matchFaceNow(x, m0.accountIds) !== null },
+          );
+        } catch (e) {
+          if (e instanceof Error && e.message === "nomatch") {
+            stop.current?.();
+            stop.current = null;
+            setPhase("nomatch");
+            return;
+          }
+          throw e;
+        }
         stop.current?.();
         stop.current = null;
         const m = modeRef.current;
@@ -157,7 +174,7 @@ export function CameraFace({ mode, onDone, onClose, auto = false }: { mode: Mode
           const id = await matchFace(d, m.accountIds);
           if (id) {
             setPhase("done");
-            window.setTimeout(() => doneRef.current(id), 600);
+            window.setTimeout(() => doneRef.current(id), 250);
           } else setPhase("nomatch");
         }
       } catch (e) {

@@ -44,6 +44,11 @@ export async function loadFaceModels(): Promise<Api> {
   return loading;
 }
 
+/** Starts fetching the face models early (the sign-in page calls this when the device has Wisdawn Face). */
+export function preloadFaceModels() {
+  void loadFaceModels().catch(() => {});
+}
+
 export async function openCamera(video: HTMLVideoElement) {
   const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
   video.srcObject = stream;
@@ -71,45 +76,56 @@ function ear(eye: { x: number; y: number }[]) {
 export type ScanStep = "looking" | "hold" | "blink" | "done";
 
 /**
- * Watch the live camera until a real person is seen: a face, held steady, that blinks. Returns the averaged
- * face descriptor of the frames before the blink.
+ * Watch the live camera until a real person is seen: a face, held steady, that blinks. Returns the averaged face
+ * descriptor of the frames before the blink.
+ *
+ * Fast on purpose: a few full readings of the face (`samples`), then, if a `gate` is given (sign-in), the face is
+ * checked against the saved ones straight away, so a stranger is told at once instead of after the blink. The blink
+ * is then watched with the light eye-shape reading only, many times a second, so even a quick blink is caught.
  */
 export async function scanLiveFace(
   video: HTMLVideoElement,
   onStep: (s: ScanStep, info?: { box?: { x: number; y: number; w: number; h: number } }) => void,
   signal: AbortSignal,
   timeoutMs = 25_000,
+  { samples: need = 4, gate }: { samples?: number; gate?: (d: Float32Array) => boolean } = {},
 ): Promise<Float32Array> {
   const m = await loadFaceModels();
-  const opts = new m.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
+  const full = new m.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
+  const quick = new m.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 });
   const samples: Float32Array[] = [];
   let baseline = 0;
   let closed = false;
+  let avg: Float32Array | null = null;
   const start = performance.now();
+  const boxOf = (b: { x: number; y: number; width: number; height: number }) => ({ x: b.x / video.videoWidth, y: b.y / video.videoHeight, w: b.width / video.videoWidth, h: b.height / video.videoHeight });
   while (!signal.aborted) {
     if (performance.now() - start > timeoutMs) throw new Error("timeout");
-    const r = await m.detectSingleFace(video, opts).withFaceLandmarks().withFaceDescriptor();
-    if (!r) {
-      onStep("looking");
-      await new Promise((res) => setTimeout(res, 120));
-      continue;
-    }
-    const b = r.detection.box;
-    const box = { x: b.x / video.videoWidth, y: b.y / video.videoHeight, w: b.width / video.videoWidth, h: b.height / video.videoHeight };
-    const e = (ear(r.landmarks.getLeftEye()) + ear(r.landmarks.getRightEye())) / 2;
-    if (samples.length < 4) {
+    if (!avg) {
+      const r = await m.detectSingleFace(video, full).withFaceLandmarks().withFaceDescriptor();
+      if (!r) {
+        onStep("looking");
+        await new Promise((res) => setTimeout(res, 60));
+        continue;
+      }
+      const e = (ear(r.landmarks.getLeftEye()) + ear(r.landmarks.getRightEye())) / 2;
       samples.push(r.descriptor);
       baseline = baseline ? baseline * 0.7 + e * 0.3 : e;
-      onStep("hold", { box });
+      onStep("hold", { box: boxOf(r.detection.box) });
+      if (samples.length < need) continue;
+      avg = new Float32Array(128);
+      for (const s of samples) for (let i = 0; i < 128; i++) avg[i] += s[i] / samples.length;
+      if (gate && !gate(avg)) throw new Error("nomatch");
       continue;
     }
-    onStep("blink", { box });
-    // A blink: the eyes close well below their open shape, then open again.
-    if (!closed && e < baseline * 0.72) closed = true;
-    else if (closed && e > baseline * 0.88) {
-      onStep("done", { box });
-      const avg = new Float32Array(128);
-      for (const s of samples) for (let i = 0; i < 128; i++) avg[i] += s[i] / samples.length;
+    // The blink, read quickly from the eye shapes alone.
+    const r = await m.detectSingleFace(video, quick).withFaceLandmarks();
+    if (!r) continue;
+    onStep("blink", { box: boxOf(r.detection.box) });
+    const e = (ear(r.landmarks.getLeftEye()) + ear(r.landmarks.getRightEye())) / 2;
+    if (!closed && e < baseline * 0.74) closed = true;
+    else if (closed && e > baseline * 0.86) {
+      onStep("done", { box: boxOf(r.detection.box) });
       return avg;
     } else if (!closed) baseline = baseline * 0.9 + e * 0.1;
   }
@@ -136,6 +152,19 @@ function readFace(accountId: string): Float32Array | null {
   } catch {
     return null;
   }
+}
+
+/** The same check, straight away (the models are already loaded while scanning). */
+export function matchFaceNow(d: Float32Array, accountIds: string[]): string | null {
+  if (!api) return null;
+  let best: { id: string; dist: number } | null = null;
+  for (const id of accountIds) {
+    const saved = readFace(id);
+    if (!saved) continue;
+    const dist = api.euclideanDistance(saved, d);
+    if (!best || dist < best.dist) best = { id, dist };
+  }
+  return best && best.dist < MATCH ? best.id : null;
 }
 
 /** Which learner on this device the live face belongs to, if any. */

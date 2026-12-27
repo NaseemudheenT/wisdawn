@@ -152,6 +152,42 @@ export function forgetCurrentAccount() {
   window.location.assign("/");
 }
 
+/**
+ * After signing in to a Wisdawn cloud account on this device: open this device's account for that Wisdawn ID (making
+ * one if needed) without leaving the page. The account open before is kept, with its progress, if it is someone
+ * else's; a fresh, unnamed one is simply reused. Returns the account's id.
+ */
+export function adoptCloudAccount(handle: string | null, name: string) {
+  const list = ensureAccounts();
+  const cur = currentAccountId();
+  const same = handle ? list.find((a) => a.handle === handle) : undefined;
+  const current = list.find((a) => a.id === cur);
+  const curHasProfile = (() => {
+    try {
+      return Boolean((JSON.parse(localStorage.getItem(LEARNER) ?? "null") as { profile?: unknown } | null)?.profile);
+    } catch {
+      return false;
+    }
+  })();
+  let id: string;
+  if (same) id = same.id;
+  else if (current && (!curHasProfile || (handle && current.handle === handle) || current.name.trim().toLowerCase() === name.trim().toLowerCase())) id = current.id;
+  else {
+    const a: Account = { id: newId(), name, created: new Date().toISOString() };
+    write([...list, a]);
+    id = a.id;
+  }
+  if (id !== cur) {
+    saveCurrentSlot();
+    localStorage.removeItem(LEARNER);
+    localStorage.setItem(CURRENT, id);
+  }
+  write(ensureAccounts().map((a) => (a.id === id ? { ...a, name, ...(handle ? { handle, idReserved: true } : {}) } : a)));
+  sessionStorage.setItem(`wisdawn-unlocked-${id}`, "1");
+  emit();
+  return id;
+}
+
 export function createAccount(name: string) {
   const list = ensureAccounts();
   const a: Account = { id: newId(), name: name.trim() || "Learner", created: new Date().toISOString() };
@@ -255,8 +291,10 @@ export async function confirmItsYou(accountId: string) {
 /** Unlock an account: Face ID if it has it, otherwise its passkey. */
 export async function unlockAccount(accountId: string) {
   const acct = ensureAccounts().find((a) => a.id === accountId);
-  if (acct?.faceId) return verifyFaceId(accountId);
-  return verifyPasskey(accountId);
+  const ok = acct?.faceId ? await verifyFaceId(accountId) : await verifyPasskey(accountId);
+  // Unlocked until the learner locks it again.
+  if (ok) localStorage.removeItem(LOCKED(accountId));
+  return ok;
 }
 
 /** Is this account locked behind Face ID or a passkey? */
@@ -308,12 +346,29 @@ export function removePasskey(accountId: string) {
   write(list.map((a) => (a.id === accountId ? { ...a, passkey: undefined } : a)));
 }
 
+/**
+ * After the one setup, Wisdawn opens freely on this device: no Face ID or passkey every time. Face ID and passkeys
+ * are for signing in on another device, and for the lock the learner chooses ("Lock now"), which stays until
+ * they unlock it with Face ID or their passkey.
+ */
+const LOCKED = (id: string) => `wisdawn-locked-${id}`;
 export function isUnlocked(accountId: string) {
-  return sessionStorage.getItem(`wisdawn-unlocked-${accountId}`) === "1";
+  try {
+    return localStorage.getItem(LOCKED(accountId)) !== "1" || sessionStorage.getItem(`wisdawn-unlocked-${accountId}`) === "1";
+  } catch {
+    return true;
+  }
+}
+
+/** Has the learner locked this account on this device ("Lock now")? */
+export function isLocked(accountId: string) {
+  return !isUnlocked(accountId);
 }
 
 export function lockNow() {
-  sessionStorage.removeItem(`wisdawn-unlocked-${currentAccountId()}`);
+  const id = currentAccountId();
+  sessionStorage.removeItem(`wisdawn-unlocked-${id}`);
+  localStorage.setItem(LOCKED(id), "1");
   emit();
 }
 

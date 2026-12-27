@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
  * A Wisdawn ID, shown the same way everywhere it matters: a blue ID badge, the label, then the ID itself with the
  * person's name part strong and the two Wisdawn words in brand blue (no "@"). Optionally with a copy button.
  */
-export function WisdawnIdChip({ id, placeholder = "Your Wisdawn ID appears here", copy = false, tone = "light", className }: { id?: string | null; placeholder?: string; copy?: boolean; tone?: "light" | "dark"; className?: string }) {
+export function WisdawnIdChip({ id, placeholder = "Your Wisdawn ID appears here", copy = false, tone = "light", className, label = "Wisdawn ID" }: { id?: string | null; placeholder?: string; copy?: boolean; tone?: "light" | "dark"; className?: string; label?: string }) {
   const [copied, setCopied] = useState(false);
   const dot = id ? id.indexOf(".") : -1;
   const name = id && dot > 0 ? id.slice(0, dot) : id;
@@ -35,7 +35,7 @@ export function WisdawnIdChip({ id, placeholder = "Your Wisdawn ID appears here"
         <IdCard className="size-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className={cn("block text-caption font-bold", dark ? "text-white/65" : "text-[#4a55a2] dark:text-white/65")}>Wisdawn ID</span>
+        <span className={cn("block text-caption font-bold", dark ? "text-white/65" : "text-[#4a55a2] dark:text-white/65")}>{label}</span>
         {id ? (
           <span className="block truncate font-display text-[1.15rem] font-[700] leading-tight tracking-[-0.01em]">
             {name}

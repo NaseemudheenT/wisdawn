@@ -80,6 +80,14 @@ step as a small glowing orb; with voice on it asks each question aloud, listens,
 (`src/components/setup/wis-voice.ts`, no AI service) and moves on, so setup can be done by talking. School search,
 the avatar and locking the account are taps. Files: `src/components/setup/welcome-flow.tsx`, `wis-guide.tsx`.
 
+## Signing in
+
+After the one setup, Wisdawn opens straight away on that device (no Face ID or passkey each time); the lock screen
+appears only after the learner chooses "Lock now". On another device, people sign in with Face ID or a passkey, a
+Wisdawn ID and password, or a sign-in code; the account's profile and progress come down first and they go straight
+to Home (`src/lib/enter-cloud.ts`, `restoreAfterSignIn()` in `src/lib/cloud.ts`). Wisdawn Face (camera) recognises
+a face in about a second after its models have loaded once; its face numbers never leave the device.
+
 ## Brand
 
 A platinum ribbon W (falling strokes white, rising strokes soft periwinkle, indigo depth, soft shadow) on a deep royal

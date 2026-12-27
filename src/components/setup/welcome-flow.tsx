@@ -260,7 +260,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     level: "How much do you know already?",
     rhythm: "How do you like to learn?",
     look: "Make your avatar. It's how friends will see you.",
-    account: reserved ? `This is your Wisdawn ID, ${first}. Now lock it: your face, a passkey or a password. No email.` : "Making your Wisdawn ID…",
+    account: reserved ? `This is your Wisdawn ID, ${first}. Choose how you'll sign in on other devices: your face, a passkey or a password. On this device, Wisdawn then opens straight away. No email.` : "Making your Wisdawn ID…",
   };
 
   // Everything Wis can understand on each step, from the same lists the screen shows.
@@ -438,6 +438,9 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
       }
       return "Not now";
     });
+    // The new profile goes into the Wisdawn account straight away, so signing in on any other device (with the
+    // password, a passkey or a code) brings it there at once.
+    if (made.where === "cloud") void import("@/lib/cloud").then(({ pushProgress }) => pushProgress(true)).catch(() => {});
     // The account card is shown next (SetupProgress); "Start Wisdawn" opens the intro film once, then Home.
   };
 
@@ -546,8 +549,8 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     name: (
       <div className="grid gap-4">
         <input autoFocus className={field} value={name} onChange={(e) => setName(e.target.value.slice(0, 40))} onKeyDown={(e) => e.key === "Enter" && can.name && go(1)} autoComplete="given-name" placeholder="Your first name" aria-label="Your first name" />
-        <WisdawnIdChip id={first ? handle : null} />
-        <p className="text-small text-fg-3">Made from your first name and two words, so nobody else has the same one. Friends find you by it.</p>
+        <WisdawnIdChip id={first ? handle : null} label="Your permanent Wisdawn ID" placeholder="Type your name to see your Wisdawn ID" />
+        <p className="text-small text-fg-3">This is yours for good: it is kept for you when setup finishes and never changes. It is made from your first name and two words, so nobody else has the same one. Friends find you by it.</p>
       </div>
     ),
     birthday: (
