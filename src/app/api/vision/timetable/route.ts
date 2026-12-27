@@ -4,8 +4,11 @@
  * the app then reads the photo on the device instead. The photo is not stored.
  */
 import { askAI } from "@/lib/server/ai";
+import { rateLimit, tooMany } from "@/lib/server/rate-limit";
 
 export async function POST(req: Request) {
+  const limited = rateLimit(req, "timetable", 6);
+  if (!limited.ok) return tooMany(limited.retryAfter);
   let body: { image?: string; type?: string };
   try {
     body = (await req.json()) as { image?: string; type?: string };
@@ -23,6 +26,8 @@ export async function POST(req: Request) {
       { type: "text", text: "Read this timetable." },
     ],
     maxTokens: 1500,
+    feature: "timetable",
+    signal: req.signal,
   });
   if (out === null) return Response.json({ error: "AI service not set up" }, { status: 503 });
   return Response.json({ text: out.trim() === "NONE" ? "" : out });

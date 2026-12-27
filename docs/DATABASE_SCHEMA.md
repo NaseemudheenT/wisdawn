@@ -131,3 +131,8 @@ Private storage bucket `campus-files` (25 MB limit): read and upload only inside
 - `chat_reports.handled`; `owner_reports(lim)`, `owner_report_done(rid, is_done)`, `owner_delete_message(mid)`.
 - `announcements(id, created_at, title, body, until, active)`: everyone reads the current one; `owner_announce(title, body, days)`, `owner_end_announcements()`.
 - `owner_growth(days)`: per day new accounts, last-seen accounts and message counts (never content).
+
+## 27 Dec 2026: AI gateway — no schema change
+
+The multi-provider AI gateway needs no tables: provider health is kept in server memory and nothing about AI requests
+is stored. The owner diagnostics reuse the existing `is_app_owner` database function.

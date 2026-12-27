@@ -592,7 +592,7 @@ function AiTeacher({ onWatch }: { onWatch: () => void }) {
     setMsg("");
     try {
       const r = await fetch("/api/reel-script", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ topic, ageGroup: s?.profile?.ageGroup, language: "English" }) });
-      if (r.status === 503) throw new Error("AI teachers need the owner to add the AI key on Vercel (ANTHROPIC_API_KEY). Wisdawn's own explainer reels work without it.");
+      if (r.status === 503) throw new Error("AI teachers need the owner to connect an AI service on Vercel. Wisdawn's own explainer reels work without it.");
       if (!r.ok) throw new Error("The AI teacher couldn't write that reel. Try a different topic.");
       const j = (await r.json()) as { title: string; subject: string; beats: ReelBeat[] };
       const match = subjects.find((x) => x.name.toLowerCase().includes(j.subject.toLowerCase()) || j.subject.toLowerCase().includes(x.id));

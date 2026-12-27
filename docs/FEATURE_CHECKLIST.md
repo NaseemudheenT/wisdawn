@@ -390,7 +390,7 @@ Design and animation (25)
 - [x] Six new courses with lessons and projects; three new combos
 - [x] Wis conversation without the AI service; arithmetic; relevant encyclopedia answers only
 - [ ] Notifications to a closed app (needs Web Push with a server key)
-- [ ] Wis speaking like ChatGPT everywhere (needs ANTHROPIC_API_KEY on Vercel)
+- [ ] Wis speaking like ChatGPT everywhere (gateway built and tested with mocks; live once GEMINI_API_KEY / OPENROUTER_API_KEY are on Vercel and verified on /status)
 
 ## 21 Dec 2026 (round 3)
 - [x] WisMessage, WisMeeting, WisWatch, WisMusic names
@@ -438,3 +438,13 @@ Design and animation (25)
 - [x] Page transitions; guess-first lesson flow in subject lessons
 - [x] Rain drawn in four layers; Smooth mode pauses cloud billow and drops the cloud edge filter on cloudy days; WisWatch builds only nearby reels
 - [ ] Needs the owner: run supabase/RUN_ME.sql; switch on anonymous sign-ins and passkeys in Supabase (WisTalk, friends and cloud accounts stay off until then)
+
+## AI gateway (27 Dec 2026)
+- [x] Central provider-agnostic gateway in `src/lib/server/ai` (Gemini, Groq, OpenRouter, Anthropic adapters) — 21 mocked tests pass
+- [x] Sequential fallback before the first word, bounded retries, timeouts, cancellation
+- [x] Wis, tutor, Writing Tools, timetable photos and AI reels all use the gateway; no direct provider calls elsewhere
+- [x] SEARCH / SOURCES protocol unchanged; Wikipedia lookup as an honest independent source
+- [x] Gemini adults only; personal context withheld from free tiers; privacy page updated
+- [x] Owner-only AI diagnostics (`/api/ai/health`, owner console Live tab); public status without provider names
+- [x] Per-visitor request limits on AI routes
+- [ ] Verified in production with real keys (needs the owner's keys on Vercel)

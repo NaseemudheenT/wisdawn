@@ -49,7 +49,20 @@ export default function PrivacyPage() {
       <H>Services that help run Wisdawn</H>
       <ul className="grid list-disc gap-1.5 pl-5">
         <li>Supabase stores accounts, progress, friends and locked messages. Vercel hosts the app.</li>
-        <li>When Wis answers with AI, your message, first name, age group, language and level are sent to our AI provider (Anthropic) to write the reply. They are not used to identify you or to train models.</li>
+        <li>
+          When Wis, the tutor, Writing Tools, AI reels or timetable reading use AI, what you send (your message and recent
+          conversation, the text or photo you chose, and your age group, language, course and level) leaves Wisdawn and is
+          processed by one of our AI providers to write the reply: Google (Gemini API), OpenRouter (which passes the request
+          to the model provider it picks), Groq or Anthropic, whichever is connected and answering. Your messages do not stay
+          only inside Wisdawn.
+        </li>
+        <li>
+          Some of these services, on their free plans, may keep requests and use them to improve their products, and people
+          at those companies may read them. For those services Wisdawn leaves out your name, where you study, your own words
+          about your dream and anything shown on private screens (chats, meetings, friends, account). Don&apos;t share
+          sensitive personal details with Wis.
+        </li>
+        <li>Learners under 18 (and anyone whose age Wisdawn doesn&apos;t know) are never sent to Google&apos;s Gemini API, because Google&apos;s terms don&apos;t allow it for under-18s.</li>
         <li>Spelling and grammar checking sends the text you check to LanguageTool. Word meanings send only the word to the Free Dictionary API.</li>
         <li>Wisdawn One payments are handled by Stripe. We never see or store your card number.</li>
         <li>Call relays (when used) are provided by Cloudflare and carry only encrypted call data.</li>

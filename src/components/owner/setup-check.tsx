@@ -73,7 +73,7 @@ export function setupRows(check: Check | null, services: Services | null, site?:
       ok: Boolean(db?.ownerSet),
       fix: "In the Supabase SQL editor run: select public.make_owner((select id from public.profiles where handle = 'wisdawn.founder'), 'wisdawn.founder'); Your account then joins the owner list and keeps the permanent ID wisdawn.founder.",
     },
-    { name: "Wis conversations with AI", ok: Boolean(services?.ai), fix: "Vercel → Settings → Environment Variables → ANTHROPIC_API_KEY, then redeploy. Until then Wis talks with its on-device brain.", optional: true },
+    { name: "Wis conversations with AI", ok: Boolean(services?.ai), fix: "Vercel → Settings → Environment Variables → GEMINI_API_KEY or OPENROUTER_API_KEY (Groq and Anthropic keys also work), then redeploy", optional: true },
     { name: "Notifications while Wisdawn is closed", ok: Boolean(services?.push), fix: "Run node scripts/make-vapid-keys.mjs on your computer and add the keys it prints in Vercel, then redeploy.", optional: true },
     { name: "Wisdawn One payments", ok: Boolean(services?.payments), fix: "Add your Stripe keys and prices in Vercel (see docs/PROJECT_SPEC.md), then redeploy.", optional: true },
     { name: "Avatar Studio 3D models", ok: Boolean(services?.models), fix: "Upload the GLB models to public/assets/avatars and add manifest.json there (the README in that folder explains names, morph targets and compression). Until then Avatar Studio uses its built-in 3D character.", optional: true },

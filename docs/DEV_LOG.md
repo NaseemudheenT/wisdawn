@@ -617,3 +617,9 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Wisdawn Face: the spinning gradient ring is replaced by a lens bezel of 72 fine ticks that light up step by step, corner brackets that follow the face, and a soft scan line. (The green Pac-Man seen in test pictures is Chrome's built-in fake camera used by automated tests, not the app.)
 - Logo: glints (the white dots) removed; cel-shaded W with a crisp light band, crisp shade and bright rim light, a fine instrument dial that turns slowly behind it.
 - Follow-up: the logo is now the W alone (dial lines and the ring under it removed). Wisdawn Face uses midnight blue for "done" (ticks, overlay, Face ID glyph); no green left in the face flow. Screenshot checked with a neutral stand-in camera picture.
+
+## 27 Dec 2026: multi-provider AI gateway
+- New `src/lib/server/ai/` gateway (Gemini → Groq → OpenRouter → Anthropic), see `docs/AI_GATEWAY.md`. Wis, the tutor, Writing Tools, timetable photos and AI reels use it; the old direct Anthropic calls are gone (only the adapters call provider APIs).
+- Kept: Wis's instructions and founder rule, learner context, guide modes, voice mode, screen context, history, the SEARCH/SOURCES stream protocol, the 503 built-in fallback.
+- Added: adults-only Gemini (Google's terms), personal context withheld from free tiers, honest "no live search" note plus a Wikipedia lookup with a cited source, per-visitor limits, owner-only `/api/ai/health` and the owner console panel, an hourly real test answer on /status (no provider names), privacy page update, `scripts/ai-smoke.mts` for real keys.
+- Tests: 21 new mocked gateway tests (102 total) pass; `npm run check`, build, smoke (571/584 routes 200, the rest intentional redirects/404s) and Playwright (12) pass. Not yet verified with real keys in production.

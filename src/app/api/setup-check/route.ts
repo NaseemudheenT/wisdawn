@@ -6,6 +6,7 @@
 import { connection } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase-config";
 import { admin, adminHeaders, adminReady } from "@/lib/server/supabase-admin";
+import { isOwner } from "@/lib/server/owner";
 
 const TABLES = ["profiles", "vaults", "friendships", "chat_keys", "chat_groups", "chat_members", "chat_messages", "chat_reports", "push_subscriptions", "royal_customers", "app_owner_accounts", "feedback", "announcements", "account_suspensions", "reserved_handles", "payment_receipts"] as const;
 
@@ -25,23 +26,6 @@ async function fn(name: string, args: Record<string, unknown>) {
     // An owner-only function that answers "owner only" exists; only "not found" means it is missing.
     const j = (await r.json().catch(() => ({}))) as { code?: string };
     return j.code === "P0001";
-  } catch {
-    return false;
-  }
-}
-
-/** Does this sign-in token belong to the owner? Asked of the database with the caller's own token, never trusted from the browser. */
-async function isOwner(req: Request) {
-  const token = /^Bearer\s+(.+)$/i.exec(req.headers.get("authorization") ?? "")?.[1];
-  if (!token || !SUPABASE_URL || !SUPABASE_KEY) return false;
-  try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/is_app_owner`, {
-      method: "POST",
-      headers: { apikey: SUPABASE_KEY, authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: "{}",
-      cache: "no-store",
-    });
-    return r.ok && (await r.json()) === true;
   } catch {
     return false;
   }

@@ -4,6 +4,7 @@
  * built-in tools. The text is not stored.
  */
 import { askAI } from "@/lib/server/ai";
+import { rateLimit, tooMany } from "@/lib/server/rate-limit";
 
 const TOOLS: Record<string, string> = {
   proofread: "Proofread the text: fix spelling, grammar and punctuation only. Keep the writer's words, meaning and tone.",
@@ -18,6 +19,8 @@ const TOOLS: Record<string, string> = {
 };
 
 export async function POST(req: Request) {
+  const limited = rateLimit(req, "writing", 20);
+  if (!limited.ok) return tooMany(limited.retryAfter);
   let body: { tool?: string; text?: string; instruction?: string };
   try {
     body = (await req.json()) as { tool?: string; text?: string; instruction?: string };
@@ -33,6 +36,8 @@ export async function POST(req: Request) {
     system: `You are Wisdawn's Writing Tools. ${how} Write in the same language as the text. Reply with the result only: no introduction, no notes, no quotation marks around it.`,
     content: text,
     maxTokens: 2000,
+    feature: "writing",
+    signal: req.signal,
   });
   if (out === null) return Response.json({ error: "AI service not set up" }, { status: 503 });
   return Response.json({ text: out });

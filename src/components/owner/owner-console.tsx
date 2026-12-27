@@ -31,6 +31,7 @@ import { MessagesPanel } from "./owner-messages";
 import { AnnouncePanel, OverviewPanel, ReportsPanel } from "./owner-powers";
 import { PeoplePanel } from "@/components/owner/owner-people";
 import { SetupCheck } from "@/components/owner/setup-check";
+import { AiProvidersPanel } from "@/components/owner/ai-providers";
 
 /**
  * The owner console. Opens only for the owner account (@wisdawn.founder), checked by the database on every visit.
@@ -517,7 +518,7 @@ function ServicesPanel() {
     void fetch("/api/services").then((r) => r.json()).then(setS).catch(() => {});
   }, []);
   const rows: [string, boolean | undefined, string][] = [
-    ["Wis AI, Writing Tools, timetable photos", s?.ai, "Add ANTHROPIC_API_KEY in Vercel, Settings, Environment Variables."],
+    ["Wis AI, Writing Tools, timetable photos", s?.ai, "Add GEMINI_API_KEY or OPENROUTER_API_KEY (or GROQ_API_KEY / ANTHROPIC_API_KEY) in Vercel, Settings, Environment Variables."],
     ["Wisdawn One payments", s?.payments, "Add STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, a STRIPE_PRICE_ for each plan, and SUPABASE_SERVICE_ROLE_KEY. Point Stripe's webhook at /api/one/webhook."],
     ["Notifications while Wisdawn is closed", s?.push, "Run node scripts/make-vapid-keys.mjs on your computer, then add NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and SUPABASE_SERVICE_ROLE_KEY."],
   ];
@@ -655,6 +656,7 @@ export function OwnerConsole() {
         {tab === "live" ? (
           <>
             <ServicesPanel />
+            <AiProvidersPanel />
             <LivePanel />
           </>
         ) : null}

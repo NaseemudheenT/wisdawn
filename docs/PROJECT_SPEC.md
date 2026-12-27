@@ -119,7 +119,7 @@ Sample or not connected (labelled in the UI):
 
 | Variable | What it turns on |
 | --- | --- |
-| `ANTHROPIC_API_KEY` (optional `ASSISTANT_MODEL`, `TUTOR_MODEL`) | Wis conversations, AI tutor, Writing Tools with AI, reading timetable photos with AI |
+| `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `ANTHROPIC_API_KEY` (any one or more; models and routing in `docs/AI_GATEWAY.md`) | Wis conversations, AI tutor, Writing Tools with AI, reading timetable photos, AI reels |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only jobs: recording Wisdawn One payments, sending closed-app notifications |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`, `STRIPE_PRICE_FAMILY`, `STRIPE_PRICE_TEAMS` | Wisdawn One checkout; webhook URL `/api/one/webhook` |
 | `NEXT_PUBLIC_ONE_TRIAL_DAYS` (optional) | Shows a free-trial line on `/one` |
@@ -134,3 +134,10 @@ Sample or not connected (labelled in the UI):
 ## Address (25 Dec 2026)
 
 Live site: https://wisdawn-mu.vercel.app, the only address (the wisdawn.duckdns.org plan of 21 Dec was dropped). `src/lib/site.ts` holds it; `NEXT_PUBLIC_SITE_URL` overrides it.
+
+## AI gateway (27 Dec 2026)
+
+Wis is one assistant over several AI providers: Gemini first, then Groq, OpenRouter and Anthropic, whichever have keys,
+with sequential fallback before the first word only. Gemini is used for adults only (Google's terms exclude under-18
+use); free-tier providers never receive personal context. Architecture, variables, privacy rules, tests and limits:
+`docs/AI_GATEWAY.md`.

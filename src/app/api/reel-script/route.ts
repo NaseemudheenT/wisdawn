@@ -1,15 +1,20 @@
 /**
  * AI teacher reels: Wisdawn's Guide writes a short narrated explainer reel on any topic.
- * Needs ANTHROPIC_API_KEY on the server (Vercel → Settings → Environment Variables); without it this answers 503
- * and the app says so. Returns { title, subject, beats: [{ kind, text }...] } — the app plays it like its own reels.
+ * Written through Wisdawn's AI gateway (src/lib/server/ai); with no AI provider set up this answers 503 and the app
+ * says so. Returns { title, subject, beats: [{ kind, text }...] } — the app plays it like its own reels.
  */
+import { aiReady, generateAI } from "@/lib/server/ai";
+import { audienceOf } from "@/lib/server/ai/audience";
+import { rateLimit, tooMany } from "@/lib/server/rate-limit";
+
 type Beat = { kind: "title" | "idea" | "example" | "world"; text: string; sub?: string };
 
 const clean = (s: unknown, max: number) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
 export async function POST(req: Request) {
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return Response.json({ error: "not-configured" }, { status: 503 });
+  if (!aiReady()) return Response.json({ error: "not-configured" }, { status: 503 });
+  const limited = rateLimit(req, "reel", 8);
+  if (!limited.ok) return tooMany(limited.retryAfter);
   let body: { topic?: string; ageGroup?: string; language?: string };
   try {
     body = await req.json();
@@ -29,19 +34,12 @@ export async function POST(req: Request) {
     `Write in ${language}.`,
     'Reply with JSON only, no other text: {"title": string (max 60 chars), "subject": string (one or two words), "beats": [{"kind": "idea" | "example" | "world", "text": string (max 180 chars)}] } with 4 to 6 beats.',
   ].join("\n");
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({
-      model: process.env.ASSISTANT_MODEL || process.env.TUTOR_MODEL || "claude-sonnet-5-5",
-      max_tokens: 900,
-      system,
-      messages: [{ role: "user", content: `Topic: ${topic}` }],
-    }),
-  });
-  if (!r.ok) return Response.json({ error: "upstream", status: r.status }, { status: 502 });
-  const data = (await r.json()) as { content?: { type: string; text?: string }[] };
-  const text = data.content?.find((c) => c.type === "text")?.text ?? "";
+  let text = "";
+  try {
+    text = (await generateAI({ feature: "reel", system, messages: [{ role: "user", content: `Topic: ${topic}` }], maxTokens: 1200, audience: audienceOf({ ageGroup: body.ageGroup }), signal: req.signal })).text;
+  } catch {
+    return Response.json({ error: "upstream" }, { status: 502 });
+  }
   try {
     const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as { title?: string; subject?: string; beats?: { kind?: string; text?: string }[] };
     const beats: Beat[] = (j.beats ?? [])
