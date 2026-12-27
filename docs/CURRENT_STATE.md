@@ -54,8 +54,10 @@ Start the space scenes stop and release the graphics card. Files: `src/component
 
 ## Brand
 
-The folded-ribbon W on a light sky-blue tile. Geometry in `src/components/brand/w-geometry.ts`; the same artwork in
-the app icon, PWA and Apple icons, favicon, in-app emblem (`src/components/art/brand.tsx`), glass logo and the film.
+The ribbon W on a light sky-blue tile (the logo that forms in the opening film): four strokes with a blue-to-violet
+fold and extruded depth. The same artwork in the app icon, PWA and Apple icons, favicon, in-app emblem
+(`src/components/art/brand.tsx`), glass logo (`src/components/brand/glass-logo.tsx`) and the film. (A redrawn
+"folded ribbon" version tried on 27 Dec 2026 was withdrawn at the owner's request the same day.)
 
 ## Cloud and database
 

@@ -7,7 +7,6 @@ import { CT, makeCosmos, STORY, storyAt } from "./cosmos";
 import { filmAudio, renderScore } from "./film-sound";
 import { F, ORB_SHIFT, T } from "./timing";
 import { GlassLogo } from "@/components/brand/glass-logo";
-import { W_DEPTH, W_PARTS, W_PATH } from "@/components/brand/w-geometry";
 
 /**
  * Wisdawn's opening film, about 35 seconds, shot like a slow space documentary on black: a supermassive black hole,
@@ -25,6 +24,9 @@ import { W_DEPTH, W_PARTS, W_PATH } from "@/components/brand/w-geometry";
 const SEEN = "wisdawn-grand-intro";
 /** The wall clock, read only from events and animation frames (never while rendering). */
 const wall = () => performance.now();
+
+const W = "M144 182 L202 336 L256 230 L310 336 L368 182";
+const STROKES = ["M144 182 L202 336", "M202 336 L256 230", "M256 230 L310 336", "M310 336 L368 182"];
 
 export function GrandIntro({ name, start }: { name: string; start: ReactNode }) {
   const cosmosA = useRef<HTMLCanvasElement>(null);
@@ -334,7 +336,7 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
   );
 }
 
-/** The logo builds itself: the light it is born in, the depth filling in, and each stroke of the ribbon flying home. */
+/** The logo builds itself: the tile opens out of the light, the depth fills in, and each stroke flies home. */
 function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }) {
   const from = [
     { x: -220, y: -160, rotate: -40 },
@@ -344,18 +346,24 @@ function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }
   ];
   const ease = [0.16, 1, 0.3, 1] as const;
   const d = (s: number) => (instant ? 0 : s);
+  const st = { fill: "none", strokeWidth: 60, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   return (
     <svg viewBox="0 0 512 512" className="size-full overflow-visible" role="img" aria-label="Wisdawn">
       <defs>
-        <linearGradient id="gi-lite" x1="0" y1="140" x2="0" y2="380" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#9ee0ff" />
-          <stop offset="0.42" stopColor="#4f9bff" />
-          <stop offset="1" stopColor="#3556ee" />
+        <linearGradient id="gi-bg" x1="0" y1="16" x2="0" y2="496" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#eef8ff" />
+          <stop offset="0.55" stopColor="#c4e4ff" />
+          <stop offset="1" stopColor="#93c9f6" />
         </linearGradient>
-        <linearGradient id="gi-deep" x1="0" y1="180" x2="0" y2="380" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#4a86fb" />
-          <stop offset="0.6" stopColor="#3048d6" />
-          <stop offset="1" stopColor="#2f2ab4" />
+        <linearGradient id="gi-lite" x1="0" y1="150" x2="0" y2="372" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#8fd3ff" />
+          <stop offset="0.45" stopColor="#4f97ff" />
+          <stop offset="1" stopColor="#3a5cf0" />
+        </linearGradient>
+        <linearGradient id="gi-deep" x1="0" y1="200" x2="0" y2="372" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#3f7ff7" />
+          <stop offset="0.6" stopColor="#3349d8" />
+          <stop offset="1" stopColor="#3a2bc0" />
         </linearGradient>
         <linearGradient id="gi-shine" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#fff" stopOpacity="0" />
@@ -363,7 +371,7 @@ function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
         <clipPath id="gi-w">
-          <path d={W_PATH} />
+          <path d={W} {...st} stroke="#000" />
         </clipPath>
       </defs>
       {/* the glow the logo is born in */}
@@ -371,14 +379,12 @@ function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }
 
       <motion.g animate={alive ? { y: [0, -6, 0] } : { y: 0 }} transition={alive ? { duration: 4, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}>
         <motion.g initial={{ opacity: instant ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.9, delay: d(1.3) }}>
-          <ellipse cx="256" cy="398" rx="136" ry="15" fill="#2446a0" opacity="0.3" style={{ filter: "blur(11px)" }} />
-          <g transform="translate(0 -14)">
-            {W_DEPTH.map(([fill, dy]) => (
-              <path key={dy} d={W_PATH} fill={fill} transform={`translate(0 ${dy})`} />
-            ))}
-          </g>
+          <ellipse cx="256" cy="388" rx="128" ry="16" fill="#2a4fa8" opacity="0.3" style={{ filter: "blur(10px)" }} />
+          {Array.from({ length: 14 }, (_, i) => (
+            <path key={i} d={W} {...st} stroke={i < 5 ? "#2f49c9" : i < 10 ? "#24399f" : "#1a2a78"} transform={`translate(0 ${(14 - i) * 1.6 - 12})`} />
+          ))}
         </motion.g>
-        <g transform="translate(0 -14)">
+        <g transform="translate(0 -12)">
           {[1, 3, 0, 2].map((k, n) => (
             <motion.g
               key={k}
@@ -387,10 +393,10 @@ function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }
               transition={{ duration: 1.6, delay: d(0.45 + n * 0.18), ease }}
               style={{ transformOrigin: "256px 256px" }}
             >
-              <path d={W_PARTS[k]} fill={k % 2 ? "url(#gi-deep)" : "url(#gi-lite)"} />
+              <path d={STROKES[k]} {...st} stroke={k % 2 ? "url(#gi-deep)" : "url(#gi-lite)"} />
             </motion.g>
           ))}
-          <motion.rect x="-140" y="140" width="80" height="260" fill="url(#gi-shine)" clipPath="url(#gi-w)" initial={{ x: instant ? 700 : -140 }} animate={{ x: 700 }} transition={{ duration: 1.8, delay: d(2.3), ease: "easeInOut" }} style={{ transform: "skewX(-18deg)" }} />
+          <motion.rect x="-140" y="140" width="80" height="240" fill="url(#gi-shine)" clipPath="url(#gi-w)" initial={{ x: instant ? 700 : -140 }} animate={{ x: 700 }} transition={{ duration: 1.8, delay: d(2.3), ease: "easeInOut" }} style={{ transform: "skewX(-18deg)" }} />
         </g>
       </motion.g>
     </svg>

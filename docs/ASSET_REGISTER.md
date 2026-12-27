@@ -97,5 +97,5 @@ Stock photos the owner sent as references (Getty Images, iStock and similar) are
 | `public/worlds/space/maps/{4k,2k}/saturn-ring.webp` | Saturn's ring profile (colour and transparency) | Solar System Scope, as above | CC BY 4.0, credited | Opening film |
 | `public/worlds/space/maps/{4k,2k}/io.webp`, `titan.webp` | Io and Titan maps | NASA 3D Resources ("Jupiter - Io (A)", "Saturn - Titan") | NASA media, credit NASA | Opening film |
 
-The black hole is now ray traced in a shader (no image). The logo was redrawn on 27 Dec 2026 (folded-ribbon W with thick
-falling and fine rising strokes); generator: geometry in `src/components/brand/w-geometry.ts`, icons rendered from it.
+The black hole is now ray traced in a shader (no image). A redrawn logo tried on 27 Dec 2026 was withdrawn the same day;
+the ribbon W from the opening film is the logo everywhere again.
