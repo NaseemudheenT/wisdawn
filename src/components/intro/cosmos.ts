@@ -47,7 +47,7 @@ const smooth = (x: number) => {
 const lerp = (r: [number, number], u: number) => r[0] + (r[1] - r[0]) * u;
 
 /** The story, a line at a time: how Wisdawn came to be, ending with the person watching. [text, from, to] in film ms. */
-const STORY: [string, number, number][] = [
+export const STORY: [string, number, number][] = [
   ["In the beginning, there was only darkness.", 1300, 4400],
   ["Then light found worlds to shine on.", 5500, 8200],
   ["On one of them, someone looked up and asked why.", 9100, 11600],
@@ -113,11 +113,11 @@ void main(){
   vec3 vel = normalize(uCamRot * vec3(p, -1.));
   float h2 = dot(cross(pos, vel), cross(pos, vel));
   vec3 col = vec3(0.); float al = 0.; float fell = 0.; float glow = 0.;
-  for (int i = 0; i < 180; i++) {
+  for (int i = 0; i < 140; i++) {
     float r2 = dot(pos, pos); float r = sqrt(r2);
     if (r < 1.) { fell = 1.; break; }
     if (r > 45. && dot(pos, vel) > 0.) break;
-    float dt = clamp(.07 * (r - .6), .015, 1.5);
+    float dt = clamp(.085 * (r - .6), .018, 1.6);
     vel += -1.5 * h2 * pos / (r2 * r2 * r) * dt;
     vec3 np = pos + vel * dt;
     if (pos.y * np.y < 0.) {
@@ -366,7 +366,7 @@ function ringTexture(T: Three, kind: "saturn" | "uranus") {
 }
 
 
-export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement]) {
+export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement], onProgress?: (share: number) => void) {
   const T = await import("three");
   const renderers = canvases.map((canvas) => {
     const r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -407,8 +407,16 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
   scene.add(sun);
   const sunDir = new T.Vector3(0, 0, 1);
 
-  const loader = new T.TextureLoader();
-  const skyTex = loader.load("/worlds/space/maps/stars.webp");
+  // Every image goes through one loading manager, so the film can wait until all of them have arrived.
+  const manager = new T.LoadingManager();
+  const arrived = new Promise<void>((res) => {
+    manager.onLoad = () => res();
+  });
+  manager.onProgress = (_url, loaded, total) => onProgress?.(total ? loaded / total : 1);
+  const loader = new T.TextureLoader(manager);
+  const skyTex = loader.load("/worlds/space/maps/stars.webp", (t) => {
+    for (const r of renderers) r.initTexture(t);
+  });
   skyTex.colorSpace = T.SRGBColorSpace;
   bhMat.uniforms.uStars.value = skyTex;
   const skyDome = new T.Mesh(new T.SphereGeometry(300, 64, 32), new T.MeshBasicMaterial({ map: skyTex, side: T.BackSide, color: new T.Color("#c9c2ff"), depthWrite: false }));
@@ -422,17 +430,19 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
   // nothing has to load in the middle of a shot.
   const tier = Math.max(window.screen.width, window.screen.height) * (window.devicePixelRatio || 1) >= 2200 ? "4k" : "2k";
   const aniso = renderers[0].capabilities.getMaxAnisotropy();
-  const warm = (t: ThreeNS.Texture) => {
-    for (const r of renderers) r.initTexture(t);
+  // Each canvas only ever draws certain shots, so each map is sent only to the canvas (or both) that will show it.
+  const sidesFor = (planet: string) => [...new Set(SHOTS.flatMap((sh, i) => ((sh.name === "home" ? "Earth" : sh.name) === planet ? [i % 2] : [])))];
+  const warm = (t: ThreeNS.Texture, sides: number[] = [0, 1]) => {
+    for (const i of sides) renderers[i].initTexture(t);
   };
-  const map = (path: string) => {
-    const t: ThreeNS.Texture = loader.load(path, () => warm(t));
+  const map = (path: string, sides?: number[]) => {
+    const t: ThreeNS.Texture = loader.load(path, () => warm(t, sides));
     t.colorSpace = T.SRGBColorSpace;
     t.anisotropy = aniso;
     return t;
   };
-  const hd = (name: string) => map(`/worlds/space/maps/${tier}/${name}.webp`);
-  const nasa = (name: string) => map(`/worlds/space/maps/${name}.webp`);
+  const hd = (name: string, planet?: string) => map(`/worlds/space/maps/${tier}/${name}.webp`, planet ? sidesFor(planet) : undefined);
+  const nasa = (name: string, planet?: string) => map(`/worlds/space/maps/${name}.webp`, planet ? sidesFor(planet) : undefined);
   const painted = (name: string) => {
     const t = new T.CanvasTexture(paint(name));
     t.colorSpace = T.SRGBColorSpace;
@@ -441,7 +451,7 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
   // Earth: oceans smoother than land, so the Sun glints off the sea.
   const earthMat = { current: null as ThreeNS.MeshStandardMaterial | null };
   const earthMap = loader.load(`/worlds/space/maps/${tier}/earth.webp`, (tex) => {
-    warm(tex);
+    warm(tex, sidesFor("Earth"));
     const img = tex.image as CanvasImageSource & { width: number; height: number };
     const c = document.createElement("canvas");
     c.width = 1024;
@@ -459,7 +469,7 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
     earthMat.current.roughnessMap = rough;
     earthMat.current.roughness = 1;
     earthMat.current.needsUpdate = true;
-    warm(rough);
+    warm(rough, sidesFor("Earth"));
   });
   earthMap.colorSpace = T.SRGBColorSpace;
   earthMap.anisotropy = aniso;
@@ -469,19 +479,19 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
     t.anisotropy = aniso;
     return t;
   };
-  const mercuryMap = hd("mercury");
-  const moonMap = hd("moon");
+  const mercuryMap = hd("mercury", "Mercury");
+  const moonMap = hd("moon", "Earth");
   const AIR: Partial<Record<Planet, [number, number]>> = { Venus: [0.05, 0.55], Earth: [0.028, 0.8], Mars: [0.018, 0.35], Uranus: [0.03, 0.45], Neptune: [0.03, 0.5] };
   const SPECS: Record<Planet, { r: number; tilt: [number, number]; map: () => ThreeNS.Texture; bump?: () => ThreeNS.Texture; atmo?: string; ring?: "saturn" | "uranus" }> = {
     Mercury: { r: 0.9, tilt: [0, 0.02], map: () => mercuryMap, bump: () => mercuryMap },
     Venus: { r: 1.35, tilt: [0, 0.05], map: () => painted("venus"), atmo: "#ffd9a0" },
     Earth: { r: 1.45, tilt: [0, 0.41], map: () => earthMap, atmo: "#6fb4ff" },
-    Mars: { r: 1.05, tilt: [0, 0.44], map: () => hd("mars"), atmo: "#ff9a6a" },
-    Jupiter: { r: 2.6, tilt: [0, 0.05], map: () => hd("jupiter") },
-    Saturn: { r: 2.2, tilt: [0, 0], map: () => hd("saturn"), ring: "saturn" },
+    Mars: { r: 1.05, tilt: [0, 0.44], map: () => hd("mars", "Mars"), atmo: "#ff9a6a" },
+    Jupiter: { r: 2.6, tilt: [0, 0.05], map: () => hd("jupiter", "Jupiter") },
+    Saturn: { r: 2.2, tilt: [0, 0], map: () => hd("saturn", "Saturn"), ring: "saturn" },
     Uranus: { r: 1.7, tilt: [1.0, 0.3], map: () => painted("uranus"), atmo: "#9ff0ff", ring: "uranus" },
-    Neptune: { r: 1.65, tilt: [0, 0.49], map: () => hd("neptune"), atmo: "#5a7cff" },
-    Pluto: { r: 0.75, tilt: [0, 0.2], map: () => nasa("pluto") },
+    Neptune: { r: 1.65, tilt: [0, 0.49], map: () => hd("neptune", "Neptune"), atmo: "#5a7cff" },
+    Pluto: { r: 0.75, tilt: [0, 0.2], map: () => nasa("pluto", "Pluto") },
   };
   const sphere = new T.SphereGeometry(1, 128, 96);
   const worlds = {} as Record<Planet, { group: ThreeNS.Group; body: ThreeNS.Mesh; atmo?: ThreeNS.Mesh; clouds?: ThreeNS.Mesh; ringN?: ThreeNS.Vector3; R: number }>;
@@ -518,7 +528,7 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
       const pos = geo.attributes.position;
       const uv = geo.attributes.uv;
       for (let k = 0; k < pos.count; k++) uv.setXY(k, (Math.hypot(pos.getX(k), pos.getY(k)) - inner) / (outer - inner), 0.5);
-      const ring = new T.Mesh(geo, new T.ShaderMaterial({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, uniforms: { uMap: { value: spec.ring === "saturn" ? hd("saturn-ring") : ringTexture(T, spec.ring) }, uSun: { value: sunDir }, uN: { value: new T.Vector3(0, 1, 0) }, uR: { value: R } }, transparent: true, side: T.DoubleSide, depthWrite: false }));
+      const ring = new T.Mesh(geo, new T.ShaderMaterial({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, uniforms: { uMap: { value: spec.ring === "saturn" ? hd("saturn-ring", "Saturn") : ringTexture(T, spec.ring) }, uSun: { value: sunDir }, uN: { value: new T.Vector3(0, 1, 0) }, uR: { value: R } }, transparent: true, side: T.DoubleSide, depthWrite: false }));
       ring.rotation.x = -Math.PI / 2;
       ring.renderOrder = 3;
       group.add(ring);
@@ -532,8 +542,8 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
   // Moons, for depth and scale: our Moon behind Earth, Io beside Jupiter, Titan far beyond Saturn.
   const MOONS: Partial<Record<Planet, { r: number; at: [number, number, number]; map: () => ThreeNS.Texture; bump?: boolean }[]>> = {
     Earth: [{ r: 0.27, at: [0.62, 0.34, 14], map: () => moonMap, bump: true }],
-    Jupiter: [{ r: 0.07, at: [-0.68, 0.3, 1.9], map: () => hd("io") }],
-    Saturn: [{ r: 0.08, at: [0.78, 0.5, 10], map: () => hd("titan") }],
+    Jupiter: [{ r: 0.07, at: [-0.68, 0.3, 1.9], map: () => hd("io", "Jupiter") }],
+    Saturn: [{ r: 0.08, at: [0.78, 0.5, 10], map: () => hd("titan", "Saturn") }],
   };
   const moonMeshes = {} as Partial<Record<Planet, { mesh: ThreeNS.Mesh; at: [number, number, number] }[]>>;
   const allMoons: ThreeNS.Mesh[] = [];
@@ -573,6 +583,7 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
   const nebulaDome = new T.Mesh(new T.SphereGeometry(290, 64, 32), new T.MeshBasicMaterial({ map: nebula, side: T.BackSide, transparent: true, blending: T.AdditiveBlending, depthWrite: false, color: new T.Color(0.82, 0.82, 0.82) }));
   skyDome.add(nebulaDome);
   bhMat.uniforms.uNeb.value = nebula;
+  warm(nebula);
 
   // A lens flare: soft ghosts along the line from the Sun through the middle of the frame.
   const flareScene = new T.Scene();
@@ -672,7 +683,7 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
       bhMat.uniforms.uCamPos.value.copy(bhView.position);
       bhMat.uniforms.uCamRot.value.setFromMatrix4(bhView.matrixWorld);
       bhMat.uniforms.uFade.value = smooth(t / 1800);
-      fit(r, 5.5e6);
+      fit(r, 4.5e6);
       r.render(bhScene, bhCam);
       return;
     }
@@ -820,9 +831,17 @@ export async function makeCosmos(canvases: [HTMLCanvasElement, HTMLCanvasElement
   for (const p of PLANETS) worlds[p].group.visible = false;
   for (const m of allMoons) m.visible = false;
 
+  /** Resolves when every image has arrived and been sent to the graphics card (or after 10 s, whatever arrived). */
+  const ready = Promise.race([arrived, new Promise<void>((res) => setTimeout(res, 10_000))]).then(
+    () => new Promise<void>((res) => requestAnimationFrame(() => requestAnimationFrame(() => res()))),
+  );
+
   const dispose = () => {
-    for (const r of renderers) r.dispose();
+    for (const r of renderers) {
+      r.dispose();
+      r.forceContextLoss();
+    }
     sphere.dispose();
   };
-  return { draw, dispose, resize: size };
+  return { draw, dispose, resize: size, ready };
 }

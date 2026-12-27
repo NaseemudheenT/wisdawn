@@ -46,7 +46,11 @@ effort); a shared store (a database table or Vercel KV) would make them exact ac
 About 35 seconds, drawn live in the browser (three.js and canvas) up to 4K: a ray-traced black hole with NASA's star
 map lensed round it, Mercury to Pluto in slow documentary shots on 4K/2K planet maps (Solar System Scope, CC BY 4.0,
 credited on the Terms page; NASA), a sunrise over Earth, a slow-motion big bang, the orb and the W forming; seven
-story lines; an original score rendered offline and played in sync. Files: `src/components/intro/*`.
+story lines read by a soft voice-over (the browser's best natural voice), with the music dipping under each line; an
+original calm score (warm chords, strings, piano and a slow celesta arpeggio) rendered offline and played in sync.
+The film waits on "Tap to begin" (with a thin loading line) until its imagery, shaders and music are ready (at most
+12 s), so it never stutters at the start; sound unlocks on any tap, click or key (touch screens included). After
+Start the space scenes stop and release the graphics card. Files: `src/components/intro/*`.
 
 ## Brand
 

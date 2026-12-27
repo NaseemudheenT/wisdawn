@@ -1,4 +1,4 @@
-import { CT, SHOTS, XF } from "./cosmos";
+import { CT, SHOTS, STORY, XF } from "./cosmos";
 import { F, ORB_SHIFT, T } from "./timing";
 
 /**
@@ -52,6 +52,33 @@ function soundDesign(ctx: BaseAudioContext) {
       node.connect(g).connect(hall);
     }
   };
+  // The music (chords, strings, piano, arpeggio) has its own bus, which dips a little under each narrated line so
+  // the voice sits clearly on top, then comes back.
+  const music = ctx.createGain();
+  music.gain.value = 1;
+  music.connect(master);
+  const musicHall = ctx.createGain();
+  musicHall.gain.value = 1;
+  musicHall.connect(hall);
+  const duck = (from: number, to: number, now: number) => {
+    const a = ctx.currentTime + Math.max(0, (from - now) / 1000);
+    const b = ctx.currentTime + Math.max(0, (to - now) / 1000);
+    if (b <= ctx.currentTime) return;
+    for (const p of [music.gain, musicHall.gain]) {
+      p.setValueAtTime(1, Math.max(ctx.currentTime, a - 0.05));
+      p.linearRampToValueAtTime(0.62, a + 0.5);
+      p.setValueAtTime(0.62, Math.max(a + 0.5, b - 0.2));
+      p.linearRampToValueAtTime(1, b + 0.8);
+    }
+  };
+  const outM = (node: AudioNode, reverb = 0.6) => {
+    node.connect(music);
+    if (reverb) {
+      const g = ctx.createGain();
+      g.gain.value = reverb;
+      node.connect(g).connect(musicHall);
+    }
+  };
   const nodes: AudioScheduledSourceNode[] = [];
   const at = (ms: number, now: number) => ctx.currentTime + Math.max(0, (ms - now) / 1000);
 
@@ -62,7 +89,7 @@ function soundDesign(ctx: BaseAudioContext) {
       o.frequency.value = f;
       const g = ctx.createGain();
       g.gain.setValueAtTime(0, start);
-      g.gain.linearRampToValueAtTime(f > 60 ? 0.05 : 0.16, start + 3);
+      g.gain.linearRampToValueAtTime(f > 60 ? 0.04 : 0.12, start + 3);
       g.gain.linearRampToValueAtTime(0, end);
       o.connect(g);
       out(g, 0.3);
@@ -205,7 +232,7 @@ function soundDesign(ctx: BaseAudioContext) {
     lp.frequency.value = 120;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, start);
-    g.gain.exponentialRampToValueAtTime(0.5, start + 2.5);
+    g.gain.exponentialRampToValueAtTime(0.38, start + 2.5);
     g.gain.exponentialRampToValueAtTime(0.0001, end);
     src.connect(lp).connect(g);
     out(g, 0.5);
@@ -228,7 +255,7 @@ function soundDesign(ctx: BaseAudioContext) {
     g.gain.setValueAtTime(level, Math.max(start + 0.1, end - 0.8));
     g.gain.linearRampToValueAtTime(0.0001, end + 1.6);
     lp.connect(g);
-    out(g, 1.2);
+    outM(g, 1.2);
     for (const n of notes) {
       for (const [type, det, amp] of [
         ["sine", 0, 1],
@@ -261,7 +288,7 @@ function soundDesign(ctx: BaseAudioContext) {
     g.gain.setValueAtTime(level, Math.max(start + 0.1, end - 0.6));
     g.gain.linearRampToValueAtTime(0.0001, end + 2);
     lp.connect(g);
-    out(g, 1.1);
+    outM(g, 1.1);
     for (const n of notes) {
       for (const det of [-13, -5, 0, 6, 14]) {
         const o = ctx.createOscillator();
@@ -291,7 +318,7 @@ function soundDesign(ctx: BaseAudioContext) {
       g.gain.exponentialRampToValueAtTime(level * amp, when + 0.012);
       g.gain.exponentialRampToValueAtTime(0.0001, when + dec);
       o.connect(g);
-      out(g, 1.2);
+      outM(g, 1.2);
       o.start(when);
       o.stop(when + dec + 0.05);
       nodes.push(o);
@@ -305,10 +332,43 @@ function soundDesign(ctx: BaseAudioContext) {
     hg.gain.setValueAtTime(level * 0.25, when);
     hg.gain.exponentialRampToValueAtTime(0.0001, when + 0.06);
     h.connect(hp).connect(hg);
-    out(hg, 0.6);
+    outM(hg, 0.6);
     h.start(when, Math.random());
     h.stop(when + 0.08);
     nodes.push(h);
+  };
+  const celesta = (when: number, n: number, level: number, pan: number) => {
+    // A soft, glassy celesta note for the slow arpeggio that carries the planets: pure tone, a bell-like overtone.
+    const pn = ctx.createStereoPanner();
+    pn.pan.value = pan;
+    outM(pn, 1.4);
+    for (const [k, amp, dec] of [
+      [1, 1, 2.6],
+      [4.01, 0.12, 0.7],
+    ] as const) {
+      const o = ctx.createOscillator();
+      o.type = "sine";
+      o.frequency.value = note(n) * k;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.exponentialRampToValueAtTime(level * amp, when + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + dec);
+      o.connect(g).connect(pn);
+      o.start(when);
+      o.stop(when + dec + 0.05);
+      nodes.push(o);
+    }
+  };
+  const arpeggio = (from: number, to: number, chord: number[], level: number, now: number) => {
+    // Up and back down the chord, two notes a beat at a calm 74 beats a minute.
+    const step = 60 / 74 / 2;
+    const order = [0, 1, 2, 3, 2, 1];
+    let k = 0;
+    for (let ms = from; ms < to; ms += step * 1000, k++) {
+      if (ms < now - 50) continue;
+      const n = chord[order[k % order.length] % chord.length] + 12;
+      celesta(ctx.currentTime + Math.max(0, (ms - now) / 1000), n, level * (k % 2 ? 0.75 : 1), k % 2 ? 0.25 : -0.25);
+    }
   };
   const braam = (when: number) => {
     // A deep, wide cinematic hit: low voices opening up through a filter, then settling.
@@ -356,8 +416,21 @@ function soundDesign(ctx: BaseAudioContext) {
       if (b > now - 200) strings(S(a), S(b), notes, level, bright);
     };
     const st = (name: string) => SHOTS.find((s) => s.name === name)?.start ?? 0;
-    // The black hole: C minor, low and dark.
-    span(0, CT.planets + XF, [36, 48, 51, 55], 0.05, 700);
+    // The black hole: C minor, low and dark, with a few slow piano notes falling into it.
+    span(0, CT.planets + XF, [36, 48, 51, 55], 0.055, 750);
+    [[600, 67], [1800, 63], [3000, 60], [4100, 55]].forEach(([ms, n]) => ms > now - 50 && piano(S(ms), n, 0.03));
+    // The calm space theme: a slow celesta arpeggio that follows the chords from Mercury to the sunrise over Earth.
+    const arp: [string, string | null, number[]][] = [
+      ["Mercury", "Earth", [56, 60, 63, 67]],
+      ["Earth", "Jupiter", [55, 58, 63, 67]],
+      ["Jupiter", "Saturn", [56, 60, 65, 68]],
+      ["Saturn", "Uranus", [58, 62, 65, 70]],
+      ["Uranus", null, [56, 60, 63, 67]],
+    ];
+    for (const [a, b, chord] of arp) arpeggio(st(a), b ? st(b) : CT.home + 400, chord, 0.016, now);
+    arpeggio(CT.home + 400, CT.bang - 300, [55, 60, 62, 67], 0.014, now);
+    // The music steps back a little under each narrated line.
+    for (const [, from, to] of STORY) duck(from + 200, Math.min(to, from + 3400), now);
     // The planets: a slow chord every world or two, climbing, and a soft piano phrase as each one appears.
     span(st("Mercury"), st("Earth") + XF, [44, 56, 60, 63], 0.045, 1200);
     span(st("Earth"), st("Jupiter") + XF, [39, 55, 58, 63, 67], 0.042, 1400);
@@ -408,7 +481,7 @@ function soundDesign(ctx: BaseAudioContext) {
       score(now);
       if (now < CT.planets) rumble(ctx.currentTime, at(CT.planets + XF, now));
       // Soft air under each dissolve.
-      for (const shot of SHOTS.slice(1)) if (shot.start + XF > now) air(at(Math.max(now, shot.start - 300), now), 2.2, 0.03);
+      for (const shot of SHOTS.slice(1)) if (shot.start + XF > now) air(at(Math.max(now, shot.start - 300), now), 2.2, 0.022);
       // As the Sun rises over Earth: a long, slow rise into the big bang.
       if (now < CT.bang) riser(at(Math.max(now, CT.home), now), at(CT.bang, now));
       if (now < CT.bang + 100) impact(at(CT.bang, now));
@@ -448,21 +521,49 @@ export function filmAudio(score: Promise<AudioBuffer | null>) {
   const ctx = new AC();
   let src: AudioBufferSourceNode | null = null;
   let stopped = false;
+  let asked = false;
+  const unlock = () => {
+    void ctx.resume().catch(() => undefined);
+    // A silent sample played inside the tap is what lets Safari on iPhone and iPad make sound at all.
+    try {
+      const b = ctx.createBuffer(1, 1, ctx.sampleRate);
+      const s = ctx.createBufferSource();
+      s.buffer = b;
+      s.connect(ctx.destination);
+      s.start(0);
+    } catch {}
+  };
   return {
+    unlock,
     play(filmNow: () => number) {
-      void ctx.resume();
+      if (asked) return;
+      asked = true;
+      unlock();
       void score.then((buf) => {
         if (!buf || stopped) return;
-        const off = filmNow() / 1000 + 0.03;
-        if (off >= buf.duration) return;
-        src = ctx.createBufferSource();
-        src.buffer = buf;
-        src.connect(ctx.destination);
-        src.start(ctx.currentTime + 0.03, off);
+        // Start only once the sound is really running, and from where the picture is at that moment.
+        const go = () => {
+          if (stopped || src) return;
+          const off = filmNow() / 1000 + 0.03;
+          if (off >= buf.duration) return;
+          src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(ctx.destination);
+          src.start(ctx.currentTime + 0.03, off);
+        };
+        if (ctx.state === "running") go();
+        else {
+          const onState = () => {
+            if (ctx.state !== "running") return;
+            ctx.removeEventListener("statechange", onState);
+            go();
+          };
+          ctx.addEventListener("statechange", onState);
+        }
       });
     },
     transform() {
-      void ctx.resume();
+      unlock();
       try {
         soundDesign(ctx).transform();
       } catch {}

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { pickWisVoice, speak } from "@/lib/speech";
-import { CT, makeCosmos, storyAt } from "./cosmos";
+import { CT, makeCosmos, STORY, storyAt } from "./cosmos";
 import { filmAudio, renderScore } from "./film-sound";
 import { F, ORB_SHIFT, T } from "./timing";
 import { GlassLogo } from "@/components/brand/glass-logo";
@@ -42,26 +42,58 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
   const [sound, setSound] = useState(false);
   const [bang, setBang] = useState(0);
   const [transform, setTransform] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [waiting, setWaiting] = useState(false);
+  const readyRef = useRef(false);
+  const pending = useRef<null | { withSound: boolean }>(null);
+  const transformRef = useRef(false);
+  const soundOn = useRef(false);
   const done = t >= F.end;
 
   const now = () => (clock.current.running ? clock.current.offset + (wall() - clock.current.origin) : clock.current.offset);
 
-  const begin = (withSound: boolean) => {
+  /** The film itself starts only once every image and effect is ready, so it never stutters at the start. */
+  const startFilm = () => {
     if (clock.current.running) return;
     clock.current = { origin: wall(), offset: clock.current.offset, running: true };
     setRunning(true);
-    if (withSound) enableSound();
+    setWaiting(false);
+    audio.current?.play(now);
   };
 
+  const begin = (withSound: boolean) => {
+    if (withSound) enableSound();
+    if (clock.current.running) return;
+    if (readyRef.current) startFilm();
+    else {
+      pending.current = { withSound: withSound || Boolean(pending.current?.withSound) };
+      setWaiting(true);
+    }
+  };
+
+  /**
+   * Sound can only start from a tap, and touch screens only count the moment the finger lifts, so every tap,
+   * click or key unlocks it again until it plays. The voice is unlocked in the same tap.
+   */
   const enableSound = () => {
-    if (audio.current || transform) return;
+    if (transform) return;
+    if (audio.current) {
+      audio.current.unlock();
+      return;
+    }
     setSound(true);
+    soundOn.current = true;
     try {
       const a = filmAudio(score.current ?? (score.current = renderScore()));
       audio.current = a;
-      const at = now();
-      a.play(now);
-      if (at < F.name) window.setTimeout(() => speak("Welcome to Wisdawn.", { accent: "en-GB", voiceName: pickWisVoice("en-GB")?.name, rate: 0.92, pitch: 1, label: "Wisdawn", quiet: true }), Math.max(0, F.name + 200 - at));
+      a.unlock();
+      if (clock.current.running) a.play(now);
+    } catch {}
+    try {
+      const u = new SpeechSynthesisUtterance(" ");
+      u.volume = 0;
+      window.speechSynthesis?.speak(u);
     } catch {}
   };
 
@@ -79,10 +111,27 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
     } catch {}
     const orb = orbCanvas.current && !reduce ? makeScene(orbCanvas.current, () => logoBox.current?.getBoundingClientRect() ?? null) : null;
     let cosmos: Awaited<ReturnType<typeof makeCosmos>> | null = null;
+    const mounted = wall();
+    let auto = 0;
+    const onReady = () => {
+      if (!alive || readyRef.current) return;
+      readyRef.current = true;
+      setReady(true);
+      setProgress(1);
+      // A tap while it was loading starts the film now; otherwise it starts silently a moment after the page opens.
+      if (pending.current) startFilm();
+      else auto = window.setTimeout(() => begin(false), Math.max(0, 3200 - (wall() - mounted)));
+    };
     if (cosmosA.current && cosmosB.current && !reduce && clock.current.offset < CT.gone)
-      void makeCosmos([cosmosA.current, cosmosB.current])
-        .then((c) => (alive ? (cosmos = c) : c.dispose()))
-        .catch(() => null);
+      void makeCosmos([cosmosA.current, cosmosB.current], (p) => alive && setProgress(p))
+        .then((c) => {
+          if (!alive) return c.dispose();
+          cosmos = c;
+          // Wait for the imagery and the music together (at most 12 s), so both are there from the first frame.
+          void Promise.race([Promise.all([c.ready, score.current ?? Promise.resolve(null)]), new Promise((res) => window.setTimeout(res, 12_000))]).then(onReady);
+        })
+        .catch(onReady);
+    else onReady();
     // Film grain: one noise tile, moved to a new spot every frame.
     if (grain.current) {
       const n = document.createElement("canvas");
@@ -99,14 +148,30 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
         grain.current.style.backgroundImage = `url(${n.toDataURL()})`;
       }
     }
-    // Without a tap the film starts silently after a moment.
-    const auto = window.setTimeout(() => begin(false), reduce ? 0 : 3200);
     let last = -1;
+    const said = new Set<number>();
+    // The narration: each story line read softly as it appears, then "Welcome to Wisdawn" as the name rises.
+    const lines: [string, number][] = [...STORY.map(([text, from]) => [text, from + 250] as [string, number]), ["Welcome to Wisdawn.", F.name + 200]];
     const tick = () => {
       const time = now();
-      if (time < CT.gone) cosmos?.draw(time);
-      if (time > ORB_SHIFT && time < F.end + 2500) orb?.draw(time - ORB_SHIFT);
-      if (grain.current && time < CT.gone) grain.current.style.backgroundPosition = `${Math.floor(Math.random() * 160)}px ${Math.floor(Math.random() * 160)}px`;
+      // After Start, the space scenes stop drawing and give back the graphics card, so the transformation runs smoothly.
+      if (transformRef.current && cosmos) {
+        cosmos.dispose();
+        cosmos = null;
+      }
+      if (!transformRef.current) {
+        if (time < CT.gone) cosmos?.draw(time);
+        if (time > ORB_SHIFT && time < F.end + 2500) orb?.draw(time - ORB_SHIFT);
+      }
+      // Grain moves by transform only (no repaint), a new spot every frame.
+      if (grain.current && time < CT.gone) grain.current.style.transform = `translate3d(${-Math.floor(Math.random() * 160)}px, ${-Math.floor(Math.random() * 160)}px, 0)`;
+      if (clock.current.running && soundOn.current && !transformRef.current)
+        lines.forEach(([text, at], i) => {
+          if (!said.has(i) && time >= at && time < at + 1500) {
+            said.add(i);
+            speak(text, { accent: "en-GB", voiceName: pickWisVoice("en-GB")?.name, rate: 0.86, pitch: 0.96, label: "Wisdawn", quiet: true });
+          } else if (!said.has(i) && time >= at + 1500) said.add(i);
+        });
       const step = Math.min(F.end, Math.floor(time / 100) * 100);
       if (step !== last) {
         last = step;
@@ -147,6 +212,7 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
     e.preventDefault();
     e.stopPropagation();
     startTarget.current = target;
+    transformRef.current = true;
     setTransform(true);
     if (audio.current) audio.current.transform();
     else {
@@ -165,17 +231,20 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
   const black = transform ? 0 : 1;
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden" onPointerDown={() => (stage ? begin(true) : enableSound())}>
+    <div className="relative flex min-h-dvh flex-col overflow-hidden" onPointerDown={() => (stage ? begin(true) : enableSound())} onPointerUp={() => enableSound()} onTouchEnd={() => enableSound()} onClick={() => enableSound()} onKeyDown={() => (stage ? begin(true) : enableSound())} data-film-ready={ready ? "1" : "0"}>
       <div className="pointer-events-none fixed inset-0 z-[60] bg-black transition-opacity duration-[3000ms] ease-in-out" style={{ opacity: black }} aria-hidden />
       {/* Night to day, like a time-lapse, when Start is pressed. */}
       {transform ? (
-        <motion.div
-          className="pointer-events-none fixed inset-0 z-[60]"
-          initial={{ opacity: 1, background: "linear-gradient(180deg,#05030f,#140a35)" }}
-          animate={{ opacity: [1, 1, 1, 0], background: ["linear-gradient(180deg,#05030f,#140a35)", "linear-gradient(180deg,#1b1650,#5a3fb0)", "linear-gradient(180deg,#3d6fd8,#ffb347)", "linear-gradient(180deg,#8fd0ff,#e8f6ff)"] }}
-          transition={{ duration: 3.4, times: [0, 0.35, 0.7, 1], ease: "easeInOut" }}
-          aria-hidden
-        />
+        <div className="pointer-events-none fixed inset-0 z-[60]" aria-hidden>
+          {[
+            ["linear-gradient(180deg,#05030f,#140a35)", [1, 1, 0, 0, 0]],
+            ["linear-gradient(180deg,#1b1650,#5a3fb0)", [0, 1, 1, 0, 0]],
+            ["linear-gradient(180deg,#3d6fd8,#ffb347)", [0, 0, 1, 1, 0]],
+            ["linear-gradient(180deg,#8fd0ff,#e8f6ff)", [0, 0, 0, 1, 0]],
+          ].map(([bg, o], i) => (
+            <motion.div key={i} className="absolute inset-0" style={{ background: bg as string, willChange: "opacity" }} initial={{ opacity: (o as number[])[0] }} animate={{ opacity: o as number[] }} transition={{ duration: 3.4, times: [0, 0.3, 0.55, 0.8, 1], ease: "easeInOut" }} />
+          ))}
+        </div>
       ) : null}
       {/* The space scenes: two canvases take turns so each shot dissolves into the next. */}
       <div className="pointer-events-none fixed inset-0 z-[61] transition-opacity duration-700" style={{ opacity: t < CT.gone ? 1 : 0 }} aria-hidden>
@@ -186,7 +255,9 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
       {/* A camera's look over the space scenes: vignette, grain and widescreen bars. */}
       <div className="pointer-events-none fixed inset-0 z-[62] transition-opacity duration-1000" style={{ opacity: t < CT.gone ? 1 : 0 }} aria-hidden>
         <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 52%, rgba(0,0,0,0.6) 100%)" }} />
-        <div ref={grain} className="absolute inset-0 opacity-[0.05]" />
+        <div className="absolute inset-0 overflow-hidden">
+          <div ref={grain} className="absolute -inset-[160px] opacity-[0.05] will-change-transform" />
+        </div>
         {(["top-0 origin-top", "bottom-0 origin-bottom"] as const).map((pos) => (
           <motion.div key={pos} className={`absolute inset-x-0 bg-black portrait:hidden ${pos}`} style={{ height: "min(9dvh, max(0px, calc((100dvh - 100vw / 2.39) / 2)))" }} initial={false} animate={{ scaleY: running && t < CT.bang ? 1 : 0 }} transition={{ duration: 1.6, ease: [0.2, 0.8, 0.2, 1] }} />
         ))}
@@ -246,6 +317,13 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
         <button type="button" onClick={() => begin(true)} className="fixed inset-0 z-[64] grid place-items-center">
           <span className="grid justify-items-center gap-3 text-white">
             <span className="font-display text-[clamp(18px,2.6vw,26px)] font-[600] tracking-[0.35em] text-white/90">TAP TO BEGIN</span>
+            {/* The film loads its 4K imagery first, so it plays smoothly from the first frame. */}
+            <span className="h-[2px] w-[min(46vw,220px)] overflow-hidden rounded-full bg-white/10 transition-opacity duration-700" style={{ opacity: ready ? 0 : 1 }} aria-hidden>
+              <span className="block h-full rounded-full bg-white/70 transition-[width] duration-300" style={{ width: `${Math.round(Math.max(0.04, progress) * 100)}%` }} />
+            </span>
+            <span className="text-small font-semibold text-white/55 transition-opacity duration-500" style={{ opacity: waiting && !ready ? 1 : 0 }} aria-live="polite">
+              {waiting && !ready ? "Preparing the film" : ""}
+            </span>
           </span>
         </button>
       ) : null}
