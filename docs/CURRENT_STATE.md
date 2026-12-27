@@ -60,6 +60,13 @@ or key. Far moons drift slowly with the camera. Once the space film has faded ou
 graphics card. Files: `src/components/intro/*`. (The electric orb and a floor-breaking finale were tried on
 27 Dec 2026 and removed at the owner's request.)
 
+## Setup with Wis
+
+Setup opens on "Meet Wis" (talk or tap, "Hey Wis", language). From then until setup is done Wis flies beside every
+step as a small glowing orb; with voice on it asks each question aloud, listens, fills in the answer on the device
+(`src/components/setup/wis-voice.ts`, no AI service) and moves on, so setup can be done by talking. School search,
+the avatar and locking the account are taps. Files: `src/components/setup/welcome-flow.tsx`, `wis-guide.tsx`.
+
 ## Brand
 
 A platinum ribbon W (falling strokes white, rising strokes soft periwinkle, indigo depth, soft shadow) on a deep royal
