@@ -126,6 +126,11 @@ export function AccountGate({ children = null, what = "WisTalk", compact = false
           New to Wisdawn? Create your account
         </Link>
       ) : null}
+      {mounted && (inCloud || !me) ? (
+        <Link href="/login" className="text-small font-bold text-fg-3 underline-offset-4 hover:text-fg-2 hover:underline">
+          Use my Wisdawn ID and password instead
+        </Link>
+      ) : null}
       {cloudReady === false ? (
         <p className="max-w-md text-caption font-semibold text-fg-3">
           {passkeyIssue() ?? `${what} opens as soon as Wisdawn's sign-in service is switched on.`} Your account and progress are safe on this device.

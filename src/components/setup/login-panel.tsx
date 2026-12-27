@@ -1,11 +1,12 @@
 "use client";
 
 import { passkeyIssue, prepareSignIn, signInOnce } from "@/lib/passkey-account";
+import { PasswordSignIn } from "@/components/account/password-forms";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Camera, ChevronRight, KeyRound, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
+import { LockKeyhole, Camera, ChevronRight, KeyRound, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
 import {
   ensureAccounts,
   faceIdAccounts,
@@ -25,7 +26,7 @@ import { enterAccount } from "@/lib/accounts";
 import { useT } from "@/lib/i18n";
 
 const noop = () => () => {};
-type Open = null | "face" | "passkey";
+type Open = null | "face" | "passkey" | "password";
 
 /**
  * Sign in. One account per person: a device that holds its Wisdawn account shows that account with one button,
@@ -109,6 +110,9 @@ export function LoginPanel() {
       setBusy(false);
     }
   };
+
+  // Signed in with a Wisdawn ID and password: the same as a cloud passkey sign-in.
+  const afterPassword = () => window.location.assign(readLearner()?.profile ? "/home" : "/settings?restore=1");
 
   // Each person has one Wisdawn account, made at the end of setup with Face ID or a passkey.
   const create = () => router.push("/setup");
@@ -198,7 +202,7 @@ export function LoginPanel() {
             title="I already have a Wisdawn account"
             note="On a new device: open it with the passkey from your phone or password manager"
           >
-            <Explain>Your passkey was saved with your Wisdawn ID when you made your account. Choose it, and your account opens here with all your progress.</Explain>
+            <Explain>Your passkey was saved with your Wisdawn ID when you made your account. Choose it, and your account opens here with all your progress. If your browser shows a QR code, your passkey is on your phone: scan it with that phone and keep Bluetooth on for both.</Explain>
             <button
               type="button"
               disabled={busy}
@@ -208,6 +212,17 @@ export function LoginPanel() {
               <Smartphone className="size-4" aria-hidden />
               {busy ? "Waiting for your device…" : "Open my account"}
             </button>
+          </Choice>
+          <Choice
+            delay={0.26}
+            active={open === "password"}
+            onClick={() => (setMsg(""), setOpen((o) => (o === "password" ? null : "password")))}
+            icon={<LockKeyhole className="size-5 text-white" aria-hidden />}
+            tone="bg-[linear-gradient(160deg,#5b3df0,#2e1c8a)]"
+            title="Sign in with my Wisdawn ID and password"
+            note="Works on any device, if you set a password"
+          >
+            <PasswordSignIn onSignedIn={afterPassword} />
           </Choice>
         </>
       )}
@@ -226,9 +241,21 @@ export function LoginPanel() {
         ) : null}
       </AnimatePresence>
       {me ? (
-        <button type="button" disabled={busy} onClick={() => void passkeySignIn()} className="mx-auto text-small font-bold text-fg-3 hover:text-fg-2">
-          Use a passkey from another device
-        </button>
+        <div className="grid justify-items-center gap-2">
+          <div className="flex flex-wrap justify-center gap-x-5 gap-y-1">
+            <button type="button" disabled={busy} onClick={() => void passkeySignIn()} className="text-small font-bold text-fg-3 hover:text-fg-2">
+              Use a passkey from another device
+            </button>
+            <button type="button" onClick={() => (setMsg(""), setOpen((o) => (o === "password" ? null : "password")))} className="text-small font-bold text-fg-3 hover:text-fg-2">
+              Use my Wisdawn ID and password
+            </button>
+          </div>
+          {open === "password" ? (
+            <div className="glass no-card-in w-full max-w-md rounded-3xl p-4">
+              <PasswordSignIn onSignedIn={afterPassword} defaultId={me.handle ?? ""} />
+            </div>
+          ) : null}
+        </div>
       ) : null}
       <p className="min-h-5 text-center text-small font-semibold text-fg-2" aria-live="polite">
         {msg}

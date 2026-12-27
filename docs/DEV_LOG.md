@@ -602,3 +602,9 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - One logo everywhere: the shared Emblem (components/art/brand.tsx), the favicon (src/app/icon.svg, favicon.ico), install icons (public/icons, maskable full-bleed), the Apple icon, the share picture, the menu's glass animation and the account card in setup.
 - Motion (globals.css .wis-logo, 36 px and up): pops in with a small bounce, the aurora drifts, pointing lifts it and sends a shine across; still with reduced motion.
 - Replaced: the old W app icon (two interlocking V's on blue) and the dawn-over-the-sea emblem; the wordmark's sun dot is now a small diamond of light.
+
+## 27 Dec 2026: camera fixed, password sign-in, polished logo
+- Wisdawn Face: the camera turned off the moment scanning began (the effect re-ran on each phase change and its clean-up stopped the camera), so the picture went black. Each start is now one session that runs until the scan ends or the sheet closes; clear messages for a busy or missing camera. Tested with a simulated camera: live and playing after 8 seconds.
+- Password sign-in, still no email: lock the account with a password in setup or Settings, sign in with Wisdawn ID + password on the sign-in page (and from the chats/meetings gate). The server (/api/password, service key) attaches a private login name made from the Wisdawn ID on Wisdawn's own address and confirms it, so no mail is sent; Supabase keeps the password hashed. The status page shows whether the server key is set.
+- Passkey "connecting": the browser's phone step (QR, then Bluetooth) is the OS's; Wisdawn now explains it where it happens and in the error, and always offers the password instead.
+- Logo: a glowing ring platform under the 3D W, a third aurora band, deeper shadow and brighter glints; the ring pulses gently.

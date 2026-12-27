@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import { PASSKEY_SITE, passkeyStatus, proxyStatus } from "@/lib/server/passkey-status";
+import { adminReady } from "@/lib/server/supabase-admin";
 import { DeviceCheck } from "@/components/account/device-check";
 
 export const metadata: Metadata = { title: "Status" };
@@ -19,6 +20,7 @@ export default async function StatusPage() {
     { name: "Passkeys", ok: p.status === 200, line: p.status === 200 ? "Switched on" : `Not ready: ${p.error ?? "no answer"}` },
     { name: "Wisdawn route to the cloud", ok: route.status === 200, line: route.status === null ? `Not reachable: ${route.note}` : `Status ${route.status}${route.note ? `: ${route.note}` : ""}` },
     { name: "Passkey sign-in through that route", ok: route.post === 200, line: route.post === null ? `Not reachable: ${route.postNote}` : `Status ${route.post}${route.postNote ? `: ${route.postNote}` : ""}` },
+    { name: "Password sign-in", ok: adminReady(), line: adminReady() ? "Ready: accounts can set a password and sign in with their Wisdawn ID" : "Needs the server key (SUPABASE_SERVICE_ROLE_KEY) in Vercel's settings" },
     { name: "Passkey site", ok: p.matches, line: p.rpId ? `Made for ${p.rpId}${p.matches ? "" : `, but Wisdawn runs at ${PASSKEY_SITE}`}` : "Not reported" },
   ];
   return (

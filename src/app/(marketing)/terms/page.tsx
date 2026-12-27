@@ -17,7 +17,7 @@ export default function TermsPage() {
 
       <H>Your account</H>
       <p>
-        One person, one account. You sign in with Face ID, a fingerprint, a device PIN or a passkey; there is no password to forget. Your Wisdawn ID and number
+        One person, one account. You sign in with Face ID, a fingerprint, a device PIN, a passkey, or your Wisdawn ID and a password you choose. Keep your password to yourself. Your Wisdawn ID and number
         are given to you and cannot be changed. Keep your devices locked: anyone who can unlock them can open your account.
       </p>
 

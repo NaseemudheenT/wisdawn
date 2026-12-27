@@ -26,9 +26,25 @@ export function CameraFace({ mode, onDone, onClose, auto = false }: { mode: Mode
   const [phase, setPhase] = useState<Phase>("explain");
   const [step, setStep] = useState<ScanStep>("looking");
   const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-  const [tries, setTries] = useState(0);
+  // Each start of the camera is one session. The session runs until the scan is done or the sheet closes; changing
+  // what the sheet shows (starting, scanning) never stops it. (It used to re-run on every phase change, and its
+  // clean-up switched the camera off the moment scanning began: the picture went black.)
+  const [session, setSession] = useState(0);
+  const [fail, setFail] = useState("");
   const stop = useRef<(() => void) | null>(null);
   const abort = useRef<AbortController | null>(null);
+  const modeRef = useRef(mode);
+  const doneRef = useRef(onDone);
+  useEffect(() => {
+    modeRef.current = mode;
+    doneRef.current = onDone;
+  });
+  const start = () => {
+    setStep("looking");
+    setBox(null);
+    setPhase("starting");
+    setSession((n) => n + 1);
+  };
 
   // Already allowed (and opened automatically): skip the explanation.
   useEffect(() => {
@@ -36,7 +52,10 @@ export function CameraFace({ mode, onDone, onClose, auto = false }: { mode: Mode
     void cameraStatus().then((s) => {
       if (!live) return;
       if (s === "denied") setPhase("blocked");
-      else if (s === "granted" && auto) setPhase("starting");
+      else if (s === "granted" && auto) {
+        setPhase("starting");
+        setSession((n) => n + 1);
+      }
     });
     return () => {
       live = false;
@@ -44,15 +63,22 @@ export function CameraFace({ mode, onDone, onClose, auto = false }: { mode: Mode
   }, [auto]);
 
   useEffect(() => {
-    if (phase !== "starting") return;
+    if (!session) return;
     const ac = new AbortController();
     abort.current = ac;
     (async () => {
       try {
-        stop.current = await openCamera(video.current!);
+        const v = video.current;
+        if (!v) throw new Error("No camera view");
+        stop.current = await openCamera(v);
+        if (ac.signal.aborted) {
+          stop.current?.();
+          stop.current = null;
+          return;
+        }
         setPhase("scanning");
         const d = await scanLiveFace(
-          video.current!,
+          v,
           (s, info) => {
             setStep(s);
             setBox(info?.box ?? null);
@@ -61,15 +87,16 @@ export function CameraFace({ mode, onDone, onClose, auto = false }: { mode: Mode
         );
         stop.current?.();
         stop.current = null;
-        if (mode.kind === "enrol") {
-          saveFace(mode.accountId, d);
+        const m = modeRef.current;
+        if (m.kind === "enrol") {
+          saveFace(m.accountId, d);
           setPhase("done");
-          window.setTimeout(() => onDone(mode.accountId), 700);
+          window.setTimeout(() => doneRef.current(m.accountId), 700);
         } else {
-          const id = await matchFace(d, mode.accountIds);
+          const id = await matchFace(d, m.accountIds);
           if (id) {
             setPhase("done");
-            window.setTimeout(() => onDone(id), 600);
+            window.setTimeout(() => doneRef.current(id), 600);
           } else setPhase("nomatch");
         }
       } catch (e) {
@@ -77,6 +104,7 @@ export function CameraFace({ mode, onDone, onClose, auto = false }: { mode: Mode
         stop.current = null;
         if (ac.signal.aborted) return;
         const name = e instanceof Error ? e.name : "";
+        setFail(name === "NotAllowedError" ? "" : name === "NotReadableError" ? "Another app is using the camera. Close it and try again." : name === "NotFoundError" || name === "OverconstrainedError" ? "No camera was found on this device." : e instanceof Error && e.message ? e.message : "");
         setPhase(name === "NotAllowedError" ? "blocked" : "error");
       }
     })();
@@ -85,18 +113,14 @@ export function CameraFace({ mode, onDone, onClose, auto = false }: { mode: Mode
       stop.current?.();
       stop.current = null;
     };
-  }, [phase, mode, onDone, tries]);
+  }, [session]);
 
   const close = () => {
     abort.current?.abort();
     stop.current?.();
     onClose();
   };
-  const retry = () => {
-    setTries((t) => t + 1);
-    setStep("looking");
-    setPhase("starting");
-  };
+  const retry = start;
 
   return (
     <motion.div className="fixed inset-0 z-[92] grid place-items-end bg-black/45 p-3 backdrop-blur-[2px] sm:place-items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -120,7 +144,7 @@ export function CameraFace({ mode, onDone, onClose, auto = false }: { mode: Mode
           {/* scanning ring */}
           <div className={cn("absolute inset-0 rounded-full p-[5px]", phase === "scanning" ? "cam-ring" : phase === "done" ? "bg-ok" : "bg-line")}>
             <div className="relative size-full overflow-hidden rounded-full bg-[#0b1230]">
-              <video ref={video} className={cn("size-full scale-x-[-1] object-cover transition-opacity", phase === "scanning" || phase === "done" ? "opacity-100" : "opacity-0")} muted playsInline aria-hidden />
+              <video ref={video} className={cn("size-full scale-x-[-1] object-cover transition-opacity", phase === "scanning" || phase === "done" ? "opacity-100" : "opacity-0")} muted playsInline autoPlay aria-hidden />
               {box && phase === "scanning" ? (
                 <span
                   className="absolute rounded-[40%] border-2 border-white/80 transition-all duration-150"
@@ -169,7 +193,7 @@ export function CameraFace({ mode, onDone, onClose, auto = false }: { mode: Mode
               Wisdawn will ask to use your camera. Your face is turned into numbers and kept only on this device: no
               photo is saved and nothing is uploaded. You will be asked to blink, so a photo of you cannot open it.
             </p>
-            <button type="button" autoFocus onClick={() => setPhase("starting")} className="h-12 rounded-xl bg-brand font-bold text-white transition-transform active:scale-[0.98]">
+            <button type="button" autoFocus onClick={start} className="h-12 rounded-xl bg-brand font-bold text-white transition-transform active:scale-[0.98]">
               Allow camera and {mode.kind === "enrol" ? "set up" : "sign in"}
             </button>
             <button type="button" onClick={close} className="h-11 rounded-xl font-bold text-fg-2 hover:bg-subtle">
@@ -185,7 +209,7 @@ export function CameraFace({ mode, onDone, onClose, auto = false }: { mode: Mode
             <button type="button" onClick={retry} className="h-12 rounded-xl bg-brand font-bold text-white">
               Try again
             </button>
-            <p className="text-caption font-semibold text-fg-3">Good light on your face helps. You can also use a passkey.</p>
+            <p className="text-caption font-semibold text-fg-3">{fail || "Good light on your face helps. You can also use your password or a passkey."}</p>
           </div>
         ) : null}
       </motion.div>

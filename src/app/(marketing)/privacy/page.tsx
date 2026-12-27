@@ -11,9 +11,9 @@ export default function PrivacyPage() {
 
       <H>Your Wisdawn account</H>
       <p>
-        Wisdawn accounts use no email address and no password. You sign in with Face ID, a fingerprint, your device PIN or a passkey. That check happens on
-        your own device: your face or fingerprint never leaves it and Wisdawn never sees it. Our sign-in provider keeps only the public part of your
-        passkey, which lets your device prove it is you.
+        Wisdawn accounts use no email address. You sign in with Face ID, a fingerprint, your device PIN or a passkey, or with your Wisdawn ID and a
+        password you choose. A face or fingerprint check happens on your own device: it never leaves it and Wisdawn never sees it. Our sign-in provider
+        keeps only the public part of your passkey, and keeps a password only in scrambled (hashed) form, never readable, even by Wisdawn.
       </p>
       <p>Each account has a Wisdawn ID (a name such as @maya.silverfox) and a Wisdawn number. Neither can be changed, and they are how friends find you.</p>
 

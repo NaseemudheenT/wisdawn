@@ -458,9 +458,11 @@ export function keyErrorMessage(e: unknown): string {
   if (inApp) return "Face ID can't open inside this app's browser. Open Wisdawn in Safari or Chrome and try again.";
   switch (name) {
     case "NotAllowedError":
+      // Also what a cross-device sign-in gives when the phone never connects (QR scanned, "Connecting…" forever):
+      // that link needs Bluetooth on both devices and the phone close by.
       return apple
-        ? "Face ID was closed, timed out, or iCloud Keychain is off. Tap again; if it keeps failing, turn on Settings → your name → iCloud → Passwords and Keychain. (NotAllowedError)"
-        : "The prompt was closed or timed out. Tap again and confirm with your face, fingerprint or PIN. (NotAllowedError)";
+        ? "The prompt was closed or timed out. If you scanned a code with your phone, keep Bluetooth on for both and the phone close by. On this Mac, iCloud Keychain must be on for Touch ID passkeys. Or use your Wisdawn ID and password. (NotAllowedError)"
+        : "The prompt was closed or timed out. If you scanned a code with your phone, keep Bluetooth on for both and the phone close by. Or use your Wisdawn ID and password. (NotAllowedError)";
     case "InvalidStateError":
       return "This device already has a key for this account. Use “Sign in with Face ID” instead. (InvalidStateError)";
     case "SecurityError":

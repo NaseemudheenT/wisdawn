@@ -2,7 +2,7 @@
 
 import { IdText } from "@/components/account/wisdawn-id-chip";
 import { useEffect, useState } from "react";
-import {
+import { LockKeyhole,
   ChevronRight,
   Cloud,
   CloudDownload,
@@ -24,6 +24,7 @@ import {
 } from "@/lib/cloud";
 import { confirmItsYou, currentAccountId, keyErrorMessage, setReservedId, useAccounts, forgetCurrentAccount } from "@/lib/accounts";
 import { addCloudKey, prepare, prepareSignIn, signInOnce } from "@/lib/passkey-account";
+import { SetPasswordForm } from "./password-forms";
 import { Dialog, useToast } from "@/components/ui/overlays";
 import { Button } from "@/components/ui/button";
 import { makeBackup } from "@/lib/backup";
@@ -44,11 +45,12 @@ const field =
   "h-11 w-full rounded-xl border border-line bg-subtle px-3 font-semibold outline-none";
 
 /**
- * Settings → Wisdawn account: sign in with Face ID or a passkey (no email, no password), keep the same
+ * Settings → Wisdawn account: sign in with Face ID, a passkey or a password (no email), keep the same
  * account on every device, add another device's key, and move progress through a vault locked with your
  * own sync password. When the cloud is not switched on for this site, the group says so.
  */
 export function CloudGroup() {
+  const [pwOpen, setPwOpen] = useState(false);
   const c = useCloud();
   const { toast } = useToast();
   const { list, current } = useAccounts();
@@ -211,6 +213,25 @@ export function CloudGroup() {
               </span>
               <ChevronRight className="size-4 text-fg-3" aria-hidden />
             </button>
+            <button type="button" className={`${cell} hover:bg-subtle`} onClick={() => setPwOpen((o) => !o)} aria-expanded={pwOpen}>
+              <Tile color="#5856d6" icon={LockKeyhole} />
+              <span className="flex-1">
+                Sign-in password
+                <span className="block text-caption font-semibold text-fg-3">Set or change the password for signing in with your Wisdawn ID on any device</span>
+              </span>
+              <ChevronRight className={`size-4 text-fg-3 transition-transform ${pwOpen ? "rotate-90" : ""}`} aria-hidden />
+            </button>
+            {pwOpen ? (
+              <div className="px-4 pb-4 pt-1">
+                <SetPasswordForm
+                  id={me?.handle ?? null}
+                  onDone={(id) => {
+                    setPwOpen(false);
+                    toast({ title: "Password saved", body: `Sign in on any device with ${id} and your password.`, tone: "ok" });
+                  }}
+                />
+              </div>
+            ) : null}
             <button
               type="button"
               className={`${cell} hover:bg-subtle`}
@@ -286,7 +307,7 @@ export function CloudGroup() {
         {c.id
           ? idNote ||
             "Your progress is kept in your Wisdawn account automatically and comes back on any device you sign in on."
-          : "One account on every device: sign in with Face ID or the passkey you made in setup. No email, no password."}
+          : "One account on every device: sign in with Face ID, the passkey you made in setup, or your Wisdawn ID and password. No email."}
       </p>
 
       <Dialog

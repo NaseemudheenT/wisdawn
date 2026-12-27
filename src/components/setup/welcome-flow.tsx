@@ -4,7 +4,7 @@ import { WisdawnIdChip } from "@/components/account/wisdawn-id-chip";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Camera, Check, KeyRound, Loader2, Lock, ShieldCheck, Sparkles } from "lucide-react";
+import { LockKeyhole, ArrowLeft, ArrowRight, Camera, Check, KeyRound, Loader2, Lock, ShieldCheck, Sparkles } from "lucide-react";
 import { CameraFace } from "@/components/account/camera-face";
 import { ageFrom, ageGroupFor } from "@/lib/audience";
 import { COMBOS, courses, FREE_COURSE_LIMIT, KIND_INFO, ROYAL_COURSE_LIMIT } from "@/lib/courses";
@@ -18,6 +18,7 @@ import { ENVIRONMENTS, envIdFor, lookFor, plateSrc } from "@/lib/environments";
 import { currentLight } from "@/lib/light-phase";
 import { SetupProgress, type SetupStep } from "./setup-progress";
 import { IdReveal } from "./id-reveal";
+import { SetPasswordForm } from "@/components/account/password-forms";
 import { RecCtor } from "@/components/wis/brain";
 import { WisOrb } from "@/components/wis/orb";
 import { setWisWake } from "@/components/wis/wis";
@@ -26,7 +27,7 @@ import { FaceIdGlyph } from "@/components/account/face-id";
 import { currentAccountId, ensureAccounts, fixId, keyErrorMessage, previewId, setAccountName, setReservedId, useAccounts } from "@/lib/accounts";
 import { idNamePart } from "@/lib/wisdawn-id";
 import { assignWisdawnId, claimFounder, cloud } from "@/lib/cloud";
-import { create, deviceKeyReady, prepare, type Created, type KeyKind } from "@/lib/passkey-account";
+import { markCloudAccount, create, deviceKeyReady, prepare, type Created, type KeyKind } from "@/lib/passkey-account";
 import { dayKey, saveProfile, type AboutMe, type Institution, type Look, type StartLevel } from "@/lib/learner-store";
 import { autoLook, countries, genders, goals, languages, levelsFor, MONTHS, validDate, type Gender } from "./setup-form";
 import { courseFor, DREAMS, HOBBIES } from "./about-pickers";
@@ -135,6 +136,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
   const [keys, setKeys] = useState({ face: false, passkey: false });
   const [account, setAccount] = useState<Created | null>(null);
   const [camOpen, setCamOpen] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
   const [keyBusy, setKeyBusy] = useState<KeyKind | null>(null);
   const [keyError, setKeyError] = useState("");
   const [cloudReady, setCloudReady] = useState<boolean | null>(null);
@@ -251,7 +253,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     level: "How much do you know already?",
     rhythm: "How do you like to learn?",
     look: "Make your avatar. It's how friends will see you.",
-    account: reserved ? `This is your Wisdawn ID, ${first}. Now lock it with your face: no email, no password.` : "Making your Wisdawn ID…",
+    account: reserved ? `This is your Wisdawn ID, ${first}. Now lock it: your face, a passkey or a password. No email.` : "Making your Wisdawn ID…",
   };
 
   const finish = async (made: Created) => {
@@ -397,6 +399,20 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
     void finish(made);
   };
 
+  // A password for the account: needs the cloud (the password is kept there), so a session is opened first.
+  const cloudForPassword = async () => {
+    if (!(await cloud()?.auth.getSession().catch(() => null))?.data.session) await prepare().catch(() => null);
+    if (!(await cloud()?.auth.getSession().catch(() => null))?.data.session) throw new Error("The Wisdawn cloud isn't reachable right now, so a password can't be saved yet. Use Face ID or a passkey for now.");
+  };
+  const madeWithPassword = (id: string) => {
+    markCloudAccount(id, name.trim() || first);
+    setPwOpen(false);
+    setKeyError("");
+    const made: Created = { where: "cloud", note: "Locked with your password. Sign in anywhere with your Wisdawn ID and this password." };
+    setAccount(made);
+    void finish(made);
+  };
+
   const makeKey = async (kind: KeyKind) => {
     setKeyError("");
     setKeyBusy(kind);
@@ -434,7 +450,7 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
           </select>
         </label>
         <ul className="grid gap-2 text-small font-semibold text-fg-2">
-          <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-ok" aria-hidden /> No email and no password: your face, fingerprint or device PIN is your key.</li>
+          <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-ok" aria-hidden /> No email: your face, fingerprint, device PIN or a password is your key.</li>
           <li className="flex items-center gap-2"><Lock className="size-4 text-ok" aria-hidden /> Your details stay private. Wisdawn never sells or shows them.</li>
         </ul>
       </div>
@@ -730,7 +746,16 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
             disabled: off,
             run: () => setCamOpen(true),
           };
-          const [main, ...rest] = keys.face ? [face, pass, cam] : [pass, cam, face];
+          const pwd = {
+            key: "password",
+            icon: <LockKeyhole className="size-7" aria-hidden />,
+            title: "Password",
+            body: "Sign in on any device with your Wisdawn ID and a password you choose.",
+            busy: false,
+            disabled: off,
+            run: () => setPwOpen((o) => !o),
+          };
+          const [main, ...rest] = keys.face ? [face, pass, cam, pwd] : [pass, cam, pwd, face];
           return (
             <div className="grid gap-3">
               <BigKey {...main} recommended={Boolean(reserved) && !account} />
@@ -739,6 +764,11 @@ export function WelcomeFlow({ onStart }: { onStart?: () => void }) {
                   <KeyCard key={k.key} icon={k.icon} title={k.title} body={k.body} busy={k.busy} disabled={k.disabled} onClick={k.run} />
                 ))}
               </div>
+              {pwOpen && !account ? (
+                <div className="rounded-[22px] border-2 border-line bg-elevated/80 p-4">
+                  <SetPasswordForm id={reserved} submitLabel="Lock my account with this password" before={cloudForPassword} onDone={madeWithPassword} />
+                </div>
+              ) : null}
             </div>
           );
         })()}
