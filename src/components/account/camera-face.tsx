@@ -22,7 +22,7 @@ const TICKS = 72;
 /**
  * The scan ring: 72 fine ticks around the camera circle, like a lens bezel. While Wisdawn looks for a face a soft
  * wave runs round the unlit ticks; each step of the scan (found you, hold still, blink) lights more of the ring in
- * Wisdawn's cyan and violet, all of it green when done, red when it didn't work.
+ * Wisdawn's cyan and violet, all of it midnight blue when done, red when it didn't work.
  */
 function ScanRing({ progress, tone }: { progress: number; tone: "idle" | "scan" | "done" | "fail" }) {
   const lit = Math.round(progress * TICKS);
@@ -31,7 +31,7 @@ function ScanRing({ progress, tone }: { progress: number; tone: "idle" | "scan" 
       {Array.from({ length: TICKS }, (_, i) => {
         const a = (i / TICKS) * Math.PI * 2 - Math.PI / 2;
         const on = tone === "done" || tone === "fail" || i < lit;
-        const color = tone === "done" ? "#34d399" : tone === "fail" ? "#ff6b6b" : `hsl(${196 + (i / TICKS) * 54} 95% ${66 - (i / TICKS) * 6}%)`;
+        const color = tone === "done" ? `hsl(${222 + (i / TICKS) * 18} 90% ${62 + (i / TICKS) * 8}%)` : tone === "fail" ? "#ff6b6b" : `hsl(${196 + (i / TICKS) * 54} 95% ${66 - (i / TICKS) * 6}%)`;
         return (
           <line
             key={i}
@@ -210,7 +210,7 @@ export function CameraFace({ mode, onDone, onClose, auto = false }: { mode: Mode
             ) : null}
             <AnimatePresence>
               {phase === "done" ? (
-                <motion.span className="absolute inset-0 grid place-items-center bg-[#0a3d2c]/75 text-white backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <motion.span className="absolute inset-0 grid place-items-center bg-[#0b1240]/85 text-[#cfe0ff] backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                   <motion.span initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 22 }}>
                     <Check className="size-16" strokeWidth={2.6} aria-hidden />
                   </motion.span>
@@ -241,7 +241,7 @@ export function CameraFace({ mode, onDone, onClose, auto = false }: { mode: Mode
         {phase === "explain" ? (
           <div className="mt-1 grid gap-3 text-left">
             <p className="flex gap-2 text-small font-medium text-fg-2">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden />
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#5b7cff]" aria-hidden />
               Wisdawn will ask to use your camera. Your face is turned into numbers and kept only on this device: no
               photo is saved and nothing is uploaded. You will be asked to blink, so a photo of you cannot open it.
             </p>

@@ -616,3 +616,4 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Status page: a "Wis AI" row checks the AI key and model for real (no tokens used).
 - Wisdawn Face: the spinning gradient ring is replaced by a lens bezel of 72 fine ticks that light up step by step, corner brackets that follow the face, and a soft scan line. (The green Pac-Man seen in test pictures is Chrome's built-in fake camera used by automated tests, not the app.)
 - Logo: glints (the white dots) removed; cel-shaded W with a crisp light band, crisp shade and bright rim light, a fine instrument dial that turns slowly behind it.
+- Follow-up: the logo is now the W alone (dial lines and the ring under it removed). Wisdawn Face uses midnight blue for "done" (ticks, overlay, Face ID glyph); no green left in the face flow. Screenshot checked with a neutral stand-in camera picture.
