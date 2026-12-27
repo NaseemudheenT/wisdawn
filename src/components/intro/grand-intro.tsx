@@ -12,8 +12,8 @@ import { TextShimmer } from "@/components/ui/text-shimmer";
 /**
  * Wisdawn's opening film, about 33 seconds, shot like a slow space documentary on black: a ray-traced black hole,
  * Mercury to Pluto one slow shot at a time, Earth in silhouette as the Sun rises over its edge, and the big bang in slow
- * motion. As its light fades, the start screen comes in on a soft dark background: the Wisdawn logo (the blue ribbon W
- * on its light glass tile) builds itself and stays alive, the name rises and, with a swell, the Start button. Pressing
+ * motion. As its light fades, the start screen comes in on a soft dark background: the Wisdawn logo (the white ribbon W
+ * on its violet-to-blue tile, the Start button's colours) builds itself and stays alive, the name rises and, with a swell, the Start button. Pressing
  * Start transforms everything: night turns to day like a time-lapse into the living sky behind every page. Seven story
  * lines are spoken by a soft narrator over an orchestral score (recorded once with real instrument samples and an open
  * voice model, mixed with sound effects made in the browser).
@@ -227,9 +227,8 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden" onPointerDown={() => (stage ? begin(true) : enableSound())} onPointerUp={() => enableSound()} onTouchEnd={() => enableSound()} onClick={() => enableSound()} onKeyDown={() => (stage ? begin(true) : enableSound())} data-film-ready={ready ? "1" : "0"}>
       <div className="pointer-events-none fixed inset-0 z-[60] bg-black transition-opacity duration-[3000ms] ease-in-out" style={{ opacity: black }} aria-hidden />
-      {/* The start screen's background, which the space film fades into: a soft dark version of the Start button's own
-          violet-to-blue gradient (same direction and hues), lit gently from behind the logo. */}
-      <div className="pointer-events-none fixed inset-0 z-[60] transition-opacity duration-[1800ms] ease-in-out" style={{ opacity: !transform && t >= CT.gone - 900 ? 1 : 0, background: "radial-gradient(75% 60% at 50% 36%, rgb(122 96 255 / 0.32) 0%, rgb(90 76 242 / 0.12) 45%, rgb(0 0 0 / 0) 75%), radial-gradient(140% 110% at 50% 40%, rgb(0 0 0 / 0) 55%, rgb(8 6 30 / 0.45) 100%), linear-gradient(120deg, #2d1f78 0%, #25226f 45%, #183070 100%)" }} aria-hidden />
+      {/* The start screen's soft dark background, which the space film fades into. */}
+      <div className="pointer-events-none fixed inset-0 z-[60] transition-opacity duration-[1800ms] ease-in-out" style={{ opacity: !transform && t >= CT.gone - 900 ? 1 : 0, background: "radial-gradient(130% 95% at 50% 34%, #34417a 0%, #222b58 38%, #161c3d 72%, #10152f 100%)" }} aria-hidden />
       {/* Night to day, like a time-lapse, when Start is pressed. */}
       {transform ? (
         <div className="pointer-events-none fixed inset-0 z-[60]" aria-hidden>
@@ -336,7 +335,7 @@ export function GrandIntro({ name, start }: { name: string; start: ReactNode }) 
 }
 
 /**
- * The Wisdawn logo builds itself, then stays alive: the light glass tile opens out of the glow, each stroke of the
+ * The Wisdawn logo builds itself, then stays alive: the tile (in the Start button's colours) opens out of the glow, each stroke of the
  * ribbon W flies home and the depth fills in. Afterwards the W floats gently above its shadow, a sheen of light passes
  * over it every few seconds, its glow breathes, and the whole tile leans slightly towards the pointer.
  */
@@ -376,7 +375,7 @@ function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }
       {/* the glow the logo is born in, breathing once it is alive */}
       <motion.div
         className="pointer-events-none absolute inset-[-22%] rounded-full"
-        style={{ background: "radial-gradient(closest-side, rgba(120,190,255,0.55), rgba(80,140,255,0.18) 55%, rgba(80,140,255,0) 100%)" }}
+        style={{ background: "radial-gradient(closest-side, rgba(122,96,255,0.55), rgba(90,76,242,0.2) 55%, rgba(90,76,242,0) 100%)" }}
         initial={{ opacity: instant ? 0.6 : 0, scale: 0.8 }}
         animate={live ? { opacity: [0.5, 0.8, 0.5], scale: [1, 1.07, 1] } : { opacity: 0.6, scale: 1 }}
         transition={live ? { duration: 4.6, repeat: Infinity, ease: "easeInOut" } : { duration: 2, delay: d(0.2), ease: "easeOut" }}
@@ -385,28 +384,29 @@ function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }
       <motion.div className="size-full" style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}>
         <svg viewBox="0 0 512 512" className="size-full overflow-visible" role="img" aria-label="Wisdawn">
           <defs>
-            <linearGradient id="gi-bg" x1="0" y1="16" x2="0" y2="496" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="#eef8ff" />
-              <stop offset="0.55" stopColor="#c4e4ff" />
-              <stop offset="1" stopColor="#93c9f6" />
+            {/* the tile: the Start button's own violet-to-blue gradient */}
+            <linearGradient id="gi-bg" x1="-47" y1="81" x2="559" y2="431" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#7146ff" />
+              <stop offset="0.45" stopColor="#5a4cf2" />
+              <stop offset="1" stopColor="#3b6df0" />
             </linearGradient>
             <radialGradient id="gi-glow" cx="256" cy="230" r="220" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="#fff" stopOpacity="0.7" />
+              <stop offset="0" stopColor="#fff" stopOpacity="0.3" />
               <stop offset="1" stopColor="#fff" stopOpacity="0" />
             </radialGradient>
             <linearGradient id="gi-lite" x1="0" y1="150" x2="0" y2="372" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="#8fd3ff" />
-              <stop offset="0.45" stopColor="#4f97ff" />
-              <stop offset="1" stopColor="#3a5cf0" />
+              <stop offset="0" stopColor="#ffffff" />
+              <stop offset="0.45" stopColor="#eef3ff" />
+              <stop offset="1" stopColor="#cfdcff" />
             </linearGradient>
             <linearGradient id="gi-deep" x1="0" y1="200" x2="0" y2="372" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="#3f7ff7" />
-              <stop offset="0.6" stopColor="#3349d8" />
-              <stop offset="1" stopColor="#3a2bc0" />
+              <stop offset="0" stopColor="#e3e9ff" />
+              <stop offset="0.6" stopColor="#c2ceff" />
+              <stop offset="1" stopColor="#a6b3f8" />
             </linearGradient>
             <linearGradient id="gi-rim" x1="0" y1="16" x2="0" y2="496" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="#fff" stopOpacity="0.95" />
-              <stop offset="1" stopColor="#7fb6ec" stopOpacity="0.7" />
+              <stop offset="0" stopColor="#fff" stopOpacity="0.6" />
+              <stop offset="1" stopColor="#a9b9ff" stopOpacity="0.35" />
             </linearGradient>
             <linearGradient id="gi-shine" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" stopColor="#fff" stopOpacity="0" />
@@ -423,12 +423,12 @@ function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }
               <path d={W} {...st} stroke="#000" />
             </clipPath>
           </defs>
-          {/* the light glass tile */}
+          {/* the tile */}
           <motion.g initial={instant ? false : { opacity: 0, scale: 0.82 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.3, delay: d(0.1), ease }} style={{ transformOrigin: "256px 256px" }}>
             <g clipPath="url(#gi-clip)">
               <rect width="512" height="512" fill="url(#gi-bg)" />
               <rect width="512" height="512" fill="url(#gi-glow)" />
-              <motion.ellipse cx="256" cy="388" rx="128" ry="16" fill="#2a4fa8" filter="url(#gi-soft)" initial={{ opacity: instant ? 0.32 : 0 }} animate={live ? { opacity: [0.32, 0.2, 0.32], scaleX: [1, 0.86, 1] } : { opacity: 0.32, scaleX: 1 }} transition={live ? float : { duration: 0.9, delay: d(1.3) }} style={{ transformOrigin: "256px 388px" }} />
+              <motion.ellipse cx="256" cy="388" rx="128" ry="16" fill="#120c4a" filter="url(#gi-soft)" initial={{ opacity: instant ? 0.5 : 0 }} animate={live ? { opacity: [0.5, 0.32, 0.5], scaleX: [1, 0.86, 1] } : { opacity: 0.5, scaleX: 1 }} transition={live ? float : { duration: 0.9, delay: d(1.3) }} style={{ transformOrigin: "256px 388px" }} />
             </g>
             <rect x="17.5" y="17.5" width="477" height="477" rx="110.5" fill="none" stroke="url(#gi-rim)" strokeWidth="3" />
           </motion.g>
@@ -438,7 +438,7 @@ function AssemblingLogo({ instant, alive }: { instant: boolean; alive: boolean }
             <g transform="translate(0 -12)">
               <motion.g initial={{ opacity: instant ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.9, delay: d(1.3) }}>
                 {Array.from({ length: 14 }, (_, i) => (
-                  <path key={i} d={W} {...st} stroke={i < 5 ? "#1a2a78" : i < 10 ? "#24399f" : "#2f49c9"} transform={`translate(0 ${((14 - i) * 1.6).toFixed(1)})`} />
+                  <path key={i} d={W} {...st} stroke={i < 5 ? "#1c1466" : i < 10 ? "#281c8c" : "#3527b3"} transform={`translate(0 ${((14 - i) * 1.6).toFixed(1)})`} />
                 ))}
               </motion.g>
               {[1, 3, 0, 2].map((k, n) => (

@@ -46,7 +46,7 @@ effort); a shared store (a database table or Vercel KV) would make them exact ac
 About 33 seconds, drawn live in the browser (three.js and canvas) up to 4K: a ray-traced black hole with NASA's star
 map lensed round it, Mercury to Pluto in slow documentary shots on 4K/2K planet maps (Solar System Scope, CC BY 4.0,
 credited on the Terms page; NASA), a sunrise over Earth and a slow-motion big bang. As its light fades the start screen
-comes in on a soft dark violet-to-blue background matching the Start button: the logo (ribbon W on its light tile) builds itself and stays alive (it floats
+comes in on a soft dark navy background: the logo (white ribbon W on a tile in the Start button's violet-to-blue gradient) builds itself and stays alive (it floats
 over its shadow, a sheen passes every few seconds, its glow breathes, it leans towards the pointer), then the name, the
 line "Learn anything. Live it." and Start. Seven story lines and "Welcome to Wisdawn" are spoken by a soft narrator
 (Kokoro-82M, Apache 2.0, voice af_heart) over an original orchestral score played by FluidSynth with the MuseScore
@@ -59,10 +59,11 @@ graphics card. Files: `src/components/intro/*`. (The electric orb and a floor-br
 
 ## Brand
 
-The ribbon W on a light sky-blue tile (the logo that forms in the opening film): four strokes with a blue-to-violet
-fold and extruded depth. The same artwork in the app icon, PWA and Apple icons, favicon, in-app emblem
-(`src/components/art/brand.tsx`), glass logo (`src/components/brand/glass-logo.tsx`) and the film. (A redrawn
-"folded ribbon" version tried on 27 Dec 2026 was withdrawn at the owner's request the same day.)
+The ribbon W on a tile in the Start button's own violet-to-blue gradient (#7146ff, #5a4cf2, #3b6df0): the falling
+strokes white, the rising strokes soft periwinkle, with indigo depth and a soft shadow. The same artwork in the app
+icon, PWA and Apple icons, favicon, in-app emblem (`src/components/art/brand.tsx`), glass logo
+(`src/components/brand/glass-logo.tsx`) and the film. (Earlier on 27 Dec 2026 the same W sat on a light sky-blue tile
+with blue strokes; a redrawn "folded ribbon" version and a white-W-and-sun version were tried and withdrawn.)
 
 ## Cloud and database
 
