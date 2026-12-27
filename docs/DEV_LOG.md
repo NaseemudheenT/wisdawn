@@ -699,3 +699,10 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - 3 unit tests for opening the signed-in account on a device.
 - Owner, 20:53: "after the account is created, no need of a passkey again to open the app; let them explore freely" and "the Wisdawn ID they see under their name is their permanent ID". After the one setup, Wisdawn opens straight away on the device: Start goes to Home, the sign-in page goes to Home when the device holds the account, and the lock screen shows only after the learner chooses "Lock now" (it then stays until Face ID or the passkey unlocks it, also across visits). Face ID, passkeys and the password are for signing in on other devices. The name step shows "Your permanent Wisdawn ID" as they type (the same ID is reserved at the end of setup).
 - Privacy fix found on the way: Wisdawn Face's face numbers (and the new lock flag) were included in the automatic cloud progress copy and sealed backups; they are now kept on the device only, as promised.
+
+## 27 Dec 2026, late night: production pass (owner: "finish all the production")
+- Every prerendered route requested from a production build: 571 of 586 answer 200; the rest are the internal /admin and /design pages (hidden on purpose, 404) and intended redirects (/assistant, /explore, /languages, /subjects).
+- 55 pages crawled twice each (load and reload) on a desktop browser: no page errors, no console errors, no blank pages; the only failed call is NASA's video list, which this sandbox can't reach (it works on the live site).
+- iPad size: home, WisWatch, courses, settings, setup and the start page fit the screen with no sideways scrolling.
+- Fixed: on phones the "Wisdawn doesn't work on phones" notice could sit off to one side on wide pages (the browser's layout grew wider than the screen); it now fills exactly the part of the screen the phone shows.
+- Docs brought up to date: FEATURE_CHECKLIST, PROJECT_SPEC, DATABASE_SCHEMA, CURRENT_STATE.

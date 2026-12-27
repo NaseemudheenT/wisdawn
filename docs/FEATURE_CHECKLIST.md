@@ -439,7 +439,7 @@ Design and animation (25)
 - [x] Eight new country scenes; Arabian caravan and date palms redrawn; climate-aware weather
 - [x] Page transitions; guess-first lesson flow in subject lessons
 - [x] Rain drawn in four layers; Smooth mode pauses cloud billow and drops the cloud edge filter on cloudy days; WisWatch builds only nearby reels
-- [ ] Needs the owner: run supabase/RUN_ME.sql; switch on anonymous sign-ins and passkeys in Supabase (WisTalk, friends and cloud accounts stay off until then)
+- [x] Anonymous sign-ins, passkeys and email/password are on in the Wisdawn cloud (checked on 27 Dec 2026 through the cloud's public settings)
 
 ## AI gateway (27 Dec 2026)
 - [x] Central provider-agnostic gateway in `src/lib/server/ai` (Gemini, Groq, OpenRouter, Anthropic adapters) — 21 mocked tests pass
@@ -465,3 +465,16 @@ Design and animation (25)
 - [x] Setting a password reserves the Wisdawn ID on the server with a plain reason for every refusal (no more "check your connection" for a missing name or a taken ID) — 8 tests pass
 - [x] One current inventory: `docs/CURRENT_STATE.md`; README, PROJECT_SPEC, PHASE_LEDGER and IDENTITY corrected and pointed to it
 - [ ] AI limits shared across server instances (needs a database table or Vercel KV)
+
+## Opening film, logo, Wis setup, Wis Films and sign-in (27 Dec 2026, evening and night)
+- [x] Opening film: ray-traced black hole, slow documentary planet shots on 4K/2K maps, sunrise over Earth, slow-motion big bang; then the start screen on soft dark navy; floor-break finale and electric orb removed at the owner's request
+- [x] Recorded narration (Kokoro-82M) and orchestral score (MuseScore General) with the sound effects baked into one file (`public/audio/intro-film.m4a`); starts once the opening shots and sound are ready; animated "Put on your headphones" after the tap; moons drift slowly; carries on to setup by itself 3.6 s after the logo
+- [x] Logo: platinum ribbon W on a deep royal tile; a gold light roams round the W on the start screen and the in-app emblem (36 px and up); static icons without it; one generator (`scripts/brand/make-logo.py`)
+- [x] Setup opens on "Meet Wis"; Wis flies beside every setup step as a glowing orb; voice setup understood on the device (6 tests); scripted-voice browser run from "Talk to Wis" to the account step
+- [x] Wis Films: a new film on the 1st of each month in WisWatch, drawn live by the film engine from a script (12 stories), recorded score and narration for Dec 2026 to Nov 2027 (3 tests); monthly recording workflow `.github/workflows/wis-films.yml`
+- [ ] Wis Films workflow's first run on GitHub (needs "Read and write permissions" for workflows if the repository restricts them)
+- [x] Sign-in on any device (password, passkey from another device, sign-in code) restores the account's profile and progress first, then Home (browser run with the cloud mocked: Home in about 1 s); the automatic sync never writes over a saved profile with an empty or someone else's device (4 tests)
+- [x] After the one setup Wisdawn opens freely on that device; the lock screen only after "Lock now"
+- [x] Wisdawn Face: models preloaded and cached, three readings then an immediate match, quick blink detection; face numbers kept on the device only (no longer in the cloud progress copy or sealed backups)
+- [x] Permanent Wisdawn ID shown under the name as it is typed
+- [ ] Face ID, passkeys and Wisdawn Face tried on the owner's real devices after these changes

@@ -151,3 +151,13 @@ makes an order at the owner's price, Razorpay's checkout takes the payment, and 
 signature checks out and Razorpay confirms the captured payment (browser confirmation and webhook, idempotent).
 Variables: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_AMOUNT_MONTHLY` / `_YEARLY` /
 `_FAMILY` / `_TEAMS` (paise), and `SUPABASE_SERVICE_ROLE_KEY`. Webhook URL: `/api/one/razorpay/webhook`.
+
+## Opening film, Wis setup, Wis Films and sign-in (27 Dec 2026, night)
+
+The first page is a 33-second space film drawn live (three.js) with a recorded narrator and orchestral score; it hands
+over to the start screen (living royal logo, name, Start) and then to setup by itself. Setup begins by meeting Wis, who
+flies beside every step and can set up by voice (answers understood on the device). WisWatch releases a new Wis Film
+on the 1st of every month, drawn by the same engine from a script in `src/lib/wis-films.ts`; soundtracks are recorded by
+`scripts/wis-films/make.py` and, from December 2027, by a monthly GitHub workflow. Signing in on any device brings the
+account's profile and progress first, then Home; after setup Wisdawn opens freely on the device (lock on request).
+Current inventory: `docs/CURRENT_STATE.md`.

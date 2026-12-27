@@ -147,3 +147,7 @@ row whose `id` is the Razorpay payment id (so a payment is never counted twice) 
 
 A recovery code is kept only as a SHA-256 hash in the account's Supabase `app_metadata.recovery_hash` (set with the
 server key; users can't edit app_metadata) and is cleared when used. One-time sign-in codes are the cloud's own OTPs.
+
+## 27 Dec 2026 (night): film, Wis setup, Wis Films, sign-in — no schema change
+- `vaults.payload` (`kind: "progress"`) no longer carries Wisdawn Face's face numbers (`wisdawn-face-*`) or the device lock (`wisdawn-locked-*`): both stay on the device. Older copies are replaced on each device's next save.
+- Wis Films are files (`public/audio/films/*.m4a`) and code (`src/lib/wis-films.ts`); nothing is stored in the database.
