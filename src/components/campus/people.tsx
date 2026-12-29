@@ -7,7 +7,7 @@ import { ArrowLeft, Copy, CornerUpLeft, Download, File as FileIcon, Flag, Folder
 import { AnimatePresence, motion } from "motion/react";
 import { PersonAvatar } from "@/components/art/avatar";
 import { Dialog, useToast } from "@/components/ui/overlays";
-import { cloud, myFriends, mySuspension, myWisNumber, useCloud, type Friend, type Person } from "@/lib/cloud";
+import { acceptFriend, addFriend, cloud, myFriends, mySuspension, myWisNumber, useCloud, type Friend, type Person } from "@/lib/cloud";
 import { ConnectCard } from "./connect-card";
 import { createGroup, deleteMessage, dmRoom, ensureChatKey, gatherReactions, groupRoom, inviteToMeeting, leaveGroup, loadRoom, MAX_FILE, myGroups, onMessages, openFile, react, REACTIONS, reportMessage, send, sendFile, type ChatFile, type ChatGroup, type ChatMessage, type KeyStatus, type Reaction, type ReportReason } from "@/lib/chat";
 
@@ -28,7 +28,7 @@ import { checkMedia } from "@/lib/image-safety";
 import { WritingTools } from "@/components/ui/writing-tools";
 import { Btn, Empty, field, Pane, Tile } from "./ui";
 import { AccountGate } from "@/components/account/account-gate";
-import { PersonRow, ProfileSheet, TalkProfile, looksLikeWisdawnId, usePeopleSearch } from "./talk-profile";
+import { PersonRow, ProfileSheet, TalkProfile, looksLikeWisdawnId, searchesPeople, usePeopleSearch } from "./talk-profile";
 import { VoiceBubble, VoiceRecorder } from "./voice-note";
 import { useTalkLive } from "@/lib/talk-live";
 import { checkMessage, type MessageCheck } from "@/lib/message-safety";
@@ -205,6 +205,20 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
   const study = mode === "study";
   const showFriends = !study && view === "chats";
   const requests = (friends ?? []).filter((f) => f.status === "pending" && f.incoming).length;
+  const [busyId, setBusyId] = useState<string | null>(null);
+  // Adding and accepting right here in WisTalk (requests also show on the Wisdawn Connect card): one tap each.
+  const friendAct = async (id: string, act: () => Promise<unknown>, done: string) => {
+    setBusyId(id);
+    try {
+      await act();
+      toast({ title: done, tone: "ok" });
+      await reload();
+    } catch (e) {
+      toast({ title: "That didn't go through", body: e instanceof Error ? e.message : "Try again.", tone: "warn" });
+    } finally {
+      setBusyId(null);
+    }
+  };
   const pick = (t: Thread) => {
     setOpen(t);
     setUnread((u) => ({ ...u, [t.room]: 0 }));
@@ -230,7 +244,7 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
         <div className="grid gap-2">
           <label className="flex items-center gap-2 rounded-full bg-subtle/80 px-4">
             <Search className="size-4 text-fg-3" aria-hidden />
-            <input value={find} onChange={(e) => setFind(e.target.value)} placeholder={study ? "Search study groups" : "Search chats, or connect by Wisdawn ID or number"} aria-label={study ? "Search study groups" : "Search chats, or connect by Wisdawn ID or number"} className="h-11 min-w-0 flex-1 bg-transparent font-semibold outline-none" />
+            <input value={find} onChange={(e) => setFind(e.target.value)} placeholder={study ? "Search study groups" : "Search chats, or find people by name, Wisdawn ID or number"} aria-label={study ? "Search study groups" : "Search chats, or find people by name, Wisdawn ID or number"} className="h-11 min-w-0 flex-1 bg-transparent font-semibold outline-none" />
           </label>
           {!study ? (
             <div role="tablist" aria-label="WisTalk" className="grid grid-cols-2 gap-1 rounded-full bg-subtle/70 p-1">
@@ -246,15 +260,35 @@ function Chats({ me, mode }: { me: string; mode: "talk" | "study" }) {
             </p>
           )}
         </div>
-        {!study && looksLikeWisdawnId(find) ? (
+        {!study && searchesPeople(find) ? (
           <div className="grid gap-2">
             <p className="px-2 text-caption font-bold text-fg-3">On Wisdawn</p>
             {people.found === null && !people.err ? <p className="px-2 text-small font-semibold text-fg-2">Looking…</p> : null}
             {people.err ? <p className="px-2 text-small font-semibold text-bad">{people.err}</p> : null}
-            {people.found && !people.found.length ? <p className="px-2 text-small font-semibold text-fg-2">Nobody has that Wisdawn ID or number. Check it on their account card.</p> : null}
-            {(people.found ?? []).map((p) => (
-              <PersonRow key={p.id} person={p} friend={(friends ?? []).find((f) => f.id === p.id)} onOpen={() => setViewing(p)} />
-            ))}
+            {people.found && !people.found.length ? (
+              <p className="px-2 text-small font-semibold text-fg-2">
+                {looksLikeWisdawnId(find) ? "Nobody can be found with that Wisdawn ID or number. Check it on their account card." : "Nobody found by that name. Try their Wisdawn ID or number from their account card."}
+              </p>
+            ) : null}
+            {(people.found ?? []).map((p) => {
+              const fr = (friends ?? []).find((f) => f.id === p.id);
+              return (
+                <div key={p.id} className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <PersonRow person={p} friend={fr} onOpen={() => setViewing(p)} />
+                  </div>
+                  {!fr ? (
+                    <button type="button" disabled={busyId === p.id} onClick={() => void friendAct(p.id, () => addFriend(p.id), `Friend request sent to ${p.display_name ?? p.handle}`)} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#1f2fa8] px-4 text-small font-bold text-white disabled:opacity-60">
+                      {busyId === p.id ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <UserPlus className="size-4" aria-hidden />} Add
+                    </button>
+                  ) : fr.status === "pending" && fr.incoming ? (
+                    <button type="button" disabled={busyId === p.id} onClick={() => void friendAct(p.id, () => acceptFriend(p.id), `You and ${p.display_name ?? p.handle} are friends`)} className="h-10 shrink-0 rounded-full bg-[#1f2fa8] px-4 text-small font-bold text-white disabled:opacity-60">
+                      Accept
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
         ) : null}
         {showFriends ? (
@@ -453,7 +487,7 @@ function ThreadView({ me, thread, onBack, onLeft }: { me: string; thread: Thread
     const room = newRoomCode();
     try {
       await send(thread.room, video ? "Video call" : "Voice call", "call", { room, video });
-      router.push(`/live?room=${room}&host=1&name=${encodeURIComponent(`${video ? "Video" : "Voice"} call with ${thread.name}`)}`);
+      router.push(`/live?room=${room}&host=1${thread.person?.handle ? `&with=${encodeURIComponent(thread.person.handle)}` : ""}&name=${encodeURIComponent(`${video ? "Video" : "Voice"} call with ${thread.name}`)}`);
     } catch (e) {
       toast({ title: "Couldn't start the call", body: e instanceof Error ? e.message : "Try again.", tone: "warn" });
     }

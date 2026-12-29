@@ -39,6 +39,7 @@ export default async function StatusPage() {
   cacheLife("minutes");
   const [p, route, ai, probe] = await Promise.all([passkeyStatus(), proxyStatus(), aiStatus(), aiAnswerProbe()]);
   const checked = new Date().toISOString().slice(0, 16).replace("T", " ");
+  const relayReady = Boolean((process.env.CF_TURN_KEY_ID && process.env.CF_TURN_API_TOKEN) || (process.env.TURN_URLS && process.env.TURN_USERNAME && process.env.TURN_CREDENTIAL));
   const rows = [
     { name: "Sign-in service", ok: p.status !== null && p.status < 500, line: p.status === null ? `Not reachable: ${p.error}` : `Answering (status ${p.status})` },
     { name: "Passkeys", ok: p.status === 200, line: p.status === 200 ? "Switched on" : `Not ready: ${p.error ?? "no answer"}` },
@@ -47,6 +48,13 @@ export default async function StatusPage() {
     { name: "Password sign-in", ok: adminReady(), line: adminReady() ? "Ready: accounts can set a password and sign in with their Wisdawn ID" : "Needs the server key (SUPABASE_SERVICE_ROLE_KEY) in Vercel's settings" },
     { name: "Wis AI", ok: ai.ok, line: ai.line },
     ...probe.results.map((r) => ({ name: r.label, ok: r.ok, line: r.ok ? `Answered in ${r.ms} ms (tested ${probe.at} UTC, hourly)` : `No answer (tested ${probe.at} UTC, hourly)` })),
+    {
+      name: "Calls on every network (relay)",
+      ok: relayReady,
+      line: relayReady
+        ? "Ready: voice and video calls connect even on strict mobile, school and office networks"
+        : "Not set up: calls connect on most networks, but some mobile and office networks need a relay (CF_TURN_KEY_ID and CF_TURN_API_TOKEN from Cloudflare Realtime TURN, in Vercel's settings)",
+    },
     { name: "Passkey site", ok: p.matches, line: p.rpId ? `Made for ${p.rpId}${p.matches ? "" : `, but Wisdawn runs at ${PASSKEY_SITE}`}` : "Not reported" },
   ];
   return (

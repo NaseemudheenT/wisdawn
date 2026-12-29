@@ -330,6 +330,11 @@ export class LiveSession {
    * The host scanned someone's Wisdawn ID card: let them in now if they are knocking, or the moment they knock.
    * Returns the name of whoever was let in straight away, if anyone.
    */
+  /** A one-to-one call: the friend being called is let in the moment they answer, with no knock to approve. */
+  expect(wid: string) {
+    if (wid) this.trusted.add(wid);
+  }
+
   admitById(wid: string): string | null {
     this.trusted.add(wid);
     const k = this.state.knocks.find((x) => x.wid === wid);

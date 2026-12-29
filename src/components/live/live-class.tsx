@@ -29,6 +29,9 @@ export function LiveClass() {
     // Everyone joins as their Wisdawn ID, the same one printed on their ID card.
     const me = ensureAccounts().find((a) => a.id === currentAccountId());
     const x = new LiveSession(readLearner()?.profile?.name ?? "", p.local, me?.handle);
+    // Calling a friend from WisTalk: they come straight in when they answer.
+    const calling = (q.get("with") ?? "").slice(0, 48);
+    if (p.host && calling) x.expect(calling);
     const t = window.setTimeout(() => {
       setParams(p);
       setSession(x);

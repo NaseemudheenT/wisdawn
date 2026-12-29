@@ -596,6 +596,9 @@ export async function publishProfile(p: { name: string; look: unknown; level: st
 }
 
 export async function findPeople(q: string): Promise<Person[]> {
+  // Wisdawn's server first (by ID, number or name); the database's own search if the server key isn't set.
+  const viaServer = await server<{ people: Person[] }>(`/api/friends/find?q=${encodeURIComponent(q)}`);
+  if (viaServer) return viaServer.people;
   const { data, error } = await need().rpc("find_people", { q });
   if (error) throw new Error(error.message);
   return (data ?? []) as Person[];

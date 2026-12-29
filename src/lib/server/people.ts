@@ -48,11 +48,12 @@ export const notReal = (name?: string | null) => !name || /^(learner|test|tester
  */
 export async function suggestionsFor(id: string, limit = 12): Promise<PublicPerson[]> {
   const me = await profileOf(id);
-  const band = me?.age_band ?? null;
-  if (band === "child" || !band) return [];
+  // No age group recorded counts as adult, the same as the database's can_talk rule.
+  const band = me?.age_band ?? "adult";
+  if (band === "child") return [];
   const since = new Date(Date.now() - 120 * 86400_000).toISOString();
   const [peopleR, friendsR, suspR] = await Promise.all([
-    admin(`profiles?select=${PUBLIC},age_band,updated_at&discoverable=is.true&handle=not.is.null&display_name=not.is.null&id=neq.${id}&age_band=eq.${band}&updated_at=gte.${since}&order=updated_at.desc&limit=200`),
+    admin(`profiles?select=${PUBLIC},age_band,updated_at&discoverable=is.true&handle=not.is.null&display_name=not.is.null&id=neq.${id}&${circleFilter(band)}&updated_at=gte.${since}&order=updated_at.desc&limit=200`),
     admin(`friendships?select=requester,addressee&or=(requester.eq.${id},addressee.eq.${id})`),
     admin(`account_suspensions?select=user_id,until`),
   ]);
@@ -66,6 +67,43 @@ export async function suggestionsFor(id: string, limit = 12): Promise<PublicPers
     .filter((p) => !known.has(p.id) && !suspended.has(p.id) && !notReal(p.display_name))
     .sort((a, b) => Number((b.country ?? "").toLowerCase() === mine && mine !== "") - Number((a.country ?? "").toLowerCase() === mine && mine !== ""))
     .slice(0, limit)
+    .map(({ id: pid, handle, display_name, look, level, country, wis_number }) => ({ id: pid, handle, display_name, look, level, country, wis_number }));
+}
+
+/** The PostgREST filter for one age circle: adults (or no age group recorded), or exactly that young group. */
+const circleFilter = (band: string) => (band === "adult" ? "or=(age_band.eq.adult,age_band.is.null)" : `age_band=eq.${band}`);
+
+/**
+ * People this account can find: by exact Wisdawn ID or 10-digit number, or for teens and adults by name (two letters
+ * or more). Findable, real, same age circle (young children: only with young children, and only by exact ID or
+ * number), not suspended, never yourself.
+ */
+export async function findPeopleFor(id: string, raw: string, limit = 8): Promise<PublicPerson[]> {
+  const q = raw.trim().replace(/^@/, "").toLowerCase();
+  const digits = q.replace(/\s/g, "");
+  const me = await profileOf(id);
+  const band = me?.age_band ?? "adult";
+  const base = `profiles?select=${PUBLIC}&discoverable=is.true&handle=not.is.null&id=neq.${id}&${circleFilter(band)}&limit=${limit}`;
+  let filter: string | null = null;
+  let byName = false;
+  if (/^\d{10}$/.test(digits)) filter = `wis_number=eq.${digits}`;
+  else if (/^[a-z0-9_.-]{2,40}$/.test(q) && q.includes(".")) filter = `handle=eq.${encodeURIComponent(q)}`;
+  else if (band !== "child") {
+    const words = q.replace(/[^\p{L}\p{N} .-]/gu, "").trim().slice(0, 40);
+    if (words.length >= 2) {
+      const w = encodeURIComponent(words.replace(/[,()*]/g, ""));
+      filter = `or=(display_name.ilike.*${w}*,handle.ilike.${w}*)&order=updated_at.desc`;
+      byName = true;
+    }
+  }
+  if (!filter) return [];
+  const [r, suspR] = await Promise.all([admin(`${base}&${filter}`), admin(`account_suspensions?select=user_id,until`)]);
+  if (!r.ok) throw new Error(`cloud ${r.status}`);
+  const now = Date.now();
+  const suspended = new Set<string>(suspR.ok ? ((await suspR.json()) as { user_id: string; until: string | null }[]).filter((s) => !s.until || new Date(s.until).getTime() > now).map((s) => s.user_id) : []);
+  return ((await r.json()) as Row[])
+    // Someone found by their exact ID or number is shown even before they have set a name; a name search lists real names only.
+    .filter((p) => !suspended.has(p.id) && (!byName || !notReal(p.display_name)))
     .map(({ id: pid, handle, display_name, look, level, country, wis_number }) => ({ id: pid, handle, display_name, look, level, country, wis_number }));
 }
 

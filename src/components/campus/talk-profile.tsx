@@ -20,12 +20,15 @@ const NUMBER = /^\d{10}$/;
 /** True when what was typed is a Wisdawn ID or a Wisdawn number (so WisTalk searches everyone, not just chats). */
 export const looksLikeWisdawnId = (q: string) => ID.test(q.trim()) || NUMBER.test(q.replace(/\s/g, ""));
 
-/** Everyone on Wisdawn with that exact ID or number (real accounts only; the database checks who may be found). */
+/** True when WisTalk should also look for people on Wisdawn: an ID, a number, or a name of two letters or more. */
+export const searchesPeople = (q: string) => looksLikeWisdawnId(q) || q.trim().replace(/^@/, "").length >= 2;
+
+/** People on Wisdawn with that exact ID or number, or (teens and adults) that name; the server checks who may be found. */
 export function usePeopleSearch(q: string, on: boolean) {
   const [found, setFound] = useState<Person[] | null>(null);
   const [err, setErr] = useState("");
   useEffect(() => {
-    if (!on || !looksLikeWisdawnId(q)) {
+    if (!on || !searchesPeople(q)) {
       const t = window.setTimeout(() => setFound(null), 0);
       return () => window.clearTimeout(t);
     }
@@ -35,7 +38,7 @@ export function usePeopleSearch(q: string, on: boolean) {
     let live = true;
     const t = window.setTimeout(() => {
       findPeople(isNumber ? digits : id)
-        .then((r) => live && (setFound(r.filter((p) => (isNumber ? String(p.wis_number) === digits : p.handle === id))), setErr("")))
+        .then((r) => live && (setFound(looksLikeWisdawnId(q) ? r.filter((p) => (isNumber ? String(p.wis_number) === digits : p.handle === id)) : r), setErr("")))
         .catch((e: Error) => live && setErr(e.message));
     }, 300);
     return () => {
