@@ -720,3 +720,7 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Owner console: the list joins the database's list with the server's list of every account, so someone with no profile row yet still appears (as an unfinished sign-up), and either list alone is enough; opening a profile with missing details no longer crashes the console; a swipe no longer also opens the profile underneath.
 - Checked in a real browser with the cloud served by the test (no real accounts touched): friends suggestions, the owner list (country, city for adults, device, on now), long swipe asks to delete, short swipe shows Delete then asks, the time-lapse to evening (warm sun on the water), setup's old pages with the permanent ID, WisWatch chips and retry. Chat replies and reactions are covered by unit tests (3) and type checks; a live chat between two real accounts has not been tried here.
 
+
+## 29 Dec 2026: the time-of-day toggle
+- The Sky Dial waited for the knob to stop spinning before it changed the sky, so each tap took 0.7 to 1 s to do anything. It now commits the moment it is tapped, turned or released, while the knob turns there (the sky starts moving in about 0.1 to 0.3 s in the test browser). Quick double taps land on the right time of day.
+- The time-lapse no longer puts a colour transition on every element of the page, which made the page stall for up to a second after a turn; panels blend in about half a second and their text follows, and the sky, city and water still blend slowly.

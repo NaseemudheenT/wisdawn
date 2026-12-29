@@ -1868,10 +1868,10 @@ html.timelapse :is(.sky-grad, .sun-glow) { transition-duration: 2.4s; transition
 html.timelapse .stars { transition-duration: 3.4s; transition-timing-function: ease-in; }
 html.timelapse :is(.sun-pos, .moon-pos) { transition: opacity 2.2s ease, left 2.5s ease-in-out, top 2.5s ease-in-out; }
 html.timelapse .sun { transition: transform 2.5s ease-in-out; }
-/* The sky, city and water blend slowly (above); panels follow in about a second, and text waits until its panel
-   is about half-way and then turns quickly, so words never fade into a panel of the same shade. */
-html.timelapse :is(body, .glass, .ios-group) { transition: background-color 1.1s ease, border-color 1.1s ease, color 0.35s ease 0.35s; }
-html.timelapse :is(main, header, nav, aside, footer) * { transition: background-color 1.1s ease, border-color 1.1s ease, color 0.35s ease 0.35s, fill 0.35s ease 0.35s, stroke 0.35s ease 0.35s; }
+/* The sky, city and water blend slowly (above). Panels follow in about half a second and their text turns once the
+   panel is part-way, so words never fade into a panel of the same shade. Only these few elements transition: a
+   transition on every element made the page stall for a moment after each turn of the time-of-day toggle. */
+html.timelapse :is(body, .glass, .ios-group) { transition: background-color 0.6s ease, border-color 0.6s ease, color 0.3s ease 0.2s; }
 @media (prefers-reduced-motion: reduce) { html { transition: none; } }
 
 /* Owner console hologram. Tiles tilt toward the pointer and catch an iridescent light; every touch draws a

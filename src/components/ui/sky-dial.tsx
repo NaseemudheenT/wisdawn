@@ -44,7 +44,7 @@ export interface SkyDialProps
   value?: SkyDialValue
   /** Starting theme when uncontrolled. */
   defaultValue?: SkyDialValue
-  /** Called with the new theme once the knob comes to rest on it after a drag, click, wheel or key press. */
+  /** Called with the new theme as soon as the knob is headed for it after a drag, click, wheel or key press. */
   onChange?: (value: SkyDialValue) => void
   /** Poses the knob at a blend between night (0) and day (1) and keeps it there, for scrubbing or mirroring another control. Leave undefined for normal use. */
   progress?: number
@@ -363,8 +363,11 @@ export function SkyDial({
     const commitIfResting = (now: number) => {
       const s = sim.current, L = live.current
       if (s.held || s.settleAt || L.progress !== undefined) return
-      if (Math.abs(s.vel) > 2 || Math.abs(s.angle - s.target) > 0.4) return
-      const end: SkyDialValue = DIAL_PHASES[nearestStop(pOf(s.target))]
+      // Commit as soon as the knob is headed for a stop (a tap, a release, a key), not when it stops spinning, so the
+      // sky starts to change the moment it is touched while the knob turns there.
+      const stop = nearestStop(pOf(s.target))
+      if (Math.abs(s.target - angleOf(STOP_P[stop])) > 0.4) return
+      const end: SkyDialValue = DIAL_PHASES[stop]
       if (end !== s.committed && s.requested !== end) {
         if (L.value === undefined) { s.committed = end; L.setOwn(end) }
         else { s.requested = end; s.requestedAt = now }
