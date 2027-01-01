@@ -4,6 +4,7 @@
  * summary when the AI isn't switched on.
  */
 import { courses } from "./courses";
+import { volumeCommand } from "./app-volume";
 import { APP_LANGUAGES } from "./languages";
 
 export type WisAction =
@@ -23,6 +24,7 @@ export type WisAction =
   | { kind: "weather"; to: "auto" | "clear" | "cloudy" | "rain" | "snow" | "storm" | "fog" }
   | { kind: "forecast" }
   | { kind: "world"; to: "auto" | "space" | "ocean" }
+  | { kind: "volume"; to: "up" | "down" | "mute" | "unmute" | "set"; value?: number }
   | { kind: "founder" }
   | { kind: "hello" }
   | { kind: "ask"; question: string; topic?: string };
@@ -94,6 +96,10 @@ export function understand(raw: string): WisAction {
   if (/^(thank you|thanks|thank you so much|thanks a lot|thx)$/.test(t)) return { kind: "thanks" };
   if (/^(bye|goodbye|close|dismiss|stop listening)$/.test(t)) return { kind: "bye" };
   if (/\b(what (can|do) you do|help me use|how do (i|you) use|show me what you can do)\b|^help$/.test(raw.toLowerCase().replace(/[?!.]+$/, "").trim()) || /^help$/.test(t)) return { kind: "help" };
+
+  // The app's volume: "turn the volume down", "louder", "mute", "volume 40"
+  const vol = volumeCommand(t);
+  if (vol) return { kind: "volume", to: vol.kind, value: vol.value };
 
   // Time and date
   const inCity = /\btime\b.*\bin ([a-z ]+)$/.exec(t);
@@ -205,4 +211,4 @@ export function formatDate(now: Date, locale = "en-GB") {
 }
 
 export const WIS_HELP =
-  "I can take you anywhere in Wisdawn (\"open the study desk\"), switch your course (\"switch to French\"), change the time of day (\"make it night\") or the weather (\"make it snow\"), turn things on and off (\"turn off sound effects\", \"larger text on\"), put you in space or under the ocean, tell you the time anywhere and the date, play calm music, start a focus timer, change the app language, see what's on your screen, and answer questions about almost anything.";
+  "I can take you anywhere in Wisdawn (\"open the study desk\"), switch your course (\"switch to French\"), change the time of day (\"make it night\") or the weather (\"make it snow\"), turn things on and off (\"turn off sound effects\", \"larger text on\"), change the volume (\"turn the volume down\", \"mute\", \"volume 50\"), put you in space or under the ocean, tell you the time anywhere and the date, play calm music, start a focus timer, change the app language, see what's on your screen, and answer questions about almost anything.";

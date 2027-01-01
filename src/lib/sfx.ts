@@ -1,6 +1,7 @@
 "use client";
 
 import { readLearner } from "./learner-store";
+import { appVolume } from "./app-volume";
 import { chosenOutput } from "./audio-devices";
 
 /**
@@ -21,7 +22,8 @@ function audio() {
     comp.threshold.value = -18;
     comp.ratio.value = 4;
     const master = ctx.createGain();
-    master.gain.value = 1.35;
+    master.gain.value = 1.35 * appVolume();
+    gainNode = master;
     comp.connect(master).connect(ctx.destination);
     out = comp;
     // Learning sounds go to the output chosen in the Control Center, where the browser can route sound.
@@ -65,6 +67,13 @@ function soundOn() {
     return true;
   }
 }
+
+let gainNode: GainNode | null = null;
+// The app's volume (which Wis can change) scales every learning sound.
+if (typeof window !== "undefined")
+  window.addEventListener("wisdawn:volume", () => {
+    if (gainNode) gainNode.gain.value = 1.35 * appVolume();
+  });
 
 export function playSfx(kind: Sfx) {
   try {

@@ -3,6 +3,7 @@
  * played as a playlist, quietly, one after another. Playing it pauses Wisdawn's calm music.
  */
 import { useSyncExternalStore } from "react";
+import { appVolume } from "./app-volume";
 import { setAmbient } from "@/components/studio/ambient";
 
 export type Track = { id: string; name: string; type: string; size: number; added: string; blob: Blob };
@@ -66,7 +67,7 @@ export async function playTrack(id: string) {
   if (url) URL.revokeObjectURL(url);
   url = URL.createObjectURL(t.blob);
   audio.src = url;
-  audio.volume = state.volume;
+  audio.volume = state.volume * appVolume();
   setAmbient({ on: false });
   await audio.play().catch(() => {});
   state.playing = id;
@@ -96,9 +97,14 @@ export function stopMusic() {
   state.paused = true;
   emit();
 }
+// Follows the app's volume (Wis can turn it down or mute it).
+if (typeof window !== "undefined")
+  window.addEventListener("wisdawn:volume", () => {
+    if (audio) audio.volume = state.volume * appVolume();
+  });
 export function setMusicVolume(v: number) {
   state.volume = v;
-  if (audio) audio.volume = v;
+  if (audio) audio.volume = v * appVolume();
   emit();
 }
 

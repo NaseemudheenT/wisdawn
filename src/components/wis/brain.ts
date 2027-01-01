@@ -1,6 +1,7 @@
 "use client";
 
 import { arithmetic, didntCatch, isKnowledgeQuestion, smallTalk } from "@/lib/wis-chat";
+import { appVolume, muteApp, setAppVolume, unmuteApp } from "@/lib/app-volume";
 import { TEACHERS, type TeacherId } from "@/lib/teachers";
 import { friendTalk } from "@/lib/wis-friend";
 import type { GuideMode } from "@/lib/guide-modes";
@@ -12,7 +13,7 @@ import { APP_LANGUAGES } from "@/lib/languages";
 import { courses } from "@/lib/courses";
 import { learnHref, switchCourse } from "@/lib/active-course";
 import { useTheme } from "@/components/shell/preview";
-import { setAmbient } from "@/components/studio/ambient";
+import { ambientSetting, setAmbient } from "@/components/studio/ambient";
 import { startFocus, stopFocus } from "@/lib/focus";
 import { setSound, useLearner, type Profile } from "@/lib/learner-store";
 import { enableLiveWeather, liveWeatherOn, readLiveWeather, refreshLiveWeather } from "@/lib/live-weather";
@@ -156,6 +157,17 @@ export function useWisBrain() {
         case "music":
           setAmbient(a.mood ? { on: true, mood: a.mood } : { on: a.on });
           return { text: a.on ? `Playing ${a.mood ?? "calm"} music.` : "Music off.", done: true };
+        case "volume": {
+          // The app's own volume (a web page can't move the computer's system volume): sounds, voices, music and videos.
+          const before = appVolume();
+          const now =
+            a.to === "mute" ? muteApp() : a.to === "unmute" ? unmuteApp() : a.to === "set" ? setAppVolume(a.value ?? before) : setAppVolume(before + (a.to === "up" ? 0.2 : -0.2));
+          const amb = ambientSetting();
+          if (a.to === "mute") setAmbient({ on: false });
+          else if (before > 0 && now !== before) setAmbient({ music: Math.min(1, amb.music * (now / before)), nature: Math.min(1, amb.nature * (now / before)) });
+          if (a.to === "mute") return { text: "Muted. Say “unmute” when you want the sound back.", done: true };
+          return { text: `Volume ${Math.round(now * 100)}%.${now >= 1 && a.to === "up" ? " That's the loudest Wisdawn goes; your computer's own volume controls the rest." : ""}`, done: true };
+        }
         case "focus":
           startFocus(a.minutes);
           return { text: `Focus timer: ${a.minutes} minutes. You'll see it on the Dynamic Island.`, done: true };

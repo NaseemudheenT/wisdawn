@@ -1,5 +1,7 @@
 "use client";
 
+import { appVolume } from "./app-volume";
+
 /**
  * The one audio controller for learning speech (listening, pronunciation, stories, books, dialogues).
  *
@@ -148,6 +150,7 @@ function run(job: Job) {
     u.lang = v?.lang ?? p.src.lang;
     u.rate = p.src.rate;
     u.pitch = p.src.pitch;
+    u.volume = appVolume();
     u.onboundary = (e) => {
       if (mine === token) job.onBoundary?.(p.line, p.offset + e.charIndex);
     };

@@ -748,3 +748,12 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Snow: three depth layers with soft sprites (far, small and slow; middle; a few large out-of-focus flakes near the lens), two wobbles per flake, gusts that carry near flakes furthest, a slight streak on quick flakes.
 - Navigation (the reported Dynamic Panel problem): every menu item tested in a browser, 10 on desktop and 6 on tablet: each opened its own page with no other panel; More opened only the More sheet and closed with Escape; Back worked. No fault found in the current menu, so nothing was changed there.
 - Not done: photorealistic 3D teachers, full-body poses, image cards across every page, new course content, virtual labs and cinematic chapter openings.
+
+## 1 Jan 2027 (night): the owner's new-year order
+- The teaching team left Home (the owner wants it in Wis AI, not on the dashboard). Wis AI now opens with "Wis, your AI learning team": tabs and picture cards for Wis (the orb, never a robot), Luna, Nova and Ella with Chat now, and an Advisor card (Talk now) that asks Wis for a week plan you approve.
+- Wis has no face: the WIS widget uses Wisdawn's original living orb, now with an aurora halo around the rim, stars drifting inside the glass, reflected dawn light at the bottom, trails behind the orbit lights, a soft lens glow, and a gold celebrating state.
+- Wis controls the app's volume: "turn the volume down", "louder", "mute", "unmute", "volume 40". The app's own volume (a web page can't change the computer's system volume) now scales learning sounds, read-aloud voices, your music, the ambient music and any video or audio playing. 2 unit tests.
+- Wis's instructions: answer like the best assistants (warm, natural, remembers the conversation, direct answer first, then reasoning in order, checks maths), and tell people they can ask Wis to do things in the app.
+- Home: "Explore our worlds" picture tiles (Language, Science, Space, Ocean, Business, Technology). Space and Ocean use Wisdawn's own renders (from NASA maps, and Blender); the others are drawn for Wisdawn.
+- Menu and dock, Apple-style: the sliding round highlight behind the open page is gone; the icons still magnify under the pointer, and a small glowing dot marks the open page.
+- Not possible here: photo-real 3D teachers or Wismoji avatars (they need real 3D character models, which can't be generated in this workspace without looking uncanny).

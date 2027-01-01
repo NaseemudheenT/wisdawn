@@ -9,8 +9,9 @@ import { SearchSuggestions } from "./search-suggestions";
 import { cn } from "@/lib/cn";
 import { GUIDE_MODES, type GuideMode } from "@/lib/guide-modes";
 import { WIS_VOICE_KEY, canSpeak, pickWisVoice, speak, wisVoices } from "@/lib/speech";
-import { isTeacherId, TEACHER_LIST, TEACHERS, type TeacherId } from "@/lib/teachers";
+import { isTeacherId, TEACHERS, type TeacherId } from "@/lib/teachers";
 import { TeacherPortrait } from "@/components/teachers/teacher-portrait";
+import { TeamPanel } from "@/components/teachers/team-panel";
 
 type Line = { who: "you" | "wis"; text: string; source?: WisSource; suggestions?: string };
 const CHAT_KEY = "wisdawn-wis-chat";
@@ -133,26 +134,15 @@ export function WisHome() {
 
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-4">
-      <nav className="glass flex gap-1.5 overflow-x-auto rounded-full p-1.5" aria-label="Who teaches you">
-        {[null, ...TEACHER_LIST.map((x) => x.id)].map((who) => {
-          const on = who === teacher;
-          return (
-            <button
-              key={who ?? "wis"}
-              type="button"
-              onClick={() => pickTeacher(who)}
-              aria-pressed={on}
-              className={cn("inline-flex h-11 shrink-0 items-center gap-2 rounded-full pl-1.5 pr-4 text-small font-bold transition-colors", on ? "bg-brand text-white" : "text-fg-2 hover:bg-subtle hover:text-fg")}
-            >
-              <span className="grid size-8 place-items-center overflow-hidden rounded-full bg-[#0c1033]">
-                {who ? <TeacherPortrait id={who} size={32} face /> : <WisOrb state="idle" size={30} />}
-              </span>
-              {who ? TEACHERS[who].name : "Wis"}
-              <span className={cn("hidden text-caption font-semibold sm:inline", on ? "text-white/75" : "text-fg-3")}>{who ? TEACHERS[who].role.split(" and ")[0] : "Advisor"}</span>
-            </button>
-          );
-        })}
-      </nav>
+      <TeamPanel
+        teacher={teacher}
+        onPick={pickTeacher}
+        onAdvisor={() => {
+          pickTeacher(null);
+          setMode("coach");
+          void send("Be my study advisor: look at my courses and progress and make me a realistic plan for this week, with who teaches each session (Luna for languages, Nova for science and technology, Ella for life skills) and time for revision. Ask me before anything is final.");
+        }}
+      />
       <section className="glass relative overflow-hidden rounded-[32px] p-5 sm:p-7">
         {teacher ? (
           <div className="flex flex-wrap items-center gap-4">
@@ -160,7 +150,7 @@ export function WisHome() {
               <TeacherPortrait id={teacher} mood={state === "thinking" ? "thinking" : state === "speaking" ? "speaking" : "idle"} size={104} className="mt-2" />
             </div>
             <div className="min-w-0 flex-1">
-              <h1 className="font-display text-h1 font-[750] leading-none">{TEACHERS[teacher].name}</h1>
+              <h2 className="font-display text-h1 font-[750] leading-none">{TEACHERS[teacher].name}</h2>
               <p className="mt-1 text-small font-bold text-fg-2">AI teacher: {TEACHERS[teacher].role}</p>
               <p className="mt-1 text-small font-semibold text-fg-3">{TEACHERS[teacher].style}</p>
             </div>
@@ -171,7 +161,7 @@ export function WisHome() {
               <WisOrb state={state} size={92} />
             </div>
             <div className="min-w-0 flex-1">
-              <h1 className="font-display text-h1 font-[750] leading-none">Wis AI</h1>
+              <h2 className="font-display text-h1 font-[750] leading-none">Wis AI</h2>
               <p className="mt-1 text-small font-semibold text-fg-2">Your assistant and study advisor. Chat by text or voice here. Anywhere else, say “Hey Wis” or press Alt + W and Wis answers out loud.</p>
             </div>
           </div>

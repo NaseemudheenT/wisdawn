@@ -1959,3 +1959,39 @@ svg:not(.wis-logo) .wl-orbit { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .wis-logo, .wis-logo * { animation: none !important; transition: none !important; }
 }
+
+/* Menu and dock, Apple-style (1 Jan 2027): no sliding highlight behind the open page; the icons magnify under the
+   pointer, and a small glowing dot beside (side menu) or under (bottom dock) the icon marks where you are. */
+.side-menu .dock-indicator,
+.dock-bar .dock-indicator {
+  display: none !important;
+}
+.side-menu .dock-item[aria-current="page"]::before,
+.dock-bar .dock-item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 0 6px 1px rgb(147 197 253 / 0.9);
+  pointer-events: none;
+}
+html:not(.dark) .side-menu .dock-item[aria-current="page"]::before,
+html:not(.dark) .dock-bar .dock-item[aria-current="page"]::before {
+  background: #1f2fa8;
+  box-shadow: 0 0 6px 1px rgb(59 130 246 / 0.6);
+}
+.side-menu .dock-item[aria-current="page"]::before {
+  left: 1px;
+  top: 50%;
+  translate: 0 -50%;
+}
+.dock-bar .dock-item[aria-current="page"]::before {
+  left: 50%;
+  bottom: 1px;
+  translate: -50% 0;
+}
+.side-menu .dock-item[aria-current="page"] .mag-icon {
+  filter: drop-shadow(0 4px 10px rgb(59 130 246 / 0.45));
+}
