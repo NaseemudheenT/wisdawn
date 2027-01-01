@@ -304,43 +304,69 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
   const owner = useIsOwner();
   const label = useNavLabel();
+  // The left rail already contains the core destinations. Keep More focused on secondary tools,
+  // account features and destinations that would otherwise be difficult to discover.
+  const primaryHrefs = new Set(sidebarNav.map((item) => item.href));
+  const groups = secondaryNav
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => (!item.ownerOnly || owner) && !primaryHrefs.has(item.href)),
+    }))
+    .filter((group) => group.items.length > 0);
+
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      title={t("more.title")}
-      size="lg"
-    >
+    <Dialog open={open} onClose={onClose} title={t("more.title")} size="lg">
       <div className="space-y-5 pb-2">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-subtle/70 p-3">
+          <div className="min-w-0">
+            <p className="font-display text-h3 font-[700]">Explore Wisdawn</p>
+            <p className="text-small text-fg-2">Your learning tools, spaces and account.</p>
+          </div>
+          <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-brand text-white">
+            <LayoutGrid className="size-5" aria-hidden />
+          </span>
+        </div>
         <div className="lg:hidden">
           <CourseSwitcher below onPick={onClose} />
         </div>
-        {secondaryNav.map((g) => ({ ...g, items: g.items.filter((it) => !it.ownerOnly || owner) })).map((g, gi) => (
-          <div key={g.group}>
-            <p className="menu-tile mb-2 text-small font-bold text-fg-3" style={{ "--i": gi * 4 } as CSSProperties}>
-              {g.group}
-            </p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {g.items.map((item, ii) => {
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={onClose}
-                    style={{ "--i": gi * 4 + ii } as CSSProperties}
-                    className="menu-tile group flex items-center gap-3 rounded-xl border border-line bg-subtle p-3 font-semibold transition-[border-color,translate,box-shadow] hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_10px_24px_-16px_rgb(20_30_80/0.5)] active:scale-[0.98]"
-                  >
-                    <span className="grid shrink-0 place-items-center transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
-                      <GlassIcon icon={Icon} name={item.href} size={36} />
-                    </span>
-                    <span className="truncate">{label(item.href, item.label)}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {groups.map((group, gi) => (
+            <section key={group.group} className="min-w-0 rounded-2xl border border-line bg-subtle/40 p-3">
+              <h3
+                className="menu-tile mb-2 px-1 text-small font-bold text-fg-3"
+                style={{ "--i": gi * 4 } as CSSProperties}
+              >
+                {group.group}
+              </h3>
+              <div className="grid gap-1.5">
+                {group.items.map((item, ii) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={onClose}
+                      style={{ "--i": gi * 4 + ii } as CSSProperties}
+                      className="menu-tile group flex min-w-0 items-center gap-3 rounded-xl border border-transparent bg-elevated p-2.5 transition-[border-color,translate,box-shadow] hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_10px_24px_-16px_rgb(20_30_80/0.5)] active:scale-[0.99]"
+                    >
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink-soft transition-transform duration-300 group-hover:scale-105">
+                        <GlassIcon icon={Icon} name={item.href} size={27} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-small font-bold">{label(item.href, item.label)}</span>
+                        {item.description ? (
+                          <span className="mt-0.5 block line-clamp-2 text-caption font-medium leading-snug text-fg-2">
+                            {item.description}
+                          </span>
+                        ) : null}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
         <ThemeRow />
       </div>
     </Dialog>
