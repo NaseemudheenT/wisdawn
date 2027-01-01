@@ -1,7 +1,7 @@
 "use client";
 
 import { explainThenAsk } from "@/lib/permissions";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowUp, Bot, Info, Mic, Volume2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { getRecognition, speak } from "@/lib/speech";
@@ -16,6 +16,15 @@ function YouAvatar() {
 }
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/overlays";
+
+function recognitionMessage(error: string) {
+  if (error === "not-allowed" || error === "service-not-allowed") return "Microphone access is blocked. Allow it for Wisdawn in your browser settings.";
+  if (error === "network") return "The speech service could not connect. Check your internet connection and try again.";
+  if (error === "audio-capture") return "No microphone is available. Connect or select a microphone and try again.";
+  if (error === "no-speech") return "I didn't hear any words. Try speaking closer to your microphone.";
+  if (error === "language-not-supported") return "This device cannot recognise the selected language. Try English or type your reply.";
+  return "Speech recognition stopped. Try again or type your reply.";
+}
 
 type Msg =
   | { from: "you"; text: string }
@@ -102,7 +111,11 @@ export function TutorChat() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
+  const [speechError, setSpeechError] = useState("");
+  const recognition = useRef<ReturnType<typeof getRecognition>>(null);
   const learner = useLearner();
+
+  useEffect(() => () => recognition.current?.abort(), []);
 
   const send = async (value: string) => {
     const v = value.trim();
@@ -136,16 +149,61 @@ export function TutorChat() {
   };
 
   const dictate = async () => {
+    if (recognition.current) {
+      recognition.current.stop();
+      return;
+    }
     const r = getRecognition();
-    if (!r) return setMsgs((m) => [...m, { from: "system", text: "Speaking works in Chrome, Edge and Safari." }]);
-    if (!(await explainThenAsk("microphone"))) return;
+    if (!r) {
+      setSpeechError("Speech recognition is not available in this browser. Try Chrome or Edge, or type your message.");
+      return;
+    }
+    setSpeechError("");
+    if (!(await explainThenAsk("microphone"))) {
+      setSpeechError("Allow microphone access in your browser settings, then try again.");
+      return;
+    }
     r.lang = "en-GB";
-    r.interimResults = false;
-    r.onresult = (e) => setText((t) => `${t ? `${t} ` : ""}${(e.results[0] as ArrayLike<{ transcript: string }>)[0].transcript}`);
-    r.onend = () => setListening(false);
-    r.onerror = () => setListening(false);
+    r.continuous = false;
+    r.interimResults = true;
+    let final = "";
+    let interim = "";
+    let failed = false;
+    r.onresult = (e) => {
+      const finals: string[] = [];
+      const live: string[] = [];
+      for (let i = 0; i < e.results.length; i++) {
+        const transcript = e.results[i][0]?.transcript?.trim();
+        if (!transcript) continue;
+        if (e.results[i].isFinal) finals.push(transcript);
+        else live.push(transcript);
+      }
+      final = finals.join(" ").trim();
+      interim = live.join(" ").trim();
+      setText([final, interim].filter(Boolean).join(" "));
+    };
+    r.onerror = (e) => {
+      if (e.error === "aborted") return;
+      failed = true;
+      setSpeechError(recognitionMessage(e.error));
+      setListening(false);
+    };
+    r.onend = () => {
+      recognition.current = null;
+      setListening(false);
+      const transcript = final || interim;
+      if (transcript.trim()) setText(transcript.trim());
+      else if (!failed) setSpeechError("I didn't catch that. Try again.");
+    };
+    recognition.current = r;
     setListening(true);
-    r.start();
+    try {
+      r.start();
+    } catch {
+      recognition.current = null;
+      setListening(false);
+      setSpeechError("The microphone could not start. Check browser permissions and try again.");
+    }
   };
 
   return (
@@ -192,13 +250,18 @@ export function TutorChat() {
             placeholder="Ask anything, or write a sentence to check"
             className="max-h-40 min-h-12 flex-1 resize-none rounded-md border border-line-strong bg-surface px-4 py-3 focus:border-ink focus:outline-none focus:ring-4 focus:ring-ink/15"
           />
-          <button type="button" onClick={dictate} aria-pressed={listening} className={cn("grid size-12 shrink-0 place-items-center rounded-full border border-line-strong text-fg-2 hover:bg-subtle", listening && "border-bad bg-bad-soft text-bad")} aria-label="Speak your message">
+          <button type="button" onClick={() => void dictate()} aria-pressed={listening} className={cn("grid size-12 shrink-0 place-items-center rounded-full border border-line-strong text-fg-2 hover:bg-subtle", listening && "border-bad bg-bad-soft text-bad")} aria-label={listening ? "Stop dictation" : "Speak your message"}>
             <Mic className="size-5" aria-hidden />
           </button>
           <button type="submit" disabled={!text.trim() || busy} className="grid size-12 shrink-0 place-items-center rounded-full bg-brand text-on-ink disabled:opacity-40" aria-label="Send">
             <ArrowUp className="size-5" aria-hidden />
           </button>
         </form>
+        {listening || speechError ? (
+          <p role="status" aria-live="polite" className={cn("mt-2 px-1 text-caption font-semibold", speechError ? "text-bad" : "text-fg-3")}>
+            {speechError || "Listening. Your recognized words appear in the message field; review them before sending."}
+          </p>
+        ) : null}
       </div>
     </div>
   );
@@ -210,6 +273,68 @@ export function ScenarioChat({ opening, goals, hints }: { opening: string; goals
   const [text, setText] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
   const [listening, setListening] = useState(false);
+  const [speechError, setSpeechError] = useState("");
+  const recognition = useRef<ReturnType<typeof getRecognition>>(null);
+
+  useEffect(() => () => recognition.current?.abort(), []);
+
+  const dictate = async () => {
+    if (recognition.current) {
+      recognition.current.stop();
+      return;
+    }
+    const r = getRecognition();
+    if (!r) {
+      setSpeechError("Speech recognition is not available in this browser. Try Chrome or Edge, or type your reply.");
+      return;
+    }
+    setSpeechError("");
+    if (!(await explainThenAsk("microphone"))) {
+      setSpeechError("Allow microphone access in your browser settings, then try again.");
+      return;
+    }
+    r.lang = "en-GB";
+    r.continuous = false;
+    r.interimResults = true;
+    let final = "";
+    let interim = "";
+    let failed = false;
+    r.onresult = (e) => {
+      const finals: string[] = [];
+      const live: string[] = [];
+      for (let i = 0; i < e.results.length; i++) {
+        const transcript = e.results[i][0]?.transcript?.trim();
+        if (!transcript) continue;
+        if (e.results[i].isFinal) finals.push(transcript);
+        else live.push(transcript);
+      }
+      final = finals.join(" ").trim();
+      interim = live.join(" ").trim();
+      setText([final, interim].filter(Boolean).join(" "));
+    };
+    r.onerror = (e) => {
+      if (e.error === "aborted") return;
+      failed = true;
+      setSpeechError(recognitionMessage(e.error));
+      setListening(false);
+    };
+    r.onend = () => {
+      recognition.current = null;
+      setListening(false);
+      const transcript = final || interim;
+      if (transcript.trim()) setText(transcript.trim());
+      else if (!failed) setSpeechError("I didn't catch that. Try again.");
+    };
+    recognition.current = r;
+    setListening(true);
+    try {
+      r.start();
+    } catch {
+      recognition.current = null;
+      setListening(false);
+      setSpeechError("The microphone could not start. Check browser permissions and try again.");
+    }
+  };
 
   const send = (v: string) => {
     if (!v.trim()) return;
@@ -241,7 +366,7 @@ export function ScenarioChat({ opening, goals, hints }: { opening: string; goals
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => setListening((l) => !l)}
+              onClick={() => void dictate()}
               aria-pressed={listening}
               className={cn("grid size-14 shrink-0 place-items-center rounded-full text-white", listening ? "bg-bad-strong" : "bg-brand")}
               aria-label={listening ? "Stop speaking" : "Speak your reply"}
@@ -270,7 +395,11 @@ export function ScenarioChat({ opening, goals, hints }: { opening: string; goals
               </Button>
             </form>
           </div>
-          {listening ? <p className="mt-2 text-small text-fg-2" aria-live="polite">Listening… speak your reply clearly.</p> : null}
+          {listening || speechError ? (
+            <p role="status" aria-live="polite" className={cn("mt-2 text-small font-semibold", speechError ? "text-bad" : "text-fg-2")}>
+              {speechError || "Listening. Your recognized words will appear above; review them before sending."}
+            </p>
+          ) : null}
         </div>
       </div>
       <aside className="flex flex-col gap-4">
