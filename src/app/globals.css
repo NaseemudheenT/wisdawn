@@ -2000,3 +2000,11 @@ html:not(.dark) .dock-bar .dock-item[aria-current="page"]::before {
 .side-menu .dock-item[aria-current="page"] .mag-icon {
   filter: drop-shadow(0 4px 10px rgb(59 130 246 / 0.45));
 }
+
+/* The background stays still (1 Jan 2027, the owner's choice): nothing drifts, spins or sails behind the page.
+   The time of day, the sky's colours and the weather still change; only looping movement is paused. */
+.sky *,
+.sky *::before,
+.sky *::after {
+  animation-play-state: paused !important;
+}

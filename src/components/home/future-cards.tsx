@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, type ReactNode } from "react";
 import { motion } from "motion/react";
-import { ArrowRight, BookOpenCheck, CalendarDays, CheckCircle2, FileText, Flame, Gift, Languages, Layers3, Mic, NotebookPen, Play, Target, Timer, Trophy, Zap } from "lucide-react";
+import { ArrowRight, BookOpenCheck, CalendarDays, CheckCircle2, FileText, Flame, Sparkles, Gift, Languages, Layers3, Mic, NotebookPen, Play, Target, Timer, Trophy, Zap } from "lucide-react";
 import type { LearnerState } from "@/lib/learner-store";
 import { achievements, liveStreak, sumDays } from "@/lib/progress";
 import { buildPlan, readChessDone, schedule, type PlanStep } from "@/lib/learning-plan";
@@ -11,6 +11,7 @@ import { London } from "@/components/art/scenes";
 import { WisOrb } from "@/components/wis/orb";
 import { TeacherPortrait } from "@/components/teachers/teacher-portrait";
 import { TeacherScene } from "@/components/teachers/teaching-team";
+import type { TeacherId } from "@/lib/teachers";
 import { PLAN_ID } from "./learning-plan";
 import { startFocus } from "@/lib/focus";
 import { myCourseIds } from "@/lib/my-courses";
@@ -40,10 +41,10 @@ function PictureCard({ href, title, line, art, play = true }: { href: string; ti
 }
 
 /** The four picture cards under the greeting: continue, watch, Wis AI and a class with an AI teacher. */
-export function ActionCards({ continueHref, continueLine }: { continueHref: string; continueLine: string }) {
+export function ActionCards({ continueHref, continueLine, continueTitle = "Continue learning" }: { continueHref: string; continueLine: string; continueTitle?: string }) {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <PictureCard href={continueHref} title="Continue learning" line={continueLine} art={<div className="absolute inset-0 [&>div]:h-full [&_svg]:h-full"><London time="evening" height="100%" celestial={false} /></div>} />
+      <PictureCard href={continueHref} title={continueTitle} line={continueLine} art={<div className="absolute inset-0 [&>div]:h-full [&_svg]:h-full"><London time="evening" height="100%" celestial={false} /></div>} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <PictureCard href="/reels" title="Watch now" line="Real footage on WisWatch" art={<img src="/worlds/space/earth-1024.webp" alt="" className="absolute inset-0 size-full object-cover object-[50%_80%]" loading="lazy" decoding="async" />} />
       <PictureCard
@@ -88,15 +89,15 @@ export function LearningDashboard({ s }: { s: LearnerState }) {
   return (
     <section className="glass @container rounded-[24px] p-5" aria-labelledby="dash-h">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="dash-h" className="inline-flex items-center gap-2 font-display text-h3 font-bold">
-          <Layers3 className="size-5 text-[#60A5FA]" aria-hidden /> Your learning dashboard
+        <h2 id="dash-h" className="inline-flex items-center gap-2 font-display text-h3 font-bold leading-tight">
+          <Layers3 className="size-5 shrink-0 text-[#60A5FA]" aria-hidden /> Your learning dashboard
         </h2>
-        <Link href="/achievements" className="inline-flex h-8 items-center gap-1 rounded-full bg-subtle px-3 text-caption font-bold text-fg-2 hover:text-fg">
-          View details <ArrowRight className="size-3.5" aria-hidden />
+        <Link href="/achievements" className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-subtle px-3 text-caption font-bold text-fg-2 hover:text-fg">
+          Details <ArrowRight className="size-3.5" aria-hidden />
         </Link>
       </div>
-      <div className="mt-4 grid items-center gap-4 @md:grid-cols-[auto_1fr]">
-        <div className="relative mx-auto grid size-[132px] place-items-center">
+      <div className="mt-4 grid items-center gap-3 @xs:grid-cols-[auto_1fr]">
+        <div className="relative mx-auto grid size-[112px] place-items-center">
           <svg viewBox="0 0 120 120" className="absolute inset-0 -rotate-90" aria-hidden>
             <defs>
               <linearGradient id="fc-ring" x1="0" y1="0" x2="1" y2="1">
@@ -108,17 +109,19 @@ export function LearningDashboard({ s }: { s: LearnerState }) {
             <motion.circle cx="60" cy="60" r={r} fill="none" stroke="url(#fc-ring)" strokeWidth="10" strokeLinecap="round" strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - overall / 100) }} transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }} />
           </svg>
           <span className="text-center">
-            <span className="block font-display text-[30px] font-bold leading-none">{overall}%</span>
-            <span className="block text-[11px] font-bold text-fg-3">Overall progress</span>
+            <span className="block font-display text-[26px] font-bold leading-none">{overall}%</span>
+            <span className="block text-[10px] font-bold leading-tight text-fg-3">Overall
+              <br />
+              progress</span>
           </span>
         </div>
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-3 gap-2">
           {[
             { icon: <BookOpenCheck className="size-7 text-[#60A5FA]" aria-hidden />, value: courses, label: courses === 1 ? "Course" : "Courses", href: "/courses" },
             { icon: <Trophy className="size-7 text-[#F5C451]" aria-hidden />, value: earned, label: "Achievements", href: "/achievements" },
             { icon: <Gift className="size-7 text-[#A78BFA]" aria-hidden />, value: s.quills.toLocaleString("en-GB"), label: "Quills", href: "/rewards" },
           ].map((t) => (
-            <Link key={t.label} href={t.href} className="grid justify-items-center gap-1 rounded-2xl bg-subtle/80 px-2 py-4 text-center ring-1 ring-white/5 transition-colors hover:bg-subtle">
+            <Link key={t.label} href={t.href} className="grid min-w-0 justify-items-center gap-1 rounded-2xl bg-subtle/80 px-1 py-3.5 text-center ring-1 ring-white/5 transition-colors hover:bg-subtle">
               {t.icon}
               <span className="font-display text-[24px] font-bold leading-none">{t.value}</span>
               <span className="text-[11px] font-bold leading-tight text-fg-3">{t.label}</span>
@@ -182,7 +185,7 @@ export function WisWatchCard() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/worlds/space/earth-1600.webp" alt="" className="absolute inset-0 size-full object-cover object-[60%_70%]" loading="lazy" decoding="async" />
       <span className="absolute inset-0 bg-[linear-gradient(100deg,rgb(6_10_34/0.9)_0%,rgb(6_10_34/0.5)_50%,rgb(6_10_34/0.1)_100%)]" aria-hidden />
-      <div className="relative flex h-full min-h-[160px] flex-col p-5 text-white">
+      <div className="relative flex h-full min-h-[150px] flex-col p-5 text-white sm:max-w-[60%]">
         <h2 id="ww-h" className="inline-flex items-center gap-2 font-display text-h3 font-bold">
           <span className="grid size-7 place-items-center rounded-full bg-[#3B82F6]">
             <Play className="ml-0.5 size-3.5" fill="currentColor" aria-hidden />
@@ -260,6 +263,67 @@ export function GoalStrip({ s, levelName }: { s: LearnerState; levelName: string
           </span>
         </div>
       ))}
+    </section>
+  );
+}
+
+/** The right-hand panel from the sample: Wis (the orb) and the three AI teachers, with the advisor below. */
+export function TeamRail() {
+  const people: { id: TeacherId | null; name: string; line: string }[] = [
+    { id: null, name: "Wis", line: "Your AI assistant" },
+    { id: "luna", name: "Luna", line: "Languages" },
+    { id: "nova", name: "Nova", line: "Science" },
+    { id: "ella", name: "Ella", line: "Life skills" },
+  ];
+  return (
+    <section className="glass rounded-[28px] p-4" aria-labelledby="team-rail-h">
+      <div className="text-center">
+        <h2 id="team-rail-h" className="inline-flex items-center gap-2 font-display text-[26px] font-bold leading-none">
+          <Sparkles className="size-6 text-[#F5C451]" aria-hidden /> Wis
+        </h2>
+        <p className="mt-1 text-small font-semibold text-fg-2">Your AI learning team</p>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2.5">
+        {people.map((p) => (
+          <motion.div key={p.name} {...lift} className="overflow-hidden rounded-[18px] ring-1 ring-white/10">
+            <Link href={p.id ? `/classroom?teacher=${p.id}` : "/wis"} className="block">
+              <span className="relative block h-[104px] overflow-hidden">
+                {p.id ? (
+                  <>
+                    <TeacherScene id={p.id} />
+                    <span className="absolute inset-x-0 bottom-0 flex justify-center">
+                      <TeacherPortrait id={p.id} size={84} />
+                    </span>
+                  </>
+                ) : (
+                  <span className="grid size-full place-items-center bg-[radial-gradient(120%_90%_at_50%_0%,#252a7a_0%,#0c0f33_60%,#05070f_100%)]">
+                    <WisOrb state="idle" size={64} />
+                  </span>
+                )}
+              </span>
+              <span className="block bg-[#0b1233] px-3 py-2.5 text-white">
+                <span className="block font-display text-[16px] font-bold leading-none">{p.name}</span>
+                <span className="mt-0.5 block text-[11.5px] font-semibold text-white/70">{p.line}</span>
+                <span className="mt-2 inline-flex h-7 items-center gap-1 rounded-full bg-[linear-gradient(135deg,#3B82F6,#4338CA)] px-2.5 text-[11.5px] font-bold">
+                  {p.id ? "Join class" : "Chat now"} <ArrowRight className="size-3" aria-hidden />
+                </span>
+              </span>
+            </Link>
+          </motion.div>
+        ))}
+      </div>
+      <Link href="/wis" className="mt-2.5 flex items-center gap-3 rounded-[18px] bg-[linear-gradient(120deg,#101a4d,#0a0f2e)] p-3 text-white ring-1 ring-white/10 transition-transform hover:-translate-y-0.5">
+        <span className="-my-3 shrink-0">
+          <WisOrb state="idle" size={50} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-[17px] font-bold leading-tight">Advisor</span>
+          <span className="block text-[12px] font-semibold text-white/75">Plan your studies, reach your goals</span>
+        </span>
+        <span className="inline-flex h-8 items-center gap-1 rounded-full bg-[linear-gradient(135deg,#3B82F6,#6366F1)] px-3 text-[12px] font-bold">
+          Talk now <ArrowRight className="size-3.5" aria-hidden />
+        </span>
+      </Link>
     </section>
   );
 }

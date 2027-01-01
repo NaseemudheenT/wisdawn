@@ -154,7 +154,7 @@ const TILES: { label: string; href: string; art: ReactNode }[] = [
 /** Home: "Explore our worlds", picture tiles that open each area of learning. */
 export function WorldTiles() {
   return (
-    <section aria-labelledby="worlds-h" className="glass rounded-xl p-4 sm:p-5">
+    <section aria-labelledby="worlds-h" className="glass @container rounded-[24px] p-4 sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 id="worlds-h" className="font-display text-h3 font-[700]">
           Explore our worlds
@@ -163,7 +163,7 @@ export function WorldTiles() {
           All courses <ArrowRight className="size-4" aria-hidden />
         </Link>
       </div>
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+      <div className="grid grid-cols-3 gap-2.5 @xl:grid-cols-6">
         {TILES.map((t) => (
           <motion.div key={t.label} whileHover={{ y: -4 }} whileTap={{ scale: 0.97 }} transition={{ type: "spring", stiffness: 360, damping: 24 }}>
             <Link href={t.href} className="group relative block aspect-[3/4] overflow-hidden rounded-[18px] ring-1 ring-white/12 shadow-[0_14px_30px_-18px_rgb(4_8_30/0.8)] outline-none focus-visible:ring-4 focus-visible:ring-[#60A5FA]">

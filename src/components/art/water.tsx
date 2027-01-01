@@ -132,9 +132,12 @@ export function WaterCanvas() {
       tgt.gk = (GLINT[phase] ?? 0.9) * (dull ? 0.18 : 1);
       tgt.warm = phase === "evening" && !dull ? 1 : phase === "morning" && !dull ? 0.35 : 0;
       tgt.wind = wx === "storm" ? 1.5 : wx === "rain" ? 1.2 : Math.min(1.25, Math.max(0.75, parseFloat(cs.getPropertyValue("--wind")) || 1));
-      still = root.classList.contains("calm-motion") || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // The background holds still (the owner's choice): one still frame of water that still glides to each new
+      // time of day's colours.
+      still = true;
       rereadUntil = performance.now() + 4500;
-      if (first || still) {
+      // Only the first paint jumps; after that the colours always glide (even when the water holds still).
+      if (first) {
         first = false;
         Object.assign(cur, { ...tgt, far: [...tgt.far], near: [...tgt.near], sky: [...tgt.sky], glint: [...tgt.glint] });
       }
