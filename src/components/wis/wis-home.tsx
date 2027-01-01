@@ -9,6 +9,8 @@ import { SearchSuggestions } from "./search-suggestions";
 import { cn } from "@/lib/cn";
 import { GUIDE_MODES, type GuideMode } from "@/lib/guide-modes";
 import { WIS_VOICE_KEY, canSpeak, pickWisVoice, speak, wisVoices } from "@/lib/speech";
+import { isTeacherId, TEACHER_LIST, TEACHERS, type TeacherId } from "@/lib/teachers";
+import { TeacherPortrait } from "@/components/teachers/teacher-portrait";
 
 type Line = { who: "you" | "wis"; text: string; source?: WisSource; suggestions?: string };
 const CHAT_KEY = "wisdawn-wis-chat";
@@ -28,25 +30,51 @@ export function WisHome() {
   const end = useRef<HTMLDivElement>(null);
   const [supported, setSupported] = useState(false);
   const [mode, setMode] = useState<GuideMode>("friend");
+  // Who is teaching: Wis, or one of the three AI teachers (each keeps their own conversation on this device).
+  const [teacher, setTeacher] = useState<TeacherId | null>(null);
+  const [ready, setReady] = useState(false);
+  const chatKey = teacher ? `${CHAT_KEY}-${teacher}` : CHAT_KEY;
 
   useEffect(() => {
     const t = window.setTimeout(() => {
       try {
-        const saved = JSON.parse(localStorage.getItem(CHAT_KEY) ?? "[]") as Line[];
+        const q = new URLSearchParams(window.location.search).get("teacher");
+        const who = isTeacherId(q) ? q : null;
+        const saved = JSON.parse(localStorage.getItem(who ? `${CHAT_KEY}-${who}` : CHAT_KEY) ?? "[]") as Line[];
         setSupported(Boolean(RecCtor()));
-        if (Array.isArray(saved)) setLines(saved.slice(-60));
+        setTeacher(who);
+        if (who) setMode("teacher");
+        if (Array.isArray(saved) && saved.length) setLines(saved.slice(-60));
+        else if (who) setLines([{ who: "wis", text: TEACHERS[who].hello }]);
         setWake(localStorage.getItem(WAKE_KEY) === "on");
       } catch {}
+      setReady(true);
     }, 0);
     return () => window.clearTimeout(t);
   }, []);
-  useEffect(() => {
+  const pickTeacher = (who: TeacherId | null) => {
+    if (who === teacher) return;
     try {
-      localStorage.setItem(CHAT_KEY, JSON.stringify(lines.slice(-60)));
+      const saved = JSON.parse(localStorage.getItem(who ? `${CHAT_KEY}-${who}` : CHAT_KEY) ?? "[]") as Line[];
+      setLines(Array.isArray(saved) && saved.length ? saved.slice(-60) : who ? [{ who: "wis", text: TEACHERS[who].hello }] : []);
+    } catch {
+      setLines(who ? [{ who: "wis", text: TEACHERS[who].hello }] : []);
+    }
+    setTeacher(who);
+    setMode(who ? "teacher" : "friend");
+    const url = new URL(window.location.href);
+    if (who) url.searchParams.set("teacher", who);
+    else url.searchParams.delete("teacher");
+    window.history.replaceState(null, "", url);
+  };
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      localStorage.setItem(chatKey, JSON.stringify(lines.slice(-60)));
     } catch {}
     // Newer browsers return a promise here, so never return it from the effect.
     void end.current?.scrollIntoView({ block: "end", behavior: "smooth" });
-  }, [lines]);
+  }, [lines, chatKey, ready]);
 
   const send = async (q: string) => {
     const said = q.trim();
@@ -56,7 +84,7 @@ export function WisHome() {
     setText("");
     setState("thinking");
     const history = next.slice(-18).map((l) => ({ role: l.who === "you" ? ("user" as const) : ("assistant" as const), content: l.text }));
-    const reply = await run(said, history.slice(0, -1), mode);
+    const reply = await run(said, history.slice(0, -1), mode, { teacher: teacher ?? undefined });
     setLines((l) => [...l, { who: "wis", text: reply.text, source: reply.source, suggestions: reply.suggestions }]);
     setState("idle");
   };
@@ -105,16 +133,58 @@ export function WisHome() {
 
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-4">
+      <nav className="glass flex gap-1.5 overflow-x-auto rounded-full p-1.5" aria-label="Who teaches you">
+        {[null, ...TEACHER_LIST.map((x) => x.id)].map((who) => {
+          const on = who === teacher;
+          return (
+            <button
+              key={who ?? "wis"}
+              type="button"
+              onClick={() => pickTeacher(who)}
+              aria-pressed={on}
+              className={cn("inline-flex h-11 shrink-0 items-center gap-2 rounded-full pl-1.5 pr-4 text-small font-bold transition-colors", on ? "bg-brand text-white" : "text-fg-2 hover:bg-subtle hover:text-fg")}
+            >
+              <span className="grid size-8 place-items-center overflow-hidden rounded-full bg-[#0c1033]">
+                {who ? <TeacherPortrait id={who} size={32} face /> : <WisOrb state="idle" size={30} />}
+              </span>
+              {who ? TEACHERS[who].name : "Wis"}
+              <span className={cn("hidden text-caption font-semibold sm:inline", on ? "text-white/75" : "text-fg-3")}>{who ? TEACHERS[who].role.split(" and ")[0] : "Advisor"}</span>
+            </button>
+          );
+        })}
+      </nav>
       <section className="glass relative overflow-hidden rounded-[32px] p-5 sm:p-7">
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="-my-6 -ml-4 shrink-0">
-            <WisOrb state={state} size={92} />
+        {teacher ? (
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="-my-4 -ml-2 shrink-0 overflow-hidden rounded-[24px] bg-[radial-gradient(circle_at_50%_30%,#2f3da8,#0c1033)]">
+              <TeacherPortrait id={teacher} mood={state === "thinking" ? "thinking" : state === "speaking" ? "speaking" : "idle"} size={104} className="mt-2" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h1 className="font-display text-h1 font-[750] leading-none">{TEACHERS[teacher].name}</h1>
+              <p className="mt-1 text-small font-bold text-fg-2">AI teacher: {TEACHERS[teacher].role}</p>
+              <p className="mt-1 text-small font-semibold text-fg-3">{TEACHERS[teacher].style}</p>
+            </div>
           </div>
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-h1 font-[750] leading-none">Wis AI</h1>
-            <p className="mt-1 text-small font-semibold text-fg-2">Chat by text or voice here. Anywhere else, say “Hey Wis” or press Alt + W and Wis answers out loud.</p>
+        ) : (
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="-my-6 -ml-4 shrink-0">
+              <WisOrb state={state} size={92} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h1 className="font-display text-h1 font-[750] leading-none">Wis AI</h1>
+              <p className="mt-1 text-small font-semibold text-fg-2">Your assistant and study advisor. Chat by text or voice here. Anywhere else, say “Hey Wis” or press Alt + W and Wis answers out loud.</p>
+            </div>
           </div>
-        </div>
+        )}
+        {teacher ? (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {TEACHERS[teacher].offers.map((o) => (
+              <button key={o} type="button" onClick={() => void send(`${o}: let's start a session. Ask me what topic and level if you need to.`)} className="inline-flex h-10 items-center rounded-full bg-subtle px-4 text-small font-bold text-fg-2 hover:text-fg">
+                {o}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" onClick={() => openWis()} className="inline-flex h-11 items-center gap-2 rounded-full bg-brand px-4 text-small font-bold text-white">
             <AudioLines className="size-4" aria-hidden /> Talk to Wis (voice)

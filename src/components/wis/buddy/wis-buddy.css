@@ -154,6 +154,14 @@
   transform-origin: 100px 100px;
   animation: wb-turn 18s linear infinite;
 }
+.wb-swirl2 {
+  transform-origin: 100px 100px;
+  animation: wb-turn 26s linear infinite reverse;
+}
+/* the orbit sits in front of the sphere at the bottom and behind it at the top */
+.wb-orbit {
+  pointer-events: none;
+}
 .wb-core {
   transform-origin: 100px 100px;
   animation: wb-core 4.2s ease-in-out infinite;
@@ -748,7 +756,8 @@
     transition-duration: 1ms !important;
   }
   .wb-spark,
-  .wb-confetti {
+  .wb-confetti,
+  .wb-orbit circle {
     display: none;
   }
 }

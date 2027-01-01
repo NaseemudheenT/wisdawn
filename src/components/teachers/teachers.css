@@ -1,0 +1,98 @@
+/* Wisdawn's AI teachers: portrait motion. Breathing 5 s, a blink every 4.6 s, talking 0.32 s. */
+.tp-breathe {
+  transform-box: view-box;
+  transform-origin: 120px 300px;
+  animation: tp-breathe 5s ease-in-out infinite;
+}
+.tp-blink {
+  opacity: 0;
+  animation: tp-blink 4.6s ease-in-out infinite;
+}
+.tp-look {
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tp-brow-r {
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tp-thinking .tp-brow-r {
+  transform: translateY(-3px);
+}
+.tp-talk {
+  transform-box: view-box;
+  transform-origin: 120px 167px;
+  animation: tp-talk 0.32s ease-in-out infinite alternate;
+}
+.tp-think circle {
+  animation: tp-think 1.4s ease-in-out infinite;
+}
+.tp-think circle:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.tp-think circle:nth-child(3) {
+  animation-delay: 0.4s;
+}
+.tp-sparkle path {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tp-twinkle 1.6s ease-in-out infinite;
+}
+.tp-sparkle path:nth-child(2) {
+  animation-delay: 0.4s;
+}
+.tp-sparkle path:nth-child(3) {
+  animation-delay: 0.8s;
+}
+@keyframes tp-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-1.5px) scale(1.006);
+  }
+}
+@keyframes tp-blink {
+  0%,
+  93%,
+  100% {
+    opacity: 0;
+  }
+  95%,
+  96.5% {
+    opacity: 1;
+  }
+}
+@keyframes tp-talk {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes tp-think {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes tp-twinkle {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.6) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1) rotate(45deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tp *,
+  .tp {
+    animation: none !important;
+  }
+}

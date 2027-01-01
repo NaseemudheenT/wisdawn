@@ -11,7 +11,7 @@ import { useEffect, useRef } from "react";
  */
 
 type Drop = { x: number; y: number; len: number; v: number; o: number; z: number; k: number; lw: number };
-type Flake = { x: number; y: number; r: number; v: number; phase: number; sway: number; o: number };
+type Flake = { x: number; y: number; r: number; v: number; phase: number; sway: number; o: number; z: number; f2: number; spin: number };
 type Splash = { x: number; y: number; t: number };
 type Leaf = { x: number; y: number; r: number; v: number; spin: number; a: number; c: string; sway: number; phase: number };
 
@@ -50,8 +50,42 @@ export function WeatherCanvas() {
         const z = Math.random() ** 1.6;
         return { x: Math.random() * (w + 200) - 100, y: Math.random() * h, z, len: 7 + z * 28, v: 520 + z * 980 + Math.random() * 120, o: 0.1 + z * 0.5, k: 0.8 + Math.random() * 0.4, lw: 0.6 + z * 1.3 };
       });
+    // Snow in depth, like a camera with shallow focus: most flakes are far away (tiny, faint, slow, almost still in the
+    // wind), some are in the middle (soft round flakes), and a few drift right past the lens, large, out of focus and
+    // quick. Each tumbles on two wobbles of its own, and the wind carries the near ones furthest.
     const makeSnow = (n: number) =>
-      Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 0.8 + Math.random() * 2.6, v: 22 + Math.random() * 46, phase: Math.random() * Math.PI * 2, sway: 10 + Math.random() * 26, o: 0.55 + Math.random() * 0.45 }));
+      Array.from({ length: n }, () => {
+        const z = Math.random() ** 2.2;
+        const near = z > 0.92;
+        return {
+          x: Math.random() * (w + 120) - 60,
+          y: Math.random() * h,
+          z,
+          r: near ? 5 + Math.random() * 7 : 0.6 + z * 3.4,
+          v: 14 + z * 70 + Math.random() * 10,
+          phase: Math.random() * Math.PI * 2,
+          f2: 0.6 + Math.random() * 1.2,
+          sway: 6 + z * 30 + Math.random() * 10,
+          spin: 0.5 + Math.random() * 0.9,
+          o: near ? 0.22 + Math.random() * 0.2 : 0.35 + z * 0.6,
+        };
+      });
+    // Soft flake sprites, drawn once: a sharp small flake, a soft round one and a wide out-of-focus disc.
+    const sprite = (soft: number) => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 64;
+      const g = c.getContext("2d");
+      if (g) {
+        const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        gr.addColorStop(0, "rgba(255,255,255,1)");
+        gr.addColorStop(Math.max(0.05, 0.55 - soft * 0.45), "rgba(255,255,255,0.9)");
+        gr.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = gr;
+        g.fillRect(0, 0, 64, 64);
+      }
+      return c;
+    };
+    const sprites = [sprite(0), sprite(0.55), sprite(1)];
 
     const makeLeaves = (n: number, petals: boolean) =>
       Array.from({ length: n }, () => ({
@@ -74,7 +108,7 @@ export function WeatherCanvas() {
       mode = next;
       const light = root.classList.contains("smooth") ? 0.6 : 1;
       drops = weather === "rain" ? makeRain(Math.round(((w * h) / 5200) * light)) : weather === "storm" ? makeRain(Math.round(((w * h) / 3000) * light)) : [];
-      flakes = weather === "snow" ? makeSnow(Math.round((w * h) / 7500)) : [];
+      flakes = weather === "snow" ? makeSnow(Math.round(((w * h) / 4200) * light)) : [];
       leaves = extra ? makeLeaves(Math.round((w * h) / 40000), extra === "petals") : [];
       if (reduce.matches) drops = flakes = leaves = [];
       if (!drops.length && !flakes.length && !leaves.length) ctx.clearRect(0, 0, w, h);
@@ -149,20 +183,29 @@ export function WeatherCanvas() {
       }
 
       if (flakes.length) {
-        ctx.fillStyle = "#ffffff";
+        rainT += dt;
+        // Gusts come and go, and push the near flakes sideways far more than the far ones.
+        const gust = (0.35 + 0.45 * Math.sin(rainT * 0.23) + 0.2 * Math.sin(rainT * 0.71 + 2)) * 38 * windK;
         for (const f of flakes) {
-          f.phase += dt * 0.9;
+          f.phase += dt * f.spin;
           f.y += f.v * dt;
-          const x = f.x + Math.sin(f.phase) * f.sway;
-          if (f.y > h + 4) {
-            f.y = -4;
-            f.x = Math.random() * w;
+          f.x += gust * (0.25 + f.z) * dt;
+          const x = f.x + Math.sin(f.phase) * f.sway + Math.sin(f.phase * f.f2 * 2.3) * f.sway * 0.25;
+          if (f.y > h + 14) {
+            f.y = -14;
+            f.x = Math.random() * (w + 120) - 60;
           }
-          ctx.globalAlpha = f.o * (night ? 0.85 : 1);
-          ctx.beginPath();
-          ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fill();
+          if (f.x > w + 80) f.x -= w + 160;
+          else if (f.x < -80) f.x += w + 160;
+          const big = f.r > 5;
+          const img = big ? sprites[2] : f.z > 0.45 ? sprites[1] : sprites[0];
+          const d = f.r * (big ? 2.6 : 2.2);
+          // The quick near flakes streak a little along their fall, like a camera shutter would catch them.
+          const stretch = big ? 1.18 : 1 + f.z * 0.12;
+          ctx.globalAlpha = f.o * (night ? 0.8 : 1);
+          ctx.drawImage(img, x - d / 2, f.y - (d * stretch) / 2, d, d * stretch);
         }
+        ctx.globalAlpha = 1;
       }
 
       if (leaves.length) {

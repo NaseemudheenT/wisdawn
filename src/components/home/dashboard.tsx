@@ -33,6 +33,7 @@ import { LearningPlan, SubjectPlan } from "./learning-plan";
 import { SkillsPanel } from "./skills-panel";
 import { useT } from "@/lib/i18n";
 import { CourseIcon } from "@/components/ui/glyph";
+import { TeachingTeam } from "@/components/teachers/teaching-team";
 
 /** The greeting speaks to each age in its own way. */
 function greeting(p: Profile) {
@@ -249,6 +250,8 @@ export function HomeDashboard() {
             )}
           </div>
         </section>
+
+        <TeachingTeam courseId={active.id} />
 
         <HomeTabs
           today={

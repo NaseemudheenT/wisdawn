@@ -1,6 +1,7 @@
 "use client";
 
 import { arithmetic, didntCatch, isKnowledgeQuestion, smallTalk } from "@/lib/wis-chat";
+import { TEACHERS, type TeacherId } from "@/lib/teachers";
 import { friendTalk } from "@/lib/wis-friend";
 import type { GuideMode } from "@/lib/guide-modes";
 import { useCallback } from "react";
@@ -72,12 +73,12 @@ export function useWisBrain() {
   const child = audienceOf(s?.profile) === "child";
 
   const ask = useCallback(
-    async (question: string, topic?: string, history: { role: "user" | "assistant"; content: string }[] = [], mode?: GuideMode, spoken = false): Promise<WisReply> => {
+    async (question: string, topic?: string, history: { role: "user" | "assistant"; content: string }[] = [], mode?: GuideMode, spoken = false, teacher?: TeacherId): Promise<WisReply> => {
       try {
         const r = await fetch("/api/assistant", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ messages: [...history.slice(-16), { role: "user", content: question }], name: "Wis", search: true, mode, voice: spoken, screen: readScreen(), learner: { name: s?.profile?.name, ageGroup: s?.profile?.ageGroup, native: s?.profile?.nativeLanguage, country: s?.profile?.country, course: s?.profile?.courses?.[0], language: lang, about: aboutFor(s?.profile), ...learningNow() } }),
+          body: JSON.stringify({ messages: [...history.slice(-16), { role: "user", content: question }], name: teacher ? TEACHERS[teacher].name : "Wis", teacher, search: true, mode, voice: spoken, screen: readScreen(), learner: { name: s?.profile?.name, ageGroup: s?.profile?.ageGroup, native: s?.profile?.nativeLanguage, country: s?.profile?.country, course: s?.profile?.courses?.[0], language: lang, about: aboutFor(s?.profile), ...learningNow() } }),
         });
         if (r.ok && r.body) {
           const reader = r.body.getReader();
@@ -127,7 +128,7 @@ export function useWisBrain() {
 
   /** Do what was asked, or find the answer. */
   const run = useCallback(
-    async (raw: string, history: { role: "user" | "assistant"; content: string }[] = [], mode?: GuideMode, opts: { spoken?: boolean } = {}): Promise<WisReply> => {
+    async (raw: string, history: { role: "user" | "assistant"; content: string }[] = [], mode?: GuideMode, opts: { spoken?: boolean; teacher?: TeacherId } = {}): Promise<WisReply> => {
       const q = raw.trim();
       const mine = aboutAnswer(q, s?.profile);
       if (mine) return { text: mine };
@@ -207,7 +208,7 @@ export function useWisBrain() {
         case "bye":
           return { text: friendTalk("bye", { name: s?.profile?.name, child }) ?? "See you soon!", done: true };
         case "ask":
-          return ask(a.question, a.topic, history, mode, opts.spoken);
+          return ask(a.question, a.topic, history, mode, opts.spoken, opts.teacher);
       }
     },
     [ask, child, router, setTheme, setWeather, voice, s?.profile],

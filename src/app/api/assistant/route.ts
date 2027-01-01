@@ -7,6 +7,7 @@
  * whichever have keys. With no provider set up it answers 503 and the app falls back to its built-in helper.
  */
 import { GUIDE_INSTRUCTIONS, type GuideMode } from "@/lib/guide-modes";
+import { isTeacherId, TEACHER_INSTRUCTIONS, TEACHING_TEAM_RULES } from "@/lib/teachers";
 import { isKnowledgeQuestion } from "@/lib/wis-chat";
 import { aiReady, AIError, streamAI, toWisTextStream, type Source } from "@/lib/server/ai";
 import { audienceOf } from "@/lib/server/ai/audience";
@@ -21,6 +22,8 @@ type Body = {
   /** The reply will be spoken aloud by the Wis voice orb. */
   voice?: boolean;
   mode?: string;
+  /** One of the three AI teachers (luna, nova, ella); Wis itself when absent. */
+  teacher?: string;
   learner?: {
     name?: string;
     ageGroup?: string;
@@ -80,8 +83,9 @@ export async function POST(req: Request) {
   // Wisdawn's own independent lookup (Wikipedia) for knowledge questions, so providers without web search still
   // answer from a real, cited source. Capped so it never holds the answer up for long.
   const ref = body.search !== false && !fresh && isKnowledgeQuestion(question) ? await Promise.race([lookupReference(question, "en").catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 2500))]) : null;
+  const teacher = isTeacherId(body.teacher) ? body.teacher : null;
   const system = [
-    `You are ${name}, the one AI teacher and assistant inside Wisdawn.`,
+    teacher ? `${TEACHER_INSTRUCTIONS[teacher]} ${TEACHING_TEAM_RULES}` : `You are ${name}, the one AI teacher and assistant inside Wisdawn.`,
     `You are talking with a Wisdawn learner${l.native ? `, who speaks ${l.native.slice(0, 30)}` : ""}${l.country ? ` and lives in ${l.country.slice(0, 40)}` : ""}.`,
     "Help with anything they ask: any school or university subject, science, maths (show the steps), history, languages, coding, writing, study plans, careers and everyday questions. Be accurate and honest: if you are not sure, say so, and never invent facts, quotes or sources.",
     "Answer in the language the person writes in. Be a friendly, upbeat personal assistant: talk like a helpful friend, understand slang, abbreviations, typos and mixed languages, and match how casually the person writes (without slurs or rudeness). Be clear; use short paragraphs, and Markdown lists, headings or code blocks only where they help.",

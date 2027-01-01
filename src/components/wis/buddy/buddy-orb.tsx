@@ -197,11 +197,31 @@ export function BuddyOrb({
                 <ellipse cx="100" cy="152" rx="42" ry="15" fill="#22D3EE" opacity="0.32" />
                 <ellipse cx="120" cy="58" rx="26" ry="12" fill="#818CF8" opacity="0.5" />
               </g>
+              {/* a second, slower nebula turning the other way, for depth inside the sphere */}
+              <g className="wb-swirl2" filter={`url(#${id("soft")})`}>
+                <ellipse cx="86" cy="128" rx="34" ry="12" fill="#60A5FA" opacity="0.38" transform="rotate(18 86 128)" />
+                <ellipse cx="128" cy="80" rx="30" ry="11" fill="#C4B5FD" opacity="0.42" transform="rotate(-28 128 80)" />
+              </g>
               <circle className="wb-core" cx="100" cy="104" r="34" fill={`url(#${id("core")})`} />
               <circle cx="100" cy="100" r="66" fill={`url(#${id("shade")})`} />
             </g>
+            {/* fresnel glow: the edge of the sphere catches the most light */}
+            <circle cx="100" cy="100" r="64.5" fill="none" stroke="#E0E7FF" strokeOpacity="0.22" strokeWidth="4" filter={`url(#${id("glow")})`} />
             <circle cx="100" cy="100" r="66" fill="none" stroke="#C7D2FE" strokeOpacity="0.45" strokeWidth="1.2" />
             <ellipse cx="76" cy="64" rx="28" ry="15" fill={`url(#${id("gloss")})`} transform="rotate(-32 76 64)" />
+            {size >= 90 ? (
+              <g className="wb-orbit">
+                <ellipse cx="100" cy="100" rx="94" ry="26" fill="none" stroke={`url(#${id("ring")})`} strokeOpacity="0.45" strokeWidth="1.2" transform="rotate(-16 100 100)" />
+                <g transform="rotate(-16 100 100)">
+                  <circle r="3.2" fill="#E0E7FF" filter={`url(#${id("glow")})`}>
+                    <animateMotion dur="7s" repeatCount="indefinite" path="M194 100 A94 26 0 1 1 6 100 A94 26 0 1 1 194 100" />
+                  </circle>
+                  <circle r="2.2" fill="#A5F3FC" filter={`url(#${id("glow")})`}>
+                    <animateMotion dur="7s" begin="-3.5s" repeatCount="indefinite" path="M194 100 A94 26 0 1 1 6 100 A94 26 0 1 1 194 100" />
+                  </circle>
+                </g>
+              </g>
+            ) : null}
             <circle className="wb-ring" cx="100" cy="100" r="84" fill="none" stroke={`url(#${id("ring")})`} strokeWidth="3" strokeLinecap="round" strokeDasharray="70 458" />
             <g ref={look} style={{ transition: "transform 220ms cubic-bezier(0.22,1,0.36,1)" }}>
               <g className="wb-face" filter={`url(#${id("glow")})`}>
