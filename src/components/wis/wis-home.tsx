@@ -97,6 +97,7 @@ export function WisHome() {
     r.interimResults = true;
     let final = "";
     let interim = "";
+    let failed = false;
     r.onresult = (e) => {
       const finals: string[] = [];
       const live: string[] = [];
@@ -115,10 +116,11 @@ export function WisHome() {
       setState("idle");
       const transcript = final || interim;
       if (transcript.trim()) setText(transcript.trim());
-      else if (!problem) setProblem("I didn't catch that. Check your microphone and try again.");
+      else if (!failed) setProblem("I didn't catch that. Check your microphone and try again.");
     };
     r.onerror = (e) => {
       if (e.error === "aborted") return;
+      failed = true;
       const message =
         e.error === "not-allowed" || e.error === "service-not-allowed"
           ? "Microphone access is blocked. Allow it for this site in your browser settings."
