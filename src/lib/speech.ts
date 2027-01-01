@@ -230,13 +230,24 @@ export function replaySpeech() {
   if (last) run(last);
 }
 
+type RecognitionResultLike = {
+  isFinal: boolean;
+  length: number;
+  [index: number]: { transcript: string; confidence: number };
+};
+type RecognitionEventLike = {
+  resultIndex: number;
+  results: ArrayLike<RecognitionResultLike>;
+};
 type RecognitionLike = {
   lang: string;
+  continuous: boolean;
   interimResults: boolean;
   maxAlternatives: number;
   start: () => void;
   stop: () => void;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string; confidence: number }>> }) => void) | null;
+  abort: () => void;
+  onresult: ((e: RecognitionEventLike) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
 };
