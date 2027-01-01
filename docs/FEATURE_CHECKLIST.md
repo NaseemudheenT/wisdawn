@@ -490,3 +490,10 @@ Design and animation (25)
 - [x] Setup back to the step-by-step pages (Wis guide removed)
 - [ ] Owner console and presence seen with real visitors on the live site
 - [ ] Wisdawn Face tried on the owner's own laptop and tablet
+
+## WIS learning buddy widget (1 Jan 2027)
+- [x] Closed, welcome and expanded views with spring morphing; quick actions and task box hand off to Wis
+- [x] Orb moods: idle, thinking, speaking, listening, celebrating; Reduce motion fallback
+- [x] Preview of every state at /wis/states
+- [ ] Celebrating wired to lessons and achievements
+- [ ] App-wide card, toggle and motion system from the 1 Jan brief (not started)

@@ -730,3 +730,12 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Accounts with no age group recorded count as adults for suggestions, as they already did for chatting (the database's can_talk rule), so they get suggestions too.
 - Calling a friend from a chat lets them straight into the call when they answer (no knock for the caller to approve); group calls and meetings still ask.
 - The status page shows whether the call relay (TURN) is set up; without it, calls connect on most networks but not on some strict mobile, school and office networks.
+
+## 1 Jan 2027: WIS, the learning buddy widget (design)
+- New floating widget on every app page except Wis AI, WisTalk, live calls, chess, coding, studio and the owner console (`src/components/wis/buddy/`): a glowing orb button in the corner opens with a spring into a welcome card ("Hi, I'm WIS", "Your learning buddy.", "Let's learn"), which grows into the full widget: small orb and status in the header, minimise and close, "What are we learning today?", four quick actions (Explain simply, Quiz me, Make a plan, Practice speaking) and the "Give WIS a task…" box with a microphone that turns into a send arrow as you type.
+- The orb is SVG and CSS: aurora sphere, light core, halo, glossy highlight, sparkles, blinking eyes that lean towards the pointer, a smile that widens on hover, squash on tap; thinking (ring and bouncing dots), speaking (pulses and sound bars), listening, celebrating (confetti, jump, gold glow). Reduce motion gives a still, glowing version.
+- Nothing pretends to answer: a task, "Quiz me" and "Make a plan" go to Wis (the real assistant) in its corner panel, the microphone opens Wis's voice, "Practice speaking" opens the speaking page, "Explain simply" starts the sentence in the box. Other parts of Wisdawn can make WIS celebrate with the `wisdawn:wis-buddy` event (not wired to achievements yet).
+- Keyboard: focus moves into the widget when it opens, Tab stays inside, Escape closes and returns focus to the orb button.
+- Colours keep the no-pink rule: the aurora runs blue, indigo, violet, lilac and cyan, with gold for celebrations.
+- Design preview of every state at `/wis/states` (sample lines from `src/data/wis-buddy-demo.ts`, labelled as a preview).
+- Checked in a browser at 1440, 820 and 390 px wide: opening, focus, typing (send appears), hand-off to Wis, Escape. At 390 px the page is wider than the screen because of the existing sky background, not the widget (phones see the phone notice).

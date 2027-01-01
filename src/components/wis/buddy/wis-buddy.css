@@ -1,0 +1,754 @@
+/*
+ * WIS, the learning buddy widget. Original Wisdawn design.
+ *
+ * Palette (Wisdawn keeps to blue, indigo, violet and lilac, with gold for celebrations; no pink):
+ *   card        #0E1430 -> #080C1F -> #05070F      border  rgba(170,180,255,0.22)
+ *   aurora      #3B82F6  #6366F1  #8B5CF6  #A78BFA  #22D3EE
+ *   text        #FFFFFF (titles)  #9AA3C7 (soft)  #C7CEF0 (chips)
+ *   gold        #F5C451  #FDE68A
+ * Type: Bricolage Grotesque (titles), Nunito (everything else).
+ * Motion: spring 260/26 for size changes (motion/react); fades 320ms cubic-bezier(.22,1,.36,1); hovers 180ms;
+ *   blink every 3 to 4 s; float 6 s; breathing 4.2 s; aurora turns once in 14 s.
+ */
+
+@property --wb-spin {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.wb {
+  --wb-blue: #3b82f6;
+  --wb-indigo: #6366f1;
+  --wb-violet: #8b5cf6;
+  --wb-lilac: #a78bfa;
+  --wb-cyan: #22d3ee;
+  --wb-gold: #f5c451;
+  --wb-soft: #9aa3c7;
+  --wb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  font-family: var(--font-sans);
+  color: #fff;
+}
+
+/* ---------- the card ---------- */
+.wb-card {
+  position: relative;
+  isolation: isolate;
+  border-radius: 32px;
+  background: transparent;
+  border: 1px solid rgb(170 180 255 / 0.22);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    inset 0 -60px 90px -30px rgb(0 0 0 / 0.55),
+    0 40px 90px -24px rgb(4 6 24 / 0.85),
+    0 0 70px -12px rgb(99 102 241 / 0.38);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  backdrop-filter: blur(28px) saturate(140%);
+}
+/* aurora glow spilling from the edges */
+.wb-card::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -2;
+  border-radius: inherit;
+  background: conic-gradient(from var(--wb-spin), var(--wb-blue), var(--wb-indigo), var(--wb-violet), var(--wb-lilac), var(--wb-cyan), var(--wb-blue));
+  filter: blur(34px);
+  opacity: 0.5;
+  animation: wb-spin 14s linear infinite;
+}
+/* the deep navy-black glass itself, above the aurora so the glow only spills from the edges */
+.wb-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(160deg, rgb(16 22 52 / 0.95) 0%, rgb(8 11 30 / 0.97) 55%, rgb(4 6 14 / 0.98) 100%);
+  pointer-events: none;
+}
+/* glass reflection, top left */
+.wb-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 0.13) 0%, rgb(255 255 255 / 0.03) 26%, transparent 44%),
+    radial-gradient(120% 60% at 50% 0%, rgb(99 102 241 / 0.14), transparent 60%);
+}
+/* luminous hairline that follows the aurora */
+.wb-rim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: conic-gradient(from var(--wb-spin), rgb(59 130 246 / 0.7), rgb(139 92 246 / 0.15), rgb(167 139 250 / 0.75), rgb(34 211 238 / 0.2), rgb(59 130 246 / 0.7));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: wb-spin 14s linear infinite;
+}
+.wb-inner {
+  position: relative;
+  z-index: 3;
+  height: 100%;
+}
+/* volumetric light behind the big orb */
+.wb-beam {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 70%;
+  height: 62%;
+  transform: translateX(-50%);
+  background: radial-gradient(50% 70% at 50% 0%, rgb(129 140 248 / 0.32), transparent 70%), linear-gradient(180deg, rgb(99 102 241 / 0.18), transparent 80%);
+  filter: blur(10px);
+  pointer-events: none;
+  animation: wb-beam 7s ease-in-out infinite;
+}
+
+/* ---------- the orb ---------- */
+.wb-orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--wb-size);
+  height: var(--wb-size);
+  flex: none;
+}
+.wb-orb-float {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  animation: wb-float 6s ease-in-out infinite;
+}
+.wb-orb-body {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 70%;
+  animation: wb-breathe 4.2s ease-in-out infinite;
+  transition: filter 400ms var(--wb-ease);
+}
+.wb-halo {
+  position: absolute;
+  inset: -34%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(99 102 241 / 0.55) 0%, rgb(139 92 246 / 0.28) 34%, rgb(59 130 246 / 0.1) 52%, transparent 68%);
+  filter: blur(14px);
+  animation: wb-halo 4.2s ease-in-out infinite;
+  transition: background 500ms var(--wb-ease);
+  pointer-events: none;
+}
+.wb-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.wb-swirl {
+  transform-origin: 100px 100px;
+  animation: wb-turn 18s linear infinite;
+}
+.wb-core {
+  transform-origin: 100px 100px;
+  animation: wb-core 4.2s ease-in-out infinite;
+}
+.wb-face {
+  transition: transform 260ms var(--wb-ease);
+}
+.wb-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 90ms ease-in;
+}
+.wb-orb[data-blink="1"] .wb-eye {
+  transform: scaleY(0.12);
+}
+.wb-smile {
+  transform-box: fill-box;
+  transform-origin: center top;
+  transition: transform 280ms var(--wb-ease);
+}
+.wb-orb[data-happy="1"] .wb-smile {
+  transform: scale(1.35, 1.45);
+}
+.wb-ring {
+  transform-origin: 100px 100px;
+  opacity: 0;
+  transition: opacity 300ms var(--wb-ease);
+}
+.wb-sparkles {
+  position: absolute;
+  inset: -22%;
+  pointer-events: none;
+}
+.wb-spark {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  color: #e0e7ff;
+  opacity: 0;
+  animation: wb-twinkle var(--d, 4s) ease-in-out var(--delay, 0s) infinite;
+}
+.wb-spark svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 4px rgb(167 139 250 / 0.9));
+}
+.wb-orb.is-tap .wb-orb-body {
+  animation: wb-squash 520ms var(--wb-ease);
+}
+/* thinking: quicker pulse, a turning ring, eyes look up */
+.wb-orb[data-mood="thinking"] .wb-core {
+  animation-duration: 1.2s;
+}
+.wb-orb[data-mood="thinking"] .wb-ring {
+  opacity: 1;
+  animation: wb-turn 1.6s linear infinite;
+}
+.wb-orb[data-mood="thinking"] .wb-face {
+  transform: translate(2px, -4px);
+}
+.wb-orb[data-mood="thinking"] .wb-halo {
+  animation-duration: 1.2s;
+}
+/* speaking: the body follows the voice (driven from script through --wb-voice) */
+.wb-orb[data-mood="speaking"] .wb-orb-body {
+  animation: none;
+  transform: scale(calc(1 + var(--wb-voice, 0) * 0.07));
+  transition: transform 90ms linear;
+}
+.wb-orb[data-mood="speaking"] .wb-halo {
+  animation: none;
+  opacity: calc(0.75 + var(--wb-voice, 0) * 0.5);
+}
+/* listening: a calm wide halo */
+.wb-orb[data-mood="listening"] .wb-halo {
+  animation-duration: 1.6s;
+}
+/* celebrating: a jump and a gold flash */
+.wb-orb[data-mood="celebrating"] .wb-orb-float {
+  animation: wb-jump 900ms var(--wb-ease) 2;
+}
+.wb-orb[data-mood="celebrating"] .wb-halo {
+  background: radial-gradient(circle, rgb(245 196 81 / 0.75) 0%, rgb(253 230 138 / 0.35) 36%, rgb(139 92 246 / 0.12) 56%, transparent 70%);
+}
+.wb-orb[data-mood="celebrating"] .wb-orb-body {
+  filter: drop-shadow(0 0 18px rgb(245 196 81 / 0.7));
+}
+
+/* confetti */
+.wb-confetti {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+.wb-bit {
+  position: absolute;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--c);
+  opacity: 0;
+  animation: wb-burst 1400ms cubic-bezier(0.15, 0.7, 0.3, 1) var(--delay, 0ms) forwards;
+}
+.wb-bit.is-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+/* ---------- text and buttons ---------- */
+.wb-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+.wb-soft {
+  color: var(--wb-soft);
+}
+.wb-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 26px;
+  border-radius: 999px;
+  overflow: hidden;
+  color: #0b1026;
+  font-weight: 800;
+  font-size: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #e8ebff 100%);
+  box-shadow: 0 10px 30px -10px rgb(129 140 248 / 0.8), inset 0 -2px 0 rgb(99 102 241 / 0.18);
+  transition: box-shadow 220ms var(--wb-ease), transform 220ms var(--wb-ease);
+  outline: none;
+}
+.wb-cta:hover {
+  box-shadow: 0 14px 40px -8px rgb(129 140 248 / 0.95), 0 0 0 6px rgb(129 140 248 / 0.12), inset 0 -2px 0 rgb(99 102 241 / 0.18);
+}
+.wb-cta:focus-visible {
+  box-shadow: 0 0 0 3px #0b1026, 0 0 0 5px var(--wb-lilac);
+}
+.wb-cta:active {
+  transform: scale(0.97) !important;
+}
+.wb-cta .wb-arrow {
+  transition: transform 260ms var(--wb-ease);
+}
+.wb-cta:hover .wb-arrow {
+  transform: translateX(4px);
+}
+.wb-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%) skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.9), transparent);
+  width: 45%;
+  pointer-events: none;
+}
+.wb-cta:hover::after {
+  animation: wb-shine 900ms var(--wb-ease);
+}
+
+.wb-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  color: #c7cef0;
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  transition: background 180ms var(--wb-ease), color 180ms var(--wb-ease), transform 180ms var(--wb-ease);
+  outline: none;
+}
+.wb-icon-btn:hover {
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+.wb-icon-btn:active {
+  transform: scale(0.94);
+}
+.wb-icon-btn:focus-visible,
+.wb-chip:focus-visible,
+.wb-mic:focus-visible,
+.wb-send:focus-visible,
+.wb-launch:focus-visible {
+  box-shadow: 0 0 0 2px #0b1026, 0 0 0 4px var(--wb-lilac);
+}
+
+.wb-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  overflow: hidden;
+  color: #c7cef0;
+  font-size: 14.5px;
+  font-weight: 700;
+  background: rgb(255 255 255 / 0.055);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  transition: transform 200ms var(--wb-ease), border-color 200ms var(--wb-ease), box-shadow 200ms var(--wb-ease), color 200ms var(--wb-ease), background 200ms var(--wb-ease);
+  outline: none;
+}
+.wb-chip svg {
+  color: var(--wb-lilac);
+  flex: none;
+}
+.wb-chip:hover {
+  transform: translateY(-2px);
+  color: #fff;
+  background: rgb(255 255 255 / 0.085);
+  border-color: rgb(167 139 250 / 0.6);
+  box-shadow: 0 10px 26px -10px rgb(139 92 246 / 0.7), 0 0 0 1px rgb(99 102 241 / 0.15);
+}
+.wb-chip:active {
+  transform: scale(0.97);
+}
+.wb-ripple {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: rgb(199 210 254 / 0.45);
+  pointer-events: none;
+  animation: wb-ripple 600ms var(--wb-ease) forwards;
+}
+
+/* prompt field */
+.wb-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 58px;
+  padding: 0 8px 0 20px;
+  border-radius: 999px;
+  background: rgb(6 9 24 / 0.72);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 2px 10px rgb(0 0 0 / 0.35);
+  transition: border-color 220ms var(--wb-ease), box-shadow 220ms var(--wb-ease);
+}
+.wb-field::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--wb-spin), var(--wb-blue), var(--wb-violet), var(--wb-lilac), var(--wb-cyan), var(--wb-blue));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 260ms var(--wb-ease);
+  animation: wb-spin 6s linear infinite;
+  pointer-events: none;
+}
+.wb-field:focus-within {
+  border-color: transparent;
+  box-shadow: inset 0 2px 10px rgb(0 0 0 / 0.35), 0 0 28px -6px rgb(99 102 241 / 0.75);
+}
+.wb-field:focus-within::before {
+  opacity: 1;
+}
+.wb-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+}
+.wb-input::placeholder {
+  color: #7d86ad;
+  transition: opacity 220ms var(--wb-ease);
+}
+.wb-input:focus::placeholder {
+  opacity: 0.45;
+}
+.wb-mic,
+.wb-send {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  flex: none;
+  color: #fff;
+  outline: none;
+  transition: transform 180ms var(--wb-ease), box-shadow 220ms var(--wb-ease);
+}
+.wb-mic {
+  background: radial-gradient(circle at 30% 25%, #818cf8, #4f46e5 60%, #3730a3);
+  box-shadow: 0 0 18px -2px rgb(99 102 241 / 0.85), inset 0 1px 0 rgb(255 255 255 / 0.3);
+}
+.wb-send {
+  background: linear-gradient(135deg, var(--wb-blue), var(--wb-violet));
+  box-shadow: 0 0 18px -4px rgb(139 92 246 / 0.9);
+}
+.wb-mic:hover,
+.wb-send:hover {
+  transform: scale(1.06);
+}
+.wb-mic:active,
+.wb-send:active {
+  transform: scale(0.94);
+}
+.wb-mic[data-on="1"]::before,
+.wb-mic[data-on="1"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid rgb(129 140 248 / 0.8);
+  animation: wb-pulse-ring 1.4s var(--wb-ease) infinite;
+}
+.wb-mic[data-on="1"]::after {
+  animation-delay: 0.7s;
+}
+
+/* typing dots and voice bars */
+.wb-dots {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.wb-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  animation: wb-dot 1.1s ease-in-out infinite;
+}
+.wb-dots span:nth-child(1) {
+  background: var(--wb-blue);
+}
+.wb-dots span:nth-child(2) {
+  background: var(--wb-violet);
+  animation-delay: 0.15s;
+}
+.wb-dots span:nth-child(3) {
+  background: var(--wb-lilac);
+  animation-delay: 0.3s;
+}
+.wb-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+}
+.wb-bars span {
+  width: 4px;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--wb-lilac), var(--wb-blue));
+  transform-origin: center;
+  transform: scaleY(calc(0.18 + var(--h, 0.2)));
+  transition: transform 90ms linear;
+}
+
+/* messages */
+.wb-msgs {
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(167 139 250 / 0.35) transparent;
+}
+.wb-msg-wis {
+  background: rgb(255 255 255 / 0.065);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 20px 20px 20px 6px;
+}
+.wb-msg-me {
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  border-radius: 20px 20px 6px 20px;
+  box-shadow: 0 8px 22px -12px rgb(124 58 237 / 0.9);
+}
+
+/* the floating launcher */
+.wb-launch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 50% 40%, rgb(30 27 75 / 0.9), rgb(5 7 15 / 0.95));
+  border: 1px solid rgb(170 180 255 / 0.28);
+  box-shadow: 0 16px 40px -12px rgb(4 6 24 / 0.9), 0 0 36px -6px rgb(99 102 241 / 0.7);
+  outline: none;
+  transition: transform 220ms var(--wb-ease);
+}
+.wb-launch:hover {
+  transform: translateY(-2px) scale(1.04);
+}
+.wb-launch:active {
+  transform: scale(0.95);
+}
+
+/* the backdrop behind the open widget */
+.wb-backdrop {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(120% 90% at 100% 100%, rgb(8 11 30 / 0.55), rgb(3 5 15 / 0.35) 60%, rgb(3 5 15 / 0.2));
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+}
+.wb-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.38;
+  animation: wb-drift var(--t, 22s) ease-in-out infinite alternate;
+}
+
+/* ---------- keyframes ---------- */
+@keyframes wb-spin {
+  to {
+    --wb-spin: 360deg;
+  }
+}
+@keyframes wb-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes wb-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(1.5deg);
+  }
+}
+@keyframes wb-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.035);
+  }
+}
+@keyframes wb-halo {
+  0%,
+  100% {
+    opacity: 0.8;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+@keyframes wb-core {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+@keyframes wb-beam {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes wb-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.4) rotate(0deg);
+  }
+  40%,
+  60% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1) rotate(45deg);
+  }
+}
+@keyframes wb-squash {
+  0% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.14, 0.86);
+  }
+  55% {
+    transform: scale(0.93, 1.08);
+  }
+  80% {
+    transform: scale(1.03, 0.98);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes wb-jump {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  18% {
+    transform: translateY(2px) scale(1.08, 0.92);
+  }
+  45% {
+    transform: translateY(-22px) scale(0.96, 1.05);
+  }
+  75% {
+    transform: translateY(0) scale(1.05, 0.95);
+  }
+}
+@keyframes wb-burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(var(--r));
+  }
+}
+@keyframes wb-shine {
+  to {
+    transform: translateX(320%) skewX(-18deg);
+  }
+}
+@keyframes wb-ripple {
+  to {
+    transform: scale(26);
+    opacity: 0;
+  }
+}
+@keyframes wb-pulse-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+@keyframes wb-dot {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.6;
+  }
+  40% {
+    transform: translateY(-7px);
+    opacity: 1;
+  }
+}
+@keyframes wb-drift {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(var(--dx, 60px), var(--dy, -40px)) scale(1.15);
+  }
+}
+
+/* Reduce motion: a still, glowing buddy with no floating, sparkles or spinning. */
+@media (prefers-reduced-motion: reduce) {
+  .wb *,
+  .wb *::before,
+  .wb *::after,
+  .wb::before,
+  .wb::after {
+    animation: none !important;
+    transition-duration: 1ms !important;
+  }
+  .wb-spark,
+  .wb-confetti {
+    display: none;
+  }
+}

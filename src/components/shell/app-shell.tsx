@@ -26,6 +26,7 @@ import { learnHref, switchCourse, useActiveCourse } from "@/lib/active-course";
 import { isActive, primaryNav, secondaryNav, sidebarNav } from "@/lib/nav";
 import { useUnreadTotal } from "@/lib/chat-recent";
 import { openWis } from "@/components/wis/wis";
+import dynamic from "next/dynamic";
 import { useIsOwner } from "@/lib/cloud";
 import { useLearner } from "@/lib/learner-store";
 import {
@@ -45,6 +46,8 @@ import { ProgressBar } from "@/components/ui/primitives";
 import { ThemeToggle, useTheme } from "./preview";
 import { ControlCenter } from "./control-center";
 import { DynamicIsland } from "./dynamic-island";
+
+const WisBuddy = dynamic(() => import("@/components/wis/buddy/wis-buddy").then((m) => m.WisBuddy), { ssr: false });
 import { CourseIcon, GlassIcon } from "@/components/ui/glyph";
 
 export function StatPills({ className }: { className?: string }) {
@@ -884,6 +887,8 @@ export function AppShell({
       </div>
       <BottomNav />
       <MoreSheet open={more} onClose={() => setMore(false)} />
+      {/* WIS, the learning buddy, floats in the corner except where a page already fills that space. */}
+      {!/^\/(wis|wistalk|live|chess|coding|studio|owner)(\/|$)/.test(pathname) ? <WisBuddy floating /> : null}
     </div>
   );
 }
