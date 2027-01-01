@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Maximize2, Minimize2, X } from "lucide-react";
 import { canSpeak, pickWisVoice, speak, stopSpeech } from "@/lib/speech";
+import { explainThenAsk } from "@/lib/permissions";
 import { RecCtor, WAKE_KEY, listenLang, useWisBrain, wakeMatch, type Rec } from "./brain";
 import { shouldGreet, wisGreeting } from "@/lib/wis-greeting";
 import { readLearner } from "@/lib/learner-store";
@@ -48,41 +49,10 @@ export function Wis() {
   const level = useRef(0);
   const rec = useRef<Rec | null>(null);
   const wakeRec = useRef<Rec | null>(null);
-  const mic = useRef<{ stream: MediaStream; ctx: AudioContext; raf: number } | null>(null);
   const timer = useRef(0);
   const opener = useRef<HTMLElement | null>(null);
   const openRef = useRef(false);
   const history = useRef<{ role: "user" | "assistant"; content: string }[]>([]);
-
-  const stopMic = useCallback(() => {
-    const m = mic.current;
-    mic.current = null;
-    if (!m) return;
-    cancelAnimationFrame(m.raf);
-    m.stream.getTracks().forEach((t) => t.stop());
-    void m.ctx.close();
-  }, []);
-  // Live microphone level, so the orb moves with your voice.
-  const startMic = useCallback(async () => {
-    if (mic.current || !navigator.mediaDevices?.getUserMedia) return;
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-      if (!openRef.current) return stream.getTracks().forEach((t) => t.stop());
-      const ctx = new AudioContext();
-      const an = ctx.createAnalyser();
-      an.fftSize = 512;
-      ctx.createMediaStreamSource(stream).connect(an);
-      const buf = new Uint8Array(an.fftSize);
-      const tick = () => {
-        an.getByteTimeDomainData(buf);
-        let sum = 0;
-        for (const v of buf) sum += ((v - 128) / 128) ** 2;
-        level.current = Math.min(1, Math.sqrt(sum / buf.length) * 5);
-        if (mic.current) mic.current.raf = requestAnimationFrame(tick);
-      };
-      mic.current = { stream, ctx, raf: requestAnimationFrame(tick) };
-    } catch {}
-  }, []);
 
   const close = useCallback(() => {
     openRef.current = false;
@@ -90,11 +60,10 @@ export function Wis() {
     rec.current?.abort();
     rec.current = null;
     stopSpeech();
-    stopMic();
     setOpen(false);
     setState("idle");
     window.setTimeout(() => opener.current?.focus?.(), 0);
-  }, [stopMic]);
+  }, []);
 
   const chime = useCallback((up = true) => {
     try {
@@ -168,11 +137,17 @@ export function Wis() {
   );
 
   const listen = useCallback(
-    (followUp: boolean) => {
+    async (followUp: boolean) => {
       const C = RecCtor();
       if (!C) {
-        setProblem("Voice isn't available in this browser. You can type to Wis on the Wis page.");
-        sayAloud("Voice isn't available in this browser. You can type to me on the Wis page.", () => undefined);
+        setProblem("Speech recognition is not available in this browser. Use Chrome or Edge, or type to Wis on the Wis page.");
+        setState("idle");
+        return;
+      }
+      setProblem("");
+      if (!(await explainThenAsk("microphone"))) {
+        setProblem("Microphone access is needed to speak to Wis. Allow it in your browser settings, then try again.");
+        setState("idle");
         return;
       }
       wakeRec.current?.abort();
@@ -183,57 +158,78 @@ export function Wis() {
       r.continuous = false;
       r.interimResults = true;
       let final = "";
-      let heardAny = false;
+      let interim = "";
+      let failed = false;
       setHeard("");
       r.onresult = (e) => {
-        heardAny = true;
-        window.clearTimeout(timer.current);
-        let live = "";
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          if (e.results[i].isFinal) final += e.results[i][0].transcript;
-          else live += e.results[i][0].transcript;
+        const finals: string[] = [];
+        const live: string[] = [];
+        for (let i = 0; i < e.results.length; i++) {
+          const transcript = e.results[i][0]?.transcript?.trim();
+          if (!transcript) continue;
+          if (e.results[i].isFinal) finals.push(transcript);
+          else live.push(transcript);
         }
-        setHeard((final + " " + live).trim());
+        final = finals.join(" ").trim();
+        interim = live.join(" ").trim();
+        const visible = [final, interim].filter(Boolean).join(" ");
+        setHeard(visible);
+        window.clearTimeout(timer.current);
+        // Stop after a short pause so the browser can deliver the final transcript promptly.
+        timer.current = window.setTimeout(() => {
+          if (rec.current === r) r.stop();
+        }, 1400);
       };
-      let failed = false;
       r.onerror = (e) => {
-        // Say what went wrong and stay open, so the person isn't left wondering why Wis vanished.
+        if (e.error === "aborted") return;
         const apple = /Mac|iPhone|iPad/.test(navigator.userAgent) && !/Chrome|CriOS|Edg/.test(navigator.userAgent);
         const why =
           e.error === "service-not-allowed" && apple
-            ? "Safari hears you through Dictation. Turn it on in System Settings, Keyboard, Dictation (on iPhone or iPad: Settings, General, Keyboard), then try again."
+            ? "Safari needs Dictation enabled. On Mac, open System Settings → Keyboard → Dictation. On iPhone or iPad, open Settings → General → Keyboard → Enable Dictation."
             : e.error === "not-allowed" || e.error === "service-not-allowed"
-            ? "Wis needs the microphone. Allow it for this site in your browser, or type to Wis on the Wis page."
-            : e.error === "network"
-              ? "Wis couldn't reach the speech service, so it can't hear you right now. Check your connection, or type to Wis on the Wis page."
-              : e.error === "audio-capture"
-                ? "No microphone was found. Plug one in, or type to Wis on the Wis page."
-                : "";
-        if (!why) return;
+              ? "Wis needs microphone permission. Allow microphone access for this site in your browser settings, then try again."
+              : e.error === "network"
+                ? "The speech service could not connect. Check your internet connection and try again, or type to Wis."
+                : e.error === "audio-capture"
+                  ? "No microphone is available. Connect or select a microphone, then try again."
+                  : e.error === "no-speech"
+                    ? "I didn't catch any words. Tap the orb and speak a little closer to your microphone."
+                    : e.error === "language-not-supported"
+                      ? "Speech recognition does not support the selected language on this device. Change the app language or type to Wis."
+                      : "Speech recognition stopped unexpectedly. Tap the orb to try again.";
         failed = true;
         setProblem(why);
         setState("idle");
       };
       r.onend = () => {
-        rec.current = null;
+        if (rec.current === r) rec.current = null;
+        window.clearTimeout(timer.current);
         if (!openRef.current || failed) return;
-        if (final.trim()) return void handle(final.trim());
+        const transcript = final || interim;
+        if (transcript.trim()) {
+          setHeard(transcript.trim());
+          void handle(transcript.trim());
+          return;
+        }
         setState("idle");
-        // Nothing said: step away quietly (a follow-up that never came) or after a short wait.
-        if (!heardAny) timer.current = window.setTimeout(close, followUp ? 300 : 1800);
+        setProblem("I didn't catch that. Tap the orb and try again.");
       };
       rec.current = r;
       setState("listening");
-      void startMic();
       try {
         r.start();
       } catch {
+        rec.current = null;
         setState("idle");
+        setProblem("The microphone could not start. Check your browser permission and try again.");
+        return;
       }
       window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => !heardAny && r.stop(), followUp ? 6000 : 8000);
+      timer.current = window.setTimeout(() => {
+        if (rec.current === r) r.stop();
+      }, followUp ? 10000 : 12000);
     },
-    [voice, handle, startMic, close, sayAloud],
+    [voice, handle, close, sayAloud],
   );
   useEffect(() => {
     listenRef.current = listen;
@@ -440,6 +436,11 @@ export function Wis() {
             <div className="min-w-0 flex-1">
               <p className="text-[12px] font-bold uppercase tracking-wide text-white/60">{state === "listening" ? "Listening" : state === "thinking" ? "Thinking" : state === "speaking" ? "Wis" : "Tap the orb to talk"}</p>
               <p className="line-clamp-4 text-small font-semibold leading-snug">{problem || spoken || "Ask anything, or tell me what to do. You can keep working."}</p>
+              {heard && !problem ? (
+                <p className="mt-1 line-clamp-2 rounded-xl bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-white/75">
+                  <span className="mr-1 uppercase tracking-wider text-white/45">You said</span>{heard}
+                </p>
+              ) : null}
               {suggest && !problem ? <SearchSuggestions html={suggest} className="mt-1 block h-[52px] w-full rounded-lg border-0 bg-transparent" /> : null}
               {problem ? (
                 <Link href="/wis" onClick={close} className="mt-1 inline-block text-small font-bold text-[#c9b8ff] underline">
@@ -496,9 +497,14 @@ export function Wis() {
               </button>
             ) : null}
             {!problem ? (
-              <div className="pointer-events-none absolute inset-x-4 bottom-[max(48px,calc(env(safe-area-inset-bottom)+40px))] mx-auto grid max-w-xl gap-2 text-center" aria-hidden>
-                {state === "listening" && !heard ? <p className="text-small font-semibold text-white/55">Listening… ask anything</p> : null}
-                {heard && (state === "listening" || state === "thinking") ? <p className="text-lead font-semibold text-white/75">“{heard}”</p> : null}
+              <div className="pointer-events-none absolute inset-x-4 bottom-[max(48px,calc(env(safe-area-inset-bottom)+40px))] mx-auto grid max-w-xl gap-2 text-center" aria-live="polite">
+                {state === "listening" && !heard ? <p className="text-small font-semibold text-white/55">Listening… speak naturally</p> : null}
+                {heard ? (
+                  <div className="mx-auto max-w-full rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-white/90 backdrop-blur-md">
+                    <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-white/55">You said</p>
+                    <p className="text-lead font-semibold leading-snug">“{heard}”</p>
+                  </div>
+                ) : null}
                 {state === "thinking" ? <p className="text-small font-semibold text-white/55">Thinking…</p> : null}
                 {spoken && state === "speaking" ? <p className="line-clamp-6 font-display text-[clamp(18px,2.4vw,24px)] font-[600] leading-snug text-white">{spoken}</p> : null}
               </div>
