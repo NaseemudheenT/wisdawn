@@ -730,3 +730,11 @@ Checked: typecheck, lint, tokens, contrast, 1,311 exercises 0 problems; build 30
 - Accounts with no age group recorded count as adults for suggestions, as they already did for chatting (the database's can_talk rule), so they get suggestions too.
 - Calling a friend from a chat lets them straight into the call when they answer (no knock for the caller to approve); group calls and meetings still ask.
 - The status page shows whether the call relay (TURN) is set up; without it, calls connect on most networks but not on some strict mobile, school and office networks.
+
+1 Jan 2027: production repair, navigation and speech
+
+- Audited the main navigation and secondary menu. Removed the duplicate /practice-session entry (no matching route) and fixed the pronunciation shortcut to /pronunciation. More now excludes destinations already present in the sidebar and uses grouped, descriptive tiles.
+- Fixed Wis greeting's date injection: streak and XP now use the same supplied local date, making the 5-day streak greeting test deterministic.
+- Repaired production Supabase table grants while retaining RLS; reconciled league_weeks, league_submit and league_board. Live verification confirms the RPCs exist and authenticated SELECT privileges are present on the previously denied core tables. No direct anonymous vault access was granted.
+- Hardened browser speech playback error completion. Wis voice recognition now requests the Wisdawn microphone permission flow, no longer opens a second audio stream for its orb animation, keeps the learner's recognized sentence visible after recognition, and surfaces useful errors. Wis chat, AI tutor dictation and scenario dictation now show the live/final recognized text and handle permission, network, no-speech and device errors.
+- Remaining: run CI/build/Playwright and real-device speech tests; complete end-to-end verification of every feature and full production readiness.
