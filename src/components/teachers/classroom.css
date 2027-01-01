@@ -1,0 +1,103 @@
+/* The virtual classroom studio. Colour grade: deep navy #050A24 to #0C1A4A, dawn key light #FFD9A8 from the upper
+   left, cool fill #5B8CFF, gold accents #F5C451. Motion: light beam breathes in 8 s, dust drifts in 40 s. */
+.cr-room {
+  background:
+    radial-gradient(70% 60% at 18% 0%, rgb(255 217 168 / 0.22), transparent 60%),
+    radial-gradient(60% 70% at 85% 20%, rgb(91 140 255 / 0.28), transparent 65%),
+    linear-gradient(180deg, #0c1a4a 0%, #081236 55%, #050a24 100%);
+  border: 1px solid rgb(170 190 255 / 0.2);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 30px 80px -30px rgb(2 6 30 / 0.8);
+  isolation: isolate;
+}
+/* volumetric dawn light falling on the teacher */
+.cr-beam {
+  position: absolute;
+  left: 2%;
+  top: -10%;
+  width: 46%;
+  height: 120%;
+  background: linear-gradient(160deg, rgb(255 222 180 / 0.28), rgb(255 222 180 / 0.05) 55%, transparent 75%);
+  clip-path: polygon(30% 0, 62% 0, 100% 100%, 0 100%);
+  filter: blur(18px);
+  animation: cr-breathe 8s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+/* a glossy floor with a grid, reflecting the room */
+.cr-floor {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 34%;
+  background:
+    linear-gradient(180deg, rgb(120 150 255 / 0.12), transparent 70%),
+    repeating-linear-gradient(90deg, rgb(140 170 255 / 0.1) 0 1px, transparent 1px 64px),
+    repeating-linear-gradient(0deg, rgb(140 170 255 / 0.08) 0 1px, transparent 1px 32px);
+  transform: perspective(600px) rotateX(58deg);
+  transform-origin: bottom;
+  mask-image: linear-gradient(to top, #000 30%, transparent);
+  pointer-events: none;
+  z-index: 0;
+}
+.cr-dust {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 30%, rgb(255 255 255 / 0.55), transparent),
+    radial-gradient(1px 1px at 28% 70%, rgb(255 255 255 / 0.45), transparent),
+    radial-gradient(2px 2px at 44% 18%, rgb(255 230 190 / 0.5), transparent),
+    radial-gradient(1px 1px at 63% 52%, rgb(255 255 255 / 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 78% 28%, rgb(190 210 255 / 0.5), transparent),
+    radial-gradient(1px 1px at 90% 76%, rgb(255 255 255 / 0.4), transparent);
+  background-size: 480px 360px;
+  animation: cr-dust 40s linear infinite;
+  opacity: 0.8;
+  pointer-events: none;
+  z-index: 1;
+}
+/* the lit circle the teacher stands on */
+.cr-stage {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  width: 240px;
+  height: 46px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 225 185 / 0.45), rgb(91 140 255 / 0.18) 60%, transparent);
+  filter: blur(2px);
+}
+/* the smart board: dark glass with a glowing edge and a reflection */
+.cr-board {
+  background: linear-gradient(160deg, rgb(12 22 64 / 0.92), rgb(6 11 36 / 0.95));
+  border: 1px solid rgb(140 180 255 / 0.35);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.04) inset,
+    0 0 40px -6px rgb(91 140 255 / 0.55),
+    0 30px 60px -30px rgb(0 0 0 / 0.8);
+}
+.cr-board-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, rgb(255 255 255 / 0.1) 0%, rgb(255 255 255 / 0.02) 30%, transparent 45%);
+  pointer-events: none;
+}
+@keyframes cr-breathe {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes cr-dust {
+  to {
+    background-position: 480px -360px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cr-beam,
+  .cr-dust {
+    animation: none;
+  }
+}

@@ -161,7 +161,11 @@ function run(job: Job) {
       if (e.error === "interrupted" || e.error === "canceled") return;
       current = null;
       setState("idle");
-      if (job.quiet) return;
+      if (job.quiet) {
+        // Quiet jobs show their words elsewhere: tell the caller it's over so its "speaking" look stops.
+        job.onEnd?.();
+        return;
+      }
       audioProblem(
         e.error === "not-allowed"
           ? "Tap the play button to hear this. Your browser only plays sound after a tap."

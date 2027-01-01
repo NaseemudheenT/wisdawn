@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRight, CalendarCheck, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CalendarCheck, GraduationCap, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { TEACHER_LIST, TEACHERS, type TeacherId } from "@/lib/teachers";
@@ -36,18 +37,13 @@ export function TeamPanel({ teacher, onPick, onAdvisor }: { teacher: TeacherId |
         {cards.map((c) => {
           const on = teacher === c.id;
           return (
-            <motion.button
+            <motion.div
               key={c.name}
-              type="button"
-              onClick={() => onPick(c.id)}
               whileHover={{ y: -3 }}
-              whileTap={{ scale: 0.98 }}
               transition={{ type: "spring", stiffness: 380, damping: 26 }}
               className={cn("group relative flex flex-col overflow-hidden rounded-[22px] text-left ring-1 transition-shadow", on ? "ring-2 ring-[#60A5FA] shadow-[0_12px_34px_-14px_rgb(59_130_246/0.9)]" : "ring-white/10 hover:ring-white/25")}
-              aria-pressed={on}
-              aria-label={`Chat with ${c.name}, ${c.line}`}
             >
-              <span className="relative block h-[150px] overflow-hidden">
+              <button type="button" onClick={() => onPick(c.id)} className="relative block h-[150px] overflow-hidden" aria-pressed={on} aria-label={`Chat with ${c.name}, ${c.line}`}>
                 {c.id ? (
                   <>
                     <TeacherScene id={c.id} />
@@ -60,15 +56,22 @@ export function TeamPanel({ teacher, onPick, onAdvisor }: { teacher: TeacherId |
                     <WisOrb state={on ? "speaking" : "idle"} size={86} />
                   </span>
                 )}
-              </span>
-              <span className="flex flex-1 flex-col bg-[#070b22]/70 p-3 text-white">
+              </button>
+              <span className="flex flex-1 flex-col bg-[#0b1233] p-3 text-white">
                 <span className="font-display text-[18px] font-bold leading-none">{c.name}</span>
                 <span className="mt-1 text-[12.5px] font-semibold leading-snug text-white/70">{c.line}</span>
-                <span className={cn("mt-3 inline-flex h-8 w-fit items-center gap-1.5 rounded-full px-3 text-[12.5px] font-bold", on ? "bg-white text-[#0b1026]" : "bg-[linear-gradient(135deg,#3B82F6,#4338CA)] text-white")}>
-                  {on ? "Chatting" : "Chat now"} <ArrowRight className="size-3.5" aria-hidden />
+                <span className="mt-3 flex flex-wrap gap-1.5">
+                  <button type="button" onClick={() => onPick(c.id)} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-bold", on ? "bg-white text-[#0b1026]" : "bg-[linear-gradient(135deg,#3B82F6,#4338CA)] text-white")}>
+                    {on ? "Chatting" : "Chat now"} <ArrowRight className="size-3.5" aria-hidden />
+                  </button>
+                  {c.id ? (
+                    <Link href={`/classroom?teacher=${c.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#F5C451] px-3 text-[12.5px] font-extrabold text-[#2a1d00]">
+                      <GraduationCap className="size-3.5" aria-hidden /> Join class
+                    </Link>
+                  ) : null}
                 </span>
               </span>
-            </motion.button>
+            </motion.div>
           );
         })}
       </div>

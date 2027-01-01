@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { AudioLines, Ear, EarOff, Mic, Send, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { AudioLines, Ear, EarOff, GraduationCap, Mic, Send, Trash2 } from "lucide-react";
 import { RecCtor, WAKE_KEY, useWisBrain, type Rec, type WisSource } from "./brain";
 import { WisOrb, type OrbState } from "./orb";
 import { openWis, setWisWake } from "./wis";
@@ -168,6 +169,9 @@ export function WisHome() {
         )}
         {teacher ? (
           <div className="mt-4 flex flex-wrap gap-2">
+            <Link href={`/classroom?teacher=${teacher}`} className="inline-flex h-10 items-center gap-2 rounded-full bg-[#F5C451] px-4 text-small font-extrabold text-[#2a1d00]">
+              <GraduationCap className="size-4" aria-hidden /> Join {TEACHERS[teacher].name}&apos;s class
+            </Link>
             {TEACHERS[teacher].offers.map((o) => (
               <button key={o} type="button" onClick={() => void send(`${o}: let's start a session. Ask me what topic and level if you need to.`)} className="inline-flex h-10 items-center rounded-full bg-subtle px-4 text-small font-bold text-fg-2 hover:text-fg">
                 {o}

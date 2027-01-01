@@ -14,7 +14,7 @@ import { CourseIcon } from "@/components/ui/glyph";
 
 const ORDER: PlanCourseId[] = ["english", "fr", "es", "chess", "code"];
 /** Course ids in the plan use short keys; the learner's chosen courses use full ids. */
-const PLAN_ID: Record<string, PlanCourseId> = { english: "english", french: "fr", spanish: "es", chess: "chess", coding: "code" };
+export const PLAN_ID: Record<string, PlanCourseId> = { english: "english", french: "fr", spanish: "es", chess: "chess", coding: "code" };
 const PLAN_KEY = "wisdawn-plan-course";
 
 function readChoice(): PlanCourseId {

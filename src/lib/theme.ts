@@ -187,7 +187,13 @@ export function readChoices(): { choice: ThemeChoice; weatherChoice: WeatherChoi
 
 function paintSky(s: SkyState) {
   const root = document.documentElement;
-  root.classList.toggle("dark", s.dark);
+  // Cards, text and icons switch between light and dark in the same frame (only the scenery blends).
+  if (root.classList.contains("dark") !== s.dark) {
+    root.classList.add("ui-instant");
+    root.classList.toggle("dark", s.dark);
+    void root.offsetWidth;
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("ui-instant")));
+  }
   const d = root.dataset;
   d.phase = s.phase;
   d.weather = s.weather;

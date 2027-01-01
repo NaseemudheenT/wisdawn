@@ -34,6 +34,7 @@ import { SkillsPanel } from "./skills-panel";
 import { useT } from "@/lib/i18n";
 import { CourseIcon } from "@/components/ui/glyph";
 import { WorldTiles } from "./world-tiles";
+import { ActionCards, GoalStrip, LearningDashboard, QuickTools, TodaysPlan, WisWatchCard } from "./future-cards";
 
 /** The greeting speaks to each age in its own way. */
 function greeting(p: Profile) {
@@ -251,7 +252,15 @@ export function HomeDashboard() {
           </div>
         </section>
 
+        {/* The future dashboard: picture cards, progress, today's plan, worlds, WisWatch and goals. */}
+        <ActionCards continueHref={other ? other.href : next ? `/lesson/${next.id}` : learnHref(main)} continueLine={other ? main.name : next ? `Unit ${next.unit.number}, lesson ${posInUnit}` : main.name} />
+        <div className="grid gap-5 lg:grid-cols-2">
+          <LearningDashboard s={s} />
+          <TodaysPlan s={s} courseId={active.id} />
+        </div>
         <WorldTiles />
+        <WisWatchCard />
+        <GoalStrip s={s} levelName={`${level.code} ${level.name}`} />
 
         <HomeTabs
           today={
@@ -341,6 +350,7 @@ export function HomeDashboard() {
       </div>
 
       <aside className="flex h-fit flex-col gap-5 xl:sticky xl:top-24">
+        <QuickTools />
         <ScoreCard s={s} />
         <StreakCard s={s} />
         <EventCard compact />
