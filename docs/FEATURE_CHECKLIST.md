@@ -490,3 +490,19 @@ Design and animation (25)
 - [x] Setup back to the step-by-step pages (Wis guide removed)
 - [ ] Owner console and presence seen with real visitors on the live site
 - [ ] Wisdawn Face tried on the owner's own laptop and tablet
+
+## Production repair phase — 1 Jan 2027
+
+- [x] Restore authenticated Data API table grants while retaining RLS; verified grants for vaults, profiles, announcements, classes and class_members.
+- [x] Reconcile weekly league table and RPC definitions; verified both RPCs exist in production.
+- [x] Make Wis greeting use its supplied date consistently for streak and daily XP calculations.
+- [x] Remove the duplicate/invalid practice-session destination from More.
+- [x] Remove primary-sidebar destinations from the More menu and improve secondary navigation grouping/layout.
+- [x] Correct the Speak pronunciation shortcut to /pronunciation.
+- [x] Add consistent microphone permission, transcript display and error feedback to Wis, Wis chat, tutor dictation and scenario dictation.
+- [x] Remove Wis's duplicate microphone stream used only for orb animation.
+- [x] Ensure speech playback errors release the voice conversation flow.
+- [ ] Run npm run check, npm test, npm run build and Playwright on the repair branch.
+- [ ] Test microphone and speech output on Chrome, Edge and Safari on actual devices; verify unsupported/browser-denied fallback.
+- [ ] Complete all learner, teacher, social, classroom, AI, media, payment and account recovery end-to-end acceptance journeys.
+- [ ] Re-run production HTTP/DB error logs and verify vault sync with a real signed-in account on two devices.

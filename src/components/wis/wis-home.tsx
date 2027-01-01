@@ -9,6 +9,7 @@ import { SearchSuggestions } from "./search-suggestions";
 import { cn } from "@/lib/cn";
 import { GUIDE_MODES, type GuideMode } from "@/lib/guide-modes";
 import { WIS_VOICE_KEY, canSpeak, pickWisVoice, speak, wisVoices } from "@/lib/speech";
+import { explainThenAsk } from "@/lib/permissions";
 
 type Line = { who: "you" | "wis"; text: string; source?: WisSource; suggestions?: string };
 const CHAT_KEY = "wisdawn-wis-chat";
@@ -28,6 +29,7 @@ export function WisHome() {
   const end = useRef<HTMLDivElement>(null);
   const [supported, setSupported] = useState(false);
   const [mode, setMode] = useState<GuideMode>("friend");
+  const [problem, setProblem] = useState("");
 
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -38,7 +40,11 @@ export function WisHome() {
         setWake(localStorage.getItem(WAKE_KEY) === "on");
       } catch {}
     }, 0);
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(t);
+      rec.current?.abort();
+      rec.current = null;
+    };
   }, []);
   useEffect(() => {
     try {
@@ -51,24 +57,38 @@ export function WisHome() {
   const send = async (q: string) => {
     const said = q.trim();
     if (!said || state === "thinking") return;
+    setProblem("");
     const next = [...lines, { who: "you" as const, text: said }];
     setLines(next);
     setText("");
     setState("thinking");
     const history = next.slice(-18).map((l) => ({ role: l.who === "you" ? ("user" as const) : ("assistant" as const), content: l.text }));
-    const reply = await run(said, history.slice(0, -1), mode);
-    setLines((l) => [...l, { who: "wis", text: reply.text, source: reply.source, suggestions: reply.suggestions }]);
-    setState("idle");
+    try {
+      const reply = await run(said, history.slice(0, -1), mode);
+      setLines((l) => [...l, { who: "wis", text: reply.text, source: reply.source, suggestions: reply.suggestions }]);
+    } catch {
+      setProblem("Wis couldn't complete that request. Check your connection and try again.");
+    } finally {
+      setState("idle");
+    }
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void send(text);
   };
-  const dictate = () => {
-    const C = RecCtor();
-    if (!C) return;
+  const dictate = async () => {
     if (rec.current) {
       rec.current.stop();
+      return;
+    }
+    const C = RecCtor();
+    if (!C) {
+      setProblem("Speech recognition is not available in this browser. Try Chrome or Edge, or type your message.");
+      return;
+    }
+    setProblem("");
+    if (!(await explainThenAsk("microphone"))) {
+      setProblem("Allow microphone access in your browser settings, then try again.");
       return;
     }
     const r = new C();
@@ -76,26 +96,52 @@ export function WisHome() {
     r.continuous = false;
     r.interimResults = true;
     let final = "";
+    let interim = "";
+    let failed = false;
     r.onresult = (e) => {
-      let interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (e.results[i].isFinal) final += e.results[i][0].transcript;
-        else interim += e.results[i][0].transcript;
+      const finals: string[] = [];
+      const live: string[] = [];
+      for (let i = 0; i < e.results.length; i++) {
+        const transcript = e.results[i][0]?.transcript?.trim();
+        if (!transcript) continue;
+        if (e.results[i].isFinal) finals.push(transcript);
+        else live.push(transcript);
       }
-      setText((final + interim).trim());
+      final = finals.join(" ").trim();
+      interim = live.join(" ").trim();
+      setText([final, interim].filter(Boolean).join(" "));
     };
     r.onend = () => {
       rec.current = null;
       setState("idle");
-      if (final.trim()) void send(final);
+      const transcript = final || interim;
+      if (transcript.trim()) setText(transcript.trim());
+      else if (!failed) setProblem("I didn't catch that. Check your microphone and try again.");
     };
-    r.onerror = () => setState("idle");
+    r.onerror = (e) => {
+      if (e.error === "aborted") return;
+      failed = true;
+      const message =
+        e.error === "not-allowed" || e.error === "service-not-allowed"
+          ? "Microphone access is blocked. Allow it for this site in your browser settings."
+          : e.error === "network"
+            ? "The speech service could not connect. Check your internet connection and try again."
+            : e.error === "audio-capture"
+              ? "No microphone is available. Connect or select a microphone and try again."
+              : e.error === "no-speech"
+                ? "I didn't hear any words. Try speaking closer to your microphone."
+                : "Speech recognition stopped. Try again or type your message.";
+      setProblem(message);
+      setState("idle");
+    };
     rec.current = r;
     setState("listening");
     try {
       r.start();
     } catch {
+      rec.current = null;
       setState("idle");
+      setProblem("The microphone could not start. Check browser permissions and try again.");
     }
   };
   const toggleWake = () => {
@@ -180,14 +226,19 @@ export function WisHome() {
           <div ref={end} />
         </div>
         <form onSubmit={submit} className="flex items-center gap-2 border-t border-line p-3">
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Message Wis" aria-label="Message Wis" className="h-12 min-w-0 flex-1 rounded-full border-2 border-line bg-elevated px-4 font-semibold outline-none focus:border-ink" />
-          <button type="button" onClick={dictate} disabled={!supported} aria-label={state === "listening" ? "Stop dictation" : "Speak your message"} className={cn("grid size-12 place-items-center rounded-full disabled:opacity-40", state === "listening" ? "bg-bad text-white" : "bg-subtle")}>
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder={state === "listening" ? "Listening… your words appear here" : "Message Wis"} aria-label="Message Wis" className="h-12 min-w-0 flex-1 rounded-full border-2 border-line bg-elevated px-4 font-semibold outline-none focus:border-ink" />
+          <button type="button" onClick={() => void dictate()} disabled={!supported || state === "thinking"} aria-pressed={state === "listening"} aria-label={state === "listening" ? "Stop dictation" : "Speak your message"} className={cn("grid size-12 place-items-center rounded-full disabled:opacity-40", state === "listening" ? "bg-bad text-white" : "bg-subtle")}>
             <Mic className="size-5" aria-hidden />
           </button>
           <button aria-label="Send" disabled={!text.trim() || state === "thinking"} className="grid size-12 place-items-center rounded-full bg-brand text-white disabled:opacity-50">
             <Send className="size-5" aria-hidden />
           </button>
         </form>
+        {state === "listening" || problem ? (
+          <p role="status" aria-live="polite" className={cn("px-4 pb-3 text-caption font-semibold", problem ? "text-bad" : "text-fg-3")}>
+            {problem || "Listening. Your recognized words will appear in the message field; review them before sending."}
+          </p>
+        ) : null}
       </section>
       <p className="text-caption text-fg-3">Wis answers with Wisdawn&apos;s AI. For today&apos;s news, prices, scores and weather it searches Google and shows Google&apos;s suggestions with the answer; for other facts it may cite Wikipedia. Commands such as opening a feature, switching course or setting a timer always work. The chat stays on this device.</p>
     </div>

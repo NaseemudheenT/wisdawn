@@ -130,10 +130,9 @@ export function levelStatus(state: LearnerState, levelId: LevelId): "done" | "cu
 /* Streak and activity ---------------------------------------------------- */
 
 /** A streak only counts if you studied today or yesterday. */
-export function liveStreak(state: LearnerState) {
-  const today = dayKey();
-  if (state.lastActive === today || state.lastActive === addDays(today, -1)) return state.streak;
-  if (state.lastActive === addDays(today, -2) && state.freezes > 0) return state.streak;
+export function liveStreak(state: LearnerState, todayKey = dayKey()) {
+  if (state.lastActive === todayKey || state.lastActive === addDays(todayKey, -1)) return state.streak;
+  if (state.lastActive === addDays(todayKey, -2) && state.freezes > 0) return state.streak;
   return 0;
 }
 
@@ -141,8 +140,8 @@ export function studiedToday(state: LearnerState) {
   return state.lastActive === dayKey();
 }
 
-export function today(state: LearnerState) {
-  return state.days[dayKey()] ?? { xp: 0, seconds: 0, lessons: 0, correct: 0, answered: 0 };
+export function today(state: LearnerState, todayKey = dayKey()) {
+  return state.days[todayKey] ?? { xp: 0, seconds: 0, lessons: 0, correct: 0, answered: 0 };
 }
 
 const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

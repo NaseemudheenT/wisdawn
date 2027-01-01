@@ -121,9 +121,6 @@ function run(job: Job) {
   const synth = window.speechSynthesis;
   token += 1;
   const mine = token;
-  synth.cancel();
-  current = job;
-  last = job;
   const parts: { line: number; text: string; offset: number; src: Line }[] = [];
   job.lines.forEach((l, i) => {
     let offset = 0;
@@ -132,7 +129,15 @@ function run(job: Job) {
       offset += c.length + 1;
     }
   });
-  if (!parts.length) return false;
+  synth.cancel();
+  if (!parts.length) {
+    current = null;
+    setState("idle");
+    job.onEnd?.();
+    return false;
+  }
+  current = job;
+  last = job;
   const say = (k: number) => {
     if (mine !== token) return;
     if (k >= parts.length) {
@@ -158,14 +163,17 @@ function run(job: Job) {
       if (e.error === "interrupted" || e.error === "canceled") return;
       current = null;
       setState("idle");
-      if (job.quiet) return;
-      audioProblem(
-        e.error === "not-allowed"
-          ? "Tap the play button to hear this. Your browser only plays sound after a tap."
-          : e.error === "language-unavailable" || e.error === "voice-unavailable"
-            ? "No voice for this language is installed on this device. Add one in your system's speech settings."
-            : "The voice could not play. Check that your device is not muted and try again.",
-      );
+      if (!job.quiet) {
+        audioProblem(
+          e.error === "not-allowed"
+            ? "Tap the play button to hear this. Your browser only plays sound after a tap."
+            : e.error === "language-unavailable" || e.error === "voice-unavailable"
+              ? "No voice for this language is installed on this device. Add one in your system's speech settings."
+              : "The voice could not play. Check that your device is not muted and try again.",
+        );
+      }
+      // Always release callers waiting for speech to finish, even when the device voice fails.
+      job.onEnd?.();
     };
     synth.speak(u);
   };
@@ -222,13 +230,24 @@ export function replaySpeech() {
   if (last) run(last);
 }
 
+type RecognitionResultLike = {
+  isFinal: boolean;
+  length: number;
+  [index: number]: { transcript: string; confidence: number };
+};
+type RecognitionEventLike = {
+  resultIndex: number;
+  results: ArrayLike<RecognitionResultLike>;
+};
 type RecognitionLike = {
   lang: string;
+  continuous: boolean;
   interimResults: boolean;
   maxAlternatives: number;
   start: () => void;
   stop: () => void;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string; confidence: number }>> }) => void) | null;
+  abort: () => void;
+  onresult: ((e: RecognitionEventLike) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
 };

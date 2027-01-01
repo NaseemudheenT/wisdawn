@@ -161,3 +161,11 @@ on the 1st of every month, drawn by the same engine from a script in `src/lib/wi
 `scripts/wis-films/make.py` and, from December 2027, by a monthly GitHub workflow. Signing in on any device brings the
 account's profile and progress first, then Home; after setup Wisdawn opens freely on the device (lock on request).
 Current inventory: `docs/CURRENT_STATE.md`.
+
+## 1 Jan 2027: production reconciliation and voice/menu hardening
+
+A focused repair phase restored the missing authenticated Data API table grants while keeping RLS enabled, and reconciled the weekly league table and its two RPCs. The migration is supabase/migrations/20270101090000_production_reconciliation.sql. These changes were verified against the live database: the league RPCs exist and authenticated SELECT grants are present for vaults, profiles, announcements, classes and class_members. No anonymous vault SELECT grant was added.
+
+Wis voice recognition now requests microphone permission through Wisdawn's permission sheet, avoids opening a second microphone stream for the orb visualiser, displays the learner's recognized words during and after recognition, and reports microphone/service/language errors. Wis chat, tutor dictation and scenario dictation now expose live/final transcript text and actionable error states. Browser speech playback now releases the conversation flow when an utterance fails, rather than leaving the voice interaction stuck. The More panel removes destinations already present in the primary sidebar and presents secondary destinations in a more readable grouped layout. The Speak pronunciation shortcut now points to /pronunciation.
+
+This phase is source- and database-verified, not yet a full public launch sign-off. Browser/device speech tests, end-to-end learner journeys, and all feature acceptance checks remain required. Native browser speech recognition support and availability vary by browser, operating system, locale, network and microphone permission; unsupported environments must retain a working text fallback.

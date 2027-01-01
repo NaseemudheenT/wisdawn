@@ -4,6 +4,7 @@
  * private: built on the device from the learner's own progress, no AI request needed.
  */
 import { currentLesson, dailyXpGoal, liveStreak, today } from "./progress";
+import { dayKey } from "./dates";
 import type { LearnerState } from "./learner-store";
 
 export function wisGreeting(s: LearnerState | null, now = new Date(), opts: { due?: number; weak?: string | null } = {}): string {
@@ -13,9 +14,10 @@ export function wisGreeting(s: LearnerState | null, now = new Date(), opts: { du
   const hi = `${part}${first ? `, ${first}` : ""}.`;
   if (!s?.profile) return `${hi} I'm Wis. Ask me anything, or tell me what to open.`;
   const goal = dailyXpGoal(s.profile);
-  const done = today(s).xp;
-  const streak = liveStreak(s);
-  const studied = s.lastActive === `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const key = dayKey(now);
+  const done = today(s, key).xp;
+  const streak = liveStreak(s, key);
+  const studied = s.lastActive === key;
   const next = currentLesson(s);
   let line: string;
   if (done >= goal) line = `You've already hit today's goal${streak > 1 ? ` and your streak is ${streak} days` : ""}. Nicely done.`;

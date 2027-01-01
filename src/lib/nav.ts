@@ -85,7 +85,6 @@ export const secondaryNav: { group: string; items: NavItem[] }[] = [
   {
     group: "Learn",
     items: [
-      { href: "/practice-session", label: "Practice session", icon: RotateCcw, description: "Mixed questions from your lessons" },
       { href: "/review", label: "Smart review", icon: RotateCcw, description: "Flashcards that come back in time" },
       { href: "/mistakes", label: "Mistakes", icon: NotebookPen, description: "Every wrong answer, explained" },
       { href: "/speak", label: "Speak", icon: Mic, description: "Talk with characters and get feedback" },

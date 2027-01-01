@@ -156,3 +156,9 @@ server key; users can't edit app_metadata) and is cleared when used. One-time si
 - Presence lives in the auth user's `app_metadata` (written only with the server key from `/api/presence`): `wd_seen` (time), `wd_country`, `wd_city` (adults only), `wd_device`. Only the owner console reads it.
 - `profiles` and `friendships` are read and written by server routes with the server key after checking the signed-in user, so the browser no longer needs table grants on `profiles`. Row rules are unchanged.
 - Chat replies and reactions are inside the sealed message payload (`re`, `react`); `messages` is unchanged.
+
+## 1 Jan 2027: production reconciliation
+
+- Added supabase/migrations/20270101090000_production_reconciliation.sql to restore authenticated table privileges while leaving RLS enabled, and to create/replace the weekly league table and RPCs. league_weeks remains inaccessible directly to anon/authenticated roles; league reads/writes are mediated by the authenticated RPCs.
+- Applied the reconciliation to the connected production project and verified league_submit(date, integer), league_board(date, integer), and authenticated SELECT grants for vaults, profiles, announcements, classes, and class_members. anon still has no SELECT privilege on vaults.
+- The security advisor still reports intentionally policy-less server-only tables, mutable search paths on three legacy ID/profile functions, public execution of reel_visible and verify_credential, and SECURITY DEFINER functions that require function-by-function authorization review. These were not bulk-revoked because that could break owner, chat, classroom and credential workflows.
